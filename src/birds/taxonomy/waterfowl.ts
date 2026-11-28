@@ -407,7 +407,7 @@ export class GreenWingedTeal extends Anas {
     rank: 'species',
     name: 'Anas crecca',
     common: 'Green-winged Teal',
-    note: 'The smallest dabbler. The drake has a chestnut head with a green eye patch, a vertical white bar on the shoulder and a buff patch under the tail. Small groups on the creek mouth and sheltered shore at Gardiner in winter. Flocks fly fast and tight, twisting and turning together, and spring straight up off the water when flushed.',
+    note: 'The smallest dabbler. The drake has a chestnut head with a green eye patch, a vertical white bar on the shoulder and a buff patch under the tail. Small groups on the creek mouth and sheltered shore at Gardiner in winter. Flocks fly fast and tight, twisting and turning together, and spring straight up off the water when flushed. Flocks are usually small, but flocks of thousands also occur.',
   };
 
   static override ecology: Partial<Ecology> = {
@@ -1303,7 +1303,7 @@ export class CanadaGoose extends Branta {
     rank: 'species',
     name: 'Branta canadensis',
     common: 'Canada Goose',
-    note: 'Black neck and head with a white chinstrap, brown body. Around Gardiner Beach and the Miller Peninsula shore all year, grazing the grass above the beach and loafing on the water. Winter flocks are made of families that stay together, and they fly in Vs and slanting lines.',
+    note: 'Black neck and head with a white chinstrap, brown body. Around Gardiner Beach and the Miller Peninsula shore all year, grazing the grass above the beach and loafing on the water. Winter flocks are made of families that stay together, and they fly in Vs and slanting lines. Flocks may hold over 1,000 birds.',
   };
 
   static override ecology: Partial<Ecology> = { scenes: { yard: 2 },

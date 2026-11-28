@@ -66,7 +66,7 @@ export class DarkEyedJunco extends Junco {
     rank: 'species',
     name: 'Junco hyemalis',
     common: 'Dark-eyed Junco',
-    note: 'The Oregon form here: dark slate hood, brown back, pinkish sides, pale pink bill. Present all year on the Miller Peninsula; the flocks on lawns and along the forest edge are largest from fall to spring.',
+    note: 'The Oregon form here: dark slate hood, brown back, pinkish sides, pale pink bill. Present all year on the Miller Peninsula; the flocks on lawns and along the forest edge are largest from fall to spring. In eastern Washington, flocks often number up to 100 birds.',
   };
 
   static override ecology: Partial<Ecology> = { flockSize: 20, scenes: { beach: 1 },
@@ -485,7 +485,7 @@ export class HouseFinch extends Haemorhous {
     rank: 'species',
     name: 'Haemorhous mexicanus',
     common: 'House Finch',
-    note: 'Males have a red head and breast and brown-streaked flanks; females are plain streaked brown. Regular in weedy fields and on the wires and fence posts around Gardiner and the Miller Peninsula homes, in flocks.',
+    note: 'Males have a red head and breast and brown-streaked flanks; females are plain streaked brown. Regular in weedy fields and on the wires and fence posts around Gardiner and the Miller Peninsula homes, in flocks. Flocks can reach several hundred birds.',
   };
 
   static override ecology: Partial<Ecology> = {
@@ -621,7 +621,7 @@ export class PineSiskin extends Spinus {
     rank: 'species',
     name: 'Spinus pinus',
     common: 'Pine Siskin',
-    note: 'A small, heavily streaked brown finch with a sharp bill and yellow in the wing and tail. Flocks come and go with the cone crop: scarce some years, abundant in the Gardiner and Miller Peninsula alders and conifers in others, mostly outside summer. Flocks are tight and noisy, feeding together in one tree and moving on all at once.',
+    note: 'A small, heavily streaked brown finch with a sharp bill and yellow in the wing and tail. Flocks come and go with the cone crop: scarce some years, abundant in the Gardiner and Miller Peninsula alders and conifers in others, mostly outside summer. Flocks are tight and noisy, feeding together in one tree and moving on all at once. Winter flocks of over 2,000 have been seen on the outer coast, and migrating flocks can number several thousand.',
   };
 
   static override ecology: Partial<Ecology> = { flockSize: 30,
@@ -923,7 +923,7 @@ export class RedWingedBlackbird extends Agelaius {
     rank: 'species',
     name: 'Agelaius phoeniceus',
     common: 'Red-winged Blackbird',
-    note: 'The male is black with a red and yellow shoulder patch; the female is heavily streaked brown, like a large sparrow. Nests in the wet grass and cattails around Discovery Bay and visits yards in flocks; most visible from March to August. In fall and winter they gather in large flocks, often with other blackbirds and starlings, that feed across fields and gather noisily in the treetops before roosting.',
+    note: 'The male is black with a red and yellow shoulder patch; the female is heavily streaked brown, like a large sparrow. Nests in the wet grass and cattails around Discovery Bay and visits yards in flocks; most visible from March to August. In fall and winter they gather in large flocks, often with other blackbirds and starlings, that feed across fields and gather noisily in the treetops before roosting. In fall and winter they roost with other blackbirds and starlings in flocks of thousands or millions.',
   };
 
   static override ecology: Partial<Ecology> = { flockSize: 30,
@@ -1034,7 +1034,7 @@ export class BrownHeadedCowbird extends Molothrus {
     rank: 'species',
     name: 'Molothrus ater',
     common: 'Brown-headed Cowbird',
-    note: 'Short, thick bill; the male has a brown head on a glossy black body, the female is plain gray-brown. Uncommon around Gardiner and the Miller Peninsula, in yards and horse pastures from April to August. Outside the breeding season they feed in flocks on the ground, often around livestock.',
+    note: 'Short, thick bill; the male has a brown head on a glossy black body, the female is plain gray-brown. Uncommon around Gardiner and the Miller Peninsula, in yards and horse pastures from April to August. Outside the breeding season they feed in flocks on the ground, often around livestock. Winter roosts shared with blackbirds can number more than 100,000 birds.',
   };
 
   static override ecology: Partial<Ecology> = { flockSize: 15,

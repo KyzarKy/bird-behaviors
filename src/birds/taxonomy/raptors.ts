@@ -566,7 +566,7 @@ export class TurkeyVulture extends Cathartes {
     rank: 'species',
     name: 'Cathartes aura',
     common: 'Turkey Vulture',
-    note: 'Blackish with a small, bare red head and a long tail. A summer visitor over the Miller Peninsula, arriving in March and gone by October. Look for it over open ground on warm afternoons. Often in small groups that roost together and circle together on thermals.',
+    note: 'Blackish with a small, bare red head and a long tail. A summer visitor over the Miller Peninsula, arriving in March and gone by October. Look for it over open ground on warm afternoons. Often in small groups that roost together and circle together on thermals. In migration, groups of up to 400 cross the Strait of Juan de Fuca.',
   };
 
   static override ecology: Partial<Ecology> = { scenes: { beach: 2 },

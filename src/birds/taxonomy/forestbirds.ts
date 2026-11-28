@@ -150,7 +150,7 @@ export class Bushtit extends Psaltriparus {
     rank: 'species',
     name: 'Psaltriparus minimus',
     common: 'Bushtit',
-    note: 'A plain gray ball with a long tail, smaller than a chickadee. Flocks pass through the Miller Peninsula brush all year. Males have a dark eye, females a pale yellow one. Outside the nesting season they travel in flocks of about 10 to 40, crossing open gaps in a straggling single file, and on cold nights the birds huddle close together in a tight mass in one roost tree.',
+    note: 'A plain gray ball with a long tail, smaller than a chickadee. Flocks pass through the Miller Peninsula brush all year. Males have a dark eye, females a pale yellow one. Outside the nesting season they travel in flocks usually of 40 or more, crossing open gaps in a straggling single file, and on cold nights the birds huddle close together in a tight mass in one roost tree.',
   };
 
   static override ecology: Partial<Ecology> = {
@@ -1007,7 +1007,7 @@ export class CedarWaxwing extends Bombycilla {
     rank: 'species',
     name: 'Bombycilla cedrorum',
     common: 'Cedar Waxwing',
-    note: 'Silky brown with a pale yellow belly, a black mask, a crest, and a yellow tail band. The waxy red wing tips are small and show only up close. Flocks move through Gardiner and the Miller Peninsula yards, most often from May to October, to strip berries and take insects over water. Almost always in flocks, which descend on fruiting trees together and strip them quickly.',
+    note: 'Silky brown with a pale yellow belly, a black mask, a crest, and a yellow tail band. The waxy red wing tips are small and show only up close. Flocks move through Gardiner and the Miller Peninsula yards, most often from May to October, to strip berries and take insects over water. Almost always in flocks, which descend on fruiting trees together and strip them quickly. Flocks are largest in fall and winter, into the thousands.',
   };
 
   static override ecology: Partial<Ecology> = {

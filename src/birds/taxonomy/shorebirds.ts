@@ -393,7 +393,7 @@ export class BlackTurnstone extends Arenaria {
     rank: 'species',
     name: 'Arenaria melanocephala',
     common: 'Black Turnstone',
-    note: 'Blackish above and on the breast with a white belly and a white spot in front of the eye; it flashes a bold black-and-white pattern in flight. Winters on the rocks, logs and weed at Gardiner from fall to spring.',
+    note: 'Blackish above and on the breast with a white belly and a white spot in front of the eye; it flashes a bold black-and-white pattern in flight. Winters on the rocks, logs and weed at Gardiner from fall to spring. Flocks are usually small but can number 100 or more.',
   };
 
   static override flight: Partial<FlightProfile> = { flapRate: 8 };
@@ -524,7 +524,7 @@ export class Dunlin extends Calidris {
     rank: 'species',
     name: 'Calidris alpina',
     common: 'Dunlin',
-    note: 'A hunched, dull gray-brown sandpiper in winter, with a long bill that droops at the tip. The winter sandpiper flocks at Gardiner Beach and on the Discovery Bay flats, October to April. Winter flocks can be large and tight, flashing dark and white as they wheel low over the water together.',
+    note: 'A hunched, dull gray-brown sandpiper in winter, with a long bill that droops at the tip. The winter sandpiper flocks at Gardiner Beach and on the Discovery Bay flats, October to April. Winter flocks can be large and tight, flashing dark and white as they wheel low over the water together. The main wintering sites hold flocks of 5,000 or more; the Grays Harbor flock averages about 30,000.',
   };
 
   static override flight: Partial<FlightProfile> = { flapRate: 9 };
@@ -569,7 +569,7 @@ export class WesternSandpiper extends Calidris {
     rank: 'species',
     name: 'Calidris mauri',
     common: 'Western Sandpiper',
-    note: 'A small peep with a long, drooping bill and black legs; rusty scapulars show on fall juveniles. Migrates through Discovery Bay in late April and May and again from July to September. Migrant flocks can be huge.',
+    note: 'A small peep with a long, drooping bill and black legs; rusty scapulars show on fall juveniles. Migrates through Discovery Bay in late April and May and again from July to September. Migrant flocks can be huge. Hundreds of thousands pass through Grays Harbor in April.',
   };
 
   static override flight: Partial<FlightProfile> = { flapRate: 10 };
@@ -603,7 +603,7 @@ export class LeastSandpiper extends Calidris {
     rank: 'species',
     name: 'Calidris minutilla',
     common: 'Least Sandpiper',
-    note: 'The smallest sandpiper: brown and streaked, with yellowish legs. Passes through in small numbers in spring and from July to September, on the drier mud and weed at the top of the Discovery Bay flats.',
+    note: 'The smallest sandpiper: brown and streaked, with yellowish legs. Passes through in small numbers in spring and from July to September, on the drier mud and weed at the top of the Discovery Bay flats. Usually alone or in small groups, but five to ten thousand gather at Grays Harbor in late April.',
   };
 
   static override flight: Partial<FlightProfile> = { flapRate: 12 };
@@ -1443,7 +1443,7 @@ export class CommonMurre extends Uria {
     rank: 'species',
     name: 'Uria aalge',
     common: 'Common Murre',
-    note: 'Chocolate-brown above and white below, with a long, thin, pointed bill and an upright stance. A small colony on Protection Island, and regular in the strait and off Gardiner Beach year-round, most often fall to spring.',
+    note: 'Chocolate-brown above and white below, with a long, thin, pointed bill and an upright stance. A small colony on Protection Island, and regular in the strait and off Gardiner Beach year-round, most often fall to spring. Outer-coast colonies hold as many as 10,000 birds.',
   };
 
   static override flight: Partial<FlightProfile> = { flapRate: 8 };

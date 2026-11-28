@@ -180,7 +180,7 @@ export class PacificLoon extends Gavia {
     rank: 'species',
     name: 'Gavia pacifica',
     common: 'Pacific Loon',
-    note: 'Smaller and slimmer than a Common Loon, with a slender straight gray bill and a clean line between the dark gray nape and the white throat. Passes through the Strait in large flights in April and May, with a few singles through the winter.',
+    note: 'Smaller and slimmer than a Common Loon, with a slender straight gray bill and a clean line between the dark gray nape and the white throat. Passes through the Strait in large flights in April and May, with a few singles through the winter. Flocks of several thousand gather where food is plentiful.',
   };
 
   static override ecology: Partial<Ecology> = { flockSize: 12,
@@ -521,7 +521,7 @@ export class WesternGrebe extends Aechmophorus {
     rank: 'species',
     name: 'Aechmophorus occidentalis',
     common: 'Western Grebe',
-    note: 'Long white neck and a black cap that runs down to the eye, with a greenish-yellow bill. Winter visitor to the bay and Strait, scattered flocks off Gardiner Beach from fall to spring, in smaller numbers than a few decades ago. Pairing displays start before spring. Highly gregarious, wintering in large flocks.',
+    note: 'Long white neck and a black cap that runs down to the eye, with a greenish-yellow bill. Winter visitor to the bay and Strait, scattered flocks off Gardiner Beach from fall to spring, in smaller numbers than a few decades ago. Pairing displays start before spring. Highly gregarious, wintering in large flocks. Winter flocks in Bellingham Bay once numbered in the thousands; a few hundred winter on Lake Washington and in Elliott Bay.',
   };
 
   static override ecology: Partial<Ecology> = { flockSize: 30,
