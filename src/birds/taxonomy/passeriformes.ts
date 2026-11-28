@@ -9,6 +9,9 @@ export abstract class Passeriformes extends Bird {
     note: 'More than half of all bird species. Three toes forward and one back lock onto a twig, and a complex voice box produces true song. Most small ones fly in bounds: a burst of flaps, then wings shut.',
   };
 
+  // Males are a little larger in most songbirds.
+  static override look: Partial<Look> = { femaleSize: 0.95 };
+
   static override flight: Partial<FlightProfile> = {
     cruiseSpeed: 9,
     power: 0.65,
