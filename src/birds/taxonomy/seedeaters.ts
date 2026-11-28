@@ -815,6 +815,8 @@ export abstract class Icteridae extends Passeriformes {
     yield* this.wait((this.flock?.delay(this) ?? 0) * 1.5);
     const perch = this.findPerch(['treetop', 'branch'], 'any');
     if (perch) yield* this.flyTo(perch);
+    // With no treetop free near the others, it calls from the ground beside them.
+    else if (this.box) yield* this.travelTo(this.groundSpot(this.pos.x, 0));
     for (let i = 0; i < 4; i++) {
       yield* this.wait(rand(1, 3));
       this.say((Math.random() < 0.5 ? this.ecology.song : undefined) ?? this.ecology.call, 1.5);
