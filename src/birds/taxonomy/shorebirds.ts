@@ -75,14 +75,14 @@ export abstract class Charadrius extends Charadriidae {
   *brokenWing(): Script {
     yield* this.toGround();
     const p = this.pose;
-    const away = this.pos.x > 30 ? -1 : 1;
+    const away = this.inward;
     p.facing = away;
     this.say(this.ecology.call, 4);
     p.wings = 'open';
     yield* this.poseTo({ tailFan: 1, tailAngle: -0.2, crouch: 0.35, pitch: 0.05 }, 0.2);
     for (let i = 0; i < 3; i++) {
       const x0 = this.pos.x;
-      const x1 = this.world.clampLand(x0 + away * 5);
+      const x1 = this.inBoxX(this.world.clampLand(x0 + away * 5));
       yield* this.tween(1.1, (t) => {
         this.pos.x = x0 + (x1 - x0) * t;
         p.flap = -0.9 + 0.25 * Math.sin(t * 40);

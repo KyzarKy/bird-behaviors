@@ -359,10 +359,13 @@ export abstract class Bird {
     const lo = Math.max(site.x[0], b.x[0]);
     const hi = Math.min(site.x[1], b.x[1]);
     const y = site.onBottom ? -DEEP : site.y;
-    if (hi - lo < 3 || y < b.y[0] - 3 || y > b.y[1] + 3 || (hidden && (lo > site.x[0] || hi < site.x[1]))) return null;
+    // No slack above: the box's top already leaves just the room a bird's head takes in the frame.
+    if (hi - lo < 3 || y < b.y[0] - 3 || y > b.y[1] || (hidden && (lo > site.x[0] || hi < site.x[1]))) return null;
     const stand: [number, number] | undefined = site.stand && [Math.max(lo, site.stand[0]), Math.min(hi, site.stand[1])];
     if (stand && stand[1] - stand[0] < 2) return null;
-    return { ...site, x: [lo, hi], units: site.units?.filter((u) => u.x >= lo && u.x <= hi), stand };
+    const units = site.units?.filter((u) => u.x >= lo && u.x <= hi && u.y <= b.y[1]);
+    if (units && !units.length) return null;
+    return { ...site, x: [lo, hi], units, stand };
   }
 
   /** Whether `key` goes after food that is not in the box. */
@@ -591,7 +594,9 @@ export abstract class Bird {
       const wantMag = Math.hypot(wx, wy);
       let heading = v > 0.5 ? Math.atan2(this.vel.y, this.vel.x) : want;
       // Turn rate tightens close in (and after a long miss) so nothing orbits its target forever.
-      const maxTurn = turnRate * dt * (1 + 6 / Math.max(dist, 1)) * (legTime > 8 ? 5 : 1);
+      // In a flock, out of the box it turns back harder, so a slow turner's wide swing stays near the frame.
+      const strayed = !!box && (this.pos.x < box.x[0] || this.pos.x > box.x[1] || this.pos.y > box.y[1]);
+      const maxTurn = turnRate * dt * (1 + 6 / Math.max(dist, 1)) * (legTime > 8 ? 5 : 1) * (strayed ? 3 : 1);
       let turn = angleDiff(want, heading);
       // A near-reversal with no room below goes up and over, not down through the ground.
       const room = this.pos.y - this.restY(this.pos.x);
@@ -1423,8 +1428,11 @@ export abstract class Bird {
   /** A piece of the food the bird can reach from above the ground and inside the scene, for reachFor(). Null if none is left. */
   protected pieceInReach(reach: Partial<NumericPose>, hang = false): Vec | null {
     const patch = this.meal && this.world.food.find((f) => f.kind === this.meal!.kind);
+    const box = this.box;
     const ok = patch?.units.filter((u) => {
       if (u.gone) return false;
+      // In a flock, only pieces in the room it keeps to (see boxSite).
+      if (box && (u.x < box.x[0] || u.x > box.x[1] || u.y > box.y[1])) return false;
       const feet = this.feetFor(u, reach, hang);
       return feet.x > 2 && feet.x < 98 && feet.y >= this.restY(feet.x) + 0.3;
     });
