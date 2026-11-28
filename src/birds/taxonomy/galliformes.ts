@@ -105,7 +105,7 @@ export abstract class Galliformes extends Bird {
     yield* this.toGround();
     yield* this.poseTo({ crouch: 0.6, neck: 1.3 }, 0.15);
     yield* this.wait(0.7);
-    const dir = this.pos.x > 50 ? -1 : 1;
+    const dir = this.inward;
     const landing = this.world.clampLand(this.pos.x + dir * 42);
     this.world.burst('dust', this.pos.x, 0.3, 5);
     if (yield* this.flyTo({ x: this.pos.x + dir * 12, y: Math.min(this.flight.ceiling, 7) }, { land: false })) {
@@ -208,8 +208,8 @@ export class Chicken extends Gallus {
   override *flush(): Script {
     yield* this.toGround();
     this.say('BAWK!', 1);
-    const dir = this.pos.x > 50 ? -1 : 1;
-    const end = this.world.clampLand(this.pos.x + dir * 26);
+    const dir = this.inward;
+    const end = this.world.clampLand(this.inBoxX(this.pos.x + dir * 26));
     const p = this.pose;
     p.facing = dir;
     p.wings = 'open';

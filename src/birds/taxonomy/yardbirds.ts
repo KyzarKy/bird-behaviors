@@ -449,7 +449,7 @@ export abstract class Columbidae extends Columbiformes {
   }
 
   *displayFlight(): Script {
-    const dir = this.pos.x > 50 ? -1 : 1;
+    const dir = this.inward;
     const top = { x: clamp(this.pos.x + dir * 8, 8, 92), y: this.displayHeight };
     yield* this.flyTo(top, { land: false, speed: 1.15 });
     this.say(this.wingSound, 1.5);
@@ -802,8 +802,10 @@ export abstract class Apodidae extends Apodiformes {
     for (;;) yield* this.hawkInsects();
   }
 
-  /** A new place in the air, on the far side of the stage. */
+  /** A new place in the air, on the far side of the stage, or of the box in a flock. */
   protected airSpot(): Vec {
+    const b = this.box;
+    if (b) return { x: this.pos.x > (b.x[0] + b.x[1]) / 2 ? rand(b.x[0], b.x[0] + (b.x[1] - b.x[0]) / 3) : rand(b.x[1] - (b.x[1] - b.x[0]) / 3, b.x[1]), y: rand(Math.max(b.y[0] + 3, 6), Math.max(b.y[1] - 3, 8)) };
     return { x: this.pos.x > 50 ? rand(10, 35) : rand(65, 90), y: rand(14, 44) };
   }
 
@@ -969,7 +971,7 @@ export abstract class Chordeiles extends Caprimulgidae {
   };
 
   *boomDive(): Script {
-    const dir = this.pos.x > 50 ? -1 : 1;
+    const dir = this.inward;
     const x = (n: number) => clamp(this.pos.x + dir * n, 8, 92);
     yield* this.flyTo({ x: x(8), y: 44 }, { land: false });
     yield* this.flyTo({ x: x(20), y: 14 }, { land: false, speed: 2.2 });

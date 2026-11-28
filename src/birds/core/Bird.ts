@@ -1,7 +1,7 @@
 import { eatsIn, FOODS, type FoodKind, type FoodSite } from './food';
 import { behaviorsOf, resolveTraits, variantsOf, type BirdClass } from './reflect';
 import type { BehaviorTable, Ecology, FlightProfile, Item, Look, PerchKind, Script, Taxon, Variant, Variants, Vec } from './traits';
-import type { Flock } from './Flock';
+import type { Box, Flock } from './Flock';
 import { DEEP, peekSpot, SHELVE, STAGE, type Trunk, type World } from './World';
 
 /** Stage units per second for each m/s of real airspeed. */
@@ -280,7 +280,9 @@ export abstract class Bird {
     this.current = this.last = key;
     const spec = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec;
     const kind = spec && eatsIn(spec, this.world.habitat.id);
-    const site = this.world.site(kind ?? null);
+    const all = this.world.site(kind ?? null);
+    // In a flock, only the part of the food in the room it keeps to.
+    const site = all && (this.boxSite(all, !!FOODS[kind!]?.hidden) ?? all);
     this.meal = kind && site ? { kind, site } : null;
     // Feeding ends any peek, and none start until it is over. An animal of the kind the bird eats that
     // was showing holds still where it is: if the bird goes for it, it is the prey (see aimAt).
@@ -319,14 +321,56 @@ export abstract class Bird {
 
   /**
    * A behavior drawn by weight from everything this class can do, never the same one twice running. In a flock
-   * a bird does not fly off on its own (the flock moves together), and it waits its turn to hunt a hidden animal.
+   * a bird waits its turn to hunt a hidden animal, and leaves out food that is not in the room it keeps to (see box).
    */
   choose(): string {
     const mates = this.flock?.birds.filter((b) => b !== this) ?? [];
     const hunting = mates.some((b) => b.current !== null && b.huntsHidden(b.current));
-    const options = this.autoOptions().filter((b) => b.key !== this.last && !(this.flock && (b.key === 'fly' || (hunting && this.huntsHidden(b.key)))));
+    const options = this.autoOptions().filter((b) => b.key !== this.last && !(this.flock && ((hunting && this.huntsHidden(b.key)) || this.outOfBox(b.key))));
     let roll = Math.random() * options.reduce((sum, b) => sum + b.weight, 0);
     return options.find((b) => (roll -= b.weight) < 0)!.key;
+  }
+
+  /** The room this bird keeps to in a flock (see Flock.area), else null. */
+  protected get box(): Box | null {
+    return this.flock?.area ?? null;
+  }
+
+
+  /** Toward the middle of the box, or of the scene: the way to go for room to run, fly or display. */
+  protected get inward(): 1 | -1 {
+    const b = this.box;
+    return this.pos.x > (b ? (b.x[0] + b.x[1]) / 2 : 50) ? -1 : 1;
+  }
+
+  /** x moved into the box, if there is one. */
+  protected inBoxX(x: number): number {
+    const b = this.box;
+    return b ? clamp(x, b.x[0], b.x[1]) : x;
+  }
+
+  /**
+   * The part of `site` in the box: what a bird in a flock feeds from. Null if too little of it is there, or it is
+   * too high or low, or the food is a hidden animal that could show anywhere along the site and the site is not all in the box.
+   */
+  private boxSite(site: FoodSite, hidden: boolean): FoodSite | null {
+    const b = this.box;
+    if (!b) return site;
+    const lo = Math.max(site.x[0], b.x[0]);
+    const hi = Math.min(site.x[1], b.x[1]);
+    const y = site.onBottom ? -DEEP : site.y;
+    if (hi - lo < 3 || y < b.y[0] - 3 || y > b.y[1] + 3 || (hidden && (lo > site.x[0] || hi < site.x[1]))) return null;
+    const stand: [number, number] | undefined = site.stand && [Math.max(lo, site.stand[0]), Math.min(hi, site.stand[1])];
+    if (stand && stand[1] - stand[0] < 2) return null;
+    return { ...site, x: [lo, hi], units: site.units?.filter((u) => u.x >= lo && u.x <= hi), stand };
+  }
+
+  /** Whether `key` goes after food that is not in the box. */
+  private outOfBox(key: string): boolean {
+    const spec = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec;
+    const kind = spec && eatsIn(spec, this.world.habitat.id);
+    const site = kind ? this.world.site(kind) : null;
+    return !!site && !this.boxSite(site, !!FOODS[kind!]?.hidden);
   }
 
   update(dt: number) {
@@ -340,7 +384,9 @@ export abstract class Bird {
     }
     if (this.holdTimer > 0 && (this.holdTimer -= dt) <= 0) this.hold(null);
     this.others?.(dt);
-    if (this.script.next(dt).done) {
+    const done = this.script.next(dt).done;
+    // However a behavior moves it, a bird in a flock stays across and under the top of its box (see Flock.area).
+    if (done) {
       this.world.feeders.delete(this);
       if (this.current) {
         this.hold(null);
@@ -496,6 +542,14 @@ export abstract class Bird {
     // The bird stays between x 1 and 99, so a target past that is reached at the edge, not chased into it forever.
     let goal = { x: clamp(target.x, 1, 99), y: target.y };
     let reached = true;
+    // In a flock it keeps to its box. Its perches and spots are all in the box; anything else it lands under, on the ground.
+    const box = this.box;
+    if (box && (goal.x < box.x[0] || goal.x > box.x[1] || goal.y < box.y[0] - 0.5 || goal.y > box.y[1] + 0.5)) {
+      const x = this.inBoxX(goal.x);
+      goal = { x, y: land ? this.restY(x) : clamp(goal.y, box.y[0], box.y[1]) };
+    }
+    // A point in the air it passes through stays low enough in the box to leave room for the turn, and off the ground.
+    if (box && !land) goal.y = Math.max(this.restY(goal.x) + 2, Math.min(goal.y, box.y[1] - 3));
     if (target.y > f.ceiling) {
       goal = { x: goal.x, y: this.restY(goal.x) };
       reached = false;
@@ -510,7 +564,7 @@ export abstract class Bird {
 
       if (reached && this.airTime > f.endurance) {
         // Spent. Come down wherever it happens to be.
-        const x = this.world.clampLand(this.pos.x + this.pose.facing * 5);
+        const x = this.world.clampLand(this.inBoxX(this.pos.x + this.pose.facing * 5));
         goal = { x, y: this.restY(x) };
         reached = false;
         land = glide = true;
@@ -611,6 +665,11 @@ export abstract class Bird {
 
   /** Circle on set wings. Poor gliders have to keep adding flaps. */
   protected *soarCircles(seconds: number, center: Vec, radius: number): Script {
+    const box = this.box;
+    if (box) {
+      radius = Math.min(radius, (box.x[1] - box.x[0]) / 2);
+      center = { x: clamp(center.x, box.x[0] + radius, box.x[1] - radius), y: clamp(center.y, box.y[0], box.y[1]) };
+    }
     yield* this.flyTo({ x: center.x - radius, y: center.y }, { land: false });
     const f = this.flight;
     const w = (f.cruiseSpeed * SPEED * 0.45) / radius;
@@ -624,7 +683,8 @@ export abstract class Bird {
       angle += w * dt;
       this.vel = { x: radius * w * Math.sin(angle), y: 0 };
       this.pos.x = clamp(center.x - radius * Math.cos(angle), 1, 99);
-      this.pos.y = Math.min(Math.max(y0, this.sky), y0 + t * 0.9 * f.glide);
+      // Climbing in the thermal, as high as the scene allows, or the top of the box in a flock.
+      this.pos.y = Math.min(Math.max(y0, box ? box.y[1] : this.sky), y0 + t * 0.9 * f.glide);
       if (Math.abs(this.vel.x) > 1) p.facing = this.vel.x > 0 ? 1 : -1;
       p.wings = 'open';
       p.pitch = 0.05;
@@ -703,7 +763,7 @@ export abstract class Bird {
     // In a flock, near the others unless it is going to its food.
     const c = this.flock && !this.meal ? this.flock.center().x : null;
     const [lo, hi] = this.mealRange() ?? (c === null ? [0, 100] : [c - this.flock!.reach, c + this.flock!.reach]);
-    return { x: rand(Math.max(water.from + 6, Math.min(lo, 90)), Math.max(water.from + 8, Math.min(hi, 94))), y: 0 };
+    return { x: this.inBoxX(rand(Math.max(water.from + 6, Math.min(lo, 90)), Math.max(water.from + 8, Math.min(hi, 94)))), y: 0 };
   }
 
   /** Get onto the water, flying there if need be. Paddling about is moveOnGround(). */
@@ -897,7 +957,7 @@ export abstract class Bird {
 
   /** Walk, run or hop to x, as the species' gait dictates. Birds that cannot walk fly. */
   protected *moveOnGround(x: number, speedMul = 1): Script {
-    x = Math.min(x, this.wadeMax());
+    x = Math.min(this.inBoxX(x), this.wadeMax());
     const gait = this.ecology.gait;
     if (!this.onGround || gait === 'none') {
       yield* this.flyOver({ x, y: this.restY(x) });
@@ -1232,7 +1292,7 @@ export abstract class Bird {
     const close = (a: Vec | null, q: Vec) => !!a && Math.hypot(a.x - q.x, a.y - q.y) < 1.5;
     const held = (q: Vec) => !!this.flock?.birds.some((b) => b !== this && (close(b.claim, q) || close(b.pos, q)));
     const options = this.world.habitat.perches
-      .filter((q) => kinds.includes(q.kind) && q.y <= this.flight.ceiling && d(q) > 3 && !held(q))
+      .filter((q) => kinds.includes(q.kind) && q.y <= this.flight.ceiling && d(q) > 3 && !held(q) && this.inBox(q))
       .sort((a, b) => d(a) - d(b));
     if (!options.length) return null;
     // Near the food if there is a perch there.
@@ -1717,6 +1777,8 @@ export abstract class Bird {
     let [lo, hi] = this.afloat && wet && (!site || over(wet) || !over(land)) ? wet : land;
     // Food on top of a log is eaten from up on the log.
     if (site?.stand) [lo, hi] = [Math.max(lo, site.stand[0]), Math.min(hi, site.stand[1])];
+    const box = this.box;
+    if (box && Math.max(lo, box.x[0]) < Math.min(hi, box.x[1])) [lo, hi] = [Math.max(lo, box.x[0]), Math.min(hi, box.x[1])];
     const at = (x: number) => ({ x, y: this.restY(x) });
     if (!site || !over([lo, hi])) return at(clamp(this.pos.x + rand(-range, range), lo, hi));
     // Walking turns the bird to face the way it goes, so it reaches a bill point b by walking toward
@@ -1805,6 +1867,12 @@ export abstract class Bird {
   }
 
   protected groundSpot(near: number, range: number): Vec {
-    return { x: this.world.clampLand(near + rand(-range, range)), y: 0 };
+    return { x: this.world.clampLand(this.inBoxX(near + rand(-range, range))), y: 0 };
+  }
+
+  /** Whether a point is in the box, or there is none. */
+  protected inBox(q: Vec): boolean {
+    const b = this.box;
+    return !b || (q.x >= b.x[0] && q.x <= b.x[1] && q.y >= b.y[0] && q.y <= b.y[1]);
   }
 }

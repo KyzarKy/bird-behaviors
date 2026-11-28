@@ -487,7 +487,7 @@ export abstract class Laniidae extends Passeriformes {
     // Drops from a perch onto a grasshopper in the grass.
     yield* this.toPerch(['post', 'shrub', 'treetop'], 'any');
     yield* this.lookAround(1.2);
-    yield* this.strikeAt(this.preySpot(this.groundSpot(this.pos.x + (this.pos.x < 50 ? 1 : -1) * 9, 2)), { land: true, speed: 1.2, hold: Infinity });
+    yield* this.strikeAt(this.preySpot(this.groundSpot(this.pos.x + this.inward * 9, 2)), { land: true, speed: 1.2, hold: Infinity });
     // Up to a fence post or the shrub, to jam it onto a splinter or a twig fork.
     const spike = this.findPerch(['post'], 'near') ?? this.findPerch(['shrub'], 'near');
     if (!spike) return;
@@ -754,7 +754,7 @@ export abstract class Anthus extends Motacillidae {
     yield* this.toGround(8);
     yield* this.lookAround(1);
     this.say(this.ecology.call, 1.4);
-    const dir = this.pos.x > 50 ? -1 : 1;
+    const dir = this.inward;
     yield* this.flyTo(this.groundSpot(this.pos.x + dir * 25, 4), { speed: 1.2 });
     yield* this.relax();
   }

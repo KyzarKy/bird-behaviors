@@ -1,12 +1,23 @@
 import { clamp, rand, type Bird } from './Bird';
 import { behaviorsOf, variantsOf, type SpeciesClass } from './reflect';
 import type { Variant, Vec } from './traits';
+import { STAGE } from './World';
 
 /** The most birds a flock draws, however big it is in life: enough to read as a flock, few enough to stay legible on a phone. */
 export const FLOCK_CAP = 30;
 
 /** Juveniles drawn this much smaller than adults in a flock, so they stand out at flock zoom (real ones are nearly full grown). */
 export const JUVENILE_SCALE = 0.82;
+
+/** The camera's zoom on a flock. It holds this zoom and only pans, so the whole flock has to fit in one frame of this size. */
+export const FLOCK_ZOOM = 2;
+export const FRAME = { width: STAGE.width / FLOCK_ZOOM, height: (STAGE.top - STAGE.bottom) / FLOCK_ZOOM };
+
+/** A box that bird positions (the feet) keep inside. */
+export interface Box {
+  x: [number, number];
+  y: [number, number];
+}
 
 /**
  * The birds on the stage: one, or a flock of one species when the Flock setting is on, all in the one shared
@@ -18,9 +29,16 @@ export class Flock {
   birds: Bird[];
   /**
    * The turn under way: one flock behavior done together, or each bird on its own, with the individual behaviors
-   * it has `left` in this turn and the seconds it `wait`s before the next. Null before the first turn.
+   * it has `left` in this turn and the seconds it `wait`s before the next, and the `first` one if it has to fly
+   * back to the others before anything else. Null before the first turn.
    */
-  private turn: { together: string } | { own: Map<Bird, { left: number; wait: number }> } | null = null;
+  private turn: { together: string } | { own: Map<Bird, { left: number; wait: number; first?: string }> } | null = null;
+  /**
+   * Where the birds keep to, so the flock stays in one frame (see FRAME): around where the flock is while each goes
+   * about its own business, or where it is going while it moves off together.
+   */
+  area: Box | null = null;
+  private ownTurns = 0;
   private plan = new Map<Bird, { delay: number; to: Vec | null }>();
 
   constructor(bird: Bird) {
@@ -46,9 +64,23 @@ export class Flock {
     return bird.variant === 'female' ? (bird.look.femaleSize ?? 1) : 1;
   }
 
-  /** How many this species is drawn with when the Flock setting is on; 1 for a bird usually seen alone. */
+  /** Room around a bird's feet that has to be in the frame for all of it to show. */
+  static pad(size: number) {
+    return { x: size * 0.7, below: size * 0.3, above: size * 1.0 };
+  }
+
+  /** Room left in the frame around the flock's room (see area) for a bird swinging wide as it turns in the air. */
+  static turn(size: number): number {
+    return size * 0.4;
+  }
+
+  /**
+   * How many this species is drawn with when the Flock setting is on; 1 for a bird usually seen alone. A flock
+   * bigger than a frame holds side by side at the species' spacing is drawn with as many as fit.
+   */
   static sizeOf(bird: Bird): number {
-    return Math.min(FLOCK_CAP, Math.max(1, Math.round(bird.ecology.flockSize)));
+    const fit = 1 + Math.floor((FRAME.width - 2 * (Flock.pad(bird.size).x + Flock.turn(bird.size))) / (bird.ecology.flockSpacing * bird.size));
+    return Math.min(FLOCK_CAP, fit, Math.max(1, Math.round(bird.ecology.flockSize)));
   }
 
   /** Neighbor to neighbor: the species' spacing, squeezed so the whole flock fits on the land or water it is on. */
@@ -78,6 +110,7 @@ export class Flock {
     const other: Variant = lead.variant === 'female' ? 'adult' : 'female';
     const mixed = variantsOf(Kind).includes('female');
     lead.flock = this;
+    this.area = this.anchor(lead.pos, Flock.sizeOf(lead));
     for (let k = 1; k < Flock.sizeOf(lead); k++) {
       const b = new Kind(lead.world, false, mixed && k % 2 ? other : lead.variant);
       b.flock = this;
@@ -86,6 +119,39 @@ export class Flock {
     }
     for (const b of this.birds) b.scale(Flock.scaleOf(b));
     this.turn = null;
+  }
+
+  /**
+   * A frame's worth of room around `c` (by default where the flock is now), less the room the birds themselves
+   * take: as wide as the frame, and one band of height, the ground and low perches or up in the trees, whichever
+   * most of the flock is in. Up in the trees only where there is a perch there for each of the `n` birds (or
+   * the birds never perch).
+   */
+  private anchor(c?: Vec, n = this.birds.length): Box {
+    const size = Math.max(...this.birds.map((b) => b.size));
+    const pad = Flock.pad(size);
+    const half = FRAME.width / 2 - pad.x - Flock.turn(size);
+    const tall = FRAME.height - pad.below - pad.above - Flock.turn(size);
+    const high = this.birds.filter((b) => b.pos.y > tall / 2);
+    const at = c ?? { x: this.center().x, y: high.length * 2 > this.birds.length ? high.reduce((s, b) => s + b.pos.y, 0) / high.length : -Infinity };
+    const x = clamp(at.x, half + 1, STAGE.width - half - 1);
+    // No lower than the ground or the bottom of the water, so a frame on dry land is not half soil.
+    const world = this.lead.world;
+    const floor = Math.min(world.floorY(x - half), world.floorY(x + half));
+    const band = (y: number): Box => {
+      const y0 = clamp(y - tall / 2, Math.max(STAGE.bottom + pad.below, floor), STAGE.top - pad.above - tall);
+      return { x: [x - half, x + half], y: [y0, y0 + tall] };
+    };
+    const up = band(at.y);
+    return !this.lead.ecology.perches.length || this.perchesIn(up) >= n ? up : band(-Infinity);
+  }
+
+  /** How many perches the species uses are in `box`. */
+  private perchesIn(box: Box): number {
+    const lead = this.lead;
+    return lead.world.habitat.perches.filter(
+      (q) => lead.ecology.perches.includes(q.kind) && q.y <= lead.flight.ceiling && q.x >= box.x[0] && q.x <= box.x[1] && q.y >= box.y[0] && q.y <= box.y[1],
+    ).length;
   }
 
   /** Back to one bird: the one nearest the middle of the flock stays where it is; the rest leave, taking back whatever they had going. */
@@ -102,6 +168,7 @@ export class Flock {
     this.birds = [keep];
     this.plan.clear();
     this.turn = null;
+    this.area = null;
     // One bird is drawn at the species' size, whatever its plumage, so plumages compare side by side.
     keep.scale(1);
     return keep;
@@ -134,7 +201,8 @@ export class Flock {
       // Each bird starts its next behavior a moment after the last one ends, until it has done its share.
       for (const [b, t] of turn.own) {
         if (t.left > 0 && b.current === null && (t.wait -= dt) <= 0) {
-          b.perform(b.choose());
+          b.perform(t.first ?? b.choose());
+          t.first = undefined;
           t.left--;
           t.wait = rand(1, 3);
         }
@@ -146,22 +214,30 @@ export class Flock {
   }
 
   /**
-   * After a flock behavior, always a turn on their own; after that, a flock behavior more often than not. A turn
-   * on their own gives each bird one or two behaviors, the first after up to a few seconds.
+   * After a flock behavior, always a turn on their own; after that, a flock behavior more often than not, and
+   * always after two turns on their own. A turn on their own gives each bird one or two behaviors, the first
+   * after up to a few seconds, all kept to the room around where the flock is (see area).
    */
   private nextTurn() {
     const options = behaviorsOf(this.lead.constructor as SpeciesClass).filter((b) => b.spec.flock && !this.lead.missing(b.key));
-    if (this.turn && 'own' in this.turn && options.length && Math.random() < 0.6) {
+    if (this.turn && 'own' in this.turn && options.length && (this.ownTurns >= 2 || Math.random() < 0.6)) {
+      this.ownTurns = 0;
       let roll = Math.random() * options.reduce((sum, b) => sum + (b.spec.weight ?? 1), 0);
       this.perform((options.find((b) => (roll -= b.spec.weight ?? 1) < 0) ?? options[0]).key);
       return;
     }
-    this.turn = { own: new Map(this.birds.map((b) => [b, { left: 1 + Math.floor(Math.random() * 2), wait: rand(0, 4) }])) };
+    this.ownTurns++;
+    const area = (this.area = this.anchor());
+    const out = (b: Bird) => b.pos.x < area.x[0] || b.pos.x > area.x[1] || b.pos.y < area.y[0] || b.pos.y > area.y[1];
+    // One that ended up away from the others, or above or below them, flies back to them first.
+    const back = (b: Bird) => (out(b) && b.autoOptions().some((o) => o.key === 'fly') ? { first: 'fly', wait: 0 } : { wait: rand(0, 4) });
+    this.turn = { own: new Map(this.birds.map((b) => [b, { left: 1 + Math.floor(Math.random() * 2), ...back(b) }])) };
   }
 
   /**
    * Where everyone goes if the flock moves off: to the far side of the land or water it is on, in the same
-   * order and spacing, taking off one after another. A perched flock picks perches, one bird to each.
+   * order and spacing, taking off one after another. A perched flock picks perches, one bird to each, all in
+   * one frame's room (see area), in a stretch of trees or shrubs away from where it is now.
    */
   private planMove() {
     const lead = this.lead;
@@ -177,10 +253,28 @@ export class Flock {
     const to = c > mid ? rand(lo + half, Math.max(lo + half, mid)) : rand(Math.min(hi - half, mid), hi - half);
     const order = [...this.birds].sort((a, b) => a.pos.x - b.pos.x);
     const first = Math.floor(Math.random() * order.length);
+    this.area = perched ? this.perchArea() : this.anchor({ x: to, y: 0 });
     this.plan.clear();
     order.forEach((b, i) => {
       const x = clamp(to - half + i * gap, lo, hi);
-      this.plan.set(b, { delay: Math.abs(i - first) * rand(0.08, 0.3), to: perched ? null : { x, y: 0 } });
+      this.plan.set(b, { delay: Math.abs(i - first) * rand(0.05, 0.12), to: perched ? null : { x, y: 0 } });
     });
+  }
+
+  /** A frame's room around perches the lead can use, with a perch for every bird if there is such a place, away from here if it can be. */
+  private perchArea(): Box {
+    const lead = this.lead;
+    const ok = lead.world.habitat.perches.filter((q) => lead.ecology.perches.includes(q.kind) && q.y <= lead.flight.ceiling);
+    const c = this.center();
+    const options = ok.map((q) => {
+      const box = this.anchor(q);
+      return { box, room: Math.min(this.perchesIn(box), this.birds.length), away: Math.abs((box.x[0] + box.x[1]) / 2 - c.x) > 15 };
+    });
+    if (!options.length) return this.anchor();
+    const most = Math.max(...options.map((o) => o.room));
+    const best = options.filter((o) => o.room === most);
+    const off = best.filter((o) => o.away);
+    const pool = off.length ? off : best;
+    return pool[Math.floor(Math.random() * pool.length)].box;
   }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { Flock } from '../birds/core/Flock';
+import { Flock, FLOCK_ZOOM } from '../birds/core/Flock';
 import { STAGE } from '../birds/core/World';
 import { drawBird } from '../render/drawBird';
 import { drawFoodBack, drawFoodFront } from '../render/drawFood';
@@ -51,12 +51,13 @@ export function Stage({ flock, closeUp, onBehaviorChange }: Props) {
       }
       if (!w) return;
 
-      // Camera: ease toward the bird, or toward a frame that holds the whole flock, never showing past the edge of the stage.
-      const aim = flock.on ? frameAll(flock) : { x: bird.pos.x, y: bird.pos.y + bird.size * 0.5, zoom: live.current.closeUp ? 2.4 : 1 };
+      // Camera: ease toward the bird, or toward the flock, never showing past the edge of the stage. On a flock it
+      // holds one zoom and pans slowly: zooming in and out as birds come and go is hard to watch.
+      const aim = flock.on ? frameFlock(flock) : { x: bird.pos.x, y: bird.pos.y + bird.size * 0.5, zoom: live.current.closeUp ? 2.4 : 1 };
       cam.zoom += (aim.zoom - cam.zoom) * Math.min(1, real * 4);
       const halfW = STAGE.width / 2 / cam.zoom;
       const halfH = HEIGHT / 2 / cam.zoom;
-      const follow = Math.min(1, real * 5);
+      const follow = Math.min(1, real * (flock.on ? 1.5 : 5));
       cam.x += (aim.x - cam.x) * follow;
       cam.y += (aim.y - cam.y) * follow;
       cam.x = clamp(cam.x, halfW, STAGE.width - halfW);
@@ -105,17 +106,22 @@ export function Stage({ flock, closeUp, onBehaviorChange }: Props) {
 }
 
 /**
- * Center and zoom that hold every bird in the flock, with a margin of a couple of body lengths so birds
- * moving fast stay in view while the camera catches up. Never closer than zoom 2, so a flock reads as a flock.
+ * Where the camera looks on a flock, at FLOCK_ZOOM: the middle of the room the birds keep to while each goes about
+ * its own business (see Flock.area), so it stays put while they move about in it, else the middle of the flock.
  */
-function frameAll(flock: Flock) {
+function frameFlock(flock: Flock) {
+  const a = flock.current ? null : flock.area;
+  if (a) {
+    const pad = Flock.pad(Math.max(...flock.birds.map((b) => b.size)));
+    return { x: (a.x[0] + a.x[1]) / 2, y: (a.y[0] - pad.below + a.y[1] + pad.above) / 2, zoom: FLOCK_ZOOM };
+  }
   let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity];
   for (const b of flock.birds) {
-    x0 = Math.min(x0, b.pos.x - b.size * 2);
-    x1 = Math.max(x1, b.pos.x + b.size * 2);
-    y0 = Math.min(y0, b.pos.y - b.size);
-    y1 = Math.max(y1, b.pos.y + b.size * 2.5);
+    const pad = Flock.pad(b.size);
+    x0 = Math.min(x0, b.pos.x - pad.x);
+    x1 = Math.max(x1, b.pos.x + pad.x);
+    y0 = Math.min(y0, b.pos.y - pad.below);
+    y1 = Math.max(y1, b.pos.y + pad.above);
   }
-  const zoom = clamp(Math.min(STAGE.width / (x1 - x0), HEIGHT / (y1 - y0)), 1, 2);
-  return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, zoom };
+  return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, zoom: FLOCK_ZOOM };
 }

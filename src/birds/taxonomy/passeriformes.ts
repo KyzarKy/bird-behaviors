@@ -103,7 +103,7 @@ export abstract class Corvidae extends Passeriformes {
     this.hold(this.pose.carry);
     yield* this.lookAround(1.2);
     // Away from where it found it, out of sight of other jays.
-    yield* this.moveOnGround(this.world.clampLand(this.pos.x + (this.pos.x > 50 ? -1 : 1) * rand(7, 12)));
+    yield* this.moveOnGround(this.world.clampLand(this.pos.x + (this.inward) * rand(7, 12)));
     yield* this.lookAround(1);
     yield* this.peck(1, 1.2, false);
     this.hold(null);
@@ -271,7 +271,7 @@ export class CommonRaven extends Corvus {
   }
 
   *barrelRoll(): Script {
-    const dir = this.pos.x > 50 ? -1 : 1;
+    const dir = this.inward;
     yield* this.flyTo({ x: 50 - dir * 14, y: 36 }, { land: false });
     this.say('kraaak!', 1);
     const vx = dir * this.flight.cruiseSpeed * 2.2;

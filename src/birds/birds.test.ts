@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { drawnFlapRate } from './core/Bird';
 import { behaviorsOf, buildTree, lineage, resolveTraits, traitSources, variantsOf, type BirdClass } from './core/reflect';
 import { DEEP, HABITATS, STAGE, World, peekSpot } from './core/World';
-import { FLOCK_CAP, Flock, JUVENILE_SCALE } from './core/Flock';
+import { FLOCK_CAP, FRAME, Flock, JUVENILE_SCALE } from './core/Flock';
 import { EXTRAS, FOOD_SITES, FOODS, eatsIn, type FoodKind } from './core/food';
 import { drawFoodBack, PEEKS, PREY } from '../render/drawFood';
 import type { Ecology, HabitatId } from './core/traits';
@@ -225,12 +225,14 @@ describe('auto mode', () => {
 describe('flocks', () => {
   const flocking = SPECIES.filter((cls) => Flock.sizeOf(make(cls)) > 1);
 
-  it('come in the sizes the species sets, up to the cap', () => {
+  it('come in the sizes the species sets, up to the cap and what fits one frame', () => {
     expect(flocking.length).toBeGreaterThan(0);
     for (const cls of flocking) {
       const f = new Flock(make(cls));
       f.grow();
-      expect(f.birds.length, cls.taxon.common).toBe(Math.min(FLOCK_CAP, make(cls).ecology.flockSize));
+      // Fewer where a flock that size would not fit one frame (see 'flock auto mode').
+      expect(f.birds.length, cls.taxon.common).toBe(Flock.sizeOf(make(cls)));
+      expect(f.birds.length, cls.taxon.common).toBeLessThanOrEqual(Math.min(FLOCK_CAP, make(cls).ecology.flockSize));
       expect(new Set(f.birds.map((b) => b.world)).size, 'one shared world').toBe(1);
     }
   });
@@ -305,6 +307,39 @@ describe('flock auto mode', () => {
         }
         expect(turns, 'no flock behavior in 150 s').toBeGreaterThan(0);
       }));
+  }
+
+  // The camera holds one zoom on a flock (FLOCK_ZOOM), so the flock has to fit in one frame. It may overflow it
+  // only for moments (under a tenth of the time): a bird swinging wide as it turns in the air, stragglers flying
+  // back to the others, the flock strung out as it moves off together.
+  for (const cls of SPECIES.filter((c) => Flock.sizeOf(make(c)) > 1)) {
+    for (const scene of (Object.keys(HABITATS) as HabitatId[]).filter((h) => inScene(cls, h))) {
+      it(`${cls.taxon.common} (${scene}): the flock fits one frame at flock zoom`, () =>
+        seeded(13, () => {
+          const f = new Flock(make(cls, scene));
+          f.grow();
+          const n = f.birds.length;
+          expect((n - 1) * f.lead.ecology.flockSpacing * f.lead.size + 2 * (Flock.pad(f.lead.size).x + Flock.turn(f.lead.size)), 'more birds than fit side by side').toBeLessThanOrEqual(FRAME.width);
+          // A behavior that never ends holds up the flock's turns.
+          const began = new Map<unknown, { key: string | null; at: number }>();
+          let over = 0;
+          const frames = 30 * 120;
+          for (let i = 0; i < frames; i++) {
+            f.update(1 / 30);
+            for (const b of f.birds) {
+              if (b.current !== null && b.current === began.get(b)?.key) expect(i - began.get(b)!.at, `${b.current} never ends`).toBeLessThan(30 * 45);
+              else began.set(b, { key: b.current, at: i });
+            }
+            let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity];
+            for (const b of f.birds) {
+              const p = Flock.pad(b.size);
+              [x0, x1, y0, y1] = [Math.min(x0, b.pos.x - p.x), Math.max(x1, b.pos.x + p.x), Math.min(y0, b.pos.y - p.below), Math.max(y1, b.pos.y + p.above)];
+            }
+            if (x1 - x0 > FRAME.width + 0.01 || y1 - y0 > FRAME.height + 0.01) over++;
+          }
+          expect(over / frames, 'share of the time the flock does not fit one frame').toBeLessThan(0.1);
+        }));
+    }
   }
 
   it('draws juveniles smaller and the larger sex larger, but one bird at the species size', () => {

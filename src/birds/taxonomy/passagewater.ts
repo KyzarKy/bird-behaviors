@@ -399,7 +399,7 @@ export abstract class Anser extends Anatidae {
   }
 
   *flyover(): Script {
-    const dir = this.pos.x > 50 ? -1 : 1;
+    const dir = this.inward;
     this.say(this.ecology.call, 4);
     yield* this.flyTo({ x: 50, y: this.altitude }, { land: false });
     yield* this.flyTo({ x: dir > 0 ? 92 : 8, y: this.altitude - 3 }, { land: false });
