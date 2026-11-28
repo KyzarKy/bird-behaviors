@@ -89,3 +89,13 @@ test('Flock fills the stage and locks Auto and Close-up; a one-bird behavior end
   await behaviorButtons(page).filter({ hasText: 'Fly off together' }).click();
   await expect(flock).toBeChecked();
 });
+
+test('a flock locks the plumage picker, since it is always a mix of plumages', async ({ page }) => {
+  await page.goto('/#/field/anas-platyrhynchos');
+  await page.getByRole('button', { name: /Scene and settings/ }).click();
+  const female = page.getByRole('radio', { name: 'Female' });
+  await expect(female).toBeEnabled();
+  await page.getByLabel('Flock', { exact: true }).check();
+  await expect(female).toBeDisabled();
+  await expect(page.getByText('Each bird in the flock is going about its own business')).toBeVisible();
+});

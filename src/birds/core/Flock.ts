@@ -5,15 +5,22 @@ import type { Variant, Vec } from './traits';
 /** The most birds a flock draws, however big it is in life: enough to read as a flock, few enough to stay legible on a phone. */
 export const FLOCK_CAP = 30;
 
+/** Juveniles drawn this much smaller than adults in a flock, so they stand out at flock zoom (real ones are nearly full grown). */
+export const JUVENILE_SCALE = 0.82;
+
 /**
- * The birds on the stage: one, or a flock of one species when the Flock setting is on. Every bird runs its
- * own auto mode in the one shared World; the flock now and then does something together (a behavior marked
- * `flock`), such as moving off as a group.
+ * The birds on the stage: one, or a flock of one species when the Flock setting is on, all in the one shared
+ * World. A flock runs its own auto mode in turns: each bird going about its own business for a while, or the
+ * whole flock doing one flock behavior together (a behavior marked `flock`), such as moving off as a group.
+ * A turn ends only when every bird in it has finished, so nothing is cut off partway through.
  */
 export class Flock {
   birds: Bird[];
-  /** Seconds until the flock does something together. */
-  private next = 0;
+  /**
+   * The turn under way: one flock behavior done together, or each bird on its own, with the individual behaviors
+   * it has `left` in this turn and the seconds it `wait`s before the next. Null before the first turn.
+   */
+  private turn: { together: string } | { own: Map<Bird, { left: number; wait: number }> } | null = null;
   private plan = new Map<Bird, { delay: number; to: Vec | null }>();
 
   constructor(bird: Bird) {
@@ -26,6 +33,17 @@ export class Flock {
 
   get on(): boolean {
     return this.birds.length > 1;
+  }
+
+  /** The flock behavior under way, or null while each bird goes about its own business. */
+  get current(): string | null {
+    return this.turn && 'together' in this.turn ? this.turn.together : null;
+  }
+
+  /** How much larger or smaller than the species' length `bird` is drawn in a flock. */
+  static scaleOf(bird: Bird): number {
+    if (bird.variant === 'juvenile') return JUVENILE_SCALE;
+    return bird.variant === 'female' ? (bird.look.femaleSize ?? 1) : 1;
   }
 
   /** How many this species is drawn with when the Flock setting is on; 1 for a bird usually seen alone. */
@@ -66,8 +84,8 @@ export class Flock {
       this.birds.push(b);
       b.joinNear(lead, k, this.gap);
     }
-    for (const b of this.birds) b.auto = true;
-    this.next = rand(10, 20);
+    for (const b of this.birds) b.scale(Flock.scaleOf(b));
+    this.turn = null;
   }
 
   /** Back to one bird: the one nearest the middle of the flock stays where it is; the rest leave, taking back whatever they had going. */
@@ -83,6 +101,9 @@ export class Flock {
     }
     this.birds = [keep];
     this.plan.clear();
+    this.turn = null;
+    // One bird is drawn at the species' size, whatever its plumage, so plumages compare side by side.
+    keep.scale(1);
     return keep;
   }
 
@@ -90,7 +111,7 @@ export class Flock {
   perform(key: string) {
     this.planMove();
     for (const b of this.birds) b.perform(key);
-    this.next = rand(25, 45);
+    this.turn = { together: key };
   }
 
   /** How long `bird` waits before it joins in what the flock is doing. */
@@ -103,17 +124,39 @@ export class Flock {
     return this.plan.get(bird)?.to ?? null;
   }
 
-  /** Steps the world once and every bird in it, and starts something together now and then. */
+  /** Steps the world once and every bird in it, and moves the flock's auto mode along (see `turn`). */
   update(dt: number) {
     this.lead.world.step(dt);
     for (const b of this.birds) b.update(dt);
-    if (this.on && (this.next -= dt) <= 0) {
-      const options = behaviorsOf(this.lead.constructor as SpeciesClass).filter((b) => b.spec.flock && !this.lead.missing(b.key));
-      let roll = Math.random() * options.reduce((sum, b) => sum + (b.spec.weight ?? 1), 0);
-      const pick = options.find((b) => (roll -= b.spec.weight ?? 1) < 0);
-      if (pick) this.perform(pick.key);
-      else this.next = Infinity;
+    if (!this.on) return;
+    const turn = this.turn;
+    if (turn && 'own' in turn) {
+      // Each bird starts its next behavior a moment after the last one ends, until it has done its share.
+      for (const [b, t] of turn.own) {
+        if (t.left > 0 && b.current === null && (t.wait -= dt) <= 0) {
+          b.perform(b.choose());
+          t.left--;
+          t.wait = rand(1, 3);
+        }
+      }
+      if ([...turn.own.values()].some((t) => t.left > 0)) return;
     }
+    if (this.birds.some((b) => b.current !== null)) return;
+    this.nextTurn();
+  }
+
+  /**
+   * After a flock behavior, always a turn on their own; after that, a flock behavior more often than not. A turn
+   * on their own gives each bird one or two behaviors, the first after up to a few seconds.
+   */
+  private nextTurn() {
+    const options = behaviorsOf(this.lead.constructor as SpeciesClass).filter((b) => b.spec.flock && !this.lead.missing(b.key));
+    if (this.turn && 'own' in this.turn && options.length && Math.random() < 0.6) {
+      let roll = Math.random() * options.reduce((sum, b) => sum + (b.spec.weight ?? 1), 0);
+      this.perform((options.find((b) => (roll -= b.spec.weight ?? 1) < 0) ?? options[0]).key);
+      return;
+    }
+    this.turn = { own: new Map(this.birds.map((b) => [b, { left: 1 + Math.floor(Math.random() * 2), wait: rand(0, 4) }])) };
   }
 
   /**

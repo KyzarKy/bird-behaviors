@@ -108,6 +108,8 @@ export interface Ecology {
 export interface Look {
   /** Real body length in meters. */
   length: number;
+  /** The female's length as a share of the male's, for drawing a mixed flock: above 1 where females are larger, as in hawks and owls. */
+  femaleSize?: number;
   /** 0 slender .. 1 rotund. */
   build: number;
   /** Fractions of body length. */

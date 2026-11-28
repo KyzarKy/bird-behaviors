@@ -35,6 +35,7 @@ export function FieldView({ species, scene }: { species: SpeciesClass; scene: Ha
   // A phone's stage is small, so it starts zoomed in on the bird.
   const [closeUp, setCloseUp] = useState(() => window.matchMedia('(max-width: 640px)').matches);
   const [auto, setAuto] = useState(false);
+  // A flock runs its own auto mode (see Flock); a bird's own is for when it is alone.
   for (const b of flock.birds) b.auto = auto || flockOn;
   const setFlock = (on: boolean) => {
     if (on) flock.grow();
@@ -49,7 +50,8 @@ export function FieldView({ species, scene }: { species: SpeciesClass; scene: Ha
   // Keep the bird if it visits the new scene; otherwise show the likeliest bird there.
   const changeScene = (to: HabitatId) => (window.location.hash = fieldHref(inScene(species, to) ? species : likeliestIn(to), to));
 
-  const shown = behaviors.find((b) => b.key === (current ?? lastKey));
+  // A flock between flock behaviors shows that each bird is on its own, not the last thing it did together.
+  const shown = behaviors.find((b) => b.key === (flockOn ? current : (current ?? lastKey)));
   const why = (key: string) => {
     const lack = bird.missing(key);
     return lack && `Needs ${lack}, which ${bird.world.habitat.name} does not have.`;
@@ -118,7 +120,12 @@ export function FieldView({ species, scene }: { species: SpeciesClass; scene: Ha
             ))}
           </Select>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-            {plumages.length > 1 && <SegmentedControl label="Plumage" value={variant} onChange={setVariant} options={plumages} />}
+            {/* A flock is always a mix of plumages, so the picker is locked while it is on. */}
+            {plumages.length > 1 && (
+              <fieldset disabled={flockOn} title={flockOn ? 'A flock is always a mix of plumages' : undefined} className={flockOn ? 'opacity-45' : undefined}>
+                <SegmentedControl label="Plumage" value={variant} onChange={setVariant} options={plumages} />
+              </fieldset>
+            )}
             {/* A flock is framed whole and runs in auto mode, so both are locked while it is on, keeping their settings. */}
             <Checkbox label="Close-up" checked={closeUp && !flockOn} disabled={flockOn} title={flockOn ? 'The camera frames the whole flock' : undefined} onChange={(e) => setCloseUp(e.target.checked)} />
             <Checkbox label="Auto" checked={auto || flockOn} disabled={flockOn} title={flockOn ? 'A flock always chooses for itself' : undefined} onChange={(e) => setAuto(e.target.checked)} />
@@ -131,6 +138,8 @@ export function FieldView({ species, scene }: { species: SpeciesClass; scene: Ha
             <>
               <strong>{shown.spec.label}.</strong> {shown.spec.cue}
             </>
+          ) : flockOn ? (
+            <>Each bird in the flock is going about its own business: feeding, preening, resting or calling. {species.taxon.note}</>
           ) : (
             <>
               {/* Below xl the behaviors card sits under the stage, often off screen; link to it. */}

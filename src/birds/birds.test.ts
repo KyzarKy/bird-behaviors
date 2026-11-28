@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { drawnFlapRate } from './core/Bird';
 import { behaviorsOf, buildTree, lineage, resolveTraits, traitSources, variantsOf, type BirdClass } from './core/reflect';
 import { DEEP, HABITATS, STAGE, World, peekSpot } from './core/World';
-import { FLOCK_CAP, Flock } from './core/Flock';
+import { FLOCK_CAP, Flock, JUVENILE_SCALE } from './core/Flock';
 import { EXTRAS, FOOD_SITES, FOODS, eatsIn, type FoodKind } from './core/food';
 import { drawFoodBack, PEEKS, PREY } from '../render/drawFood';
 import type { Ecology, HabitatId } from './core/traits';
@@ -275,6 +275,51 @@ describe('drawn wingbeat rate', () => {
     // No kink at the knee, and faster birds always beat faster on screen.
     expect(drawnFlapRate(10.01) - 10).toBeCloseTo(0.01, 3);
     for (let r = 1; r < 45; r++) expect(drawnFlapRate(r + 1)).toBeGreaterThan(drawnFlapRate(r));
+  });
+});
+
+describe('flock auto mode', () => {
+  // A turn on their own or a flock behavior together, and every behavior in a turn finishes before the next starts.
+  const sample = SPECIES.filter((cls) => Flock.sizeOf(make(cls)) > 1).slice(0, 4);
+  for (const cls of sample) {
+    it(`${cls.taxon.common}: nothing is cut off partway through, and flock behaviors are everyone's`, () =>
+      seeded(11, () => {
+        const f = new Flock(make(cls));
+        f.grow();
+        let turns = 0;
+        for (const b of f.birds) {
+          const perform = b.perform.bind(b);
+          b.perform = (key: string) => {
+            expect(b.current, `${key} cut off ${b.current}`).toBeNull();
+            perform(key);
+          };
+        }
+        let was: string | null = null;
+        for (let frames = 0; frames < 30 * 150; frames++) {
+          f.update(1 / 30);
+          if (f.current !== was && (was = f.current)) {
+            turns++;
+            expect(f.birds.every((b) => b.current === was), `${was}: not everyone joins in`).toBe(true);
+          }
+          if (f.current) expect(f.birds.every((b) => b.current === null || b.current === f.current), 'a bird on its own during a flock behavior').toBe(true);
+        }
+        expect(turns, 'no flock behavior in 150 s').toBeGreaterThan(0);
+      }));
+  }
+
+  it('draws juveniles smaller and the larger sex larger, but one bird at the species size', () => {
+    const cls = SPECIES.find((s) => s.taxon.common === 'Mallard')!;
+    const base = make(cls).size;
+    const f = new Flock(make(cls));
+    f.grow();
+    for (const b of f.birds) expect(b.size, b.variant).toBeCloseTo(base * Flock.scaleOf(b));
+    const young = make(cls);
+    Object.assign(young, { variant: 'juvenile' });
+    expect(Flock.scaleOf(young)).toBe(JUVENILE_SCALE);
+    const hen = make(cls);
+    Object.assign(hen, { variant: 'female', look: { ...hen.look, femaleSize: 0.9 } });
+    expect(Flock.scaleOf(hen)).toBe(0.9);
+    expect(f.solo().size).toBeCloseTo(base);
   });
 });
 

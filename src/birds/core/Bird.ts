@@ -185,7 +185,8 @@ export abstract class Bird {
   /** The plumage shown (see Bird.variants). */
   readonly variant: Variant;
   /** Drawn body length in stage units. */
-  readonly size: number;
+  /** Drawn length in stage units. A bird in a flock is drawn larger or smaller by plumage (see scale). */
+  size: number;
   readonly pose: Pose;
 
   pos: Vec = { x: 50, y: 0 };
@@ -320,7 +321,7 @@ export abstract class Bird {
    * A behavior drawn by weight from everything this class can do, never the same one twice running. In a flock
    * a bird does not fly off on its own (the flock moves together), and it waits its turn to hunt a hidden animal.
    */
-  private choose(): string {
+  choose(): string {
     const mates = this.flock?.birds.filter((b) => b !== this) ?? [];
     const hunting = mates.some((b) => b.current !== null && b.huntsHidden(b.current));
     const options = this.autoOptions().filter((b) => b.key !== this.last && !(this.flock && (b.key === 'fly' || (hunting && this.huntsHidden(b.key)))));
@@ -334,7 +335,7 @@ export abstract class Bird {
       this.current = null;
       this.script = this.idle();
       this.pause = rand(1.5, 4);
-    } else if (this.auto && this.current === null && (this.pause -= dt) <= 0) {
+    } else if (this.auto && !this.flock?.on && this.current === null && (this.pause -= dt) <= 0) {
       this.perform(this.choose());
     }
     if (this.holdTimer > 0 && (this.holdTimer -= dt) <= 0) this.hold(null);
@@ -1052,6 +1053,12 @@ export abstract class Bird {
   }
 
   private reachCache: number | null = null;
+
+  /** Drawn at `factor` times the species' length: a flock shows the larger sex larger and juveniles smaller. */
+  scale(factor: number) {
+    this.size = drawLength(this.look.length) * factor;
+    this.reachCache = null;
+  }
 
   /** How far ahead of its feet the bill comes down when it pecks at the ground, measured on the bird's own drawing. */
   protected get groundReach(): number {

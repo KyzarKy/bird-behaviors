@@ -38,7 +38,9 @@ export function Stage({ flock, closeUp, onBehaviorChange }: Props) {
       if (real > 0) flock.update(real);
       const bird = flock.lead;
       const world = bird.world;
-      if (bird.current !== shown) live.current.onBehaviorChange((shown = bird.current));
+      // A flock shows what it is doing together, not what each bird does on its own.
+      const doing = flock.on ? flock.current : bird.current;
+      if (doing !== shown) live.current.onBehaviorChange((shown = doing));
 
       const dpr = window.devicePixelRatio || 1;
       const w = Math.round(canvas.clientWidth * dpr);
