@@ -268,7 +268,7 @@ export abstract class Anas extends Anatidae {
     },
     courtGroup: {
       label: 'Court in a group',
-      cue: 'From fall into winter, several drakes gather round the hens and display together: a sudden rear-up that flicks a spray of water off the bill with a sharp whistle, and a pose with head and tail raised high. The hens answer with quick nods toward the drake they favor.',
+      cue: 'From fall into winter, several drakes gather round the hens and display together: a sudden rear-up that flicks a spray of water off the bill with a sharp whistle, and a pose with head and tail raised high.',
       flock: true,
     },
   };
