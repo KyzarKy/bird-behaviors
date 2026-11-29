@@ -234,6 +234,7 @@ describe('flocks', () => {
       expect(f.birds.length, cls.taxon.common).toBe(Flock.sizeOf(make(cls)));
       expect(f.birds.length, cls.taxon.common).toBeLessThanOrEqual(Math.min(FLOCK_CAP, make(cls).ecology.flockSize));
       expect(new Set(f.birds.map((b) => b.world)).size, 'one shared world').toBe(1);
+      expect(new Set(f.birds.map((b) => b.variant)).size, `${cls.taxon.common}: one of each plumage`).toBe(Math.min(f.birds.length, variantsOf(cls).length));
     }
   });
 

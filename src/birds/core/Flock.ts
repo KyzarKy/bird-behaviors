@@ -115,10 +115,12 @@ export class Flock {
     const Kind = lead.constructor as SpeciesClass;
     const other: Variant = lead.variant === 'female' ? 'adult' : 'female';
     const mixed = variantsOf(Kind).includes('female');
+    // One bird in each plumage the species has comes first, as far as the flock's size allows.
+    const first = variantsOf(Kind).filter((v) => v !== lead.variant);
     lead.flock = this;
     this.area = this.anchor(lead.pos, Flock.sizeOf(lead));
     for (let k = 1; k < Flock.sizeOf(lead); k++) {
-      const b = new Kind(lead.world, false, mixed && k % 2 ? other : lead.variant);
+      const b = new Kind(lead.world, false, first[k - 1] ?? (mixed && k % 2 ? other : lead.variant));
       b.flock = this;
       this.birds.push(b);
       b.joinNear(lead, k, this.gap);
