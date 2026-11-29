@@ -288,8 +288,10 @@ export abstract class Callipepla extends Odontophoridae {
     yield* this.toGround();
     yield* this.poseTo({ crouch: 0.6, neck: 1.3 }, 0.15);
     yield* this.wait(0.4 + (this.flock?.delay(this) ?? 0) * 0.2);
-    const dir = Math.random() < 0.5 ? -1 : 1;
-    const landing = this.world.clampLand(this.pos.x + dir * rand(15, 40));
+    // Toward the middle of the flock's room from near its edge, so the scattered covey stays in one frame.
+    const b = this.box;
+    const dir = b && Math.min(this.pos.x - b.x[0], b.x[1] - this.pos.x) < 15 ? this.inward : Math.random() < 0.5 ? -1 : 1;
+    const landing = this.world.clampLand(this.inBoxX(this.pos.x + dir * rand(15, 40)));
     this.world.burst('dust', this.pos.x, 0.3, 5);
     if (yield* this.flyTo({ x: this.pos.x + dir * rand(5, 12), y: Math.min(this.flight.ceiling, rand(4, 8)) }, { land: false })) {
       yield* this.flyTo({ x: landing, y: 0 }, { glide: true });
