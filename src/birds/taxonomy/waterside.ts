@@ -448,7 +448,7 @@ export abstract class Laridae extends Charadriiformes {
     },
     roostTogether: {
       label: 'Loaf together',
-      cue: 'Between tides and in rough weather the flock stands together on the beach or a spit, every bird facing into the wind, resting, preening and bickering over space.',
+      cue: 'Between tides and in rough weather the flock stands together on the beach or a spit, resting, preening and bickering over space.',
       flock: true,
     },
     gatherOverFish: {
@@ -483,17 +483,6 @@ export abstract class Laridae extends Charadriiformes {
     yield* this.relax();
   }
 
-  /** A dread: the resting flock goes up at once, sweeps out low over the water on one path, and comes back. Listed by the terns. */
-  *dread(): Script {
-    const f = this.flock;
-    if (!f) return yield* this.fly();
-    const edge = this.world.habitat.water?.from ?? 55;
-    const r = Math.sqrt(f.birds.length) * this.size * 0.7;
-    const home = f.course.from;
-    yield* this.flyAsOne(4, (j) => [{ x: edge + 10, y: 3 }, { x: edge + 28, y: 2.5 }, { x: edge + 18, y: 5 }, { x: edge - 2, y: 4 }][j], { x: r * 1.4, y: r * 0.4 }, 1);
-    yield* this.flyTo(this.groundSpot(home, f.reach / 2));
-    yield* this.relax();
-  }
 }
 
 export abstract class Larus extends Laridae {

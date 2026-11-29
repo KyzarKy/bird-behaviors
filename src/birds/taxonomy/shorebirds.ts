@@ -1082,11 +1082,6 @@ export abstract class Hydroprogne extends Laridae {
       label: 'Hover and plunge',
       cue: 'Patrols with the bill angled down, stops to hover for a moment over a fish, then folds and drops headfirst into the water. A gull never dives from the air like this.',
     },
-    dread: {
-      label: 'Panic flight',
-      cue: 'Without warning the whole resting flock rises at once, oddly silent, sweeps out low over the water and swings back to settle again. Such dreads are often set off by a passing falcon or gull.',
-      flock: true,
-    },
   };
 
   override forage(): Script {
