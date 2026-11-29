@@ -245,6 +245,8 @@ export class AmericanCrow extends Corvus {
     flyTogether: {
       label: 'Stream to the evening roost',
       cue: 'Late in the day crows fly in loose, straggling streams toward a shared night roost, calling as they go, small groups joining from every direction.',
+      // The roost is somewhere else: the flock flies off out of the scene, and is back after a while.
+      leaves: true,
     },
   };
 

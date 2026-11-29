@@ -270,19 +270,23 @@ describe('flocks', () => {
           const hidden = (b: (typeof f.birds)[number]) => b.current !== null && behaviorsOf(cls).some((x) => x.key === b.current && !x.spec.flock && FOODS[eatsIn(x.spec, scene)!]?.hidden);
           for (let frames = 0; frames < 30 * 40; frames++) {
             f.update(1 / 30);
-            for (const b of f.birds) expect(b.pos.x >= 0 && b.pos.x <= 100 && b.pos.y > -DEEP - 1 && b.pos.y < STAGE.top, `${b.current}: off stage`).toBe(true);
+            const away = (b: (typeof f.birds)[number]) => behaviorsOf(cls).some((x) => x.key === b.current && x.spec.leaves);
+            for (const b of f.birds) expect((away(b) || (b.pos.x >= 0 && b.pos.x <= 100)) && b.pos.y > -DEEP - 1 && b.pos.y < STAGE.top, `${b.current}: off stage`).toBe(true);
             // The scene draws one hunted animal, so one bird at a time goes after one.
             expect(f.birds.filter(hidden).length, 'two birds hunt hidden animals at once').toBeLessThanOrEqual(1);
           }
           // Each flock behavior: everyone takes part, stays on stage, and is done within a minute.
-          for (const { key } of behaviorsOf(cls).filter((x) => x.spec.flock && !f.lead.missing(x.key))) {
+          for (const { key, spec } of behaviorsOf(cls).filter((x) => x.spec.flock && !f.lead.missing(x.key))) {
+            const leaves = !!spec.leaves;
             f.perform(key);
             expect(f.birds.every((b) => b.current === key), `${key}: not everyone joins in`).toBe(true);
             for (let frames = 0; frames < 30 * 60 && f.birds.some((b) => b.current === key); frames++) {
               f.update(1 / 30);
-              for (const b of f.birds) expect(b.pos.x >= 0 && b.pos.x <= 100 && b.pos.y > -DEEP - 1 && b.pos.y < STAGE.top, `${key}: off stage`).toBe(true);
+              // A behavior that leaves the scene goes past its edges, and is back on stage once it ends.
+              for (const b of f.birds) expect((leaves || (b.pos.x >= 0 && b.pos.x <= 100)) && b.pos.y > -DEEP - 1 && b.pos.y < STAGE.top, `${key}: off stage`).toBe(true);
             }
             expect(f.birds.filter((b) => b.current === key).length, `${key}: still going after a minute`).toBe(0);
+            for (const b of f.birds) expect(b.pos.x >= 0 && b.pos.x <= 100, `${key}: not back on stage`).toBe(true);
           }
           // Back to one bird: the one nearest the middle stays, and the others leave nothing behind.
           const c = f.center();

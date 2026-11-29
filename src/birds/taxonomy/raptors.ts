@@ -463,7 +463,7 @@ export abstract class Cathartidae extends Cathartiformes {
     },
     kettle: {
       label: 'Kettle on a thermal',
-      cue: 'A group circles together on rising warm air, birds at different heights all turning the same way, then they peel off one at a time and glide away.',
+      cue: 'A group circles together on rising warm air, birds at different heights all turning the same way.',
       flock: true,
     },
     sunTogether: {
