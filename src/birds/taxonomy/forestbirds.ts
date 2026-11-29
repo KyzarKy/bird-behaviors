@@ -89,13 +89,13 @@ export abstract class Aegithalidae extends Passeriformes {
     },
     trickle: {
       label: 'Cross a gap in a string',
-      cue: 'Rather than flying as a group, the flock crosses open ground one or two birds at a time, each following the last a second or so later with a constant thin twitter, until the whole flock has trickled into the next bush.',
+      cue: 'The flock flies out in a straggling single file to the next tree or shrub, calling constantly.',
       flock: true,
       weight: 2,
     },
     huddle: {
       label: 'Huddle to roost',
-      cue: 'On cold evenings the flock gathers in a sheltered tree and the birds press tightly together in rows on the branches, side by side, fluffed into gray balls to share warmth through the night.',
+      cue: 'On cold nights the flock gathers in a sheltered tree and the birds huddle close together in a tight mass, fluffed into gray balls to share warmth through the night.',
       flock: true,
     },
   };
@@ -162,7 +162,7 @@ export class Bushtit extends Psaltriparus {
     rank: 'species',
     name: 'Psaltriparus minimus',
     common: 'Bushtit',
-    note: 'A plain gray ball with a long tail, smaller than a chickadee. Flocks pass through the Miller Peninsula brush all year. Males have a dark eye, females a pale yellow one. Outside the nesting season they travel in flocks of about 10 to 40, crossing open gaps one bird at a time, and on cold nights the birds huddle in tight rows on the branches of one roost tree.',
+    note: 'A plain gray ball with a long tail, smaller than a chickadee. Flocks pass through the Miller Peninsula brush all year. Males have a dark eye, females a pale yellow one. Outside the nesting season they travel in flocks of about 10 to 40, crossing open gaps in a straggling single file, and on cold nights the birds huddle close together in a tight mass in one roost tree.',
   };
 
   static override ecology: Partial<Ecology> = {
