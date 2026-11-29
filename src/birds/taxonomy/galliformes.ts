@@ -262,13 +262,13 @@ export abstract class Callipepla extends Odontophoridae {
     coveyFeed: {
       eats: 'fallenSeed',
       label: 'Feed as a covey',
-      cue: 'The covey works the ground together, scratching and pecking for fallen seed a few feet apart, while one male stands watch from a post above. His sharp alarm note sends them all running for cover.',
+      cue: 'The covey works the ground together, scratching and pecking for fallen seed a few feet apart, while one male stands watch from a post above.',
       feeding: true,
       flock: true,
     },
     coveyFlush: {
-      label: 'Flush and regroup',
-      cue: 'The whole covey bursts up at once on whirring wings and scatters to cover in different directions. After a few quiet minutes the scattered birds call to each other and run back together.',
+      label: 'Flush as a covey',
+      cue: 'The whole covey bursts up at once on whirring wings and scatters to cover.',
       flock: true,
     },
   };
