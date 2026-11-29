@@ -548,13 +548,13 @@ export abstract class Bucephala extends Anatidae {
     diveTogether: {
       eats: 'shellfish',
       label: 'Dive together',
-      cue: 'One bird dives for small mussels and crabs and those around it follow within moments, so a wave of dives runs through the flock. They come up again scattered, and a bird or two at the edge often stays up and never dives.',
+      cue: 'All the birds in a small flock may dive at the same time, for shellfish and crabs in winter.',
       feeding: true,
       flock: true,
     },
     courtGroup: {
       label: 'Court in a group',
-      cue: 'From midwinter, several drakes gather round a hen and throw their heads back one after another, while she watches and answers with quick nods.',
+      cue: 'From midwinter, several drakes gather round a hen and throw their heads far back one after another.',
       flock: true,
     },
   };
@@ -604,8 +604,11 @@ export class Bufflehead extends Bucephala {
     rank: 'species',
     name: 'Bucephala albeola',
     common: 'Bufflehead',
-    note: 'Our smallest diving duck. The drake has a dark head with a large white patch behind the eye and a white body. Small flocks along the Discovery Bay shore from late fall into April. Small groups often dive and come up almost together.',
+    note: 'Our smallest diving duck. The drake has a dark head with a large white patch behind the eye and a white body. Small flocks along the Discovery Bay shore from late fall into April. All the birds in a small flock may dive at the same time.',
   };
+
+  // The sources describe group courtship for the Goldeneye only.
+  static override behaviors: BehaviorTable<Bufflehead> = { courtGroup: null };
 
   static override ecology: Partial<Ecology> = {
     flockSize: 8,
@@ -649,7 +652,7 @@ export class CommonGoldeneye extends Bucephala {
     rank: 'species',
     name: 'Bucephala clangula',
     common: 'Common Goldeneye',
-    note: 'Drake: glossy green head with a round white spot at the base of the bill, white body, black back. Yellow eye in both sexes. A few at a time off Gardiner Beach and in the bay from November to March. The wings whistle in flight. From midwinter, groups of drakes court the hens together on the water, throwing their heads back one after another.',
+    note: 'Drake: glossy green head with a round white spot at the base of the bill, white body, black back. Yellow eye in both sexes. A few at a time off Gardiner Beach and in the bay from November to March. The wings whistle in flight. From midwinter, several drakes court a hen together on the water, throwing their heads far back.',
   };
 
   static override ecology: Partial<Ecology> = {
@@ -824,13 +827,6 @@ export abstract class Histrionicus extends Anatidae {
       label: 'Haul out on a rock',
       cue: 'Climbs onto a wave-washed rock to rest, head tucked, often in a tight group. Few other ducks roost on rocks the way harlequins do.',
     },
-    diveTogether: {
-      eats: 'shellfish',
-      label: 'Dive together',
-      cue: 'One bird dives for crabs and snails and those around it follow within moments, so a wave of dives runs through the flock. They come up again scattered, and a bird or two at the edge often stays up and never dives.',
-      feeding: true,
-      flock: true,
-    },
   };
 
   protected override feeding: Feeding = 'dive';
@@ -854,7 +850,7 @@ export class HarlequinDuck extends Histrionicus {
     rank: 'species',
     name: 'Histrionicus histrionicus',
     common: 'Harlequin Duck',
-    note: 'Drake: slate blue with chestnut flanks and crisp white spots and bars on the head and body. Small groups on rocky shorelines around the Miller Peninsula and Protection Island from fall to spring; look at the rocks, not open water. Usually in small, tight groups that dive and surface together.',
+    note: 'Drake: slate blue with chestnut flanks and crisp white spots and bars on the head and body. Small groups on rocky shorelines around the Miller Peninsula and Protection Island from fall to spring; look at the rocks, not open water. Often alone, in pairs or in small groups.',
   };
 
   static override ecology: Partial<Ecology> = {
@@ -908,13 +904,6 @@ export abstract class Clangula extends Anatidae {
       label: 'Yodel',
       cue: 'The drake throws the head up and back, cocks the long tail and gives a rolling, musical call. Winter flocks are noisy, nothing like the silent scoters.',
     },
-    diveTogether: {
-      eats: 'shellfish',
-      label: 'Dive together',
-      cue: 'One bird dives for clams and crabs and those around it follow within moments, so a wave of dives runs through the flock. They come up again scattered, and a bird or two at the edge often stays up and never dives.',
-      feeding: true,
-      flock: true,
-    },
   };
 
   protected override feeding: Feeding = 'dive';
@@ -941,7 +930,7 @@ export class LongTailedDuck extends Clangula {
     rank: 'species',
     name: 'Clangula hyemalis',
     common: 'Long-tailed Duck',
-    note: 'Winter drake: mostly white with a dark cheek patch, dark chest, a short pink-banded bill and two long central tail feathers. Scarce to regular in the bay and Strait from November to April. Winter flocks are noisy with yodeling calls and often dive together.',
+    note: 'Winter drake: mostly white with a dark cheek patch, dark chest, a short pink-banded bill and two long central tail feathers. Scarce to regular in the bay and Strait from November to April. Winter flocks are noisy with yodeling calls.',
   };
 
   static override ecology: Partial<Ecology> = {
@@ -1004,7 +993,7 @@ export abstract class Mergus extends Anatidae {
     driveFish: {
       eats: 'baitfish',
       label: 'Hunt fish as a team',
-      cue: 'A group swims along in a line with faces in the water, herding a school of small fish toward the shallows, then dives on it together.',
+      cue: 'A group lines up and drives a school of small fish into very shallow water, then scoops them up without diving.',
       feeding: true,
       flock: true,
     },
@@ -1030,7 +1019,7 @@ export abstract class Mergus extends Anatidae {
     yield* this.relax();
   }
 
-  /** Faces in the water, the group swims as a row toward the shallows, then all dive at once. */
+  /** Faces in the water, the group swims as a row toward the shallows, then each scoops at the fish without diving. */
   *driveFish(): Script {
     const water = this.world.habitat.water;
     if (!water) return;
@@ -1041,7 +1030,8 @@ export abstract class Mergus extends Anatidae {
     yield* this.moveOnGround(clamp(water.from + 8 + i * (this.flock?.gap ?? 0) * 0.8, water.from + 4, 94));
     yield* this.poseTo({ neck: 0.1, head: -1.3, pitch: -0.1 }, 0.25);
     yield* this.wait(Math.max(0.5, start - this.world.time));
-    yield* this.diveBout();
+    yield* this.peck(Math.ceil(rand(1, 3)), 1);
+    yield* this.relax();
   }
 }
 
@@ -1050,7 +1040,7 @@ export class RedBreastedMerganser extends Mergus {
     rank: 'species',
     name: 'Mergus serrator',
     common: 'Red-breasted Merganser',
-    note: 'Drake: dark green head with a shaggy double crest, white collar, streaked rusty breast and a thin red bill. The common merganser on salt water: groups in the bay and off Gardiner Beach from fall to spring. Groups sometimes hunt together, swimming in a line with faces in the water to drive small fish into the shallows.',
+    note: 'Drake: dark green head with a shaggy double crest, white collar, streaked rusty breast and a thin red bill. The common merganser on salt water: groups in the bay and off Gardiner Beach from fall to spring. Groups sometimes hunt together, lining up to drive small fish into very shallow water and scooping them up without diving.',
   };
 
   static override ecology: Partial<Ecology> = {
@@ -1085,8 +1075,11 @@ export class CommonMerganser extends Mergus {
     rank: 'species',
     name: 'Mergus merganser',
     common: 'Common Merganser',
-    note: 'Larger and heavier. Drake: smooth dark green head, no shaggy crest, a clean white body with a salmon wash, thick red bill. Mainly a river duck; a few turn up on Discovery Bay in winter, usually near stream mouths. Groups sometimes hunt together, driving small fish ahead of them before diving.',
+    note: 'Larger and heavier. Drake: smooth dark green head, no shaggy crest, a clean white body with a salmon wash, thick red bill. Mainly a river duck; a few turn up on Discovery Bay in winter, usually near stream mouths.',
   };
+
+  // Audubon: it searches for fish alone. The group hunt is the Red-breasted Merganser's.
+  static override behaviors: BehaviorTable<CommonMerganser> = { driveFish: null };
 
   static override ecology: Partial<Ecology> = {
     flockSize: 10,
@@ -1146,13 +1139,6 @@ export abstract class Lophodytes extends Anatidae {
     crestFan: {
       label: 'Fan the crest',
       cue: 'The drake raises the crest into a big round fan and lowers it again. Raised, the white patch shows from far off; lowered, the head is slim and dark.',
-    },
-    diveTogether: {
-      eats: 'minnows',
-      label: 'Dive together',
-      cue: 'One bird dives for small fish and those around it follow within moments, so a wave of dives runs through the flock. They come up again scattered, and a bird or two at the edge often stays up and never dives.',
-      feeding: true,
-      flock: true,
     },
   };
 

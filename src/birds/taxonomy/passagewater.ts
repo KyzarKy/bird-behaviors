@@ -132,7 +132,7 @@ export abstract class Aythya extends Anatidae {
     diveTogether: {
       eats: 'shellfish',
       label: 'Dive together',
-      cue: 'One bird dives for clams and mussels and those around it follow within moments, so a wave of dives runs through the flock. They come up again scattered, and a bird or two at the edge often stays up and never dives.',
+      cue: 'One bird dives for shellfish and those around it follow within moments, so a wave of dives runs through the flock.',
       feeding: true,
       flock: true,
     },
@@ -243,6 +243,7 @@ export class RingNeckedDuck extends Aythya {
     presence: [1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1],
   };
 
+
   static override flight: Partial<FlightProfile> = { flapRate: 8, agility: 0.55 };
 
   static override behaviors: BehaviorTable<RingNeckedDuck> = {
@@ -251,6 +252,8 @@ export class RingNeckedDuck extends Aythya {
       label: 'Dive',
       cue: 'Springs forward and goes under with a small jump, and stays down much longer than a Bufflehead. It comes up a little way from where it went down with pondweed and seeds from the bottom, and now and then a snail. Unlike the scaups, it lives mostly on plants.',
     },
+    // BirdWeb: its food is mostly seeds, roots and tubers, and no source describes a wave of dives for it.
+    diveTogether: null,
   };
 
   static override look: Partial<Look> = {
@@ -306,13 +309,6 @@ export abstract class Oxyura extends Anatidae {
       label: 'Bubble display',
       cue: 'The drake cocks the tail up over the back, then pounds his bill against the inflated breast so that bubbles boil up around him. Given from late winter on.',
     },
-    diveTogether: {
-      eats: { beach: 'eelgrass', yard: 'grass' },
-      label: 'Dive together',
-      cue: 'One bird dives for bits of weed and grass seed and those around it follow within moments, so a wave of dives runs through the flock. They come up again scattered, and a bird or two at the edge often stays up and never dives.',
-      feeding: true,
-      flock: true,
-    },
   };
 
   protected override feeding: Feeding = 'dive';
@@ -339,7 +335,7 @@ export class RuddyDuck extends Oxyura {
     rank: 'species',
     name: 'Oxyura jamaicensis',
     common: 'Ruddy Duck',
-    note: 'In winter plumage: gray-brown with a dark cap, a white cheek crossed by a faint line, and a gray-blue bill. The tail is cocked up at rest. Small groups on the bay and coastal ponds, November to March. Winter flocks often sleep through the day in tight rafts, then dive together to feed.',
+    note: 'In winter plumage: gray-brown with a dark cap, a white cheek crossed by a faint line, and a gray-blue bill. The tail is cocked up at rest. Small groups on the bay and coastal ponds, November to March. Winter flocks often sleep through the day in tight rafts.',
   };
 
   static override ecology: Partial<Ecology> = {
