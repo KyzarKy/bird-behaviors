@@ -477,7 +477,7 @@ export abstract class Regulidae extends Passeriformes {
     feedTogether: {
       eats: 'leafBugs',
       label: 'Feed together',
-      cue: 'Small winter flocks work through the conifers together, hovering at the twig tips for tiny insects and keeping up constant high, thin calls, often with chickadees.',
+      cue: 'Small winter flocks work through the conifers together, occasionally hovering for tiny insects and keeping up constant high, thin calls, often with chickadees.',
       feeding: true,
       flock: true,
     },
@@ -884,7 +884,7 @@ export abstract class Bombycillidae extends Passeriformes {
     feedTogether: {
       eats: 'berries',
       label: 'Strip a fruiting tree together',
-      cue: 'The flock drops into a fruiting tree or shrub all at once and works it over, swallowing berries whole, then lifts off together, often leaving the branches nearly bare.',
+      cue: 'The flock drops into a fruiting tree or shrub all at once and works it over, swallowing berries whole, then lifts off together.',
       feeding: true,
       flock: true,
       weight: 2,

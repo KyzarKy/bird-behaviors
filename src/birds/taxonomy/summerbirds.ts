@@ -40,7 +40,7 @@ export abstract class Hirundinidae extends Passeriformes {
     feedTogether: {
       eats: 'swarm',
       label: 'Hawk insects together',
-      cue: 'The flock feeds together over water or a field, each bird swooping and twisting after flying insects, often low over the surface in cool weather.',
+      cue: 'The flock feeds together over water or a field, each bird swooping and twisting after flying insects, often low over the surface in bad weather.',
       feeding: true,
       flock: true,
       weight: 2,
