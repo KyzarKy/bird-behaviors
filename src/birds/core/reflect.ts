@@ -80,8 +80,13 @@ export function behaviorsOf(cls: BirdClass): BehaviorInfo[] {
   const chain = lineage(cls);
   const out = new Map<string, BehaviorInfo>();
   for (const c of chain) {
-    for (const [key, spec] of Object.entries(own(c, 'behaviors') as Record<string, BehaviorSpec>)) {
+    for (const [key, spec] of Object.entries(own(c, 'behaviors') as Record<string, BehaviorSpec | null>)) {
       const known = out.get(key);
+      // null: this class does not do what its parents do.
+      if (spec === null) {
+        out.delete(key);
+        continue;
+      }
       // A lower class relabels a behavior and keeps its odds and whether it is feeding, unless it
       // sets its own. What the scene must have is not carried down: a relabel is often a
       // different way of doing it.

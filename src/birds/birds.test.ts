@@ -848,3 +848,13 @@ describe('food in the scene', () => {
       }
     }));
 });
+
+describe('behavior tables', () => {
+  it('a class takes away an inherited behavior with null', () => {
+    class NoFly extends Chicken {
+      static override behaviors = { fly: null };
+    }
+    expect(behaviorsOf(Chicken).some((b) => b.key === 'fly')).toBe(true);
+    expect(behaviorsOf(NoFly).some((b) => b.key === 'fly')).toBe(false);
+  });
+});

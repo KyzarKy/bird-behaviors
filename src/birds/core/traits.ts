@@ -193,7 +193,8 @@ export interface BehaviorSpec {
  * Keys are checked against the class, so a typo or a renamed method fails to compile.
  */
 export type BehaviorTable<T> = {
-  [K in keyof T as T[K] extends () => Script ? K : never]?: BehaviorSpec;
+  /** null takes away a behavior the class would otherwise inherit. */
+  [K in keyof T as T[K] extends () => Script ? K : never]?: BehaviorSpec | null;
 };
 
 /** The static side shared by every class in the hierarchy. */
