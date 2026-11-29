@@ -482,6 +482,11 @@ export abstract class Bird {
   *feedTogether(): Script {
     yield* this.wait((this.flock?.delay(this) ?? 0) * 1.5);
     this.say(this.ecology.call, 1.2);
+    // One left outside the flock's room joins the others first, even if it then finds nothing to eat there.
+    if (!this.inBox(this.pos)) {
+      const x = this.inBoxX(this.pos.x);
+      yield* this.travelTo({ x, y: this.restY(x) });
+    }
     yield* this.forage();
   }
 
