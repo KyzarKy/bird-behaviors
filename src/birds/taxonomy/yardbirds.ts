@@ -504,7 +504,7 @@ export abstract class Patagioenas extends Columbidae {
     feedTogether: {
       eats: 'berries',
       label: 'Feed together in a fruiting tree',
-      cue: 'The flock settles into a fruiting tree together, clambering and flapping heavily among the branches to reach the berries.',
+      cue: 'The flock settles into a fruiting tree together, climbing about among the branches, sometimes hanging upside down to reach the berries.',
     },
   };
 

@@ -34,8 +34,8 @@ export abstract class Junco extends Passerellidae {
     },
     feedTogether: {
       eats: { yard: 'litterBugs', beach: 'wrack' },
-      label: 'Feed as a flock, flashing tails',
-      cue: 'Winter flocks hop and scratch together on the ground for seeds and insects (or kelp flies along the wrack). When one flushes, the white outer tail feathers flash as the whole flock flies up to the nearest cover.',
+      label: 'Feed as a flock',
+      cue: 'Winter flocks hop and scratch together on the ground for seeds and insects.',
       feeding: true,
       flock: true,
       weight: 2,
@@ -66,7 +66,7 @@ export class DarkEyedJunco extends Junco {
     rank: 'species',
     name: 'Junco hyemalis',
     common: 'Dark-eyed Junco',
-    note: 'The Oregon form here: dark slate hood, brown back, pinkish sides, pale pink bill. Present all year on the Miller Peninsula; the flocks on lawns and along the forest edge are largest from fall to spring. Winter flocks flash white outer tail feathers as they flush together into cover.',
+    note: 'The Oregon form here: dark slate hood, brown back, pinkish sides, pale pink bill. Present all year on the Miller Peninsula; the flocks on lawns and along the forest edge are largest from fall to spring.',
   };
 
   static override ecology: Partial<Ecology> = { flockSize: 20, scenes: { beach: 1 },
@@ -181,7 +181,7 @@ export abstract class Zonotrichia extends Passerellidae {
     feedTogether: {
       eats: 'fallenSeed',
       label: 'Feed as a flock',
-      cue: 'Winter flocks feed together on the ground near brush, scratching for fallen seed with both feet, and dash back into cover together at any alarm.',
+      cue: 'Winter flocks feed together on the ground near brush, scratching for fallen seed, and dash back into cover together at any alarm.',
       feeding: true,
       flock: true,
       weight: 2,
@@ -359,7 +359,7 @@ export abstract class Passerculus extends Passerellidae {
     feedTogether: {
       eats: 'grassBugs',
       label: 'Feed as a flock',
-      cue: 'Loose flocks walk and run through the short grass picking up insects, flushing ahead of a walker one or two at a time.',
+      cue: 'Loose flocks walk and run through the short grass picking up insects, flushing ahead of a walker.',
       feeding: true,
       flock: true,
     },
