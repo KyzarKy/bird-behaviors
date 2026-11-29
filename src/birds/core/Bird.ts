@@ -419,9 +419,12 @@ export abstract class Bird {
     if (!f) return yield* this.fly();
     yield* this.wait(f.delay(this));
     if (f.away) {
-      // Off past the edge of the scene the way the flock is going, a while out of sight, then back in to land.
+      // Off past the edge of the scene the way the flock is going, out of sight until the whole flock is (or a
+      // while has gone by), then back in a moment apart as they left, so they come back together.
       yield* this.flyTo({ x: f.heading > 0 ? STAGE.width + 15 : -15, y: Math.min(14, this.flight.ceiling) }, { land: false });
-      yield* this.wait(rand(4, 8));
+      const out = (b: Bird) => b.pos.x < -10 || b.pos.x > STAGE.width + 10;
+      for (let t = 0; t < 10 && !f.birds.every(out); t += 0.25) yield* this.wait(0.25);
+      yield* this.wait(5 + f.delay(this));
       this.airTime = 0;
       f.away = false;
     }
@@ -1605,16 +1608,22 @@ export abstract class Bird {
     this.world.burst('splash', body.x, 0, 6);
   }
 
-  /** How far to swim underwater, up to `span`: toward somewhere in the food, else away from the nearer end of the water. */
+  /**
+   * How far to swim underwater, up to `span`: toward somewhere in the food, else away from the nearer end of the
+   * water, or in a flock toward the middle of its room. A bird in a flock comes up in the room (see Flock.area).
+   */
   protected diveDx(span: number): number {
     const site = this.meal?.site;
     const water = this.world.habitat.water;
+    let dx: number;
     if (site && water) {
       const x = rand(Math.max(site.x[0], water.from + 4, this.pos.x - span), Math.min(site.x[1], 96, this.pos.x + span));
-      return clamp(x - this.pos.x, -span, span) || rand(-1, 1);
+      dx = clamp(x - this.pos.x, -span, span);
+    } else {
+      const dir = this.box ? this.inward : this.pos.x > 80 ? -1 : this.pos.x < 68 ? 1 : Math.random() < 0.5 ? -1 : 1;
+      dx = dir * span * rand(0.7, 1.1);
     }
-    const dir = this.pos.x > 80 ? -1 : this.pos.x < 68 ? 1 : Math.random() < 0.5 ? -1 : 1;
-    return dir * span * rand(0.7, 1.1);
+    return this.inBoxX(this.pos.x + dx) - this.pos.x || rand(-1, 1);
   }
 
   /** Run `main` to the end, calling `side` every frame alongside it. */
