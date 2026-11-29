@@ -29,10 +29,9 @@ export class Flock {
   birds: Bird[];
   /**
    * The turn under way: one flock behavior done together, or each bird on its own, with the individual behaviors
-   * it has `left` in this turn and the seconds it `wait`s before the next, and the `first` one if it has to fly
-   * back to the others before anything else. Null before the first turn.
+   * it has `left` in this turn and the seconds it `wait`s before the next. Null before the first turn.
    */
-  private turn: { together: string } | { own: Map<Bird, { left: number; wait: number; first?: string }> } | null = null;
+  private turn: { together: string } | { own: Map<Bird, { left: number; wait: number }> } | null = null;
   /**
    * Where the birds keep to, so the flock stays in one frame (see FRAME): around where the flock is while each goes
    * about its own business, or where it is going while it moves off together.
@@ -215,8 +214,8 @@ export class Flock {
       // Each bird starts its next behavior a moment after the last one ends, until it has done its share.
       for (const [b, t] of turn.own) {
         if (t.left > 0 && b.current === null && (t.wait -= dt) <= 0) {
-          b.perform(t.first ?? b.choose());
-          t.first = undefined;
+          // One that ended up out of the flock's room (see area), above or below the others too, flies back first.
+          b.perform(this.strays(b) ? 'fly' : b.choose());
           t.left--;
           t.wait = rand(1, 3);
         }
@@ -241,11 +240,14 @@ export class Flock {
       return;
     }
     this.ownTurns++;
-    const area = (this.area = this.anchor());
-    const out = (b: Bird) => b.pos.x < area.x[0] || b.pos.x > area.x[1] || b.pos.y < area.y[0] || b.pos.y > area.y[1];
-    // One that ended up away from the others, or above or below them, flies back to them first.
-    const back = (b: Bird) => (out(b) && b.autoOptions().some((o) => o.key === 'fly') ? { first: 'fly', wait: 0 } : { wait: rand(0, 4) });
-    this.turn = { own: new Map(this.birds.map((b) => [b, { left: 1 + Math.floor(Math.random() * 2), ...back(b) }])) };
+    this.area = this.anchor();
+    this.turn = { own: new Map(this.birds.map((b) => [b, { left: 1 + Math.floor(Math.random() * 2), wait: this.strays(b) ? 0 : rand(0, 4) }])) };
+  }
+
+  /** Whether `b` is out of the flock's room and can fly back to it. Checked whenever it starts a behavior of its own. */
+  private strays(b: Bird): boolean {
+    const a = this.area;
+    return !!a && (b.pos.x < a.x[0] || b.pos.x > a.x[1] || b.pos.y < a.y[0] || b.pos.y > a.y[1]) && b.autoOptions().some((o) => o.key === 'fly');
   }
 
   /**
