@@ -401,7 +401,7 @@ export abstract class Fringillidae extends Passeriformes {
     feedTogether: {
       eats: 'seedHeads',
       label: 'Feed together',
-      cue: 'The flock settles into one weedy patch or tree and feeds together, each bird on its own seed head, keeping up a soft twitter of contact calls, until one flies and the rest follow.',
+      cue: 'The flock settles into one weedy patch or tree and feeds together, each bird on its own seed head, until one flies and the rest follow.',
       feeding: true,
       flock: true,
       weight: 2,
