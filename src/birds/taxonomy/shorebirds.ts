@@ -1171,17 +1171,10 @@ export abstract class Alcidae extends Charadriiformes {
       label: 'Fly to a new spot',
       cue: 'Fast, low and direct over the water, with wingbeats so quick they whir. It turns wide, lands on the water with a skid and never perches.',
     },
-    feedTogether: {
-      eats: 'baitfish',
-      label: 'Feed together',
-      cue: 'Small groups fish together on open water, diving within moments of each other and swimming after small fish with their wings.',
-      feeding: true,
-      flock: true,
-    },
     raftTogether: {
       label: 'Raft together',
       needs: 'water',
-      cue: 'Flocks rest together in loose rafts on open water, preening and dozing, and dive together when disturbed.',
+      cue: 'Flocks rest together in loose rafts on open water, preening and dozing.',
       flock: true,
     },
   };

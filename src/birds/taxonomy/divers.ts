@@ -99,7 +99,7 @@ export abstract class Gaviidae extends Gaviiformes {
     feedTogether: {
       eats: 'baitfish',
       label: 'Feed together',
-      cue: 'Loose winter groups feed together, often peering underwater with the face in the water and diving within moments of each other after small fish.',
+      cue: 'Small groups feed together, dipping the head to look underwater before diving after small fish.',
       feeding: true,
       flock: true,
     },
@@ -145,7 +145,10 @@ export class CommonLoon extends Gavia {
     note: 'The big one: heavy dagger bill, blocky head, dark gray above and white below in winter, with a ragged white half-collar on the neck. Winter visitor to Discovery Bay from fall to spring; look off Gardiner Beach beyond the pilings. The yodeling is a summer lake sound.',
   };
 
-  static override ecology: Partial<Ecology> = {
+  // BirdWeb and Audubon: "solitary while feeding, but they congregate in loose flocks at night."
+  static override behaviors: BehaviorTable<CommonLoon> = { feedTogether: null };
+
+  static override ecology: Partial<Ecology> = { flockSize: 1,
     call: 'a tremolo laugh, ha-ha-ha-ha-ha (rare in winter); a mournful hoot',
     presence: [3, 3, 2, 2, 1, 1, 1, 0, 1, 2, 3, 3],
   };
@@ -332,7 +335,7 @@ export abstract class Podicipedidae extends Podicipediformes {
     raftTogether: {
       label: 'Raft together',
       needs: 'water',
-      cue: 'Between feeding bouts the flock gathers in a tight raft on open water and rests, necks drawn in and heads tucked, drifting together with the tide.',
+      cue: 'In winter the flock rests together on open water.',
       flock: true,
     },
   };
@@ -387,7 +390,10 @@ export class HornedGrebe extends Podiceps {
     note: 'Small and crisp in winter: black cap and back, clean white cheek and foreneck, flat-topped head and a short, straight, pale-tipped bill. Winter flocks of a few to a dozen in the shallows off Gardiner Beach from fall to spring. The gold “horns” are a summer feature.',
   };
 
-  static override ecology: Partial<Ecology> = { flockSize: 8,
+  // BirdWeb: "Less gregarious than the similar Eared Grebe"; Audubon: it "seldom gathers in large flocks."
+  static override behaviors: BehaviorTable<HornedGrebe> = { raftTogether: null };
+
+  static override ecology: Partial<Ecology> = { flockSize: 1,
     call: 'a rattling trill, krrrrr (mostly summer); silent in winter',
     presence: [3, 3, 2, 1, 0, 0, 0, 0, 1, 2, 3, 3],
   };
@@ -430,7 +436,10 @@ export class RedNeckedGrebe extends Podiceps {
     note: 'Larger and longer-necked than a Horned Grebe, with a dingy gray neck in winter, a dark cap and a heavy bill that is yellow at the base. One of the common winter grebes on Discovery Bay and the Strait, October to April, often a little offshore.',
   };
 
-  static override ecology: Partial<Ecology> = { flockSize: 3,
+  // BirdWeb: "Washington's wintering Red-necked Grebes are solitary."
+  static override behaviors: BehaviorTable<RedNeckedGrebe> = { raftTogether: null };
+
+  static override ecology: Partial<Ecology> = { flockSize: 1,
     call: 'a loud, braying series, ah-ah-ah-kerr (summer); mostly silent in winter',
     presence: [2, 2, 2, 2, 0, 0, 0, 0, 1, 2, 3, 2],
   };
@@ -512,7 +521,7 @@ export class WesternGrebe extends Aechmophorus {
     rank: 'species',
     name: 'Aechmophorus occidentalis',
     common: 'Western Grebe',
-    note: 'Long white neck and a black cap that runs down to the eye, with a greenish-yellow bill. Winter visitor to the bay and Strait, scattered flocks off Gardiner Beach from fall to spring, in smaller numbers than a few decades ago. Pairing displays start before spring. Winter flocks often rest together in tight rafts, heads tucked.',
+    note: 'Long white neck and a black cap that runs down to the eye, with a greenish-yellow bill. Winter visitor to the bay and Strait, scattered flocks off Gardiner Beach from fall to spring, in smaller numbers than a few decades ago. Pairing displays start before spring. Highly gregarious, wintering in large flocks.',
   };
 
   static override ecology: Partial<Ecology> = { flockSize: 30,
@@ -691,13 +700,13 @@ export abstract class Phalacrocoracidae extends Suliformes {
     feedTogether: {
       eats: 'baitfish',
       label: 'Fish together',
-      cue: 'Flocks sometimes fish together, swimming in a long line and diving one after another as they drive a school of fish ahead of them.',
+      cue: 'Birds sometimes forage together in groups, diving for fish.',
       feeding: true,
       flock: true,
     },
     dryTogether: {
       label: 'Dry wings side by side',
-      cue: 'After fishing, the flock lines up on pilings or rocks a few birds to a perch, every one holding its wings spread out to dry.',
+      cue: 'After fishing, the flock perches together on pilings or rocks, every one holding its wings spread out to dry.',
       flock: true,
     },
   };
@@ -864,6 +873,9 @@ export class PelagicCormorant extends Urile {
     common: 'Pelagic Cormorant',
     note: 'The slimmest cormorant, with a thin neck, a thin dark bill and a small head. In summer a white patch shows on the flank. Nests on the cliffs of Protection Island and is present all year, often on rocks and pilings along the bay.',
   };
+
+  // BirdWeb: "Feeding is a solitary activity." It still dries its wings with the others.
+  static override behaviors: BehaviorTable<PelagicCormorant> = { feedTogether: null };
 
   static override ecology: Partial<Ecology> = { flockSize: 6,
     perches: ['rock', 'post'],

@@ -1256,7 +1256,7 @@ export abstract class Pelecanidae extends Pelecaniformes {
     },
     lineFlight: {
       label: 'Fly in a line',
-      cue: 'Pelicans travel in long lines low over the waves, each bird copying the flaps and glides of the one ahead, so a ripple of wingbeats runs down the line.',
+      cue: 'Pelicans travel in single file low over the waves, flapping and gliding in unison.',
       flock: true,
       weight: 2,
     },
@@ -1294,7 +1294,7 @@ export class BrownPelican extends Pelecanus {
     rank: 'species',
     name: 'Pelecanus occidentalis',
     common: 'Brown Pelican',
-    note: 'Gray-brown and very large, with a pale yellow head and a long bill and pouch. Adults in breeding plumage have a chestnut hind neck. After breeding in California and Mexico, a few come north to the Salish Sea in late summer and fall, and one may turn up on a Gardiner piling or over the bay. Travels in long lines low over the water, the birds flapping and gliding in turn.',
+    note: 'Gray-brown and very large, with a pale yellow head and a long bill and pouch. Adults in breeding plumage have a chestnut hind neck. After breeding in California and Mexico, a few come north to the Salish Sea in late summer and fall, and one may turn up on a Gardiner piling or over the bay. Travels in single file low over the water, the birds flapping and gliding in unison.',
   };
 
   static override ecology: Partial<Ecology> = { flockSize: 10,
