@@ -182,6 +182,8 @@ export interface BehaviorSpec {
   feeding?: boolean;
   /** Done by the whole flock together. Listed only for species seen in flocks; picking it turns the Flock setting on. */
   flock?: boolean;
+  /** A flock behavior that takes the flock off past the edge of the scene for a while before it comes back (see Bird.flyTogether). */
+  leaves?: boolean;
   /** The food it goes after, if it differs by scene then per scene. The scene shows that food while this bird is in it. */
   eats?: FoodKind | Partial<Record<HabitatId, FoodKind>>;
 }

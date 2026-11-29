@@ -333,7 +333,7 @@ export abstract class Bird {
 
   /** The room this bird keeps to in a flock (see Flock.area), else null. */
   protected get box(): Box | null {
-    return this.flock?.area ?? null;
+    return this.flock && !this.flock.away ? this.flock.area : null;
   }
 
 
@@ -418,6 +418,13 @@ export abstract class Bird {
     const f = this.flock;
     if (!f) return yield* this.fly();
     yield* this.wait(f.delay(this));
+    if (f.away) {
+      // Off past the edge of the scene the way the flock is going, a while out of sight, then back in to land.
+      yield* this.flyTo({ x: f.heading > 0 ? STAGE.width + 15 : -15, y: Math.min(14, this.flight.ceiling) }, { land: false });
+      yield* this.wait(rand(4, 8));
+      this.airTime = 0;
+      f.away = false;
+    }
     const dest = f.destination(this) ?? this.findPerch(undefined, 'far') ?? this.groundSpot(this.pos.x > 50 ? 15 : 85, 8);
     if (!(yield* this.flyOver(dest)) && dest.y <= 0.05) yield* this.moveOnGround(dest.x);
     yield* this.relax();
@@ -545,8 +552,10 @@ export abstract class Bird {
 
     if (!this.airborne) yield* this.takeOff(target);
 
-    // The bird stays between x 1 and 99, so a target past that is reached at the edge, not chased into it forever.
-    let goal = { x: clamp(target.x, 1, 99), y: target.y };
+    // The bird stays between x 1 and 99, so a target past that is reached at the edge, not chased into it forever;
+    // a flock that is away (see flyTogether) goes on past the edge, out of sight, and a bird still out there comes back in.
+    const off = this.flock?.away ? 20 : Math.max(0, 1 - this.pos.x, this.pos.x - 99);
+    let goal = { x: clamp(target.x, 1 - off, 99 + off), y: target.y };
     let reached = true;
     // In a flock it keeps to its box. Its perches and spots are all in the box; anything else it lands under, on the ground.
     const box = this.box;
@@ -607,7 +616,7 @@ export abstract class Bird {
       heading += clamp(turn, -maxTurn, maxTurn);
       const nv = v < wantMag ? Math.min(wantMag, v + accel * dt) : Math.max(wantMag, v - decel * dt);
       this.vel = { x: Math.cos(heading) * nv, y: Math.sin(heading) * nv };
-      this.pos.x = clamp(this.pos.x + this.vel.x * dt, 1, 99);
+      this.pos.x = clamp(this.pos.x + this.vel.x * dt, 1 - off, 99 + off);
       this.pos.y += this.vel.y * dt;
       if (dist > 2) this.pos.y = Math.max(this.pos.y, this.restY(this.pos.x) + 0.4);
       // A wide turn swings it up, but not out of the top of the scene.

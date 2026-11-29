@@ -40,6 +40,10 @@ export class Flock {
   area: Box | null = null;
   /** The room the flock moves to if the behavior under way takes it somewhere (see destination). */
   private moveArea: Box | null = null;
+  /** While the flock is off past the edge of the scene (see Bird.flyTogether), no room holds the birds. */
+  away = false;
+  /** Which way the flock is heading when it moves. */
+  heading: 1 | -1 = 1;
   private ownTurns = 0;
   private plan = new Map<Bird, { delay: number; to: Vec | null }>();
 
@@ -171,6 +175,7 @@ export class Flock {
     this.plan.clear();
     this.turn = null;
     this.area = this.moveArea = null;
+    this.away = false;
     // One bird is drawn at the species' size, whatever its plumage, so plumages compare side by side.
     keep.scale(1);
     return keep;
@@ -179,6 +184,7 @@ export class Flock {
   /** Every bird does `key`, a flock behavior. */
   perform(key: string) {
     this.planMove();
+    this.away = !!behaviorsOf(this.lead.constructor as SpeciesClass).find((b) => b.key === key)?.spec.leaves;
     for (const b of this.birds) b.perform(key);
     this.turn = { together: key };
   }
@@ -256,7 +262,10 @@ export class Flock {
     const c = this.center().x;
     const mid = (lo + hi) / 2;
     const half = Math.min(span / 2, (hi - lo) / 2);
-    const to = c > mid ? rand(lo + half, Math.max(lo + half, mid)) : rand(Math.min(hi - half, mid), hi - half);
+    // The half of the range away from where the flock is now, and at least half a frame from it where there is room.
+    const between = (a: number, b: number) => clamp(rand(Math.min(a, b), Math.max(a, b)), lo + half, hi - half);
+    const to = c > mid ? between(lo + half, Math.min(mid, c - FRAME.width / 2)) : between(Math.max(mid, c + FRAME.width / 2), hi - half);
+    this.heading = to >= c ? 1 : -1;
     const order = [...this.birds].sort((a, b) => a.pos.x - b.pos.x);
     const first = Math.floor(Math.random() * order.length);
     this.area = this.anchor();

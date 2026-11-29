@@ -267,6 +267,25 @@ describe('flocks', () => {
         }));
     }
   }
+
+  it('a flock behavior that leaves the scene goes past the edge, out of sight, and comes back to land', () =>
+    seeded(5, () => {
+      const Base = flocking.find((c) => !make(c).ecology.swims && make(c).flight.endurance > 60)!;
+      class Away extends Base {
+        static override behaviors = { flyTogether: { label: 'Fly off', cue: 'Off out of the scene and back.', flock: true, leaves: true } };
+      }
+      const f = new Flock(make(Away as unknown as (typeof SPECIES)[number]));
+      f.grow();
+      f.perform('flyTogether');
+      let gone = false;
+      for (let frames = 0; frames < 30 * 60 && f.birds.some((b) => b.current === 'flyTogether'); frames++) {
+        f.update(1 / 30);
+        gone ||= f.birds.every((b) => b.pos.x < 0 || b.pos.x > 100);
+      }
+      expect(gone, 'the whole flock was out of the scene at once').toBe(true);
+      expect(f.birds.filter((b) => b.current === 'flyTogether').length, 'still away after a minute').toBe(0);
+      for (const b of f.birds) expect(b.pos.x >= 0 && b.pos.x <= 100 && !b.airborne, 'back on stage and landed').toBe(true);
+    }));
 });
 
 describe('drawn wingbeat rate', () => {
