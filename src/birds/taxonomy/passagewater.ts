@@ -398,7 +398,7 @@ export abstract class Anser extends Anatidae {
     },
     flyInFormation: {
       label: 'Take off in a V, calling',
-      cue: 'Head-tossing spreads through the flock before it lifts off, and the whole flock calls as it climbs into lines and Vs.',
+      cue: 'The whole flock calls as it lifts off and climbs into lines and Vs.',
       flock: true,
       weight: 2,
     },

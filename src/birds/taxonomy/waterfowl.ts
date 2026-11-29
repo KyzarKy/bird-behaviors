@@ -73,15 +73,9 @@ export abstract class Anatidae extends Anseriformes {
     return 16;
   }
 
-  /** Head-tossing first, then off in formation. Listed by the geese and swans, which fly in Vs and lines. */
+  /** Off in formation, the first bird calling. Listed by the geese and swans, which fly in Vs and lines. */
   *flyInFormation(): Script {
     yield* this.settle();
-    const neck = this.restingPose().neck;
-    for (let i = 0, n = 2 + Math.floor(rand(0, 3)); i < n; i++) {
-      yield* this.poseTo({ head: 0.7, neck: neck + 0.15 }, 0.12);
-      yield* this.poseTo({ head: -0.15, neck }, 0.14);
-    }
-    yield* this.relax(0.1);
     if (this.flock?.station(this).rank === 0) this.say(this.ecology.call, 2);
     yield* this.formationFlight(this.formation, this.formationHeight);
   }
@@ -1047,7 +1041,7 @@ export abstract class Branta extends Anatidae {
     },
     flyInFormation: {
       label: 'Take off in a V',
-      cue: 'Before flying, family members toss their heads up and down, sometimes for many minutes, and the one that started usually leaves first. The low grunting turns to loud honking as they lift off, and in the air the flock falls into a V or a slanting line.',
+      cue: 'The low grunting turns to loud honking as they lift off, and in the air the flock falls into a V or a slanting line.',
       flock: true,
       weight: 2,
     },
@@ -1105,8 +1099,8 @@ export class Brant extends Branta {
       cue: 'The flock feeds together in the shallows, tipping up for eelgrass, while a few birds float with heads up, watching.',
     },
     flyInFormation: {
-      label: 'Fly off in a long, low line',
-      cue: 'Brant seldom form the neat V of Canada Geese. Flocks fly low over the water in long, wavering lines and loose bunches, calling a low cruk.',
+      label: 'Fly off in a long line',
+      cue: 'Flocks fly in long, wavering lines and loose bunches, calling a low ruk-ruk.',
     },
   };
 
@@ -1177,7 +1171,7 @@ export abstract class Cygnus extends Anatidae {
     },
     flyInFormation: {
       label: 'Take off together in a line',
-      cue: 'A family takes off together after a long run across the water, the gray cygnets with their white parents, and flies low in a line or a shallow V on slow, heavy wingbeats.',
+      cue: 'A family takes off together, the gray cygnets with their white parents, and flies low in a line or a shallow V on slow, heavy wingbeats.',
       flock: true,
       weight: 2,
     },
