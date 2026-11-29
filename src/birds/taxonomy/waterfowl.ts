@@ -1061,12 +1061,12 @@ export class Brant extends Branta {
     rank: 'species',
     name: 'Branta bernicla',
     common: 'Brant',
-    note: 'A small, dark sea goose with a black head and neck and a partial white necklace. Winter and spring on Discovery Bay, a local specialty, feeding on eelgrass at low tide in the shallows off Gardiner Beach. Rarely seen away from salt water. Flocks fly low over the water in long, wavering lines rather than a V.',
+    note: 'A small, dark sea goose with a black head and neck and a partial white necklace. Winter and spring on Discovery Bay, a local specialty, feeding on eelgrass at low tide in the shallows off Gardiner Beach. Rarely seen away from salt water. Flocks fly in long, wavering lines and loose bunches; migrating flocks may fly very high.',
   };
 
   static override ecology: Partial<Ecology> = {
     flockSize: 25,
-    call: 'cruk-cruk-cruk (a low, guttural chorus)',
+    call: 'ruk-ruk',
     presence: [2, 2, 3, 3, 1, 0, 0, 0, 0, 0, 1, 2],
   };
 
