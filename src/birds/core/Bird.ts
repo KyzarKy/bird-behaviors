@@ -405,7 +405,10 @@ export abstract class Bird {
   // -------------------------------------------------------------- behaviors
 
   *fly(): Script {
-    const dest = this.findPerch(undefined, 'far') ?? this.groundSpot(this.pos.x > 50 ? 15 : 85, 8);
+    // A flock up in the trees (see box) has no ground in its room: with no perch free there, the bird stays put.
+    const high = !!this.box && this.box.y[0] > 0.05;
+    const dest = this.findPerch(undefined, 'far') ?? (high ? null : this.groundSpot(this.pos.x > 50 ? 15 : 85, 8));
+    if (!dest) return yield* this.lookAround(rand(2, 4));
     if (!(yield* this.flyOver(dest)) && dest.y <= 0.05) yield* this.moveOnGround(dest.x);
     yield* this.relax();
   }

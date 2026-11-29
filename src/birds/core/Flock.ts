@@ -38,6 +38,8 @@ export class Flock {
    * about its own business, or where it is going while it moves off together.
    */
   area: Box | null = null;
+  /** The room the flock moves to if the behavior under way takes it somewhere (see destination). */
+  private moveArea: Box | null = null;
   private ownTurns = 0;
   private plan = new Map<Bird, { delay: number; to: Vec | null }>();
 
@@ -168,7 +170,7 @@ export class Flock {
     this.birds = [keep];
     this.plan.clear();
     this.turn = null;
-    this.area = null;
+    this.area = this.moveArea = null;
     // One bird is drawn at the species' size, whatever its plumage, so plumages compare side by side.
     keep.scale(1);
     return keep;
@@ -186,8 +188,12 @@ export class Flock {
     return this.plan.get(bird)?.delay ?? 0;
   }
 
-  /** Where `bird` goes when the flock moves, or null for a perch of its own. */
+  /**
+   * Where `bird` goes when the flock moves, or null for a perch of its own. Asking is what moves the flock's room
+   * (see area) to where it is going: a flock behavior that stays put keeps the room it has.
+   */
   destination(bird: Bird): Vec | null {
+    if (this.moveArea) [this.area, this.moveArea] = [this.moveArea, null];
     return this.plan.get(bird)?.to ?? null;
   }
 
@@ -253,7 +259,8 @@ export class Flock {
     const to = c > mid ? rand(lo + half, Math.max(lo + half, mid)) : rand(Math.min(hi - half, mid), hi - half);
     const order = [...this.birds].sort((a, b) => a.pos.x - b.pos.x);
     const first = Math.floor(Math.random() * order.length);
-    this.area = perched ? this.perchArea() : this.anchor({ x: to, y: 0 });
+    this.area = this.anchor();
+    this.moveArea = perched ? this.perchArea() : this.anchor({ x: to, y: 0 });
     this.plan.clear();
     order.forEach((b, i) => {
       const x = clamp(to - half + i * gap, lo, hi);
