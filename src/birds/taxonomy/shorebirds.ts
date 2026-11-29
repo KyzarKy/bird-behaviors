@@ -432,12 +432,6 @@ export abstract class Calidris extends Scolopacidae {
       label: 'Flush and wheel',
       cue: 'Takes off calling, swings out over the water and back in a low, fast arc. In a flock the whole group turns at once and the flash alternates between dark backs and white bellies.',
     },
-    wheelTogether: {
-      label: 'Wheel as a flock',
-      cue: 'The whole flock lifts at once and flies low and fast over the water, every bird turning at the same instant, so the flock flashes dark backs, then white bellies, before it swings back in and lands together.',
-      flock: true,
-      weight: 2,
-    },
   };
 
   *wheel(): Script {
@@ -535,6 +529,16 @@ export class Dunlin extends Calidris {
 
   static override flight: Partial<FlightProfile> = { flapRate: 9 };
 
+  // The sources describe the wheeling for the Dunlin; the other Calidris here wait for a source.
+  static override behaviors: BehaviorTable<Dunlin> = {
+    wheelTogether: {
+      label: 'Wheel as a flock',
+      cue: 'The whole flock lifts at once and flies low and fast over the water, twisting and banking in unison, so the flock flashes dark backs, then white underwings, before it swings back in and lands together.',
+      flock: true,
+      weight: 2,
+    },
+  };
+
   static override ecology: Partial<Ecology> = { flockSize: 30,
     posture: 0.05,
     call: 'treeep (rough and reedy)',
@@ -565,7 +569,7 @@ export class WesternSandpiper extends Calidris {
     rank: 'species',
     name: 'Calidris mauri',
     common: 'Western Sandpiper',
-    note: 'A small peep with a long, drooping bill and black legs; rusty scapulars show on fall juveniles. Migrates through Discovery Bay in late April and May and again from July to September. Migrant flocks can be huge, and the birds feed, flush and turn together.',
+    note: 'A small peep with a long, drooping bill and black legs; rusty scapulars show on fall juveniles. Migrates through Discovery Bay in late April and May and again from July to September. Migrant flocks can be huge.',
   };
 
   static override flight: Partial<FlightProfile> = { flapRate: 10 };
