@@ -1,4 +1,4 @@
-import { eatsIn, FOODS, type FoodKind, type FoodSite } from './food';
+import { eatsIn, FOODS, type FoodKind, type FoodSite, type FoodSpec } from './food';
 import { behaviorsOf, resolveTraits, variantsOf, type BirdClass } from './reflect';
 import type { BehaviorTable, Ecology, FlightProfile, Item, Look, PerchKind, Script, Taxon, Variant, Variants, Vec } from './traits';
 import type { Box, Flock } from './Flock';
@@ -282,7 +282,7 @@ export abstract class Bird {
     const kind = spec && eatsIn(spec, this.world.habitat.id);
     const all = this.world.site(kind ?? null);
     // In a flock, only the part of the food in the room it keeps to.
-    const site = all && (this.boxSite(all, !!FOODS[kind!]?.hidden) ?? all);
+    const site = all && (this.boxSite(all, FOODS[kind!]) ?? all);
     this.meal = kind && site ? { kind, site } : null;
     // Feeding ends any peek, and none start until it is over. An animal of the kind the bird eats that
     // was showing holds still where it is: if the bird goes for it, it is the prey (see aimAt).
@@ -356,16 +356,17 @@ export abstract class Bird {
 
   /**
    * The part of `site` in the box: what a bird in a flock feeds from. Null if too little of it is there, or it is
-   * too high or low, or the food is a hidden animal that could show anywhere along the site and the site is not all in the box.
+   * too high or low, or too narrow for a run through it (food taken on the wing), or the food is a hidden animal
+   * that could show anywhere along the site and the site is not all in the box.
    */
-  private boxSite(site: FoodSite, hidden: boolean): FoodSite | null {
+  private boxSite(site: FoodSite, { hidden, onWing }: Partial<FoodSpec> = {}): FoodSite | null {
     const b = this.box;
     if (!b) return site;
     const lo = Math.max(site.x[0], b.x[0]);
     const hi = Math.min(site.x[1], b.x[1]);
     const y = site.onBottom ? -DEEP : site.y;
     // No slack above: the box's top already leaves just the room a bird's head takes in the frame.
-    if (hi - lo < 3 || y < b.y[0] - 3 || y > b.y[1] || (hidden && (lo > site.x[0] || hi < site.x[1]))) return null;
+    if (hi - lo < (onWing ? 10 : 3) || y < b.y[0] - 3 || y > b.y[1] || (hidden && (lo > site.x[0] || hi < site.x[1]))) return null;
     const stand: [number, number] | undefined = site.stand && [Math.max(lo, site.stand[0]), Math.min(hi, site.stand[1])];
     if (stand && stand[1] - stand[0] < 2) return null;
     const units = site.units?.filter((u) => u.x >= lo && u.x <= hi && u.y <= b.y[1]);
@@ -378,7 +379,7 @@ export abstract class Bird {
     const spec = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec;
     const kind = spec && eatsIn(spec, this.world.habitat.id);
     const site = kind ? this.world.site(kind) : null;
-    return !!site && !this.boxSite(site, !!FOODS[kind!]?.hidden);
+    return !!site && !this.boxSite(site, FOODS[kind!]);
   }
 
   update(dt: number) {
@@ -1937,7 +1938,11 @@ export abstract class Bird {
       // The run starts level with the bug: on this side of it if that is still ahead, else on past both, to swing
       // round and come back at it.
       const run = rand(6, 10);
-      const x = (bug.x - dir * run - this.pos.x) * dir > 0 ? bug.x - dir * run : (dir > 0 ? Math.max(bug.x, this.pos.x) : Math.min(bug.x, this.pos.x)) + dir * run;
+      let x = (bug.x - dir * run - this.pos.x) * dir > 0 ? bug.x - dir * run : (dir > 0 ? Math.max(bug.x, this.pos.x) : Math.min(bug.x, this.pos.x)) + dir * run;
+      // No room on past it (the edge of the flock's room or the stage): it turns round now, to the start of a run
+      // between it and the bug, and comes at the bug from there, not past it to the edge and round in a loop.
+      const [lo, hi] = this.box?.x ?? [1, 99];
+      if (x < lo || x > hi) x = clamp(bug.x + dir * run, lo, hi);
       yield* this.flyTo({ x, y: bug.y }, { ...opts, land: false });
     }
     yield* this.flyTo(bug, { ...opts, land: false });

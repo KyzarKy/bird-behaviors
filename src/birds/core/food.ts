@@ -44,6 +44,8 @@ export interface FoodSpec {
   item: Item | null;
   /** A small animal that keeps out of sight and shows itself now and then (a peek). Plants and the flock are always in view and never peek. */
   hidden?: boolean;
+  /** Taken on the wing in long runs through it (see Bird.sweepTo), so a flock bird needs a run's width of it in its room. */
+  onWing?: boolean;
 }
 
 export const FOODS: Record<FoodKind, FoodSpec> = {
@@ -63,7 +65,7 @@ export const FOODS: Record<FoodKind, FoodSpec> = {
   litterBugs: { item: 'insect', hidden: true },
   barkBugs: { item: 'insect', hidden: true },
   leafBugs: { item: 'caterpillar', hidden: true },
-  swarm: { item: 'insect' },
+  swarm: { item: 'insect', onWing: true },
   sandCritters: { item: 'crab', hidden: true },
   clams: { item: 'clam' },
   mussels: { item: 'mussel' },

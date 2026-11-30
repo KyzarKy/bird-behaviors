@@ -155,7 +155,10 @@ export class Flock {
     const half = FRAME.width / 2 - pad.x - Flock.turn(size);
     const tall = FRAME.height - pad.below - pad.above - Flock.turn(size);
     const high = this.birds.filter((b) => b.pos.y > tall / 2);
-    const at = c ?? { x: this.center().x, y: high.length * 2 > this.birds.length ? high.reduce((s, b) => s + b.pos.y, 0) / high.length : -Infinity };
+    // Most of the flock up high: the band is on the middle bird by height, which is one of them. The mean of the
+    // high birds alone would sit above the middle of a flock that is always in the air, and the band crept up off it.
+    const ys = this.birds.map((b) => b.pos.y).sort((p, q) => p - q);
+    const at = c ?? { x: this.center().x, y: high.length * 2 > this.birds.length ? ys[Math.floor(ys.length / 2)] : -Infinity };
     const x = clamp(at.x, half + 1, STAGE.width - half - 1);
     // No lower than the ground or the bottom of the water, so a frame on dry land is not half soil.
     const world = this.lead.world;
