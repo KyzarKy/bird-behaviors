@@ -642,8 +642,10 @@ export abstract class Bird {
       }
       else if (Math.abs(turn) > 2) {
         // Starting one back down after a climb, or back up after a drop, it swings out the way it faces, so its
-        // facing doesn't flip one way and back.
-        if (Math.abs(turn) > 2.6 && Math.abs(dx) < Math.abs(dy) && Math.cos(heading + turn / 2) * this.pose.facing < 0) turn -= Math.sign(turn) * TAU;
+        // facing doesn't flip one way and back. Pulling out of a dive, though, it turns up first, not on down.
+        const alt = turn - Math.sign(turn) * TAU;
+        const pullsUp = Math.sin(heading) > -0.3 || Math.sign(alt) === Math.sign(Math.cos(heading));
+        if (Math.abs(turn) > 2.6 && Math.abs(dx) < Math.abs(dy) && Math.cos(heading + turn / 2) * this.pose.facing < 0 && pullsUp) turn = alt;
         // With no room below, it goes up and over, not down through the ground. Turning through level flight is
         // fine; only a turn that would swing it steeply down goes the other way. Landing on a spot more below it
         // than beside it, down is where it is going: it drops onto it, not loops up and over it.
