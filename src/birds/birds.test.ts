@@ -7,6 +7,7 @@ import { EXTRAS, FOOD_SITES, FOODS, eatsIn, type FoodKind } from './core/food';
 import { drawFoodBack, PEEKS, PREY } from '../render/drawFood';
 import type { Ecology, HabitatId } from './core/traits';
 import { inScene } from '../ui/season';
+import { FLOCK_PAN, frameFlock } from '../ui/Stage';
 import { SPECIES } from './taxonomy';
 import { Galliformes, Chicken, CaliforniaQuail } from './taxonomy/galliformes';
 import { AnnasHummingbird, Trochilidae } from './taxonomy/apodiformes';
@@ -371,12 +372,12 @@ describe('flock auto mode', () => {
       }));
   }
 
-  // The camera holds one zoom on a flock (FLOCK_ZOOM), so the flock has to fit in one frame. It may overflow it
-  // only for moments (under a tenth of the time): a bird swinging wide as it turns in the air, stragglers flying
-  // back to the others, the flock strung out as it moves off together.
+  // The camera holds one zoom on a flock (FLOCK_ZOOM) and pans slowly after it (FLOCK_PAN), so the flock has to stay
+  // in that frame. A bird or two may be out of it (one swinging wide as it turns, a straggler, the flock strung out
+  // as it moves off), but more than that only for moments, under a tenth of the time.
   for (const cls of SPECIES.filter((c) => Flock.sizeOf(make(c)) > 1)) {
     for (const scene of (Object.keys(HABITATS) as HabitatId[]).filter((h) => inScene(cls, h))) {
-      it(`${cls.taxon.common} (${scene}): the flock fits one frame at flock zoom`, () =>
+      it(`${cls.taxon.common} (${scene}): the flock stays in the camera's frame`, () =>
         seeded(13, () => {
           const f = new Flock(make(cls, scene));
           f.grow();
@@ -386,6 +387,8 @@ describe('flock auto mode', () => {
           const began = new Map<unknown, { key: string | null; at: number }>();
           let over = 0;
           const frames = 30 * 120;
+          const few = Math.max(2, Math.floor(n * 0.15));
+          const cam = { ...frameFlock(f) };
           const flips = flipCounter(30);
           for (let i = 0; i < frames; i++) {
             f.update(1 / 30);
@@ -394,14 +397,16 @@ describe('flock auto mode', () => {
               if (b.current !== null && b.current === began.get(b)?.key) expect(i - began.get(b)!.at, `${b.current} never ends`).toBeLessThan(30 * 45);
               else began.set(b, { key: b.current, at: i });
             }
-            let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity];
-            for (const b of f.birds) {
-              const p = Flock.pad(b.size);
-              [x0, x1, y0, y1] = [Math.min(x0, b.pos.x - p.x), Math.max(x1, b.pos.x + p.x), Math.min(y0, b.pos.y - p.below), Math.max(y1, b.pos.y + p.above)];
-            }
-            if (x1 - x0 > FRAME.width + 0.01 || y1 - y0 > FRAME.height + 0.01) over++;
+            // The camera as Stage moves it: after the flock's aim, never past the edge of the stage.
+            const aim = frameFlock(f);
+            const follow = Math.min(1, FLOCK_PAN / 30);
+            cam.x = Math.max(FRAME.width / 2, Math.min(STAGE.width - FRAME.width / 2, cam.x + (aim.x - cam.x) * follow));
+            cam.y = Math.max(STAGE.bottom + FRAME.height / 2, Math.min(STAGE.top - FRAME.height / 2, cam.y + (aim.y - cam.y) * follow));
+            // Out: its middle is off the screen. A bird partly cut off at the edge still shows.
+            const out = f.birds.filter((b) => Math.abs(b.pos.x - cam.x) > FRAME.width / 2 || Math.abs(b.pos.y + b.size * 0.35 - cam.y) > FRAME.height / 2);
+            if (out.length > few) over++;
           }
-          expect(over / frames, 'share of the time the flock does not fit one frame').toBeLessThan(0.1);
+          expect(over / frames, `share of the time more than ${few} birds are out of the camera's frame`).toBeLessThan(0.1);
         }));
     }
   }

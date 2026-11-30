@@ -7,6 +7,8 @@ import { drawBackdrop, drawForeground } from '../render/drawWorld';
 
 const HEIGHT = STAGE.top - STAGE.bottom;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+/** How quickly the camera pans after a flock (the share of the way it closes per second): slowly, so it doesn't jerk. */
+export const FLOCK_PAN = 1.5;
 
 interface Props {
   /** One bird, or a flock. */
@@ -57,7 +59,7 @@ export function Stage({ flock, closeUp, onBehaviorChange }: Props) {
       cam.zoom += (aim.zoom - cam.zoom) * Math.min(1, real * 4);
       const halfW = STAGE.width / 2 / cam.zoom;
       const halfH = HEIGHT / 2 / cam.zoom;
-      const follow = Math.min(1, real * (flock.on ? 1.5 : 5));
+      const follow = Math.min(1, real * (flock.on ? FLOCK_PAN : 5));
       cam.x += (aim.x - cam.x) * follow;
       cam.y += (aim.y - cam.y) * follow;
       cam.x = clamp(cam.x, halfW, STAGE.width - halfW);
@@ -109,7 +111,7 @@ export function Stage({ flock, closeUp, onBehaviorChange }: Props) {
  * Where the camera looks on a flock, at FLOCK_ZOOM: the middle of the room the birds keep to while each goes about
  * its own business (see Flock.area), so it stays put while they move about in it, else the middle of the flock.
  */
-function frameFlock(flock: Flock) {
+export function frameFlock(flock: Flock) {
   const a = flock.current ? null : flock.area;
   if (a) {
     const pad = Flock.pad(Math.max(...flock.birds.map((b) => b.size)));
