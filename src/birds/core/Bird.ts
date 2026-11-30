@@ -343,10 +343,15 @@ export abstract class Bird {
     return this.pos.x > (b ? (b.x[0] + b.x[1]) / 2 : 50) ? -1 : 1;
   }
 
-  /** x moved into the box, if there is one. */
+  /**
+   * x moved into the box, if there is one: as far back in from the edge as it was past it, so birds all heading
+   * past one edge spread out instead of stopping on the same spot.
+   */
   protected inBoxX(x: number): number {
     const b = this.box;
-    return b ? clamp(x, b.x[0], b.x[1]) : x;
+    if (!b) return x;
+    const [lo, hi] = b.x;
+    return clamp(x > hi ? 2 * hi - x : x < lo ? 2 * lo - x : x, lo, hi);
   }
 
   /**
@@ -528,7 +533,12 @@ export abstract class Bird {
   protected *idle(): Script {
     yield* this.settle();
     yield* this.relax(0.3);
-    for (;;) yield* this.lookAround(rand(1, 3));
+    for (;;) {
+      // Right on top of a flockmate, however they got there: a step aside.
+      if (this.onGround && this.flock?.birds.some((b) => b !== this && b.onGround && Math.abs(b.pos.x - this.pos.x) < this.size * 0.2))
+        yield* this.moveOnGround(this.pos.x + (Math.random() < 0.5 ? -1 : 1) * rand(0.4, 0.7) * this.size);
+      yield* this.lookAround(rand(1, 3));
+    }
   }
 
   // ------------------------------------------------------------- flight

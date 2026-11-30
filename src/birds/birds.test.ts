@@ -329,6 +329,28 @@ describe('flock auto mode', () => {
       }));
   }
 
+  // A crowded flock overlaps, but birds on the ground seldom stand on exactly the same spot, where two read as one:
+  // birds heading past the edge of the flock's room, or to the water's edge, used to stop on one spot.
+  for (const cls of SPECIES.filter((c) => ['Western Sandpiper', 'Dark-eyed Junco'].includes(c.taxon.common) && Flock.sizeOf(make(c)) > 1)) {
+    it(`${cls.taxon.common}: birds on the ground are seldom right on top of each other`, () =>
+      seeded(17, () => {
+        const f = new Flock(make(cls));
+        f.grow();
+        for (const b of f.birds) b.auto = true;
+        let [stacked, seen] = [0, 0];
+        for (let i = 0; i < 30 * 60; i++) {
+          f.update(1 / 30);
+          if (i % 30) continue;
+          const xs = f.birds.filter((b) => b.onGround).map((b) => b.pos.x);
+          for (const [a, x] of xs.entries()) {
+            seen++;
+            if (xs.some((y, k) => k !== a && Math.abs(y - x) < 0.2)) stacked++;
+          }
+        }
+        expect(stacked / Math.max(1, seen), "share of the time a bird stands on a flockmate's spot").toBeLessThan(0.2);
+      }));
+  }
+
   // The camera holds one zoom on a flock (FLOCK_ZOOM), so the flock has to fit in one frame. It may overflow it
   // only for moments (under a tenth of the time): a bird swinging wide as it turns in the air, stragglers flying
   // back to the others, the flock strung out as it moves off together.
