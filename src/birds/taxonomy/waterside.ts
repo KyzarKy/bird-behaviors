@@ -472,12 +472,15 @@ export abstract class Laridae extends Charadriiformes {
     if (!water) return yield* this.soar();
     const u = (((this.flock?.course.to ?? rand(0, 100)) * 7.31) % 1 + 1) % 1;
     const x0 = water.from + 8 + u * Math.max(0, 88 - water.from - 8);
+    this.flock?.moveTo(x0);
     yield* this.wait((this.flock?.delay(this) ?? 0) * 1.5);
     for (let i = 0; i < 4; i++) {
       const x = clamp(x0 + rand(-6, 6), water.from + 2, 97);
       yield* this.flyTo({ x, y: rand(4, 11) }, { land: false });
-      yield* this.flyTo({ x: x + rand(-1, 1), y: 0.5 }, { land: false, speed: 1.2 });
-      yield* this.flyTo({ x, y: rand(4, 9) }, { land: false });
+      // The drop and the climb carry on the way it is flying, not back under itself.
+      const dir = this.pose.facing;
+      yield* this.flyTo({ x: clamp(x + dir * rand(0.5, 1.5), water.from + 2, 97), y: 0.5 }, { land: false, speed: 1.2 });
+      yield* this.flyTo({ x: clamp(x + dir * rand(2, 4), water.from + 2, 97), y: rand(4, 9) }, { land: false });
     }
     yield* this.settle();
     yield* this.relax();
