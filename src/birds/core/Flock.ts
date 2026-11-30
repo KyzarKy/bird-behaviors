@@ -306,7 +306,7 @@ export class Flock {
     const far = (r: [number, number]) => Math.max(Math.abs(r[0] - c), Math.abs(r[1] - c));
     const [lo, hi] = options.reduce((a, b) => (far(b) > far(a) ? b : a));
     const n = this.birds.length;
-    const gap = Math.min(lead.ecology.flockSpacing * lead.size, (hi - lo) / Math.max(1, n));
+    const gap = Math.min(this.gap, (hi - lo) / Math.max(1, n));
     const half = Math.min((gap * (n - 1)) / 2, (hi - lo) / 2);
     const mid = (lo + hi) / 2;
     // The half of the range away from where the flock is now, and at least half a frame from it where there is room.
