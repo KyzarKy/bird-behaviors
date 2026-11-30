@@ -670,7 +670,9 @@ export class EurasianCollaredDove extends Streptopelia {
 
   static override flight: Partial<FlightProfile> = { flapRate: 6.5 };
 
-  static override ecology: Partial<Ecology> = { flockSize: 6, scenes: { beach: 1 },
+  static override ecology: Partial<Ecology> = {
+    // Flocks of 10 to several hundred gather at prime spots (All About Birds); 30 is the most a flock draws (FLOCK_CAP).
+    flockSize: 30, scenes: { beach: 1 },
     call: 'koo-KOO-kook (three notes, middle one stressed); harsh hwaah in flight',
     presence: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
   };
@@ -733,6 +735,8 @@ export class MourningDove extends Zenaida {
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 16, power: 0.8, agility: 0.5, flapRate: 7.5 };
 
   static override ecology: Partial<Ecology> = {
+    // Flocks of a few to 20 or more birds (Pennsylvania Game Commission).
+    flockSize: 20,
     call: 'cooOO-coo, coo, coo (mournful, slow)',
     presence: [1, 1, 1, 2, 2, 2, 2, 2, 2, 1, 1, 1],
   };
@@ -889,6 +893,8 @@ export class VauxsSwift extends Chaetura {
   };
 
   static override ecology: Partial<Ecology> = {
+    // Communal roosts of up to tens of thousands (All About Birds); 30 is the most a flock draws (FLOCK_CAP).
+    flockSize: 30,
     call: 'chip-chip-chip (dry, insect-like twittering)',
     presence: [0, 0, 0, 1, 2, 3, 3, 3, 2, 0, 0, 0],
   };

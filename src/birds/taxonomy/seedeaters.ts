@@ -216,7 +216,9 @@ export class WhiteCrownedSparrow extends Zonotrichia {
     note: 'Crisp black and white head stripes, gray breast, pink-orange bill. The Puget Sound form nests in brushy clearings and the dune edge at Gardiner and along the Miller Peninsula from April to August; a few stay through winter. Winter birds feed in flocks, often with Golden-crowned Sparrows; first-winter birds have brown and tan head stripes.',
   };
 
-  static override ecology: Partial<Ecology> = { flockSize: 12, scenes: { beach: 2 },
+  static override ecology: Partial<Ecology> = {
+    // Flocks may involve more than 100 birds (National Geographic).
+    flockSize: 100, scenes: { beach: 2 },
     call: 'pink! (a sharp, metallic chip)',
     song: 'I-whistle-then-buzz-chee-zee (a clear whistle, then buzzy trills)',
     presence: [1, 1, 2, 3, 3, 3, 3, 3, 2, 2, 1, 1],
@@ -528,7 +530,9 @@ export class PurpleFinch extends Haemorhous {
     note: 'Males are washed raspberry over head, back and breast, with a pale eyebrow and a short notched tail. Found in the conifer edge around Gardiner and the Miller Peninsula, scarce in winter and more regular from April to September. Outside the breeding season often in small flocks.',
   };
 
-  static override ecology: Partial<Ecology> = { flockSize: 8,
+  static override ecology: Partial<Ecology> = {
+    // Flocks of 2 to over 200, alone or with other species (Animal Diversity Web).
+    flockSize: 200,
     perches: ['treetop', 'branch'],
     call: 'pik (a dry, metallic note)',
     song: 'a rich, fast warble, longer and smoother than a robin’s',
@@ -661,7 +665,9 @@ export class AmericanGoldfinch extends Spinus {
 
   static override flight: Partial<FlightProfile> = { flapDuty: 0.3, cyclePeriod: 0.38 };
 
-  static override ecology: Partial<Ecology> = { flockSize: 15,
+  static override ecology: Partial<Ecology> = {
+    // Winter flocks of up to 300 are common (Birds of Stanford).
+    flockSize: 300,
     call: 'po-ta-to-chip',
     song: 'a long, bright string of twitters and whistles',
     presence: [1, 1, 1, 2, 3, 3, 3, 3, 3, 2, 1, 1],
@@ -744,6 +750,8 @@ export class RedCrossbill extends Loxia {
   };
 
   static override ecology: Partial<Ecology> = {
+    // Flocks of 50 to 60, and one estimated at 150, in a Carolinas irruption (Carolina Bird Club).
+    flockSize: 150,
     call: 'jip-jip-jip (hard and dry, usually heard overhead)',
     song: 'a jumble of warbles and chips',
     presence: [1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1],

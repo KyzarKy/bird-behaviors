@@ -27,6 +27,8 @@ export class BlackCappedChickadee extends Poecile {
   };
 
   static override ecology: Partial<Ecology> = {
+    // Alaska's chickadees roam in winter groups of six to 12 (Alaska Department of Fish and Game).
+    flockSize: 12,
     habitat: 'yard',
     call: 'chick-a-dee-dee-dee',
     song: 'fee-bee (two clear whistled notes, the second lower)',

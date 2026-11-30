@@ -113,7 +113,9 @@ export class Killdeer extends Charadrius {
 
   static override flight: Partial<FlightProfile> = { flapRate: 5.5 };
 
-  static override ecology: Partial<Ecology> = { flockSize: 6, scenes: { yard: 1 },
+  static override ecology: Partial<Ecology> = {
+    // Flocks of 10 to 100 or more outside the breeding season (Hinterland Who's Who).
+    flockSize: 100, scenes: { yard: 1 },
     call: 'kill-DEE kill-DEE dee-dee-dee',
     presence: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
   };
@@ -161,7 +163,9 @@ export class BlackBelliedPlover extends Pluvialis {
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 15, flapRate: 5 };
 
-  static override ecology: Partial<Ecology> = { flockSize: 10,
+  static override ecology: Partial<Ecology> = {
+    // Up to 150 loaf together at high tide in the Tijuana River estuary (San Diego County Bird Atlas).
+    flockSize: 150,
     posture: 0.4,
     call: 'plee-oo-ee (three plaintive notes)',
     presence: [1, 1, 1, 2, 2, 0, 1, 2, 2, 2, 1, 1],
@@ -278,7 +282,9 @@ export class BlackOystercatcher extends Haematopus {
     note: 'All black with a long orange-red bill, yellow eye and pink legs. Resident on rocky shore; look on the rocks and pilings around Gardiner and the bluffs of Protection Island rather than on open sand. Outside the nesting season they gather in loose flocks on rocky shores, roosting together at high tide.',
   };
 
-  static override ecology: Partial<Ecology> = { flockSize: 10,
+  static override ecology: Partial<Ecology> = {
+    // Winter flocks of dozens or even a few hundred (All About Birds); 30 is the most a flock draws (FLOCK_CAP).
+    flockSize: 30,
     call: 'wheep! wheep! wheep-wheep (piercing)',
     presence: [1, 1, 1, 2, 2, 2, 2, 2, 1, 1, 1, 1],
   };
@@ -1254,6 +1260,8 @@ export class PigeonGuillemot extends Cepphus {
   static override flight: Partial<FlightProfile> = { flapRate: 9 };
 
   static override ecology: Partial<Ecology> = {
+    // Up to 100 together on the water (Race Rocks Ecological Reserve).
+    flockSize: 100,
     call: 'a thin, high seeeee whistle',
     presence: [1, 1, 1, 2, 3, 3, 3, 3, 2, 1, 1, 1],
   };
@@ -1382,7 +1390,9 @@ export class MarbledMurrelet extends Brachyramphus {
     note: 'A small, dumpy alcid, black above and white below in winter and mottled brown in summer, with a thin bill. Scarce but regular on Discovery Bay and the strait; look for singles and pairs off Gardiner Beach, especially in summer.',
   };
 
-  static override ecology: Partial<Ecology> = { flockSize: 2,
+  static override ecology: Partial<Ecology> = {
+    // Mostly singles and pairs at sea, with groups of 3 to 17 (Evans Mack et al. 2004, Northwestern Naturalist).
+    flockSize: 17,
     call: 'keer! keer! (fast and gull-like, given in flight)',
     presence: [1, 1, 1, 2, 2, 2, 2, 2, 1, 1, 1, 1],
   };

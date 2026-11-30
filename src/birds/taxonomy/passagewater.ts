@@ -46,7 +46,8 @@ export class NorthernShoveler extends Spatula {
   };
 
   static override ecology: Partial<Ecology> = {
-    flockSize: 6,
+    // Small flocks that may gather in the hundreds (Smithsonian National Zoo); 30 is the most a flock draws (FLOCK_CAP).
+    flockSize: 30,
     call: 'thunk-thunk (the drake, soft and hollow); the hen gives a weak quack',
     presence: [1, 1, 1, 2, 1, 0, 0, 0, 1, 2, 1, 1],
   };
@@ -700,7 +701,9 @@ export class SemipalmatedPlover extends Charadrius {
 
   static override flight: Partial<FlightProfile> = { flapRate: 7 };
 
-  static override ecology: Partial<Ecology> = { flockSize: 12,
+  static override ecology: Partial<Ecology> = {
+    // Flocks of 200 to 600 (Smithsonian National Zoo).
+    flockSize: 600,
     call: 'chu-WEE (a rising, two-note whistle)',
     presence: [0, 0, 0, 1, 2, 1, 1, 2, 2, 1, 0, 0],
   };

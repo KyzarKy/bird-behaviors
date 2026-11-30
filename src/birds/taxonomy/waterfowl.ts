@@ -658,7 +658,8 @@ export class CommonGoldeneye extends Bucephala {
   };
 
   static override ecology: Partial<Ecology> = {
-    flockSize: 10,
+    // Often in flocks of 4 to 40, up to several hundred (All About Birds).
+    flockSize: 40,
     call: 'speer-ick (the drake in display); the wings whistle in flight',
     presence: [2, 2, 2, 1, 0, 0, 0, 0, 0, 1, 2, 2],
   };
@@ -856,7 +857,8 @@ export class HarlequinDuck extends Histrionicus {
   };
 
   static override ecology: Partial<Ecology> = {
-    flockSize: 6,
+    // In winter generally in small groups of 2 to 20 (Rodway 2006, Waterbirds).
+    flockSize: 20,
     call: 'ek-ek-ek (a squeaky, mouse-like squeal)',
     presence: [2, 2, 2, 1, 0, 0, 0, 0, 1, 1, 2, 2],
   };
