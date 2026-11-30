@@ -629,11 +629,9 @@ export abstract class Bird {
       // turns round to a point behind it: a hairpin there flicks it left and right, a goal it circles past ends
       // up beside it, and then the turn tightens.
       // In a flock, out of the box it turns back harder, so a slow turner's wide swing stays near the frame.
-      // Together these never turn it more than three times its own rate: much more, and it snaps round between
-      // one frame and the next.
       const strayed = !!box && (this.pos.x < box.x[0] || this.pos.x > box.x[1] || this.pos.y > box.y[1]);
       const homing = Math.abs(turn) > 2 ? 1 : 1 + 6 / Math.max(dist, 1);
-      const maxTurn = turnRate * dt * Math.min(3, homing * (strayed ? 3 : 1)) * (legTime > 8 ? 5 : 1);
+      const maxTurn = turnRate * dt * homing * (legTime > 8 ? 5 : 1) * (strayed ? 3 : 1);
       const room = this.pos.y - this.restY(this.pos.x);
       // A near-reversal keeps turning the way it started. With the goal straight behind, the shorter way (and
       // which way is down) flips from one frame to the next, and the bird would wobble on, facing left and
