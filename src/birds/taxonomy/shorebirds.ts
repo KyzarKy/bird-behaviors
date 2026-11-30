@@ -422,8 +422,11 @@ export abstract class Calidris extends Scolopacidae {
   *wheel(): Script {
     const edge = edgeOf(this.world.habitat.water);
     this.say(this.ecology.call, 2);
-    yield* this.flyTo({ x: edge + 15, y: 5 }, { land: false, speed: 1.3 });
-    yield* this.flyTo({ x: edge - 8, y: 3 }, { land: false, speed: 1.3 });
+    // In a flock, out only as far as the flock's room goes, and back a good way from there, so the arc keeps its
+    // swing instead of both ends meeting at the room's edge.
+    const out = Math.min(edge + 15, this.box?.x[1] ?? Infinity);
+    yield* this.flyTo({ x: out, y: 5 }, { land: false, speed: 1.3 });
+    yield* this.flyTo({ x: Math.min(edge - 8, out - 15), y: 3 }, { land: false, speed: 1.3 });
     yield* this.flyTo(this.groundSpot(edge - 12, 6));
     yield* this.relax();
   }

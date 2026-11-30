@@ -644,9 +644,9 @@ export abstract class Bird {
         // facing doesn't flip one way and back.
         if (Math.abs(turn) > 2.6 && Math.abs(dx) < Math.abs(dy) && Math.cos(heading + turn / 2) * this.pose.facing < 0) turn -= Math.sign(turn) * TAU;
         // With no room below, it goes up and over, not down through the ground. Turning through level flight is
-        // fine; only a turn that would swing it steeply down goes the other way. To a point more below it than
-        // beside it, down is where it is going: it drops onto it, not loops up and over it.
-        if (Math.sin(heading + turn / 2) < -0.5 && room < (2.5 * v) / turnRate && !(Math.abs(dx) < -dy)) turn -= Math.sign(turn) * TAU;
+        // fine; only a turn that would swing it steeply down goes the other way. Landing on a spot more below it
+        // than beside it, down is where it is going: it drops onto it, not loops up and over it.
+        if (Math.sin(heading + turn / 2) < -0.5 && room < (2.5 * v) / turnRate && !(land && Math.abs(dx) < -dy)) turn -= Math.sign(turn) * TAU;
       }
       side = Math.abs(turn) > 2 ? Math.sign(turn) : 0;
       heading += clamp(turn, -maxTurn, maxTurn);
