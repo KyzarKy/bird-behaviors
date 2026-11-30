@@ -978,6 +978,11 @@ export abstract class Bird {
   /** Walk, run or hop to x, as the species' gait dictates. Birds that cannot walk fly. */
   protected *moveOnGround(x: number, speedMul = 1): Script {
     x = Math.min(this.inBoxX(x), this.wadeMax());
+    // Not right on top of a flockmate standing there (a crowd at the water's edge would read as one bird): a step
+    // or two short, back the way it came.
+    const mates = this.flock?.birds.filter((b) => b !== this && b.onGround) ?? [];
+    const back = x > this.pos.x ? -1 : x < this.pos.x ? 1 : this.inward;
+    for (let k = 0; k < 4 && mates.some((b) => Math.abs(b.pos.x - x) < this.size * 0.2); k++) x = this.inBoxX(x + back * rand(0.25, 0.5) * this.size);
     const gait = this.ecology.gait;
     if (!this.onGround || gait === 'none') {
       yield* this.flyOver({ x, y: this.restY(x) });
