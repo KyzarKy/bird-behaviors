@@ -435,7 +435,9 @@ export abstract class Bird {
     const top = Math.min(this.flight.ceiling, STAGE.top - 6);
     const start = this.world.time;
     for (let j = 0; j < turns; j++) {
-      const c = at(j);
+      // A turn past the edge of the flock's room is folded back into it (see inBoxX), so the path keeps its swings
+      // instead of piling every turn up at the edge.
+      const c = { x: this.inBoxX(at(j).x), y: at(j).y };
       const s = squeeze(j);
       const to = { x: clamp(c.x + Math.cos(a + j * 0.4) * d * spread.x * s, 3, 97), y: clamp(c.y + Math.sin(a + j * 0.4) * d * spread.y * s, 1.5, top) };
       const left = Math.max(0.4, start + (j + 1) * every - this.world.time);
