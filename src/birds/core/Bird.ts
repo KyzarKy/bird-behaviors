@@ -625,14 +625,15 @@ export abstract class Bird {
       const wantMag = Math.hypot(wx, wy);
       let heading = v > 0.5 ? Math.atan2(this.vel.y, this.vel.x) : want;
       let turn = angleDiff(want, heading);
+      const room = this.pos.y - this.restY(this.pos.x);
       // Turn rate tightens close in (and after a long miss) so nothing orbits its target forever. Not while it
-      // turns round to a point behind it: a hairpin there flicks it left and right, a goal it circles past ends
-      // up beside it, and then the turn tightens.
+      // turns round to a point behind it with room below for the wider turn: a hairpin there flicks it left and
+      // right, a goal it circles past ends up beside it, and then the turn tightens. Low over the ground or the
+      // water, as pulling up out of a dip, it still turns tight, or the swing would take it under.
       // In a flock, out of the box it turns back harder, so a slow turner's wide swing stays near the frame.
       const strayed = !!box && (this.pos.x < box.x[0] || this.pos.x > box.x[1] || this.pos.y > box.y[1]);
-      const homing = Math.abs(turn) > 2 ? 1 : 1 + 6 / Math.max(dist, 1);
+      const homing = Math.abs(turn) > 2 && room > (2.5 * v) / turnRate ? 1 : 1 + 6 / Math.max(dist, 1);
       const maxTurn = turnRate * dt * homing * (legTime > 8 ? 5 : 1) * (strayed ? 3 : 1);
-      const room = this.pos.y - this.restY(this.pos.x);
       // A near-reversal keeps turning the way it started. With the goal straight behind, the shorter way (and
       // which way is down) flips from one frame to the next, and the bird would wobble on, facing left and
       // right, without turning round.
