@@ -154,6 +154,8 @@ export class Bushtit extends Psaltriparus {
   };
 
   static override ecology: Partial<Ecology> = {
+    // Flocks usually of 40 or more (BirdWeb).
+    flockSize: 40,
     habitat: 'yard',
     call: 'sit-sit-sit-sit-tsrrrr (high, thin, constant)',
     presence: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],

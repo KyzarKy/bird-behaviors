@@ -104,7 +104,9 @@ export class VioletGreenSwallow extends Tachycineta {
   };
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 12, flapRate: 12 };
-  static override ecology: Partial<Ecology> = { scenes: { beach: 3 },
+  static override ecology: Partial<Ecology> = {
+    // Thousands gather in fall migration (BirdWeb); 30 is the most a flock draws (FLOCK_CAP).
+    flockSize: 30, scenes: { beach: 3 },
     habitat: 'yard',
     perches: ['twig', 'branch'],
     call: 'chit-chit, tsip',

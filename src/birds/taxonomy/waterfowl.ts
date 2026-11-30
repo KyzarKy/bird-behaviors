@@ -411,7 +411,8 @@ export class GreenWingedTeal extends Anas {
   };
 
   static override ecology: Partial<Ecology> = {
-    flockSize: 10,
+    // Flocks of thousands also occur (BirdWeb); 30 is the most a flock draws (FLOCK_CAP).
+    flockSize: 30,
     call: 'krick, krick (the drake’s high, ringing whistle)',
     presence: [2, 2, 2, 1, 0, 0, 0, 1, 1, 2, 2, 2],
   };

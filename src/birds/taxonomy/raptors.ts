@@ -569,7 +569,9 @@ export class TurkeyVulture extends Cathartes {
     note: 'Blackish with a small, bare red head and a long tail. A summer visitor over the Miller Peninsula, arriving in March and gone by October. Look for it over open ground on warm afternoons. Often in small groups that roost together and circle together on thermals. In migration, groups of up to 400 cross the Strait of Juan de Fuca.',
   };
 
-  static override ecology: Partial<Ecology> = { scenes: { beach: 2 },
+  static override ecology: Partial<Ecology> = {
+    // Migrating groups of up to 400 cross the Strait of Juan de Fuca (BirdWeb).
+    flockSize: 400, scenes: { beach: 2 },
     call: 'hsss (a hiss; it has no true voice)',
     presence: [0, 0, 1, 2, 2, 2, 2, 2, 2, 1, 0, 0],
   };

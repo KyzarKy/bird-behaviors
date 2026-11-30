@@ -489,6 +489,8 @@ export class HouseFinch extends Haemorhous {
   };
 
   static override ecology: Partial<Ecology> = {
+    // Flocks can reach several hundred birds (All About Birds); 30 is the most a flock draws (FLOCK_CAP).
+    flockSize: 30,
     perches: ['post', 'branch', 'shrub'],
     call: 'cheep (a sparrow-like chirp)',
     song: 'a long, jumbled warble that ends in a nasal zhweeer',

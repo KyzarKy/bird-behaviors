@@ -780,6 +780,8 @@ export class Whimbrel extends Numenius {
   };
 
   static override ecology: Partial<Ecology> = {
+    // Spring groups of up to several hundred (BirdWeb); 30 is the most a flock draws (FLOCK_CAP).
+    flockSize: 30,
     call: 'a rapid, rippling whistle: bibibibibibibi',
     presence: [0, 0, 0, 1, 2, 0, 1, 2, 2, 0, 0, 0],
   };
@@ -1212,7 +1214,9 @@ export class AncientMurrelet extends Synthliboramphus {
     note: 'Black head and throat, a white streak behind the eye, a gray back, a pale bill and white underparts. Small flocks come into the Strait of Juan de Fuca and Discovery Bay late in the fall and are rare after January. Winter flocks of up to 30 are common.',
   };
 
-  static override ecology: Partial<Ecology> = { flockSize: 10,
+  static override ecology: Partial<Ecology> = {
+    // Winter flocks of up to 30 are common (BirdWeb).
+    flockSize: 30,
     call: 'a thin, whistled chirp, often from a flock',
     presence: [1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2],
   };
