@@ -42,6 +42,13 @@ export function FieldView({ species, scene }: { species: SpeciesClass; scene: Ha
     else flock.solo();
     setFlockOn(on);
   };
+  // The switcher: each plumage (Adult for a species with only one), then Flock for a species seen in flocks.
+  const views = useMemo(() => [...plumages, ...(flocks ? [{ value: 'flock' as const, label: 'Flock' }] : [])], [plumages, flocks]);
+  const view = (v: Variant | 'flock') => {
+    if (v === 'flock') return setFlock(true);
+    if (flockOn) setFlock(false);
+    setVariant(v);
+  };
   const stageRef = useRef<HTMLElement>(null);
   // A new bird or scene was picked, possibly from far down the list: bring the stage back into view.
   useEffect(() => {
@@ -110,26 +117,23 @@ export function FieldView({ species, scene }: { species: SpeciesClass; scene: Ha
             ▾
           </span>
         </button>
-        {/* A drawer on phones, always open from sm up. */}
-        <div id="stage-controls" className={`${drawer ? 'flex' : 'hidden'} flex-col items-start gap-3 sm:flex sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4`}>
-          <Select aria-label="Scene" value={scene} onChange={(e) => changeScene(e.target.value as HabitatId)} className="w-full sm:w-auto">
-            {Object.values(HABITATS).map((h) => (
-              <option key={h.id} value={h.id}>
-                {h.name}
-              </option>
-            ))}
-          </Select>
+        {/* A drawer on phones, always open from sm up: the scene and the switcher, then the checkboxes on their own line. */}
+        <div id="stage-controls" className={`${drawer ? 'flex' : 'hidden'} flex-col items-start gap-3 sm:flex`}>
+          <div className="flex w-full flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4">
+            <Select aria-label="Scene" value={scene} onChange={(e) => changeScene(e.target.value as HabitatId)} className="w-full sm:w-auto">
+              {Object.values(HABITATS).map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.name}
+                </option>
+              ))}
+            </Select>
+            {/* One bird in each of its plumages, or the flock: a flock is always a mix of plumages. */}
+            {views.length > 1 && <SegmentedControl label="Bird" value={flockOn ? 'flock' : variant} onChange={view} options={views} />}
+          </div>
+          {/* A flock is framed whole and runs in auto mode, so both are locked while it is on, keeping their settings. */}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-            {/* A flock is always a mix of plumages, so the picker is locked while it is on. */}
-            {plumages.length > 1 && (
-              <fieldset disabled={flockOn} title={flockOn ? 'A flock is always a mix of plumages' : undefined} className={flockOn ? 'opacity-45' : undefined}>
-                <SegmentedControl label="Plumage" value={variant} onChange={setVariant} options={plumages} />
-              </fieldset>
-            )}
-            {/* A flock is framed whole and runs in auto mode, so both are locked while it is on, keeping their settings. */}
             <Checkbox label="Close-up" checked={closeUp && !flockOn} disabled={flockOn} title={flockOn ? 'The camera frames the whole flock' : undefined} onChange={(e) => setCloseUp(e.target.checked)} />
             <Checkbox label="Auto" checked={auto || flockOn} disabled={flockOn} title={flockOn ? 'A flock always chooses for itself' : undefined} onChange={(e) => setAuto(e.target.checked)} />
-            {flocks && <Checkbox label="Flock" checked={flockOn} onChange={(e) => setFlock(e.target.checked)} />}
           </div>
         </div>
 

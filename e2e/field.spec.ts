@@ -72,10 +72,12 @@ test('a behavior the scene cannot support is disabled and does nothing', async (
 test('Flock fills the stage and locks Auto and Close-up; a one-bird behavior ends it, a flock behavior brings it back', async ({ page }) => {
   await page.goto('/#/field/callipepla-californica');
   await page.getByRole('button', { name: /Scene and settings/ }).click();
-  const flock = page.getByLabel('Flock', { exact: true });
+  const flock = page.getByRole('radio', { name: 'Flock' });
   const auto = page.getByLabel('Auto', { exact: true });
   const closeUp = page.getByLabel('Close-up', { exact: true });
-  await flock.check();
+  // The switcher's radios are drawn as buttons; a person clicks the label.
+  const pick = (name: string) => page.getByRole('group', { name: 'Bird' }).getByText(name, { exact: true }).click();
+  await pick('Flock');
   await expect(auto).toBeChecked();
   await expect(auto).toBeDisabled();
   await expect(closeUp).toBeDisabled();
@@ -90,12 +92,23 @@ test('Flock fills the stage and locks Auto and Close-up; a one-bird behavior end
   await expect(flock).toBeChecked();
 });
 
-test('a flock locks the plumage picker, since it is always a mix of plumages', async ({ page }) => {
+test('Flock is a choice beside the plumages, and picking a plumage goes back to one bird', async ({ page }) => {
   await page.goto('/#/field/anas-platyrhynchos');
   await page.getByRole('button', { name: /Scene and settings/ }).click();
-  const female = page.getByRole('radio', { name: 'Female' });
-  await expect(female).toBeEnabled();
-  await page.getByLabel('Flock', { exact: true }).check();
-  await expect(female).toBeDisabled();
+  // The switcher's radios are drawn as buttons; a person clicks the label.
+  const pick = (name: string) => page.getByRole('group', { name: 'Bird' }).getByText(name, { exact: true }).click();
+  await pick('Flock');
   await expect(page.getByText('Each bird in the flock is going about its own business')).toBeVisible();
+  const female = page.getByRole('radio', { name: 'Female' });
+  await pick('Female');
+  await expect(female).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Flock' })).not.toBeChecked();
+  await expect(page.getByLabel('Auto', { exact: true })).toBeEnabled();
+});
+
+test('a species with one plumage that flocks gets Adult and Flock', async ({ page }) => {
+  await page.goto('/#/field/branta-canadensis');
+  await page.getByRole('button', { name: /Scene and settings/ }).click();
+  await expect(page.getByRole('radio', { name: 'Adult' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Flock' })).toBeVisible();
 });
