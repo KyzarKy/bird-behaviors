@@ -404,7 +404,8 @@ describe('flock auto mode', () => {
             cam.y = Math.max(STAGE.bottom + FRAME.height / 2, Math.min(STAGE.top - FRAME.height / 2, cam.y + (aim.y - cam.y) * follow));
             // Out: its middle is off the screen. A bird partly cut off at the edge still shows.
             const out = f.birds.filter((b) => Math.abs(b.pos.x - cam.x) > FRAME.width / 2 || Math.abs(b.pos.y + b.size * 0.35 - cam.y) > FRAME.height / 2);
-            if (out.length > few) over++;
+            // A behavior that leaves the scene (Flock.away) takes the birds off screen on purpose.
+            if (out.length > few && !f.away) over++;
           }
           expect(over / frames, `share of the time more than ${few} birds are out of the camera's frame`).toBeLessThan(0.1);
         }));
