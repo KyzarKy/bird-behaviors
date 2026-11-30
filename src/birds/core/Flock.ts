@@ -203,6 +203,9 @@ export class Flock {
   /** Every bird does `key`, a flock behavior. */
   perform(key: string) {
     this.planMove();
+    // A flock that feeds together does it at the food: with too little of it in the room, the room moves over it.
+    const food = this.lead.foodOutOfBox(key);
+    if (food) this.area = this.anchor({ x: (food.x[0] + food.x[1]) / 2, y: food.y });
     this.away = !!behaviorsOf(this.lead.constructor as SpeciesClass).find((b) => b.key === key)?.spec.leaves;
     for (const b of this.birds) b.perform(key);
     this.turn = { together: key };

@@ -376,10 +376,15 @@ export abstract class Bird {
 
   /** Whether `key` goes after food that is not in the box. */
   private outOfBox(key: string): boolean {
+    return !!this.foodOutOfBox(key);
+  }
+
+  /** The food `key` goes after, if too little of it is in the box to feed from (see boxSite). */
+  foodOutOfBox(key: string): FoodSite | null {
     const spec = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec;
     const kind = spec && eatsIn(spec, this.world.habitat.id);
     const site = kind ? this.world.site(kind) : null;
-    return !!site && !this.boxSite(site, FOODS[kind!]);
+    return site && !this.boxSite(site, FOODS[kind!]) ? site : null;
   }
 
   update(dt: number) {
