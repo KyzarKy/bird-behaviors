@@ -339,7 +339,7 @@ describe('flock auto mode', () => {
           const f = new Flock(make(cls, scene));
           f.grow();
           const n = f.birds.length;
-          expect((n - 1) * f.lead.ecology.flockSpacing * f.lead.size + 2 * (Flock.pad(f.lead.size).x + Flock.turn(f.lead.size)), 'more birds than fit side by side').toBeLessThanOrEqual(FRAME.width);
+          expect((n - 1) * f.gap + 2 * (Flock.pad(f.lead.size).x + Flock.turn(f.lead.size)), 'more birds than fit side by side').toBeLessThanOrEqual(FRAME.width + 1e-9);
           // A behavior that never ends holds up the flock's turns.
           const began = new Map<unknown, { key: string | null; at: number }>();
           let over = 0;

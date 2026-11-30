@@ -6,6 +6,12 @@ import { STAGE } from './World';
 /** The most birds a flock draws, however big it is in life: enough to read as a flock, few enough to stay legible on a phone. */
 export const FLOCK_CAP = 30;
 
+/**
+ * How many times more birds a flock draws than fit side by side at the species' spacing in one frame. They crowd
+ * in closer and overlap, as a real flock does seen from the side, but never more than the species' real flock size.
+ */
+export const CROWD = 3;
+
 /** Juveniles drawn this much smaller than adults in a flock, so they stand out at flock zoom (real ones are nearly full grown). */
 export const JUVENILE_SCALE = 0.82;
 
@@ -81,18 +87,27 @@ export class Flock {
 
   /**
    * How many this species is drawn with when the Flock setting is on; 1 for a bird usually seen alone. A flock
-   * bigger than a frame holds side by side at the species' spacing is drawn with as many as fit.
+   * bigger than a frame holds side by side at the species' spacing is drawn `CROWD` times as many as fit.
    */
   static sizeOf(bird: Bird): number {
-    const fit = 1 + Math.floor((FRAME.width - 2 * (Flock.pad(bird.size).x + Flock.turn(bird.size))) / (bird.ecology.flockSpacing * bird.size));
-    return Math.min(FLOCK_CAP, fit, Math.max(1, Math.round(bird.ecology.flockSize)));
+    const fit = 1 + Math.floor(Flock.span(bird.size) / (bird.ecology.flockSpacing * bird.size));
+    return Math.min(FLOCK_CAP, CROWD * fit, Math.max(1, Math.round(bird.ecology.flockSize)));
   }
 
-  /** Neighbor to neighbor: the species' spacing, squeezed so the whole flock fits on the land or water it is on. */
+  /** How wide a row of birds this size can be and still be all in one frame, turning included. */
+  static span(size: number): number {
+    return FRAME.width - 2 * (Flock.pad(size).x + Flock.turn(size));
+  }
+
+  /**
+   * Neighbor to neighbor: the species' spacing, squeezed so the whole flock fits in one frame side by side, and on
+   * the land or water it is on.
+   */
   get gap(): number {
     const { land, water } = this.lead.world.habitat;
+    const n = Math.max(1, this.birds.length);
     const room = this.lead.afloat && water ? 96 - (water.from + 4) : land[1] - land[0];
-    return Math.min(this.lead.ecology.flockSpacing * this.lead.size, room / Math.max(1, this.birds.length));
+    return Math.min(this.lead.ecology.flockSpacing * this.lead.size, Flock.span(this.lead.size) / Math.max(1, n - 1), room / n);
   }
 
   /** How far from the middle of the flock a bird strays on its own. */
