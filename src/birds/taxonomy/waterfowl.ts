@@ -85,6 +85,8 @@ export abstract class Anatidae extends Anseriformes {
     const st = this.flock?.station(this);
     if (st && st.rank % 4 === 1) {
       const rest = this.restingPose();
+      // It keeps watch from among the flock, at the food, not from wherever it was when the flock moved over to it.
+      if (this.mealRange(true)) yield* this.travelTo(this.foodSpot(4));
       yield* this.settle();
       yield* this.poseTo({ neck: rest.neck + 0.3, neckExt: rest.neckExt + 0.15, head: 0 }, 0.3);
       yield* this.lookAround(rand(3, 6));
