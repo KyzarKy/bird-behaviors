@@ -1931,10 +1931,11 @@ export abstract class Bird {
     // Ahead is the way it is going, which a steep climb or dive can leave different from the way it faces.
     const dir = Math.abs(this.vel.x) > 0.5 ? Math.sign(this.vel.x) : this.pose.facing;
     if (this.airborne && (bug.x - this.pos.x) * dir < Math.abs(bug.y - this.pos.y)) {
-      // The run starts level with the bug, on this side of it if that is still ahead, else beyond it.
+      // The run starts level with the bug: on this side of it if that is still ahead, else on past both, to swing
+      // round and come back at it.
       const run = rand(6, 10);
-      const side = (bug.x - dir * run - this.pos.x) * dir > 0 ? dir : -dir;
-      yield* this.flyTo({ x: bug.x - side * run, y: bug.y }, { ...opts, land: false });
+      const x = (bug.x - dir * run - this.pos.x) * dir > 0 ? bug.x - dir * run : (dir > 0 ? Math.max(bug.x, this.pos.x) : Math.min(bug.x, this.pos.x)) + dir * run;
+      yield* this.flyTo({ x, y: bug.y }, { ...opts, land: false });
     }
     yield* this.flyTo(bug, { ...opts, land: false });
     this.take(0.3, bug);
