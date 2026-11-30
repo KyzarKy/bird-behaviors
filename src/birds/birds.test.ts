@@ -190,6 +190,24 @@ describe('regressions', () => {
   }
 });
 
+/**
+ * Times a bird's facing has flipped in the air over the last half second, at `fps` frames a second. A tight
+ * turn round and back flips it twice; three times means it wobbled left and right, as when it climbed steeply
+ * flipping at every little drift to either side.
+ */
+const flipCounter = (fps: number) => {
+  const seen = new Map<object, number[]>();
+  return (b: { pose: { facing: number }; airborne: boolean }, frame: number): number => {
+    const flips = seen.get(b) ?? [];
+    seen.set(b, flips);
+    const last = (b as { lastFacing?: number }).lastFacing;
+    if (b.airborne && last !== undefined && last !== b.pose.facing) flips.push(frame);
+    (b as { lastFacing?: number }).lastFacing = b.airborne ? b.pose.facing : undefined;
+    while (flips.length && flips[0] <= frame - fps / 2) flips.shift();
+    return flips.length;
+  };
+};
+
 describe('auto mode', () => {
   // A bird runs about 6-8 behaviors a minute, so a behavior at 1/20 of the total comes up
   // about once every 2-3 minutes. Anything rarer looks missing to someone watching.
@@ -208,10 +226,12 @@ describe('auto mode', () => {
       const bird = make(cls);
       bird.auto = true;
       const seen = new Set<string>();
+      const flips = flipCounter(60);
       for (let frames = 0; frames < 60 * 120; frames++) {
         bird.world.step(1 / 60);
         bird.update(1 / 60);
         if (bird.current) seen.add(bird.current);
+        expect(flips(bird, frames), `${bird.current}: facing flips back and forth in the air`).toBeLessThan(3);
         expect(bird.pos.x >= 0 && bird.pos.x <= 100 && bird.pos.y > -DEEP - 1).toBe(true);
         // Its head stays under the top of the scene (wingtips at the top of a beat may go past).
         const head = bird.headPoint();
@@ -366,8 +386,10 @@ describe('flock auto mode', () => {
           const began = new Map<unknown, { key: string | null; at: number }>();
           let over = 0;
           const frames = 30 * 120;
+          const flips = flipCounter(30);
           for (let i = 0; i < frames; i++) {
             f.update(1 / 30);
+            for (const b of f.birds) expect(flips(b, i), `${b.current}: facing flips back and forth in the air`).toBeLessThan(3);
             for (const b of f.birds) {
               if (b.current !== null && b.current === began.get(b)?.key) expect(i - began.get(b)!.at, `${b.current} never ends`).toBeLessThan(30 * 45);
               else began.set(b, { key: b.current, at: i });

@@ -828,9 +828,7 @@ export abstract class Apodidae extends Apodiformes {
 
   *hawkInsects(): Script {
     for (let i = 0; i < 6; i++) {
-      const at = this.preySpot(this.airSpot());
-      yield* this.flyTo(at, { land: false, speed: rand(0.9, 1.2) });
-      this.take(0.3, at);
+      yield* this.sweepTo(this.preySpot(this.airSpot()), { speed: rand(0.9, 1.2) });
     }
   }
 
@@ -939,9 +937,7 @@ export abstract class Caprimulgidae extends Caprimulgiformes {
 
   *hawkInsects(): Script {
     for (let i = 0; i < 7; i++) {
-      const to = this.preySpot({ x: clamp(this.pos.x + rand(-22, 22), 8, 92), y: rand(22, 42) });
-      yield* this.flyTo(to, { land: false, speed: rand(0.9, 1.3) });
-      this.take(0.3, to);
+      yield* this.sweepTo(this.preySpot({ x: clamp(this.pos.x + rand(-22, 22), 8, 92), y: rand(22, 42) }), { speed: rand(0.9, 1.3) });
     }
     yield* this.toPerch();
     yield* this.relax();

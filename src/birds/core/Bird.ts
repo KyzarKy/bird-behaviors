@@ -563,6 +563,8 @@ export abstract class Bird {
     // thrown ball, set wings sink only as fast as the glide ratio allows.
     const sink = f.restPose === 'folded' ? 10 : 7 * (1 - f.glide);
 
+    // Already there: no flight at all, not a pop straight up and a loop back down onto the same spot.
+    if (!this.airborne && Math.hypot(target.x - this.pos.x, target.y - this.pos.y) < 0.6) return true;
     if (!this.airborne) yield* this.takeOff(target);
 
     // The bird stays between x 1 and 99, so a target past that is reached at the edge, not chased into it forever;
@@ -570,10 +572,14 @@ export abstract class Bird {
     const off = this.flock?.away ? 20 : Math.max(0, 1 - this.pos.x, this.pos.x - 99);
     let goal = { x: clamp(target.x, 1 - off, 99 + off), y: target.y };
     let reached = true;
+    // Which way a turn back toward the goal goes (see below), kept for the whole leg.
+    let side = 0;
     // In a flock it keeps to its box. Its perches and spots are all in the box; anything else it lands under, on the ground.
     const box = this.box;
     if (box && (goal.x < box.x[0] || goal.x > box.x[1] || goal.y < box.y[0] - 0.5 || goal.y > box.y[1] + 0.5)) {
-      const x = this.inBoxX(goal.x);
+      // A landing spot folds back in from the edge (see inBoxX); a point it only passes through stops at the
+      // edge, so it never ends up beyond where it is going and has to loop back.
+      const x = land ? this.inBoxX(goal.x) : clamp(goal.x, box.x[0], box.x[1]);
       goal = { x, y: land ? this.restY(x) : clamp(goal.y, box.y[0], box.y[1]) };
     }
     // A point in the air it passes through stays low enough in the box to leave room for the turn, and off the ground.
@@ -618,14 +624,28 @@ export abstract class Bird {
       const want = Math.atan2(wy, wx);
       const wantMag = Math.hypot(wx, wy);
       let heading = v > 0.5 ? Math.atan2(this.vel.y, this.vel.x) : want;
-      // Turn rate tightens close in (and after a long miss) so nothing orbits its target forever.
-      // In a flock, out of the box it turns back harder, so a slow turner's wide swing stays near the frame.
-      const strayed = !!box && (this.pos.x < box.x[0] || this.pos.x > box.x[1] || this.pos.y > box.y[1]);
-      const maxTurn = turnRate * dt * (1 + 6 / Math.max(dist, 1)) * (legTime > 8 ? 5 : 1) * (strayed ? 3 : 1);
       let turn = angleDiff(want, heading);
-      // A near-reversal with no room below goes up and over, not down through the ground.
+      // Turn rate tightens close in (and after a long miss) so nothing orbits its target forever. Not while it
+      // turns round to a point behind it: a hairpin there flicks it left and right, a goal it circles past ends
+      // up beside it, and then the turn tightens.
+      // In a flock, out of the box it turns back harder, so a slow turner's wide swing stays near the frame.
+      // Together these never turn it more than three times its own rate: much more, and it snaps round between
+      // one frame and the next.
+      const strayed = !!box && (this.pos.x < box.x[0] || this.pos.x > box.x[1] || this.pos.y > box.y[1]);
+      const homing = Math.abs(turn) > 2 ? 1 : 1 + 6 / Math.max(dist, 1);
+      const maxTurn = turnRate * dt * Math.min(3, homing * (strayed ? 3 : 1)) * (legTime > 8 ? 5 : 1);
       const room = this.pos.y - this.restY(this.pos.x);
-      if (Math.abs(turn) > 2 && Math.sin(heading + turn / 2) < 0 && room < (2.5 * v) / turnRate) turn -= Math.sign(turn) * TAU;
+      // A near-reversal keeps turning the way it started. With the goal straight behind, the shorter way (and
+      // which way is down) flips from one frame to the next, and the bird would wobble on, facing left and
+      // right, without turning round.
+      if (Math.abs(turn) > 2 && side) {
+        if (Math.sign(turn) !== side) turn += side * TAU;
+      }
+      // Starting one with no room below, it goes up and over, not down through the ground. Turning through level
+      // flight is fine; only a turn that would swing it steeply down goes the other way. To a point more below
+      // it than beside it, down is where it is going: it drops onto it, not loops up and over it.
+      else if (Math.abs(turn) > 2 && Math.sin(heading + turn / 2) < -0.5 && room < (2.5 * v) / turnRate && !(Math.abs(dx) < -dy)) turn -= Math.sign(turn) * TAU;
+      side = Math.abs(turn) > 2 ? Math.sign(turn) : 0;
       heading += clamp(turn, -maxTurn, maxTurn);
       const nv = v < wantMag ? Math.min(wantMag, v + accel * dt) : Math.max(wantMag, v - decel * dt);
       this.vel = { x: Math.cos(heading) * nv, y: Math.sin(heading) * nv };
@@ -648,11 +668,14 @@ export abstract class Bird {
     return STAGE.top - this.size * 0.6;
   }
 
-  /** flyTo, but climbing first when both ends are near the ground. */
+  /**
+   * flyTo, but climbing first when both ends are near the ground: higher the farther it goes, and only a low arc
+   * for a hop of a step or two, which would otherwise go nearly straight up and have to loop back down.
+   */
   protected *flyOver(target: Vec): Script<boolean> {
-    if (target.y < 2 && this.pos.y < 2) {
-      const span = Math.abs(target.x - this.pos.x);
-      const mid = { x: (this.pos.x + target.x) / 2, y: Math.min(this.flight.ceiling, 3 + span * 0.2) };
+    const span = Math.abs(target.x - this.pos.x);
+    if (target.y < 2 && this.pos.y < 2 && span >= 1) {
+      const mid = { x: (this.pos.x + target.x) / 2, y: Math.min(this.flight.ceiling, 3 + span * 0.2, 0.5 + span * 0.6) };
       if (!(yield* this.flyTo(mid, { land: false }))) return false;
     }
     return yield* this.flyTo(target);
@@ -715,7 +738,9 @@ export abstract class Bird {
       this.pos.x = clamp(center.x - radius * Math.cos(angle), 1, 99);
       // Climbing in the thermal, as high as the scene allows, or the top of the box in a flock.
       this.pos.y = Math.min(Math.max(y0, box ? box.y[1] : this.sky), y0 + t * 0.9 * f.glide);
-      if (Math.abs(this.vel.x) > 1) p.facing = this.vel.x > 0 ? 1 : -1;
+      // Round the far and near sides of the circle it is flying toward or away from us: it keeps its facing there
+      // (see flightPose), so leaving the circle there it doesn't flip one way and straight back.
+      if (Math.abs(this.vel.x) > Math.max(1, 0.5 * radius * w)) p.facing = this.vel.x > 0 ? 1 : -1;
       p.wings = 'open';
       p.pitch = 0.05;
       p.neck = 0.25;
@@ -724,6 +749,9 @@ export abstract class Bird {
       p.flap = flapNow ? Math.sin(this.airTime * TAU * drawnFlapRate(f.flapRate)) : 0.25 + 0.45 * Math.cos(angle);
       this.adjustFlightPose();
     }
+    // It leaves the circle at full speed the way it faces. Only the part of its speed across the scene was kept
+    // above, and from close to nothing the next flight would start off whichever way that happened to point.
+    this.vel = { x: p.facing * radius * w, y: 0 };
   }
 
   protected *takeOff(toward?: Vec): Script {
@@ -743,7 +771,9 @@ export abstract class Bird {
   private flightPose(flapping: boolean) {
     const p = this.pose;
     const f = this.flight;
-    if (Math.abs(this.vel.x) > 1) p.facing = this.vel.x > 0 ? 1 : -1;
+    // It turns to face the other way only once it is really going that way. Climbing or dropping steeply, a
+    // little drift to either side would flip it back and forth.
+    if (Math.abs(this.vel.x) > Math.max(1, 0.5 * Math.hypot(this.vel.x, this.vel.y))) p.facing = this.vel.x > 0 ? 1 : -1;
     p.rotation = 0;
     p.pitch = clamp(Math.atan2(this.vel.y, Math.abs(this.vel.x)) * 0.7, -1.2, 1.2);
     p.neck = 0.25;
@@ -1887,6 +1917,24 @@ export abstract class Bird {
     return { x, y: Math.min(this.flight.ceiling, site.y + height) };
   }
 
+  /**
+   * Flies through a swarm to `bug` and snaps it up, for a bird that hawks insects on the wing. It takes each one
+   * on a long, level run: one that is not well out ahead of it (behind it, or straight above or below) it first
+   * swings round to come at from the side, not back and forth or up and down inside a swarm smaller than its turn.
+   */
+  protected *sweepTo(bug: Vec, opts: FlyOpts = {}): Script {
+    // Ahead is the way it is going, which a steep climb or dive can leave different from the way it faces.
+    const dir = Math.abs(this.vel.x) > 0.5 ? Math.sign(this.vel.x) : this.pose.facing;
+    if (this.airborne && (bug.x - this.pos.x) * dir < Math.abs(bug.y - this.pos.y)) {
+      // The run starts level with the bug, on this side of it if that is still ahead, else beyond it.
+      const run = rand(6, 10);
+      const side = (bug.x - dir * run - this.pos.x) * dir > 0 ? dir : -dir;
+      yield* this.flyTo({ x: bug.x - side * run, y: bug.y }, { ...opts, land: false });
+    }
+    yield* this.flyTo(bug, { ...opts, land: false });
+    this.take(0.3, bug);
+  }
+
   /** The point a strike aims at: on the food, else `fallback`. */
   protected preySpot(fallback: Vec): Vec {
     const site = this.meal?.site;
@@ -1896,7 +1944,14 @@ export abstract class Bird {
     const piece = site.units?.[Math.floor(Math.random() * site.units.length)];
     if (piece) return { ...piece };
     // Anywhere through a loose swarm or flock's depth, but not into the ground under it; a fish stays in the water.
-    const x = rand(site.x[0], site.x[1]);
+    // A bird already flying through it takes the next one ahead while there is any ahead, not one behind it:
+    // turning back after every catch, it would flick left and right.
+    let [lo, hi] = site.x;
+    if (this.airborne) {
+      const ahead: [number, number] = this.pose.facing > 0 ? [Math.max(lo, this.pos.x + 2), hi] : [lo, Math.min(hi, this.pos.x - 2)];
+      if (ahead[1] > ahead[0]) [lo, hi] = ahead;
+    }
+    const x = rand(lo, hi);
     const y = site.y + (site.spread ? rand(-1, 1) * site.spread : 0);
     return this.aimAt({ x, y: site.y > 0 ? Math.max(1, y) : site.y < 0 ? clamp(y, this.world.floorY(x) + 0.6, -0.4) : y });
   }
