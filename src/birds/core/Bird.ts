@@ -433,7 +433,9 @@ export abstract class Bird {
       this.airTime = 0;
       f.away = false;
     }
-    const dest = f.destination(this) ?? this.findPerch(undefined, 'far') ?? this.groundSpot(this.pos.x > 50 ? 15 : 85, 8);
+    // With no spot of its own in the flock's plan, it goes where it would fly to alone: a swift stays in the air.
+    const dest = f.destination(this);
+    if (!dest) return yield* this.fly();
     if (!(yield* this.flyOver(dest)) && dest.y <= 0.05) yield* this.moveOnGround(dest.x);
     yield* this.relax();
   }
