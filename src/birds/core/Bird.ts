@@ -566,7 +566,7 @@ export abstract class Bird {
     const cruise = f.cruiseSpeed * SPEED * speed;
     const accel = 12 + 80 * f.power;
     const decel = 10 + 230 * f.braking ** 2;
-    const turnRate = 1 + 9 * f.agility;
+    const turnRate = this.turnRate;
     // Height lost per second while not flapping: a closed-wing bound drops like a
     // thrown ball, set wings sink only as fast as the glide ratio allows.
     const sink = f.restPose === 'folded' ? 10 : 7 * (1 - f.glide);
@@ -675,6 +675,16 @@ export abstract class Bird {
     this.pos = { x: goal.x, y: goal.y };
     if (land) this.touchDown();
     return reached;
+  }
+
+  /** How fast it turns in flight, in radians a second. */
+  protected get turnRate(): number {
+    return 1 + 9 * this.flight.agility;
+  }
+
+  /** How wide it turns at cruising speed: a point closer than this beside or behind it it can only reach by looping. */
+  protected get turnRadius(): number {
+    return (this.flight.cruiseSpeed * SPEED) / this.turnRate;
   }
 
   /** The highest it flies on its own: low enough that its body stays in the scene. */
@@ -1948,7 +1958,11 @@ export abstract class Bird {
       // between it and the bug, and comes at the bug from there, not past it to the edge and round in a loop.
       const [lo, hi] = this.box?.x ?? [1, 99];
       if (x < lo || x > hi) x = clamp(bug.x + dir * run, lo, hi);
-      yield* this.flyTo({ x, y: bug.y }, { ...opts, land: false });
+      // A start behind it and closer than its turn is wide it would only loop round, and one the edge has pushed
+      // in near the bug leaves a run too short to straighten out of the turn before it: the turn alone brings it
+      // round to the bug, so it heads straight for that.
+      const back = (this.pos.x - x) * dir;
+      if ((back <= 0 || back >= 2 * this.turnRadius) && Math.abs(bug.x - x) >= this.turnRadius) yield* this.flyTo({ x, y: bug.y }, { ...opts, land: false });
     }
     yield* this.flyTo(bug, { ...opts, land: false });
     this.take(0.3, bug);
