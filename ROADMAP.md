@@ -58,3 +58,12 @@ A silhouette performs behaviors and you name the species from movement alone. Ne
 - **Tide and time of day** on the beach habitat, changing which behaviors are available.
 - **Wind.** A wind vector in `World` that `flyTo` and `hoverFor` read, so gulls and kingfishers can kite into it.
 - **A theme switch,** and a night scene to go with the dark theme.
+- **Tap a tree to learn how this bird uses it.** Trees, shrubs, posts, rocks and water get a short card about the object and what it means to the bird on stage: a perch, food, cover or a nest site.
+  - **Discoverable without clutter.** On desktop, hovering highlights an object that has a card. On phones there is no hover, so now and then an object shimmers briefly to show it can be tapped, and never during a behavior. With `prefers-reduced-motion` set, a still outline replaces the shimmer.
+  - **Trees by kind.** Today a `Trunk` is only a position, a size and a color. Giving each a kind (conifer, alder, willow, fruiting shrub…) lets the scene draw the right shapes and the card say what it is.
+  - **Behaviors tied to tree kinds.** A behavior or food site can name the kinds it uses, for example a crossbill only on cone-bearing conifers, or a waxwing at fruiting trees. The scene then includes a tree that serves the bird. Each link needs a cited source, like every other bird fact.
+- **Nesting and eggs.** A seasonal set of behaviors: building the nest, incubating, and feeding the young, shown only in the months the species breeds here.
+  - Nest types follow the family: cup nests in shrubs, tree cavities (woodpeckers, chickadees), ground scrapes (Killdeer), burrows (kingfishers), colonies (cormorants, gulls). These examples still need sources before they go into the app.
+  - Fits the tree-kind work above: a nest goes in the kind of tree or site the species uses.
+  - Keep it gentle, as with carrion: no nest predation or lost eggs on screen.
+  - Open question: show eggs and nestlings as a mode, like Flock, or as a behavior the bird does on its own?
