@@ -962,12 +962,16 @@ export abstract class Chroicocephalus extends Laridae {
     if (!water) return;
     const [lo, hi] = this.mealRange() ?? [water.from + 15, water.from + 30];
     yield* this.flyTo({ x: lo - 4, y: 3 }, { land: false });
+    // The climb out of a dip goes on the way it flies but stops short of the next dip, so it never has to turn back.
+    const step = (hi - lo) / 3;
     for (let i = 0; i < 3; i++) {
-      const x = lo + ((hi - lo) * (i + 0.5)) / 3;
+      const x = lo + step * (i + 0.5);
       yield* this.flyTo({ x, y: 0.3 }, { land: false, speed: 0.8 });
       this.world.burst('splash', this.pos.x, 0, 2);
       this.take(0.4, { x, y: 0 });
-      yield* this.flyTo({ x: x + 2, y: 3 }, { land: false });
+      yield* this.flyTo({ x: x + Math.min(2, step / 2), y: 3 }, { land: false });
+      // It flutters there a moment before the next dip, which it starts from that, not from a fast swing past.
+      yield* this.hoverFor(rand(0.2, 0.5));
     }
     yield* this.flyTo(this.groundSpot(water.from - 8, 6));
     yield* this.relax();
