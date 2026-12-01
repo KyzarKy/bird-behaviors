@@ -62,8 +62,8 @@ A silhouette performs behaviors and you name the species from movement alone. Ne
   - **Discoverable without clutter.** On desktop, hovering highlights an object that has a card. On phones there is no hover, so now and then an object shimmers briefly to show it can be tapped, and never during a behavior. With `prefers-reduced-motion` set, a still outline replaces the shimmer.
   - **Trees by kind.** Today a `Trunk` is only a position, a size and a color. Giving each a kind (conifer, alder, willow, fruiting shrub…) lets the scene draw the right shapes and the card say what it is.
   - **Behaviors tied to tree kinds.** A behavior or food site can name the kinds it uses, for example a crossbill only on cone-bearing conifers, or a waxwing at fruiting trees. The scene then includes a tree that serves the bird. Each link needs a cited source, like every other bird fact.
-- **Nesting and eggs.** A seasonal set of behaviors: building the nest, incubating, and feeding the young, shown only in the months the species breeds here.
+- **Nesting and eggs: a Nesting mode, like Flock.** Nesting is a pattern that rules out the bird's other behaviors, so in Nesting mode the bird or birds do only nesting behaviors (building the nest, incubating, feeding the young) and idle between them, never the usual single-bird or flock behaviors. It can involve one bird or several: a pair taking turns, or a colony. It's offered only in the months the species breeds here.
   - Nest types follow the family: cup nests in shrubs, tree cavities (woodpeckers, chickadees), ground scrapes (Killdeer), burrows (kingfishers), colonies (cormorants, gulls). These examples still need sources before they go into the app.
   - Fits the tree-kind work above: a nest goes in the kind of tree or site the species uses.
   - Keep it gentle, as with carrion: no nest predation or lost eggs on screen.
-  - Open question: show eggs and nestlings as a mode, like Flock, or as a behavior the bird does on its own?
+  - Built on Flock's engine: one shared World, a choice in the bird switcher, and Auto locked while it's on.
