@@ -440,6 +440,11 @@ export abstract class Bird {
       const c = { x: this.inBoxX(at(j).x), y: at(j).y };
       const s = squeeze(j);
       const to = { x: clamp(c.x + Math.cos(a + j * 0.4) * d * spread.x * s, 3, 97), y: clamp(c.y + Math.sin(a + j * 0.4) * d * spread.y * s, 1.5, top) };
+      // A turn that comes to all but where it is, once held to the room as flyTo holds it (its place in the flock
+      // can put several turns on the room's edge), is no turn: flown, the short leg turns it round and back in a
+      // moment. It goes on to the next.
+      const [lo, hi] = this.box?.x ?? [1, 99];
+      if (j < turns - 1 && Math.hypot(clamp(to.x, lo, hi) - this.pos.x, to.y - this.pos.y) < 4) continue;
       const left = Math.max(0.4, start + (j + 1) * every - this.world.time);
       const speed = clamp(Math.hypot(to.x - this.pos.x, to.y - this.pos.y) / (this.flight.cruiseSpeed * left), 0.6, 1.8);
       yield* this.flyTo(to, { land: false, speed });
