@@ -261,8 +261,11 @@ export abstract class Accipiter extends Accipitridae {
     yield* this.poseTo({ pitch: 0.25, neck: 0.5, crouch: 0.3 }, 0.2);
     // A fast, low, jinking run at the flock, which bursts out of cover as it comes.
     this.startlePrey();
-    for (let i = 1; i < this.dashLegs; i++) {
-      const x = perch.x + ((mark.x - perch.x) * i) / this.dashLegs;
+    // Each run is at least as long as two of its turns at that speed; a prey spot close to the perch gets fewer
+    // runs, or one straight one, as closer jinks would only loop.
+    const legs = Math.max(1, Math.min(this.dashLegs, Math.floor(Math.abs(mark.x - perch.x) / (2 * this.turnRadius * this.dashSpeed))));
+    for (let i = 1; i < legs; i++) {
+      const x = perch.x + ((mark.x - perch.x) * i) / legs;
       yield* this.flyTo({ x, y: Math.max(1, mark.y + (i % 2 ? -1 : 1) * this.dashJink) }, { land: false, speed: this.dashSpeed });
     }
     yield* this.strikeAt(mark, { speed: this.dashSpeed, hold: Infinity });
