@@ -218,6 +218,11 @@ export class Flock {
     this.turn = { together: key };
   }
 
+  /** Moves the flock's room (see area) to `x`, for a flock behavior that goes to a place of its own, such as a school of fish. */
+  moveTo(x: number) {
+    this.area = this.anchor({ x, y: -Infinity });
+  }
+
   /** How long `bird` waits before it joins in what the flock is doing. */
   delay(bird: Bird): number {
     return this.plan.get(bird)?.delay ?? 0;

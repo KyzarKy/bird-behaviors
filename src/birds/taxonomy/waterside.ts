@@ -433,7 +433,7 @@ export abstract class Laridae extends Charadriiformes {
     cyclePeriod: 3,
   };
 
-  static override ecology: Partial<Ecology> = { flockSize: 15, habitat: 'beach', perches: ['post', 'rock', 'log'], gait: 'walk', groundSpeed: 4, posture: 0.1 };
+  static override ecology: Partial<Ecology> = { flockSize: 15, flockJuveniles: 0.25, habitat: 'beach', perches: ['post', 'rock', 'log'], gait: 'walk', groundSpeed: 4, posture: 0.1 };
   static override look: Partial<Look> = { build: 0.6, headSize: 0.75, legLength: 0.16, tailLength: 0.3, wingSpan: 2.1, beakShape: 'stout', beakLength: 0.7 };
 
   static override behaviors: BehaviorTable<Laridae> = {
@@ -446,11 +446,51 @@ export abstract class Laridae extends Charadriiformes {
       label: 'Soar',
       cue: 'Circles and glides on long, narrow, slightly bent wings. The wing shape separates it from an eagle at any distance.',
     },
+    roostTogether: {
+      label: 'Loaf together',
+      cue: 'Between tides and in rough weather the flock stands together on the beach or a spit, resting, preening and bickering over space.',
+      flock: true,
+    },
+    gatherOverFish: {
+      label: 'Gather over a school of fish',
+      needs: 'water',
+      cue: 'When a school of small fish is pushed up to the surface, gulls come from all sides and hang over the spot in a noisy, wheeling crowd, each dropping to snatch at the water and climbing again.',
+      flock: true,
+    },
   };
 
   *soar(): Script {
     yield* this.soarCircles(11, { x: 58, y: 28 }, 15);
   }
+
+  /**
+   * The crowd over a school of fish: everyone heads for the same patch of water, then hovers, drops to the surface
+   * and climbs again a few times. The patch comes from the flock's plan, so every bird goes to the same one.
+   */
+  *gatherOverFish(): Script {
+    const water = this.world.habitat.water;
+    if (!water) return yield* this.soar();
+    const u = (((this.flock?.course.to ?? rand(0, 100)) * 7.31) % 1 + 1) % 1;
+    const x0 = water.from + 8 + u * Math.max(0, 88 - water.from - 8);
+    this.flock?.moveTo(x0);
+    yield* this.wait((this.flock?.delay(this) ?? 0) * 1.5);
+    yield* this.flyTo({ x: clamp(x0 + rand(-6, 6), water.from + 2, 97), y: rand(4, 11) }, { land: false });
+    for (let i = 0; i < 4; i++) {
+      // It hangs where it is before each drop (as long as it can hover), so the drop starts from there, not from a
+      // fast pass that has to swing round to come back down, and it turns round, if it has to, while it hangs.
+      yield* this.hoverFor(rand(0.3, 0.8));
+      // It drops and climbs back toward the middle of the school, so the crowd stays over it. The climb swings up
+      // out of the drop as wide as the bird turns; a climb point any closer it would overshoot and loop back to.
+      const x = this.pos.x;
+      const dir = Math.abs(x0 - x) > 1.5 ? Math.sign(x0 - x) : this.pose.facing;
+      const drop = x + dir * rand(0.5, 1.5);
+      yield* this.flyTo({ x: clamp(drop, water.from + 2, 97), y: 0.5 }, { land: false, speed: 1.2 });
+      yield* this.flyTo({ x: clamp(drop + dir * (this.turnRadius + rand(0, 2)), water.from + 2, 97), y: rand(4, 9) }, { land: false });
+    }
+    yield* this.settle();
+    yield* this.relax();
+  }
+
 }
 
 export abstract class Larus extends Laridae {
@@ -528,7 +568,7 @@ export class GlaucousWingedGull extends Larus {
     rank: 'species',
     name: 'Larus glaucescens',
     common: 'Glaucous-winged Gull',
-    note: 'The default big gull of the Salish Sea. Pale gray back with wingtips the same gray (no black), pink legs, and a red spot on the bill.',
+    note: 'The default big gull of the Salish Sea. Pale gray back with wingtips the same gray (no black), pink legs, and a red spot on the bill. Loafing flocks gather on beaches and spits, and young birds, plain gray-brown with a black bill through their first year, mix in with the adults.',
   };
 
   static override ecology: Partial<Ecology> = { scenes: { yard: 1 }, call: 'keow… keow… kyow-kyow-kyow-kyow!', presence: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3] };
@@ -543,5 +583,9 @@ export class GlaucousWingedGull extends Larus {
     beak: '#e8c020',
     legs: '#e59aa0',
     eye: '#222222',
+  };
+  static override variants: Variants = {
+    // First year: plain gray-brown all over with a black bill.
+    juvenile: { body: '#a8a29a', belly: '#b4aea6', head: '#aaa49c', wing: '#8e8880', tail: '#7a746c', spots: '#8a8278', beak: '#2a2a2a', legs: '#d09098' },
   };
 }
