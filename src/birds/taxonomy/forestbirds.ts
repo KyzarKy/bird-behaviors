@@ -498,7 +498,8 @@ export abstract class Regulidae extends Passeriformes {
 
   *hoverGlean(): Script {
     for (let visit = 0; visit < 3; visit++) {
-      const twig = this.findPerch(undefined, 'any');
+      // In a flock every twig in the room may be taken; it doesn't sit, so it still finds a leaf of its own.
+      const twig = this.findPerch(undefined, 'any') ?? (this.flock?.on ? this.pos : null);
       if (!twig) return;
       // Hovers just off a leaf where the caterpillars are, bill to the leaf, not sitting on it. In a flock, at a leaf
       // and from a side no flockmate is already working, so two are never drawn one on top of the other; failing
