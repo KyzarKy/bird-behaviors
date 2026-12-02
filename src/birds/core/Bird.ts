@@ -1331,7 +1331,11 @@ export abstract class Bird {
     // else (up in a plant, on bark) right at the bill.
     const low = this.takesInFeet || this.pose.rotation !== 0 || !this.onGround ? null : this.peckHeight();
     const at = where ?? (this.takesInFeet ? { ...this.pos } : low === null ? this.billTip() : { x: this.pos.x + this.pose.facing * this.groundReach, y: low });
-    if (at.x < site.x[0] - 3 || at.x > site.x[1] + 3) return false;
+    // Off the patch is nothing to find, unless it is going for the animal it picked out, which may be at the patch's
+    // edge or have moved a little past it: that one comes to the bill.
+    const lead = this.takeLead();
+    const forLead = !!lead && Math.abs(lead.x - at.x) < 4;
+    if (!forLead && (at.x < site.x[0] - 3 || at.x > site.x[1] + 3)) return false;
     // A fish already showing swims to where the bill comes down (up from deeper than the bill reaches, say) rather
     // than jumping there.
     const fish = this.world.prey;
@@ -1722,6 +1726,8 @@ export abstract class Bird {
     const site = this.meal?.site;
     if (!site) return false;
     const b = this.takesInFeet ? this.pos : this.billTip();
+    // The animal it picked out of a peek may have run or swum a little past the edge of the patch: it is still food.
+    if (this.lead && Math.hypot(this.lead.x - b.x, this.lead.y - b.y) < 2) return true;
     if (b.x < site.x[0] - 2 || b.x > site.x[1] + 2) return false;
     const pieces = this.world.food.find((f) => f.kind === this.meal!.kind)?.units.filter((u) => !u.gone);
     if (site.units) return !!pieces?.some((u) => Math.hypot(u.x - b.x, u.y - b.y) < 4);
