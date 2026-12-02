@@ -2,7 +2,7 @@
  * Yard birds from three orders: woodpeckers (extending Picidae), pigeons and
  * doves, swifts (extending Apodiformes) and nighthawks.
  */
-import { Bird, clamp, rand, type Pose } from '../core/Bird';
+import { Bird, rand, type Pose } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Vec } from '../core/traits';
 import type { World } from '../core/World';
 import { Picidae } from './piciformes';
@@ -463,10 +463,10 @@ export abstract class Columbidae extends Columbiformes {
 
   *displayFlight(): Script {
     const dir = this.inward;
-    const top = { x: clamp(this.pos.x + dir * 8, 8, 92), y: this.displayHeight };
+    const top = { x: this.within(this.pos.x + dir * 8), y: this.displayHeight };
     yield* this.flyTo(top, { land: false, speed: 1.15 });
     this.say(this.wingSound, 1.5);
-    yield* this.flyTo({ x: clamp(top.x + dir * 24, 8, 92), y: 11 }, { land: false, glide: true, speed: 0.8 });
+    yield* this.flyTo({ x: this.within(top.x + dir * 24), y: 11 }, { land: false, glide: true, speed: 0.8 });
     yield* this.toPerch();
     yield* this.relax();
   }
@@ -974,7 +974,7 @@ export abstract class Caprimulgidae extends Caprimulgiformes {
 
   *hawkInsects(): Script {
     for (let i = 0; i < 7; i++) {
-      yield* this.sweepTo(this.preySpot({ x: clamp(this.pos.x + rand(-22, 22), 8, 92), y: rand(22, 42) }), { speed: rand(0.9, 1.3) });
+      yield* this.sweepTo(this.preySpot({ x: this.within(this.pos.x + rand(-22, 22)), y: rand(22, 42) }), { speed: rand(0.9, 1.3) });
     }
     yield* this.toPerch();
     yield* this.relax();
@@ -1005,7 +1005,7 @@ export abstract class Chordeiles extends Caprimulgidae {
 
   *boomDive(): Script {
     const dir = this.inward;
-    const x = (n: number) => clamp(this.pos.x + dir * n, 8, 92);
+    const x = (n: number) => this.within(this.pos.x + dir * n);
     yield* this.flyTo({ x: x(8), y: 44 }, { land: false });
     yield* this.flyTo({ x: x(20), y: 14 }, { land: false, speed: 2.2 });
     this.say('BWOOOM', 1.4);

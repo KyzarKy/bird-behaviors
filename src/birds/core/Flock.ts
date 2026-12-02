@@ -105,9 +105,10 @@ export class Flock {
    * the land or water it is on.
    */
   get gap(): number {
-    const { land, water } = this.lead.world.habitat;
+    const { land } = this.lead.world.habitat;
+    const wet = this.lead.world.swimRange();
     const n = Math.max(1, this.birds.length);
-    const room = this.lead.afloat && water ? 96 - (water.from + 4) : land[1] - land[0];
+    const room = this.lead.afloat && wet ? wet[1] - wet[0] : land[1] - land[0];
     return Math.min(this.lead.ecology.flockSpacing * this.lead.size, Flock.span(this.lead.size) / Math.max(1, n - 1), room / n);
   }
 
@@ -238,11 +239,16 @@ export class Flock {
   }
 
   /**
-   * Where `bird` goes when the flock moves, or null for a perch of its own. Asking is what moves the flock's room
-   * (see area) to where it is going: a flock behavior that stays put keeps the room it has.
+   * The flock sets off to where it is going: its room (see area) moves there. A flock behavior that moves the
+   * flock calls this as the first bird leaves; one that stays put never does, and keeps the room it has. The two
+   * ways a room moves are this and moveTo.
    */
-  destination(bird: Bird): Vec | null {
+  depart() {
     if (this.moveArea) [this.area, this.moveArea] = [this.moveArea, null];
+  }
+
+  /** Where `bird` goes when the flock moves (see depart), or null for a perch of its own. */
+  destination(bird: Bird): Vec | null {
     return this.plan.get(bird)?.to ?? null;
   }
 
@@ -301,8 +307,8 @@ export class Flock {
    */
   private planMove() {
     const lead = this.lead;
-    const { land, water } = lead.world.habitat;
-    const wet: [number, number] | null = water ? [water.from + 4, 96] : null;
+    const { land } = lead.world.habitat;
+    const wet = lead.world.swimRange();
     const afloat = lead.afloat && !!wet;
     const perched = !afloat && (lead.airborne || lead.pos.y > 0.05);
     const c = this.center().x;

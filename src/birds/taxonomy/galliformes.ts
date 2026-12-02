@@ -303,7 +303,7 @@ export abstract class Callipepla extends Odontophoridae {
   *coveyFlush(): Script {
     yield* this.toGround();
     yield* this.poseTo({ crouch: 0.6, neck: 1.3 }, 0.15);
-    yield* this.wait(0.4 + (this.flock?.delay(this) ?? 0) * 0.2);
+    yield* this.wait(0.4 + this.stagger * 0.2);
     // Toward the middle of the flock's room from near its edge, so the scattered covey stays in one frame.
     const b = this.box;
     const dir = b && Math.min(this.pos.x - b.x[0], b.x[1] - this.pos.x) < 15 ? this.inward : Math.random() < 0.5 ? -1 : 1;
@@ -322,6 +322,7 @@ export abstract class Callipepla extends Odontophoridae {
     yield* this.poseTo({ beakOpen: 0, head: 0 }, 0.15);
     // They gather closer than they spread out to feed: a tight knot around where the flock's line would be.
     const f = this.flock;
+    f?.depart();
     const meet = f?.destination(this);
     if (f && meet) {
       const mid = f.birds.reduce((sum, b) => sum + (f.destination(b)?.x ?? b.pos.x), 0) / f.birds.length;

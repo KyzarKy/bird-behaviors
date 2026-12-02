@@ -140,7 +140,7 @@ export abstract class Buteo extends Accipitridae {
 
   *kite(): Script {
     const over = this.huntSpot(24);
-    yield* this.flyTo(over ?? { x: this.pos.x < 50 ? 62 : 38, y: 26 }, { land: false });
+    yield* this.flyTo(over ?? { x: this.mid + this.inward * 12, y: 26 }, { land: false });
     const home = { ...this.pos };
     const p = this.pose;
     this.vel = { x: 0, y: 0 };
@@ -652,7 +652,7 @@ export abstract class Falconidae extends Falconiformes {
 
   *stoop(): Script {
     yield* this.toPerch();
-    const spot = this.preySpot({ x: this.world.clampLand(this.pos.x + (this.pos.x < 50 ? 30 : -30)), y: 1 });
+    const spot = this.preySpot({ x: this.world.clampLand(this.pos.x + this.inward * 30), y: 1 });
     const dir = spot.x > this.pos.x ? 1 : -1;
     yield* this.flyTo({ x: clamp(spot.x - dir * 20, 10, 90), y: this.stoopHeight }, { land: false });
     // The small birds flush as it tips over, and it strikes one in the air above the cover.
@@ -1119,7 +1119,7 @@ export abstract class Glaucidium extends Strigidae {
     yield* this.toPerch();
     yield* this.lookAround(2);
     yield* this.poseTo({ tailAngle: 0.9 }, 0.1);
-    const mark = this.preySpot({ x: clamp(this.pos.x + (this.pos.x < 50 ? 25 : -25), 8, 92), y: 8 });
+    const mark = this.preySpot({ x: this.within(this.pos.x + this.inward * 25), y: 8 });
     yield* this.strikeAt(mark, { hold: Infinity });
     this.world.burst('leaf', this.pos.x, this.pos.y, 5, mark.x > this.pos.x ? 1 : -1);
     yield* this.toPerch();
