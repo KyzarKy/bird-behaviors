@@ -492,7 +492,36 @@ export abstract class Bird {
       const x = this.inBoxX(this.pos.x);
       yield* this.travelTo({ x, y: this.restY(x) });
     }
-    yield* this.forage();
+    yield* this.feedInFlock();
+  }
+
+  /** How this bird feeds when the whole flock feeds together (see feedTogether): its own forage, unless that needs a partner. */
+  protected feedInFlock(): Script {
+    return this.forage();
+  }
+
+  /**
+   * Pick `count` berries or other fruit from a plant, one at a time: reach out in pose `reach`, pluck one, and
+   * swallow it whole with a toss of the head. Tanagers, and waxwings stripping a tree together.
+   */
+  protected *swallowFruit(reach: Partial<NumericPose>, count: number): Script {
+    for (let i = 0, waits = 0; i < count; i++) {
+      const berry = this.pieceInReach(reach);
+      if (!berry) {
+        // In a crowded flock every berry within reach may have a bird at it: it waits its turn a moment.
+        if (!this.flock?.on || ++waits > 3) return;
+        yield* this.lookAround(rand(0.6, 1.2));
+        i--;
+        continue;
+      }
+      yield* this.reachFor(berry, reach, { hold: Infinity });
+      yield* this.poseTo({ neck: 0.95, head: 0, pitch: this.restingPose().pitch }, 0.2);
+      yield* this.wait(0.3);
+      yield* this.poseTo({ head: 0.8, neck: 1.2 }, 0.15);
+      this.hold(null);
+      yield* this.relax(0.2);
+      yield* this.wait(0.3);
+    }
   }
 
   /**
@@ -506,10 +535,14 @@ export abstract class Bird {
     if (!spots.length) return false;
     const birds = this.flock?.birds ?? [this];
     const i = [...birds].sort((p, q) => p.pos.x - q.pos.x).indexOf(this);
-    const row = Math.min(Math.floor(i / perRow), spots.length - 1);
-    const inRow = Math.min(perRow, birds.length - row * perRow);
+    // As many rows as it takes at `perRow` a row, or as there are perches; with too few perches the rows get
+    // longer, all about the same length, rather than the birds past the last row sitting on top of it.
+    const rows = Math.min(Math.ceil(birds.length / perRow), spots.length);
+    const per = Math.ceil(birds.length / rows);
+    const row = Math.floor(i / per);
+    const inRow = Math.min(per, birds.length - row * per);
     yield* this.wait((this.flock?.delay(this) ?? 0) * 1.5);
-    yield* this.flyTo({ x: spots[row].x + ((i % perRow) - (inRow - 1) / 2) * this.size * spacing, y: spots[row].y });
+    yield* this.flyTo({ x: spots[row].x + (i - row * per - (inRow - 1) / 2) * this.size * spacing, y: spots[row].y });
     return true;
   }
 
@@ -1751,7 +1784,17 @@ export abstract class Bird {
     if (!ok?.length) return null;
     const lead = this.takeLead();
     const led = lead && ok.find((u) => Math.hypot(u.x - lead.x, u.y - lead.y) < 0.5);
-    return { ...(led || ok[Math.floor(Math.random() * ok.length)]) };
+    if (led) return { ...led };
+    // In a flock, only a piece it can reach from a spot no flockmate stands on or is heading for: neighboring berries
+    // often share one, and two birds there would be drawn one on top of the other. None free is null for now.
+    if (this.flock?.on) {
+      const roomy = ok.filter((u) => this.clearOf(this.feetFor(u, reach, hang), 0.3));
+      if (!roomy.length) return null;
+      const piece = this.pickPiece(roomy);
+      this.claim = this.feetFor(piece, reach, hang);
+      return { ...piece };
+    }
+    return { ...this.pickPiece(ok) };
   }
 
   /**
@@ -2199,21 +2242,26 @@ export abstract class Bird {
   }
 
   /** The point a strike aims at: on the food, else `fallback`. */
+  /**
+   * One of `pieces` at random, and in a flock one no flockmate is going for while there is one, so two are not
+   * drawn at the same berry or leaf. Remembered as this bird's aim for the rest of the behavior.
+   */
+  private pickPiece<V extends Vec>(pieces: V[]): V {
+    const taken = (u: Vec) => !!this.flock?.birds.some((b) => b !== this && b.aim && Math.hypot(b.aim.x - u.x, b.aim.y - u.y) < 0.5);
+    const open = pieces.filter((u) => !taken(u));
+    const pool = open.length ? open : pieces;
+    const piece = pool[Math.floor(Math.random() * pool.length)];
+    this.aim = piece;
+    return piece;
+  }
+
   protected preySpot(fallback: Vec): Vec {
     const site = this.meal?.site;
     if (!site) return fallback;
     const lead = this.takeLead();
     if (lead) return this.aimAt(lead);
-    // In a flock, a piece no flockmate is going for while there is one, so two are not drawn at the same berry or leaf.
-    const units = site.units ?? [];
-    const taken = (u: Vec) => !!this.flock?.birds.some((b) => b !== this && b.aim && Math.hypot(b.aim.x - u.x, b.aim.y - u.y) < 0.5);
-    const open = units.filter((u) => !taken(u));
-    const pool = open.length ? open : units;
-    const piece = pool[Math.floor(Math.random() * pool.length)];
-    if (piece) {
-      this.aim = piece;
-      return { ...piece };
-    }
+    const piece = site.units?.length ? this.pickPiece(site.units) : null;
+    if (piece) return { ...piece };
     // Anywhere through a loose swarm or flock's depth, but not into the ground under it; a fish stays in the water.
     // A bird already flying through it takes the next one ahead while there is any ahead, not one behind it:
     // turning back after every catch, it would flick left and right.

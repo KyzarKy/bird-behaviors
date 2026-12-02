@@ -412,6 +412,32 @@ describe('flock auto mode', () => {
       expect(close / Math.max(1, seen), 'share of the time a feeding kinglet is on top of another').toBeLessThan(0.1);
     }));
 
+  // Waxwings stripping a tree together each eat berries of their own, from a twig no flockmate is on, and bring in no
+  // extra bird (a lone waxwing's berry pass does); bushtits huddled in rows keep a little apart.
+  for (const [name, key] of [['Bushtit', 'huddle'], ['Cedar Waxwing', 'feedTogether']] as const) {
+    const cls = SPECIES.find((c) => c.taxon.common === name)!;
+    it(`${name}: ${key} with the flock keeps every bird off the others, with no extra birds`, () =>
+      seeded(29, () => {
+        let [close, seen] = [0, 0];
+        for (let run = 0; run < 4; run++) {
+          const f = new Flock(make(cls));
+          f.grow();
+          for (let i = 0; i < 60; i++) f.update(1 / 30);
+          f.perform(key);
+          for (let i = 0; i < 40 * 30 && f.current === key; i++) {
+            f.update(1 / 30);
+            expect(f.birds.flatMap((b) => b.party), 'birds brought in from outside the flock').toEqual([]);
+            const still = f.birds.filter((b) => b.current === key && !b.airborne && b.pos.y > 0.05);
+            for (const b of still) {
+              seen++;
+              if (still.some((o) => o !== b && Math.hypot(o.pos.x - b.pos.x, o.pos.y - b.pos.y) < 0.2 * b.size)) close++;
+            }
+          }
+        }
+        expect(close / Math.max(1, seen), 'share of the time a perched bird is on top of another').toBeLessThan(0.1);
+      }));
+  }
+
   // The camera holds one zoom on a flock (FLOCK_ZOOM) and pans slowly after it (FLOCK_PAN), so the flock has to stay
   // in that frame. A bird or two may be out of it (one swinging wide as it turns, a straggler, the flock strung out
   // as it moves off), but more than that only for moments, under a tenth of the time.
@@ -568,7 +594,7 @@ describe('food in the scene', () => {
 
   // A bird feeds alone unless the behavior cannot happen without another bird: a waxwing hands its berry to a
   // neighbor, a robber chases the bird carrying the fish. Flock feeders feed alone until the scene has a flock setting.
-  const NEEDS_OTHERS = new Set(['Cedar Waxwing:forage', 'Cedar Waxwing:feedTogether', 'Parasitic Jaeger:forage', 'Heermann’s Gull:pirate']);
+  const NEEDS_OTHERS = new Set(['Cedar Waxwing:forage', 'Parasitic Jaeger:forage', 'Heermann’s Gull:pirate']);
 
   // Every feeding behavior ends with the bird eating: it takes its food at least once, always where that food is,
   // and holds the catch in its bill or feet unless there is nothing to show (nectar, sap, plankton, carrion).

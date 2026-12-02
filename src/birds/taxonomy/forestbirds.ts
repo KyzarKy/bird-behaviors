@@ -933,6 +933,12 @@ export abstract class Bombycillidae extends Passeriformes {
     return this.berryPass();
   }
 
+  // Stripping a tree with the flock, each swallows the berries it picks: the flock is all the company it has, and a
+  // pass would need a flockmate to stop what it is doing.
+  protected override feedInFlock(): Script {
+    return this.swallowFruit({ neck: 1.5, head: 0.35, pitch: this.restingPose().pitch - 0.25 }, 3);
+  }
+
   *berryPass(): Script {
     // findPerch skips the perch it is on, and a scene may have only the one shrub.
     const onShrub = this.world.habitat.perches.some((q) => q.kind === 'shrub' && Math.hypot(q.x - this.pos.x, q.y - this.pos.y) <= 3);

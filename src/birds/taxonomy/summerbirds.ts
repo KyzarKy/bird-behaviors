@@ -638,18 +638,7 @@ export abstract class Cardinalidae extends Passeriformes {
 
   *pluckFruit(): Script {
     // Into the shrub, beside a berry, and reach out for it.
-    const reach = { neck: 1.1, head: -0.5, pitch: 0.5 };
-    for (let i = 0; i < 2; i++) {
-      const berry = this.pieceInReach(reach);
-      if (!berry) return;
-      yield* this.reachFor(berry, reach, { hold: Infinity });
-      yield* this.poseTo({ neck: 0.95, head: 0, pitch: this.restingPose().pitch }, 0.2);
-      yield* this.wait(0.3);
-      yield* this.poseTo({ head: 0.8, neck: 1.2 }, 0.15);
-      this.hold(null);
-      yield* this.relax(0.2);
-      yield* this.wait(0.3);
-    }
+    yield* this.swallowFruit({ neck: 1.1, head: -0.5, pitch: 0.5 }, 2);
   }
 }
 
