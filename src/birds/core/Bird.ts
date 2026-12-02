@@ -2188,6 +2188,13 @@ export abstract class Bird {
     // A bird already flying through it takes the next one ahead while there is any ahead, not one behind it:
     // turning back after every catch, it would flick left and right.
     let [lo, hi] = site.x;
+    // In a flock, a bird in the air keeps to the part of it a turn inside the room, while there is any: at the edge
+    // it has no room to swing round past a catch, and it flicks back and forth between bugs a wingspan apart.
+    const box = this.box;
+    if (box && this.airborne) {
+      const inner: [number, number] = [Math.max(lo, box.x[0] + this.turnRadius), Math.min(hi, box.x[1] - this.turnRadius)];
+      if (inner[1] > inner[0]) [lo, hi] = inner;
+    }
     if (this.airborne) {
       const ahead: [number, number] = this.pose.facing > 0 ? [Math.max(lo, this.pos.x + 2), hi] : [lo, Math.min(hi, this.pos.x - 2)];
       if (ahead[1] > ahead[0]) [lo, hi] = ahead;

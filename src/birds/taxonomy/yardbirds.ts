@@ -840,8 +840,9 @@ export abstract class Apodidae extends Apodiformes {
   /** A new place in the air, on the far side of the stage, or of the box in a flock. */
   protected airSpot(): Vec {
     const b = this.box;
-    if (b) return { x: this.pos.x > (b.x[0] + b.x[1]) / 2 ? rand(b.x[0], b.x[0] + (b.x[1] - b.x[0]) / 3) : rand(b.x[1] - (b.x[1] - b.x[0]) / 3, b.x[1]), y: rand(Math.max(b.y[0] + 3, 6), Math.max(b.y[1] - 3, 8)) };
-    return { x: this.pos.x > 50 ? rand(10, 35) : rand(65, 90), y: rand(14, 44) };
+    const right = this.pos.x > this.mid;
+    if (b) return { x: right ? rand(b.x[0], b.x[0] + (b.x[1] - b.x[0]) / 3) : rand(b.x[1] - (b.x[1] - b.x[0]) / 3, b.x[1]), y: rand(Math.max(b.y[0] + 3, 6), Math.max(b.y[1] - 3, 8)) };
+    return { x: right ? rand(10, 35) : rand(65, 90), y: rand(14, 44) };
   }
 
   override forage(): Script {
@@ -868,6 +869,8 @@ export abstract class Apodidae extends Apodiformes {
   }
 
   *roostDrop(): Script {
+    // A flock moves its room over the roost and the sky beside it, where the circling and the drop happen.
+    this.flock?.moveTo(40);
     yield* this.soarCircles(8, { x: 46, y: 32 }, 10);
     // The snag at x=32 stands in for the chimney.
     yield* this.flyTo({ x: 32, y: 34 }, { land: false, speed: 1.6 });
