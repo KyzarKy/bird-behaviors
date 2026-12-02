@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { drawnFlapRate } from './core/Bird';
+import { seededRandom } from './core/seed';
 import { behaviorsOf, buildTree, lineage, resolveTraits, traitSources, variantsOf, type BirdClass } from './core/reflect';
 import { DEEP, HABITATS, STAGE, World, peekSpot } from './core/World';
 import { FLOCK_CAP, FRAME, Flock, JUVENILE_SCALE } from './core/Flock';
@@ -23,8 +24,7 @@ const SEED = (() => {
   return v === 'random' ? 1 + Math.floor(Math.random() * 2147483645) : v ? Number(v) : 0;
 })();
 const seeded = <T>(seed: number, run: () => T): T => {
-  let s = SEED ? ((seed + SEED * 48271) % 2147483646) + 1 : seed;
-  const spy = vi.spyOn(Math, 'random').mockImplementation(() => ((s = (s * 16807) % 2147483647) - 1) / 2147483646);
+  const spy = vi.spyOn(Math, 'random').mockImplementation(seededRandom(seed, SEED));
   try {
     return run();
   } catch (e) {
