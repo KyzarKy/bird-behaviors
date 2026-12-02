@@ -1415,7 +1415,8 @@ export abstract class Phasianus extends Phasianidae {
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 14, power: 0.9, endurance: 4, ceiling: 12 };
   static override ecology: Partial<Ecology> = { gait: 'run', groundSpeed: 7 };
-  static override look: Partial<Look> = { build: 0.7, headSize: 0.55, neckLength: 0.2, tailLength: 1, tailShape: 'pointed', tailCock: 0.05 };
+  // A hen pheasant lacks the cock’s long tail, so she is much shorter overall.
+  static override look: Partial<Look> = { femaleSize: 0.7, build: 0.7, headSize: 0.55, neckLength: 0.2, tailLength: 1, tailShape: 'pointed', tailCock: 0.05 };
 
   static override behaviors: BehaviorTable<Phasianus> = {
     crow: {

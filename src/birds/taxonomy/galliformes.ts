@@ -25,6 +25,8 @@ export abstract class Galliformes extends Bird {
   static override ecology: Partial<Ecology> = { perches: [], gait: 'walk', groundSpeed: 5, headBob: true, posture: 0.1 };
 
   static override look: Partial<Look> = {
+    // Cocks are larger than hens in most landfowl.
+    femaleSize: 0.85,
     build: 0.9,
     headSize: 0.62,
     neckLength: 0.16,
@@ -249,6 +251,9 @@ export abstract class Odontophoridae extends Galliformes {
     common: 'New World quail',
     note: 'Small, round, sociable landfowl that live in coveys and would always rather run than fly.',
   };
+
+  // Quail sexes are nearly the same size.
+  static override look: Partial<Look> = { femaleSize: 0.98 };
 
   // Fall and winter coveys are usually 25 to 60 birds, feeding and roosting together.
   static override ecology: Partial<Ecology> = { flockSize: 30, flockSpacing: 1.2, gait: 'run', groundSpeed: 11 };

@@ -30,6 +30,9 @@ export abstract class Accipitridae extends Accipitriformes {
     note: 'Broad wings with slotted “fingers” at the tips let these birds ride rising air for hours without a wingbeat.',
   };
 
+  // Females are larger in hawks, eagles and harriers.
+  static override look: Partial<Look> = { femaleSize: 1.1 };
+
   static override flight: Partial<FlightProfile> = {
     cruiseSpeed: 12,
     power: 0.4,
@@ -243,6 +246,9 @@ export abstract class Megaceryle extends Alcedinidae {
     common: 'Giant kingfishers',
     note: 'The big, crested, loud kingfishers. Each one patrols a stretch of shoreline it treats as its own.',
   };
+
+  // Female kingfishers are slightly larger than males.
+  static override look: Partial<Look> = { femaleSize: 1.03 };
 
   static override behaviors: BehaviorTable<Megaceryle> = {
     patrol: {

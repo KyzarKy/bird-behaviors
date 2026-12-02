@@ -21,7 +21,8 @@ export abstract class Anseriformes extends Bird {
   };
 
   static override ecology: Partial<Ecology> = { habitat: 'beach', perches: [], gait: 'walk', groundSpeed: 3, swims: true, posture: 0.12 };
-  static override look: Partial<Look> = { beakShape: 'stout', legsTrail: false };
+  // Drakes and ganders are larger than females.
+  static override look: Partial<Look> = { femaleSize: 0.92, beakShape: 'stout', legsTrail: false };
 }
 
 export abstract class Anatidae extends Anseriformes {

@@ -835,7 +835,8 @@ export abstract class Icteridae extends Passeriformes {
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 11, flapRate: 8, flapDuty: 0.85, cyclePeriod: 0.6 };
   static override ecology: Partial<Ecology> = { flockSize: 20, perches: ['post', 'branch', 'shrub'], gait: 'walk', groundSpeed: 6, posture: 0.3 };
-  static override look: Partial<Look> = { build: 0.6, beakLength: 0.7, beakShape: 'cone' };
+  // Blackbird males are clearly larger than females.
+  static override look: Partial<Look> = { femaleSize: 0.88, build: 0.6, beakLength: 0.7, beakShape: 'cone' };
 
   static override behaviors: BehaviorTable<Icteridae> = {
     forage: {
@@ -891,6 +892,9 @@ export abstract class Agelaius extends Icteridae {
     common: 'Marsh blackbirds',
     note: 'Males with colored shoulder patches that they show off from a high perch to hold a territory in a marsh or wet field.',
   };
+
+  // A female Red-winged Blackbird is about a fifth shorter than the male.
+  static override look: Partial<Look> = { femaleSize: 0.8 };
 
   static override behaviors: BehaviorTable<Agelaius> = {
     epauletDisplay: {

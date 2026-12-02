@@ -630,7 +630,8 @@ export abstract class Falconidae extends Falconiformes {
   };
 
   static override ecology: Partial<Ecology> = { perches: ['treetop', 'post'], gait: 'walk', groundSpeed: 3, posture: 0.5 };
-  static override look: Partial<Look> = { build: 0.6, headSize: 0.8, tailLength: 0.4, wingSpan: 2.2, legLength: 0.14 };
+  // Female falcons are larger than males.
+  static override look: Partial<Look> = { femaleSize: 1.1, build: 0.6, headSize: 0.8, tailLength: 0.4, wingSpan: 2.2, legLength: 0.14 };
 
   static override behaviors: BehaviorTable<Falconidae> = {
     forage: {
@@ -880,6 +881,8 @@ export abstract class Strigiformes extends Bird {
   static override ecology: Partial<Ecology> = { perches: ['branch', 'treetop'], gait: 'walk', groundSpeed: 1.5, posture: 0.65 };
 
   static override look: Partial<Look> = {
+    // Female owls are a little larger than males.
+    femaleSize: 1.07,
     build: 0.75,
     neckLength: 0.05,
     headSize: 1.3,

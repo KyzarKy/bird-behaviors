@@ -171,7 +171,8 @@ export abstract class Selasphorus extends Trochilidae {
     note: 'Small, rufous, pugnacious. Notched outer wing feathers give adult males a metallic wing trill you can hear before you see them.',
   };
 
-  static override look: Partial<Look> = { tailShape: 'pointed' };
+  // Female Rufous-type hummingbirds are slightly larger than males.
+  static override look: Partial<Look> = { femaleSize: 1.06, tailShape: 'pointed' };
 
   static override behaviors: BehaviorTable<Selasphorus> = {
     shuttle: {
