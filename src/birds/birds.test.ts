@@ -14,6 +14,7 @@ import { AnnasHummingbird, Trochilidae } from './taxonomy/apodiformes';
 import { Colaptes, NorthernFlicker, Picidae } from './taxonomy/piciformes';
 import { BaldEagle, BeltedKingfisher } from './taxonomy/waterside';
 import { RedBreastedSapsucker } from './taxonomy/yardbirds';
+import { GoldenCrownedKinglet } from './taxonomy/forestbirds';
 
 /** Math.random from a fixed seed for the length of `run`, so a simulated check fails the same way every time. */
 // SEED=<n> shifts every seed so the checks try other paths; SEED=random picks a new n each run. A failure names the
@@ -382,6 +383,34 @@ describe('flock auto mode', () => {
         expect(stacked / Math.max(1, seen), "share of the time a bird stands on a flockmate's spot").toBeLessThan(0.2);
       }));
   }
+
+  // A flock with fewer perches in its room than birds shares them, side by side, so every bird feeds: kinglets used
+  // to get one twig each and most gave up at once. Sharing must not draw one hovering kinglet on top of another.
+  it('Golden-crowned Kinglet: the whole flock feeds together, never one on top of another', () =>
+    seeded(23, () => {
+      let [fed, birds, close, seen] = [0, 0, 0, 0];
+      for (let run = 0; run < 6; run++) {
+        const f = new Flock(make(GoldenCrownedKinglet));
+        f.grow();
+        for (let i = 0; i < 60; i++) f.update(1 / 30);
+        f.perform('feedTogether');
+        const busy = new Map(f.birds.map((b) => [b, 0]));
+        for (let i = 0; i < 40 * 30 && f.current === 'feedTogether'; i++) {
+          f.update(1 / 30);
+          const on = f.birds.filter((b) => b.current === 'feedTogether');
+          for (const b of on) {
+            busy.set(b, busy.get(b)! + 1 / 30);
+            seen++;
+            if (on.some((o) => o !== b && Math.hypot(o.pos.x - b.pos.x, o.pos.y - b.pos.y) < 0.3 * b.size)) close++;
+          }
+        }
+        const longest = Math.max(...busy.values());
+        fed += [...busy.values()].filter((s) => s >= longest / 2).length;
+        birds += f.birds.length;
+      }
+      expect(fed / birds, 'share of the flock feeding for at least half as long as the busiest bird').toBeGreaterThan(0.75);
+      expect(close / Math.max(1, seen), 'share of the time a feeding kinglet is on top of another').toBeLessThan(0.1);
+    }));
 
   // The camera holds one zoom on a flock (FLOCK_ZOOM) and pans slowly after it (FLOCK_PAN), so the flock has to stay
   // in that frame. A bird or two may be out of it (one swinging wide as it turns, a straggler, the flock strung out

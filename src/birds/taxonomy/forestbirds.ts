@@ -4,7 +4,7 @@
  * the order's `sing`; each family below adds the way it moves through cover.
  */
 import { clamp, rand } from '../core/Bird';
-import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
+import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants, Vec } from '../core/traits';
 import { Passeriformes, Poecile, Turdidae } from './passeriformes';
 
 /** Open-and-close the bill n times, the same gesture `sing` uses. */
@@ -500,11 +500,16 @@ export abstract class Regulidae extends Passeriformes {
     for (let visit = 0; visit < 3; visit++) {
       const twig = this.findPerch(undefined, 'any');
       if (!twig) return;
-      // Hovers just off a leaf where the caterpillars are, bill to the leaf, not sitting on it.
-      const leaf = this.preySpot({ x: twig.x, y: twig.y + 0.5 });
-      // From the side that keeps it inside the scene.
-      const dir = leaf.x + this.size * 1.1 > 98 ? 1 : leaf.x - this.size * 1.1 < 2 ? -1 : leaf.x >= this.pos.x ? 1 : -1;
-      yield* this.flyTo({ x: leaf.x - dir * this.size * 1.1, y: leaf.y - this.size * 0.25 }, { land: false, speed: 0.8 });
+      // Hovers just off a leaf where the caterpillars are, bill to the leaf, not sitting on it. In a flock, at a leaf
+      // and from a side no flockmate is already working, so two are never drawn one on top of the other; failing
+      // that (more birds than leaf sides), it shares as best it can.
+      let leaf = this.preySpot({ x: twig.x, y: twig.y + 0.5 });
+      let dir = this.hoverSide(leaf);
+      for (let tries = 0; tries < 4 && dir === null; tries++) dir = this.hoverSide((leaf = this.preySpot({ x: twig.x, y: twig.y + 0.5 })));
+      dir ??= this.hoverSide(leaf, false)!;
+      const spot = this.hoverPoint(leaf, dir);
+      this.claim = spot;
+      yield* this.flyTo(spot, { land: false, speed: 0.8 });
       this.pose.facing = dir;
       yield* this.hoverFor(this.hoverSeconds, { aim: -0.6 });
       // Eases in until the bill is at the leaf.
@@ -519,6 +524,26 @@ export abstract class Regulidae extends Passeriformes {
     const twig = this.findPerch(undefined, 'near');
     if (twig) yield* this.flyTo(twig);
     yield* this.flickWings();
+  }
+
+  /** Where it hovers to work `leaf` from side `dir` (facing that way): a body length and a bit off it, a little below. */
+  private hoverPoint(leaf: Vec, dir: 1 | -1): Vec {
+    return { x: leaf.x - dir * this.size * 1.1, y: leaf.y - this.size * 0.25 };
+  }
+
+  /**
+   * Which side to hover at `leaf` from: one that keeps it inside the scene, the nearer first. With `clear`, only a
+   * side no flockmate is at or heading for (see clearOf), else null.
+   */
+  private hoverSide(leaf: Vec, clear = true): 1 | -1 | null {
+    const inside = (d: 1 | -1) => {
+      const x = this.hoverPoint(leaf, d).x;
+      return x > 2 && x < 98;
+    };
+    const near: 1 | -1 = leaf.x >= this.pos.x ? 1 : -1;
+    const sides = ([near, -near] as (1 | -1)[]).filter(inside);
+    if (!sides.length) sides.push(near);
+    return (clear ? sides.find((d) => this.clearOf(this.hoverPoint(leaf, d))) : sides[0]) ?? null;
   }
 
   *flickWings(): Script {
