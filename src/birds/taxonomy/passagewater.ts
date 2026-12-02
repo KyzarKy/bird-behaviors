@@ -46,7 +46,8 @@ export class NorthernShoveler extends Spatula {
   };
 
   static override ecology: Partial<Ecology> = {
-    flockSize: 6,
+    // Small flocks that may gather in the hundreds (Smithsonian National Zoo); 30 is the most a flock draws (FLOCK_CAP).
+    flockSize: 30,
     call: 'thunk-thunk (the drake, soft and hollow); the hen gives a weak quack',
     presence: [1, 1, 1, 2, 1, 0, 0, 0, 1, 2, 1, 1],
   };
@@ -150,7 +151,7 @@ export class GreaterScaup extends Aythya {
     rank: 'species',
     name: 'Aythya marila',
     common: 'Greater Scaup',
-    note: 'Drake: black head with a green gloss, black breast and tail, pale gray back, white flanks. The white wing stripe runs out into the primaries. Rafts of them winter on open water in Discovery Bay and off the Miller Peninsula, November to March. Winter rafts can be large, and they dive in waves.',
+    note: 'Drake: black head with a green gloss, black breast and tail, pale gray back, white flanks. The white wing stripe runs out into the primaries. Rafts of them winter on open water in Discovery Bay and off the Miller Peninsula, November to March. Winter rafts can be large, and they dive in waves. Winter flocks and rafts number in the thousands.',
   };
 
   static override ecology: Partial<Ecology> = {
@@ -192,7 +193,7 @@ export class LesserScaup extends Aythya {
     rank: 'species',
     name: 'Aythya affinis',
     common: 'Lesser Scaup',
-    note: 'Like a Greater Scaup but smaller, with a peaked rear crown and a white wing stripe only on the secondaries. Scarce on salt water; a few mixed in with scaup rafts or on freshwater ponds near Gardiner in winter and early spring.',
+    note: 'Like a Greater Scaup but smaller, with a peaked rear crown and a white wing stripe only on the secondaries. Scarce on salt water; a few mixed in with scaup rafts or on freshwater ponds near Gardiner in winter and early spring. Winter flocks are dense, often hundreds and even thousands of birds.',
   };
 
   static override ecology: Partial<Ecology> = {
@@ -473,7 +474,7 @@ export class SnowGoose extends Anser {
     rank: 'species',
     name: 'Anser caerulescens',
     common: 'Snow Goose',
-    note: 'White with black wingtips, a pink bill with a dark grin patch and pink legs. A passage migrant between the Fraser and Skagit deltas and Dungeness: mostly high flocks overhead in March and April and from October to December, seldom on the bay itself. Young birds are dusky gray through their first winter and travel with their parents.',
+    note: 'White with black wingtips, a pink bill with a dark grin patch and pink legs. A passage migrant between the Fraser and Skagit deltas and Dungeness: mostly high flocks overhead in March and April and from October to December, seldom on the bay itself. Young birds are dusky gray through their first winter and travel with their parents. Up to 55,000 winter in western Washington, usually in large flocks.',
   };
 
   static override variants: Variants = {
@@ -700,7 +701,9 @@ export class SemipalmatedPlover extends Charadrius {
 
   static override flight: Partial<FlightProfile> = { flapRate: 7 };
 
-  static override ecology: Partial<Ecology> = { flockSize: 12,
+  static override ecology: Partial<Ecology> = {
+    // Flocks of 200 to 600 (Smithsonian National Zoo).
+    flockSize: 600,
     call: 'chu-WEE (a rising, two-note whistle)',
     presence: [0, 0, 0, 1, 2, 1, 1, 2, 2, 1, 0, 0],
   };
@@ -776,10 +779,12 @@ export class Whimbrel extends Numenius {
     rank: 'species',
     name: 'Numenius phaeopus',
     common: 'Whimbrel',
-    note: 'A large, brown shorebird with a bill bent sharply down and a striped crown with a pale center. Migrants work the Gardiner tideline and the Miller Peninsula beaches in May and from July to September.',
+    note: 'A large, brown shorebird with a bill bent sharply down and a striped crown with a pale center. Migrants work the Gardiner tideline and the Miller Peninsula beaches in May and from July to September. In spring, groups of up to several hundred gather on farmland.',
   };
 
   static override ecology: Partial<Ecology> = {
+    // Spring groups of up to several hundred (BirdWeb); 30 is the most a flock draws (FLOCK_CAP).
+    flockSize: 30,
     call: 'a rapid, rippling whistle: bibibibibibibi',
     presence: [0, 0, 0, 1, 2, 0, 1, 2, 2, 0, 0, 0],
   };
@@ -823,7 +828,7 @@ export class ShortBilledDowitcher extends Limnodromus {
     rank: 'species',
     name: 'Limnodromus griseus',
     common: 'Short-billed Dowitcher',
-    note: 'A stocky sandpiper with a bill about three times the length of the head, a pale line over the eye and a white wedge up the back in flight. Breeding birds are orange below. Migrants on the Discovery Bay flats in May and from July to September.',
+    note: 'A stocky sandpiper with a bill about three times the length of the head, a pale line over the eye and a white wedge up the back in flight. Breeding birds are orange below. Migrants on the Discovery Bay flats in May and from July to September. At the spring peak they can number in the tens of thousands at Grays Harbor.',
   };
 
   static override ecology: Partial<Ecology> = {
@@ -1209,10 +1214,12 @@ export class AncientMurrelet extends Synthliboramphus {
     rank: 'species',
     name: 'Synthliboramphus antiquus',
     common: 'Ancient Murrelet',
-    note: 'Black head and throat, a white streak behind the eye, a gray back, a pale bill and white underparts. Small flocks come into the Strait of Juan de Fuca and Discovery Bay late in the fall and are rare after January.',
+    note: 'Black head and throat, a white streak behind the eye, a gray back, a pale bill and white underparts. Small flocks come into the Strait of Juan de Fuca and Discovery Bay late in the fall and are rare after January. Winter flocks of up to 30 are common.',
   };
 
-  static override ecology: Partial<Ecology> = { flockSize: 10,
+  static override ecology: Partial<Ecology> = {
+    // Winter flocks of up to 30 are common (BirdWeb).
+    flockSize: 30,
     call: 'a thin, whistled chirp, often from a flock',
     presence: [1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2],
   };

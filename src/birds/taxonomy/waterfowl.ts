@@ -407,11 +407,12 @@ export class GreenWingedTeal extends Anas {
     rank: 'species',
     name: 'Anas crecca',
     common: 'Green-winged Teal',
-    note: 'The smallest dabbler. The drake has a chestnut head with a green eye patch, a vertical white bar on the shoulder and a buff patch under the tail. Small groups on the creek mouth and sheltered shore at Gardiner in winter. Flocks fly fast and tight, twisting and turning together, and spring straight up off the water when flushed.',
+    note: 'The smallest dabbler. The drake has a chestnut head with a green eye patch, a vertical white bar on the shoulder and a buff patch under the tail. Small groups on the creek mouth and sheltered shore at Gardiner in winter. Flocks fly fast and tight, twisting and turning together, and spring straight up off the water when flushed. Flocks are usually small, but flocks of thousands also occur.',
   };
 
   static override ecology: Partial<Ecology> = {
-    flockSize: 10,
+    // Flocks of thousands also occur (BirdWeb); 30 is the most a flock draws (FLOCK_CAP).
+    flockSize: 30,
     call: 'krick, krick (the drake’s high, ringing whistle)',
     presence: [2, 2, 2, 1, 0, 0, 0, 1, 1, 2, 2, 2],
   };
@@ -657,7 +658,8 @@ export class CommonGoldeneye extends Bucephala {
   };
 
   static override ecology: Partial<Ecology> = {
-    flockSize: 10,
+    // Often in flocks of 4 to 40, up to several hundred (All About Birds).
+    flockSize: 40,
     call: 'speer-ick (the drake in display); the wings whistle in flight',
     presence: [2, 2, 2, 1, 0, 0, 0, 0, 0, 1, 2, 2],
   };
@@ -855,7 +857,8 @@ export class HarlequinDuck extends Histrionicus {
   };
 
   static override ecology: Partial<Ecology> = {
-    flockSize: 6,
+    // In winter generally in small groups of 2 to 20 (Rodway 2006, Waterbirds).
+    flockSize: 20,
     call: 'ek-ek-ek (a squeaky, mouse-like squeal)',
     presence: [2, 2, 2, 1, 0, 0, 0, 0, 1, 1, 2, 2],
   };
@@ -1303,7 +1306,7 @@ export class CanadaGoose extends Branta {
     rank: 'species',
     name: 'Branta canadensis',
     common: 'Canada Goose',
-    note: 'Black neck and head with a white chinstrap, brown body. Around Gardiner Beach and the Miller Peninsula shore all year, grazing the grass above the beach and loafing on the water. Winter flocks are made of families that stay together, and they fly in Vs and slanting lines.',
+    note: 'Black neck and head with a white chinstrap, brown body. Around Gardiner Beach and the Miller Peninsula shore all year, grazing the grass above the beach and loafing on the water. Winter flocks are made of families that stay together, and they fly in Vs and slanting lines. Flocks may hold over 1,000 birds.',
   };
 
   static override ecology: Partial<Ecology> = { scenes: { yard: 2 },

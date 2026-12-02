@@ -64,7 +64,9 @@ export class ChippingSparrow extends Spizella {
     note: 'Bright rusty cap, white eyebrow, black eyeline and a clean gray breast. A summer visitor to the Miller Peninsula clearings and Gardiner yards, arriving in late April and gone by September.',
   };
 
-  static override ecology: Partial<Ecology> = { flockSize: 10,
+  static override ecology: Partial<Ecology> = {
+    // Flocks of 25 to 50 birds (Animal Diversity Web).
+    flockSize: 50,
     call: 'tsip (a thin, dry chip)',
     song: 'a dry, mechanical trill, chi-chi-chi-chi-chi-chi',
     presence: [0, 0, 0, 1, 2, 2, 2, 2, 1, 0, 0, 0],
@@ -264,6 +266,8 @@ export class WesternMeadowlark extends Sturnella {
   };
 
   static override ecology: Partial<Ecology> = {
+    // Winter flocks of 40 to 100 (Birds of Stanford).
+    flockSize: 100,
     call: 'chupp (a low, harsh chuck) and a dry rattle',
     song: 'a bubbling, flute-like series of gurgling whistles',
     presence: [2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2],

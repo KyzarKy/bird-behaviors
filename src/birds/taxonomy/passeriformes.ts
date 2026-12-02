@@ -224,7 +224,7 @@ export class AmericanCrow extends Corvus {
     rank: 'species',
     name: 'Corvus brachyrhynchos',
     common: 'American Crow',
-    note: 'The beach crows of Puget Sound were once split as “Northwestern Crow.” Square tail, steady rowing flight with no soaring, and a plain caw. Outside the nesting season they feed in loose flocks and gather at big shared roosts each night.',
+    note: 'The beach crows of Puget Sound were once split as “Northwestern Crow.” Square tail, steady rowing flight with no soaring, and a plain caw. Outside the nesting season they feed in loose flocks and gather at big shared roosts each night. Winter roosts sometimes number in the hundreds of thousands.',
   };
 
   static override ecology: Partial<Ecology> = { flockSize: 20, scenes: { yard: 3 }, habitat: 'beach', call: 'caw! caw! caw!', presence: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3] };
@@ -268,7 +268,9 @@ export class CommonRaven extends Corvus {
 
   // The quickest way to split it from a crow: ravens soar, crows do not.
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 12, glide: 0.85, flapRate: 3.5, flapDuty: 0.35, cyclePeriod: 3.2 };
-  static override ecology: Partial<Ecology> = { flockSize: 2, scenes: { beach: 2 }, call: 'kraaak… kraaak…', perches: ['treetop', 'branch'], presence: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3] };
+  static override ecology: Partial<Ecology> = {
+    // Roosts in the West have numbered over 2,000 birds (University of Arizona Cooperative Extension); 30 is the most a flock draws (FLOCK_CAP).
+    flockSize: 30, scenes: { beach: 2 }, call: 'kraaak… kraaak…', perches: ['treetop', 'branch'], presence: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3] };
   static override look: Partial<Look> = { length: 0.62, tailShape: 'pointed', tailLength: 0.6, beakLength: 0.85, wingSpan: 2 };
 
   static override behaviors: BehaviorTable<CommonRaven> = {
@@ -591,7 +593,9 @@ export class ChestnutBackedChickadee extends Poecile {
     note: 'The chickadee of wet Pacific conifer forest. Rich chestnut back and flanks and a dark brown cap. Its call is higher, faster and buzzier than a Black-capped’s.',
   };
 
-  static override ecology: Partial<Ecology> = { call: 'tsick-a-zee-zee', song: 'thin, buzzy chips (no whistled song)', presence: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3] };
+  static override ecology: Partial<Ecology> = {
+    // Alaska's chickadees roam in winter groups of six to 12 (Alaska Department of Fish and Game).
+    flockSize: 12, call: 'tsick-a-zee-zee', song: 'thin, buzzy chips (no whistled song)', presence: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3] };
 
   static override look: Partial<Look> = {
     length: 0.12,

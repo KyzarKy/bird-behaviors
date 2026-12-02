@@ -351,7 +351,7 @@ export class CaliforniaQuail extends Callipepla {
     rank: 'species',
     name: 'Callipepla californica',
     common: 'California Quail',
-    note: 'Common in the brushy edges of the Sequim–Gardiner rain shadow. Plump, gray, scaly-bellied, with a black teardrop plume. From fall through winter they live in coveys, often 25 to 60 birds, that feed and roost together, and a male often stands watch from a post while the rest feed. A flushed covey scatters, then gathers again to the chi-CA-go assembly call.',
+    note: 'Common in the brushy edges of the Sequim–Gardiner rain shadow. Plump, gray, scaly-bellied, with a black teardrop plume. From fall through winter they live in coveys, mostly family groups that can number more than 75, that feed and roost together, and a male often stands watch from a post while the rest feed. A flushed covey scatters, then gathers again to the chi-CA-go assembly call.',
   };
 
   static override ecology: Partial<Ecology> = { call: 'chi-CA-go!', presence: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3] };

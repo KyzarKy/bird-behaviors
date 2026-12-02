@@ -100,11 +100,13 @@ export class VioletGreenSwallow extends Tachycineta {
     rank: 'species',
     name: 'Tachycineta thalassina',
     common: 'Violet-green Swallow',
-    note: 'Green back, violet rump, and white that wraps up over the eye and onto the flanks so the rump shows as two white patches. Feeds high over the Miller Peninsula clearings and the Gardiner bluffs from April to August.',
+    note: 'Green back, violet rump, and white that wraps up over the eye and onto the flanks so the rump shows as two white patches. Feeds high over the Miller Peninsula clearings and the Gardiner bluffs from April to August. In fall migration, thousands gather in south-central Washington.',
   };
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 12, flapRate: 12 };
-  static override ecology: Partial<Ecology> = { scenes: { beach: 3 },
+  static override ecology: Partial<Ecology> = {
+    // Thousands gather in fall migration (BirdWeb); 30 is the most a flock draws (FLOCK_CAP).
+    flockSize: 30, scenes: { beach: 3 },
     habitat: 'yard',
     perches: ['twig', 'branch'],
     call: 'chit-chit, tsip',

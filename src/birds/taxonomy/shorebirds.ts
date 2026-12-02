@@ -113,7 +113,9 @@ export class Killdeer extends Charadrius {
 
   static override flight: Partial<FlightProfile> = { flapRate: 5.5 };
 
-  static override ecology: Partial<Ecology> = { flockSize: 6, scenes: { yard: 1 },
+  static override ecology: Partial<Ecology> = {
+    // Flocks of 10 to 100 or more outside the breeding season (Hinterland Who's Who).
+    flockSize: 100, scenes: { yard: 1 },
     call: 'kill-DEE kill-DEE dee-dee-dee',
     presence: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
   };
@@ -161,7 +163,9 @@ export class BlackBelliedPlover extends Pluvialis {
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 15, flapRate: 5 };
 
-  static override ecology: Partial<Ecology> = { flockSize: 10,
+  static override ecology: Partial<Ecology> = {
+    // Up to 150 loaf together at high tide in the Tijuana River estuary (San Diego County Bird Atlas).
+    flockSize: 150,
     posture: 0.4,
     call: 'plee-oo-ee (three plaintive notes)',
     presence: [1, 1, 1, 2, 2, 0, 1, 2, 2, 2, 1, 1],
@@ -278,7 +282,9 @@ export class BlackOystercatcher extends Haematopus {
     note: 'All black with a long orange-red bill, yellow eye and pink legs. Resident on rocky shore; look on the rocks and pilings around Gardiner and the bluffs of Protection Island rather than on open sand. Outside the nesting season they gather in loose flocks on rocky shores, roosting together at high tide.',
   };
 
-  static override ecology: Partial<Ecology> = { flockSize: 10,
+  static override ecology: Partial<Ecology> = {
+    // Winter flocks of dozens or even a few hundred (All About Birds); 30 is the most a flock draws (FLOCK_CAP).
+    flockSize: 30,
     call: 'wheep! wheep! wheep-wheep (piercing)',
     presence: [1, 1, 1, 2, 2, 2, 2, 2, 1, 1, 1, 1],
   };
@@ -393,7 +399,7 @@ export class BlackTurnstone extends Arenaria {
     rank: 'species',
     name: 'Arenaria melanocephala',
     common: 'Black Turnstone',
-    note: 'Blackish above and on the breast with a white belly and a white spot in front of the eye; it flashes a bold black-and-white pattern in flight. Winters on the rocks, logs and weed at Gardiner from fall to spring.',
+    note: 'Blackish above and on the breast with a white belly and a white spot in front of the eye; it flashes a bold black-and-white pattern in flight. Winters on the rocks, logs and weed at Gardiner from fall to spring. Flocks are usually small but can number 100 or more.',
   };
 
   static override flight: Partial<FlightProfile> = { flapRate: 8 };
@@ -524,7 +530,7 @@ export class Dunlin extends Calidris {
     rank: 'species',
     name: 'Calidris alpina',
     common: 'Dunlin',
-    note: 'A hunched, dull gray-brown sandpiper in winter, with a long bill that droops at the tip. The winter sandpiper flocks at Gardiner Beach and on the Discovery Bay flats, October to April. Winter flocks can be large and tight, flashing dark and white as they wheel low over the water together.',
+    note: 'A hunched, dull gray-brown sandpiper in winter, with a long bill that droops at the tip. The winter sandpiper flocks at Gardiner Beach and on the Discovery Bay flats, October to April. Winter flocks can be large and tight, flashing dark and white as they wheel low over the water together. The main wintering sites hold flocks of 5,000 or more; the Grays Harbor flock averages about 30,000.',
   };
 
   static override flight: Partial<FlightProfile> = { flapRate: 9 };
@@ -569,7 +575,7 @@ export class WesternSandpiper extends Calidris {
     rank: 'species',
     name: 'Calidris mauri',
     common: 'Western Sandpiper',
-    note: 'A small peep with a long, drooping bill and black legs; rusty scapulars show on fall juveniles. Migrates through Discovery Bay in late April and May and again from July to September. Migrant flocks can be huge.',
+    note: 'A small peep with a long, drooping bill and black legs; rusty scapulars show on fall juveniles. Migrates through Discovery Bay in late April and May and again from July to September. Migrant flocks can be huge. Hundreds of thousands pass through Grays Harbor in April.',
   };
 
   static override flight: Partial<FlightProfile> = { flapRate: 10 };
@@ -603,7 +609,7 @@ export class LeastSandpiper extends Calidris {
     rank: 'species',
     name: 'Calidris minutilla',
     common: 'Least Sandpiper',
-    note: 'The smallest sandpiper: brown and streaked, with yellowish legs. Passes through in small numbers in spring and from July to September, on the drier mud and weed at the top of the Discovery Bay flats.',
+    note: 'The smallest sandpiper: brown and streaked, with yellowish legs. Passes through in small numbers in spring and from July to September, on the drier mud and weed at the top of the Discovery Bay flats. Usually alone or in small groups, but five to ten thousand gather at Grays Harbor in late April.',
   };
 
   static override flight: Partial<FlightProfile> = { flapRate: 12 };
@@ -1254,6 +1260,8 @@ export class PigeonGuillemot extends Cepphus {
   static override flight: Partial<FlightProfile> = { flapRate: 9 };
 
   static override ecology: Partial<Ecology> = {
+    // Up to 100 together on the water (Race Rocks Ecological Reserve).
+    flockSize: 100,
     call: 'a thin, high seeeee whistle',
     presence: [1, 1, 1, 2, 3, 3, 3, 3, 2, 1, 1, 1],
   };
@@ -1382,7 +1390,9 @@ export class MarbledMurrelet extends Brachyramphus {
     note: 'A small, dumpy alcid, black above and white below in winter and mottled brown in summer, with a thin bill. Scarce but regular on Discovery Bay and the strait; look for singles and pairs off Gardiner Beach, especially in summer.',
   };
 
-  static override ecology: Partial<Ecology> = { flockSize: 2,
+  static override ecology: Partial<Ecology> = {
+    // Mostly singles and pairs at sea, with groups of 3 to 17 (Evans Mack et al. 2004, Northwestern Naturalist).
+    flockSize: 17,
     call: 'keer! keer! (fast and gull-like, given in flight)',
     presence: [1, 1, 1, 2, 2, 2, 2, 2, 1, 1, 1, 1],
   };
@@ -1443,7 +1453,7 @@ export class CommonMurre extends Uria {
     rank: 'species',
     name: 'Uria aalge',
     common: 'Common Murre',
-    note: 'Chocolate-brown above and white below, with a long, thin, pointed bill and an upright stance. A small colony on Protection Island, and regular in the strait and off Gardiner Beach year-round, most often fall to spring.',
+    note: 'Chocolate-brown above and white below, with a long, thin, pointed bill and an upright stance. A small colony on Protection Island, and regular in the strait and off Gardiner Beach year-round, most often fall to spring. Outer-coast colonies hold as many as 10,000 birds.',
   };
 
   static override flight: Partial<FlightProfile> = { flapRate: 8 };
