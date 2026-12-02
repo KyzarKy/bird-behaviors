@@ -62,8 +62,8 @@ export function DevPanel({ flocks }: { flocks: boolean }) {
             </div>
           )}
           <p className="text-muted-foreground">
-            The same random numbers and 1/30 s steps as the test, so the run matches until you click a behavior. The test failing names the bird and scene: pick
-            them first.
+            The same random numbers and 1/30 s steps as the test, so the run matches until you click a behavior. The sweep names the bird and scene (pick them
+            first) and, under the test, when it went wrong: skip to a second or two before that t.
           </p>
         </>
       )}
