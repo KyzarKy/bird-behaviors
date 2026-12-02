@@ -56,6 +56,7 @@ export abstract class Corvidae extends Passeriformes {
     common: 'Crows and jays',
     note: 'Big, bold, clever generalists. They hide food for later and remember where, and they watch who is watching them do it.',
   };
+  static override ecology: Partial<Ecology> = { flockSize: 6 };
 
   // Unlike small songbirds, corvids row along with steady wingbeats.
   static override flight: Partial<FlightProfile> = {
@@ -102,7 +103,7 @@ export abstract class Corvidae extends Passeriformes {
     this.hold(this.pose.carry);
     yield* this.lookAround(1.2);
     // Away from where it found it, out of sight of other jays.
-    yield* this.moveOnGround(this.world.clampLand(this.pos.x + (this.pos.x > 50 ? -1 : 1) * rand(7, 12)));
+    yield* this.moveOnGround(this.world.clampLand(this.pos.x + (this.inward) * rand(7, 12)));
     yield* this.lookAround(1);
     yield* this.peck(1, 1.2, false);
     this.hold(null);
@@ -270,7 +271,7 @@ export class CommonRaven extends Corvus {
   }
 
   *barrelRoll(): Script {
-    const dir = this.pos.x > 50 ? -1 : 1;
+    const dir = this.inward;
     yield* this.flyTo({ x: 50 - dir * 14, y: 36 }, { land: false });
     this.say('kraaak!', 1);
     const vx = dir * this.flight.cruiseSpeed * 2.2;
@@ -485,7 +486,7 @@ export abstract class Paridae extends Passeriformes {
   };
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 7, agility: 0.85, flapRate: 25, flapDuty: 0.5, cyclePeriod: 0.34 };
-  static override ecology: Partial<Ecology> = { perches: ['branch', 'twig', 'shrub'] };
+  static override ecology: Partial<Ecology> = { flockSize: 6, perches: ['branch', 'twig', 'shrub'] };
   static override look: Partial<Look> = { build: 0.75, headSize: 1.15, beakLength: 0.3, tailLength: 0.55 };
 
   static override behaviors: BehaviorTable<Paridae> = {

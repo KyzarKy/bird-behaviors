@@ -87,6 +87,13 @@ export interface Ecology {
   /** Floats on the water instead of wading on the bottom. */
   swims: boolean;
   /**
+   * How many are usually together where it is seen, itself included. The Flock setting draws this many, up to
+   * FLOCK_CAP. 1 is a bird usually seen alone, which has no Flock setting.
+   */
+  flockSize: number;
+  /** Gap between neighbors in a flock, in body lengths, when there is room for it. */
+  flockSpacing: number;
+  /**
    * How easy it is to find on the Miller Peninsula in each month, January first:
    * 0 absent, 1 scarce, 2 regular, 3 hard to miss.
    */
@@ -101,6 +108,8 @@ export interface Ecology {
 export interface Look {
   /** Real body length in meters. */
   length: number;
+  /** The female's length as a share of the male's, for drawing a mixed flock: above 1 where females are larger, as in hawks and owls. */
+  femaleSize?: number;
   /** 0 slender .. 1 rotund. */
   build: number;
   /** Fractions of body length. */
@@ -171,6 +180,10 @@ export interface BehaviorSpec {
   weight?: number;
   /** Finding, catching, handling or eating food. Shown as a tag, since many labels don't say so. */
   feeding?: boolean;
+  /** Done by the whole flock together. Listed only for species seen in flocks; picking it turns the Flock setting on. */
+  flock?: boolean;
+  /** A flock behavior that takes the flock off past the edge of the scene for a while before it comes back (see Bird.flyTogether). */
+  leaves?: boolean;
   /** The food it goes after, if it differs by scene then per scene. The scene shows that food while this bird is in it. */
   eats?: FoodKind | Partial<Record<HabitatId, FoodKind>>;
 }
@@ -180,7 +193,8 @@ export interface BehaviorSpec {
  * Keys are checked against the class, so a typo or a renamed method fails to compile.
  */
 export type BehaviorTable<T> = {
-  [K in keyof T as T[K] extends () => Script ? K : never]?: BehaviorSpec;
+  /** null takes away a behavior the class would otherwise inherit. */
+  [K in keyof T as T[K] extends () => Script ? K : never]?: BehaviorSpec | null;
 };
 
 /** The static side shared by every class in the hierarchy. */

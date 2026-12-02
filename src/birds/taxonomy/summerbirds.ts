@@ -28,7 +28,7 @@ export abstract class Hirundinidae extends Passeriformes {
     restPose: 'spread',
   };
 
-  static override ecology: Partial<Ecology> = { perches: ['twig', 'post'], gait: 'hop', groundSpeed: 2, posture: 0.3 };
+  static override ecology: Partial<Ecology> = { flockSize: 12, perches: ['twig', 'post'], gait: 'hop', groundSpeed: 2, posture: 0.3 };
   static override look: Partial<Look> = { beakShape: 'thin', beakLength: 0.3, legLength: 0.05, wingSpan: 2, tailShape: 'forked', build: 0.4 };
 
   static override behaviors: BehaviorTable<Hirundinidae> = {
@@ -55,8 +55,7 @@ export abstract class Hirundinidae extends Passeriformes {
     for (let i = 0; i < 5; i++) {
       const bug = this.preySpot({ x: rand(15, 85), y: rand(this.hawkLow, this.hawkHigh) });
       this.pose.beakOpen = 1;
-      yield* this.flyTo(bug, { land: false, speed: this.swoopSpeed, glide: i % this.glideEvery === this.glideEvery - 1 });
-      this.take(0.3, bug);
+      yield* this.sweepTo(bug, { speed: this.swoopSpeed, glide: i % this.glideEvery === this.glideEvery - 1 });
       this.pose.beakOpen = 0;
     }
     yield* this.toPerch();

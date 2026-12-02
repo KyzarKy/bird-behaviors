@@ -487,7 +487,7 @@ export abstract class Laniidae extends Passeriformes {
     // Drops from a perch onto a grasshopper in the grass.
     yield* this.toPerch(['post', 'shrub', 'treetop'], 'any');
     yield* this.lookAround(1.2);
-    yield* this.strikeAt(this.preySpot(this.groundSpot(this.pos.x + (this.pos.x < 50 ? 1 : -1) * 9, 2)), { land: true, speed: 1.2, hold: Infinity });
+    yield* this.strikeAt(this.preySpot(this.groundSpot(this.pos.x + this.inward * 9, 2)), { land: true, speed: 1.2, hold: Infinity });
     // Up to a fence post or the shrub, to jam it onto a splinter or a twig fork.
     const spike = this.findPerch(['post'], 'near') ?? this.findPerch(['shrub'], 'near');
     if (!spike) return;
@@ -503,7 +503,7 @@ export abstract class Laniidae extends Passeriformes {
     }
     this.hold(null);
     // The grasshopper stays stuck there while it tears at it.
-    const stuck = item && this.world.emit(item, at.x, at.y, { gravity: 0, floor: at.y, life: 8 });
+    const stuck = item && this.world.emit(item, at.x, at.y, { gravity: 0, floor: at.y, life: 8, by: this });
     yield* this.wait(0.4);
     yield* this.peck(3, 1, false);
     yield* this.relax();
@@ -704,7 +704,7 @@ export abstract class Motacillidae extends Passeriformes {
     note: 'Slim, long-tailed ground birds that walk instead of hopping and keep the tail moving. They flush with a thin call and fly in a deep, bounding undulation.',
   };
 
-  static override ecology: Partial<Ecology> = { perches: ['post', 'shrub'], gait: 'walk', groundSpeed: 5, posture: 0.2 };
+  static override ecology: Partial<Ecology> = { flockSize: 10, perches: ['post', 'shrub'], gait: 'walk', groundSpeed: 5, posture: 0.2 };
   static override look: Partial<Look> = { build: 0.45, headSize: 0.9, legLength: 0.2, tailLength: 0.7, beakShape: 'thin', beakLength: 0.6 };
 
   static override behaviors: BehaviorTable<Motacillidae> = {
@@ -754,7 +754,7 @@ export abstract class Anthus extends Motacillidae {
     yield* this.toGround(8);
     yield* this.lookAround(1);
     this.say(this.ecology.call, 1.4);
-    const dir = this.pos.x > 50 ? -1 : 1;
+    const dir = this.inward;
     yield* this.flyTo(this.groundSpot(this.pos.x + dir * 25, 4), { speed: 1.2 });
     yield* this.relax();
   }

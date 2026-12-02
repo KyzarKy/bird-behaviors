@@ -105,7 +105,7 @@ export abstract class Galliformes extends Bird {
     yield* this.toGround();
     yield* this.poseTo({ crouch: 0.6, neck: 1.3 }, 0.15);
     yield* this.wait(0.7);
-    const dir = this.pos.x > 50 ? -1 : 1;
+    const dir = this.inward;
     const landing = this.world.clampLand(this.pos.x + dir * 42);
     this.world.burst('dust', this.pos.x, 0.3, 5);
     if (yield* this.flyTo({ x: this.pos.x + dir * 12, y: Math.min(this.flight.ceiling, 7) }, { land: false })) {
@@ -144,6 +144,7 @@ export abstract class Gallus extends Phasianidae {
     common: 'Junglefowl',
     note: 'Forest-floor birds of South and Southeast Asia. Even the wild ones fly mainly to reach a roost for the night.',
   };
+  static override ecology: Partial<Ecology> = { flockSize: 6 };
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 9, endurance: 4, ceiling: 12 };
   static override look: Partial<Look> = { crest: 'comb', tailShape: 'fan', tailCock: 0.7, tailLength: 0.5 };
@@ -207,8 +208,8 @@ export class Chicken extends Gallus {
   override *flush(): Script {
     yield* this.toGround();
     this.say('BAWK!', 1);
-    const dir = this.pos.x > 50 ? -1 : 1;
-    const end = this.world.clampLand(this.pos.x + dir * 26);
+    const dir = this.inward;
+    const end = this.world.clampLand(this.inBoxX(this.pos.x + dir * 26));
     const p = this.pose;
     p.facing = dir;
     p.wings = 'open';
@@ -238,7 +239,7 @@ export abstract class Odontophoridae extends Galliformes {
     note: 'Small, round, sociable landfowl that live in coveys and would always rather run than fly.',
   };
 
-  static override ecology: Partial<Ecology> = { gait: 'run', groundSpeed: 11 };
+  static override ecology: Partial<Ecology> = { flockSize: 15, gait: 'run', groundSpeed: 11 };
 }
 
 export abstract class Callipepla extends Odontophoridae {

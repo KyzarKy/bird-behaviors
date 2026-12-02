@@ -68,3 +68,47 @@ test('a behavior the scene cannot support is disabled and does nothing', async (
   await expect(dive).toHaveAttribute('aria-pressed', 'false');
   await expect(cue).toHaveText(before!);
 });
+
+test('Flock fills the stage and locks Auto and Close-up; a one-bird behavior ends it, a flock behavior brings it back', async ({ page }) => {
+  await page.goto('/#/field/callipepla-californica');
+  await page.getByRole('button', { name: /Scene and settings/ }).click();
+  const flock = page.getByRole('radio', { name: 'Flock' });
+  const auto = page.getByLabel('Auto', { exact: true });
+  const closeUp = page.getByLabel('Close-up', { exact: true });
+  // The switcher's radios are drawn as buttons; a person clicks the label.
+  const pick = (name: string) => page.getByRole('group', { name: 'Bird' }).getByText(name, { exact: true }).click();
+  await pick('Flock');
+  await expect(auto).toBeChecked();
+  await expect(auto).toBeDisabled();
+  await expect(closeUp).toBeDisabled();
+  await expectNoAxeViolations(page);
+
+  await behaviorButtons(page).filter({ hasText: 'Preen and stretch' }).click();
+  await expect(flock).not.toBeChecked();
+  await expect(auto).not.toBeChecked();
+  await expect(auto).toBeEnabled();
+
+  await behaviorButtons(page).filter({ hasText: 'Fly off together' }).click();
+  await expect(flock).toBeChecked();
+});
+
+test('Flock is a choice beside the plumages, and picking a plumage goes back to one bird', async ({ page }) => {
+  await page.goto('/#/field/anas-platyrhynchos');
+  await page.getByRole('button', { name: /Scene and settings/ }).click();
+  // The switcher's radios are drawn as buttons; a person clicks the label.
+  const pick = (name: string) => page.getByRole('group', { name: 'Bird' }).getByText(name, { exact: true }).click();
+  await pick('Flock');
+  await expect(page.getByText('Each bird in the flock is going about its own business')).toBeVisible();
+  const female = page.getByRole('radio', { name: 'Female' });
+  await pick('Female');
+  await expect(female).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Flock' })).not.toBeChecked();
+  await expect(page.getByLabel('Auto', { exact: true })).toBeEnabled();
+});
+
+test('a species with one plumage that flocks gets Adult and Flock', async ({ page }) => {
+  await page.goto('/#/field/branta-canadensis');
+  await page.getByRole('button', { name: /Scene and settings/ }).click();
+  await expect(page.getByRole('radio', { name: 'Adult' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Flock' })).toBeVisible();
+});

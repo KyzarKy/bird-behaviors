@@ -1,6 +1,7 @@
-import { eatsIn, FOODS, type FoodKind, type FoodSite } from './food';
+import { eatsIn, FOODS, type FoodKind, type FoodSite, type FoodSpec } from './food';
 import { behaviorsOf, resolveTraits, variantsOf, type BirdClass } from './reflect';
 import type { BehaviorTable, Ecology, FlightProfile, Item, Look, PerchKind, Script, Taxon, Variant, Variants, Vec } from './traits';
+import type { Box, Flock } from './Flock';
 import { DEEP, peekSpot, SHELVE, STAGE, type Trunk, type World } from './World';
 
 /** Stage units per second for each m/s of real airspeed. */
@@ -115,6 +116,8 @@ export abstract class Bird {
     groundSpeed: 5,
     headBob: false,
     swims: false,
+    flockSize: 1,
+    flockSpacing: 1.5,
     posture: 0.15,
     call: 'chip',
   };
@@ -146,6 +149,12 @@ export abstract class Bird {
   static variants?: Variants;
 
   static behaviors: BehaviorTable<Bird> = {
+    flyTogether: {
+      label: 'Fly off together',
+      cue: 'One bird lifts off and the rest follow within a second or two, keeping together in the air and landing again as a group.',
+      flock: true,
+      weight: 2,
+    },
     fly: {
       label: 'Fly to a new spot',
       cue: 'Watch the wingbeat rhythm and the line it draws through the air: steady rowing, flap-and-bound, flap-and-glide, or soaring. Flight style alone often names the family.',
@@ -176,7 +185,8 @@ export abstract class Bird {
   /** The plumage shown (see Bird.variants). */
   readonly variant: Variant;
   /** Drawn body length in stage units. */
-  readonly size: number;
+  /** Drawn length in stage units. A bird in a flock is drawn larger or smaller by plumage (see scale). */
+  size: number;
   readonly pose: Pose;
 
   pos: Vec = { x: 50, y: 0 };
@@ -210,8 +220,14 @@ export abstract class Bird {
   taken = 0;
   /** Seconds left before the bird lets go of what it holds. */
   private holdTimer = 0;
-  /** Moves the other birds in the running behavior's story (world.others), every frame until it ends. */
+  /** Moves the other birds in the running behavior's story (party), every frame until it ends. */
   private others: ((dt: number) => void) | null = null;
+  /** Other birds in the story of the running behavior, such as the tern a jaeger robs. Drawn, and moved by this bird. */
+  party: Bird[] = [];
+  /** The flock this bird is in when the Flock setting is on, else null. */
+  flock: Flock | null = null;
+  /** The perch this bird last picked, so flockmates pick others. */
+  private claim: Vec | null = null;
 
   /**
    * `stock` false is a bird that only plays a part in another's behavior, such as the tern a jaeger robs: it leaves the scene's food alone.
@@ -257,18 +273,22 @@ export abstract class Bird {
     const p = this.pose;
     p.kickNear = p.kickFar = p.stride = p.headThrust = p.roll = p.beakOpen = p.crest = 0;
     this.hold(null);
-    this.world.restore();
+    this.world.feeders.delete(this);
+    this.world.restore(this);
     this.others = null;
+    this.party = [];
     this.current = this.last = key;
     const spec = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec;
     const kind = spec && eatsIn(spec, this.world.habitat.id);
-    const site = this.world.site(kind ?? null);
+    const all = this.world.site(kind ?? null);
+    // In a flock, only the part of the food in the room it keeps to.
+    const site = all && (this.boxSite(all, FOODS[kind!]) ?? all);
     this.meal = kind && site ? { kind, site } : null;
     // Feeding ends any peek, and none start until it is over. An animal of the kind the bird eats that
     // was showing holds still where it is: if the bird goes for it, it is the prey (see aimAt).
     const peek = this.world.peek;
     this.lead = null;
-    this.world.feeding = !!this.meal;
+    if (this.meal) this.world.feeders.add(this);
     if (peek && this.meal) {
       if (peek.kind === this.meal.kind) peek.held = true;
       else this.world.peek = null;
@@ -285,18 +305,86 @@ export abstract class Bird {
     return null;
   }
 
-  /** What auto mode can pick from in this scene, with each behavior's relative odds. */
+  /** What auto mode can pick from in this scene, with each behavior's relative odds. Flock behaviors are the flock's to pick (see Flock). */
   autoOptions(): { key: string; weight: number }[] {
     return behaviorsOf(this.constructor as BirdClass)
-      .filter((b) => !this.missing(b.key))
+      .filter((b) => !b.spec.flock && !this.missing(b.key))
       .map((b) => ({ key: b.key, weight: b.spec.weight ?? 1 }));
   }
 
-  /** A behavior drawn by weight from everything this class can do, never the same one twice running. */
-  private choose(): string {
-    const options = this.autoOptions().filter((b) => b.key !== this.last);
+  /** Whether `key` goes after a small animal that keeps out of sight, which the scene draws one of at a time. */
+  private huntsHidden(key: string): boolean {
+    const spec = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec;
+    const kind = spec && eatsIn(spec, this.world.habitat.id);
+    return !!kind && !!FOODS[kind]?.hidden;
+  }
+
+  /**
+   * A behavior drawn by weight from everything this class can do, never the same one twice running. In a flock
+   * a bird waits its turn to hunt a hidden animal, and leaves out food that is not in the room it keeps to (see box).
+   */
+  choose(): string {
+    const mates = this.flock?.birds.filter((b) => b !== this) ?? [];
+    const hunting = mates.some((b) => b.current !== null && b.huntsHidden(b.current));
+    const options = this.autoOptions().filter((b) => b.key !== this.last && !(this.flock && ((hunting && this.huntsHidden(b.key)) || this.outOfBox(b.key))));
     let roll = Math.random() * options.reduce((sum, b) => sum + b.weight, 0);
     return options.find((b) => (roll -= b.weight) < 0)!.key;
+  }
+
+  /** The room this bird keeps to in a flock (see Flock.area), else null. */
+  protected get box(): Box | null {
+    return this.flock && !this.flock.away ? this.flock.area : null;
+  }
+
+
+  /** Toward the middle of the box, or of the scene: the way to go for room to run, fly or display. */
+  protected get inward(): 1 | -1 {
+    const b = this.box;
+    return this.pos.x > (b ? (b.x[0] + b.x[1]) / 2 : 50) ? -1 : 1;
+  }
+
+  /**
+   * x moved into the box, if there is one: as far back in from the edge as it was past it, so birds all heading
+   * past one edge spread out instead of stopping on the same spot.
+   */
+  protected inBoxX(x: number): number {
+    const b = this.box;
+    if (!b) return x;
+    const [lo, hi] = b.x;
+    return clamp(x > hi ? 2 * hi - x : x < lo ? 2 * lo - x : x, lo, hi);
+  }
+
+  /**
+   * The part of `site` in the box: what a bird in a flock feeds from. Null if too little of it is there, or it is
+   * too high or low, or too narrow for a run through it (food taken on the wing), or the food is a hidden animal
+   * that could show anywhere along the site and the site is not all in the box.
+   */
+  private boxSite(site: FoodSite, { hidden, onWing }: Partial<FoodSpec> = {}): FoodSite | null {
+    const b = this.box;
+    if (!b) return site;
+    const lo = Math.max(site.x[0], b.x[0]);
+    const hi = Math.min(site.x[1], b.x[1]);
+    const y = site.onBottom ? -DEEP : site.y;
+    // No slack above: the box's top already leaves just the room a bird's head takes in the frame.
+    if (hi - lo < (onWing ? 10 : 3) || y < b.y[0] - 3 || y > b.y[1] || (hidden && (lo > site.x[0] || hi < site.x[1]))) return null;
+    const stand: [number, number] | undefined = site.stand && [Math.max(lo, site.stand[0]), Math.min(hi, site.stand[1])];
+    if (stand && stand[1] - stand[0] < 2) return null;
+    const units = site.units?.filter((u) => u.x >= lo && u.x <= hi && u.y <= b.y[1]);
+    if (units && !units.length) return null;
+    return { ...site, x: [lo, hi], units, stand };
+  }
+
+  /** Whether `key` goes after food that is not in the box. */
+  private outOfBox(key: string): boolean {
+    return !!this.foodOutOfBox(key);
+  }
+
+  /** The food `key` goes after, if too little of it is in the box to feed from (see boxSite). */
+  foodOutOfBox(key: string): FoodSite | null {
+    const spec = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec;
+    const kind = spec && eatsIn(spec, this.world.habitat.id);
+    const site = kind ? this.world.site(kind) : null;
+    return site && !this.boxSite(site, FOODS[kind!]) ? site : null;
   }
 
   update(dt: number) {
@@ -305,19 +393,22 @@ export abstract class Bird {
       this.current = null;
       this.script = this.idle();
       this.pause = rand(1.5, 4);
-    } else if (this.auto && this.current === null && (this.pause -= dt) <= 0) {
+    } else if (this.auto && !this.flock?.on && this.current === null && (this.pause -= dt) <= 0) {
       this.perform(this.choose());
     }
     if (this.holdTimer > 0 && (this.holdTimer -= dt) <= 0) this.hold(null);
     this.others?.(dt);
-    if (this.script.next(dt).done) {
+    const done = this.script.next(dt).done;
+    // However a behavior moves it, a bird in a flock stays across and under the top of its box (see Flock.area).
+    if (done) {
+      this.world.feeders.delete(this);
       if (this.current) {
         this.hold(null);
-        this.world.restore();
+        this.world.restore(this);
         this.others = null;
+        this.party = [];
       }
       this.meal = this.lead = null;
-      this.world.feeding = false;
       this.script = null;
     }
   }
@@ -325,7 +416,32 @@ export abstract class Bird {
   // -------------------------------------------------------------- behaviors
 
   *fly(): Script {
-    const dest = this.findPerch(undefined, 'far') ?? this.groundSpot(this.pos.x > 50 ? 15 : 85, 8);
+    // A flock up in the trees (see box) has no ground in its room: with no perch free there, the bird stays put.
+    const high = !!this.box && this.box.y[0] > 0.05;
+    const dest = this.findPerch(undefined, 'far') ?? (high ? null : this.groundSpot(this.pos.x > 50 ? 15 : 85, 8));
+    if (!dest) return yield* this.lookAround(rand(2, 4));
+    if (!(yield* this.flyOver(dest)) && dest.y <= 0.05) yield* this.moveOnGround(dest.x);
+    yield* this.relax();
+  }
+
+  /** The whole flock moves off: each bird takes off a moment after the one before and lands near the others. */
+  *flyTogether(): Script {
+    const f = this.flock;
+    if (!f) return yield* this.fly();
+    yield* this.wait(f.delay(this));
+    if (f.away) {
+      // Off past the edge of the scene the way the flock is going, out of sight until the whole flock is (or a
+      // while has gone by), then back in a moment apart as they left, so they come back together.
+      yield* this.flyTo({ x: f.heading > 0 ? STAGE.width + 15 : -15, y: Math.min(14, this.flight.ceiling) }, { land: false });
+      const out = (b: Bird) => b.pos.x < -10 || b.pos.x > STAGE.width + 10;
+      for (let t = 0; t < 10 && !f.birds.every(out); t += 0.25) yield* this.wait(0.25);
+      yield* this.wait(5 + f.delay(this));
+      this.airTime = 0;
+      f.away = false;
+    }
+    // With no spot of its own in the flock's plan, it goes where it would fly to alone: a swift stays in the air.
+    const dest = f.destination(this);
+    if (!dest) return yield* this.fly();
     if (!(yield* this.flyOver(dest)) && dest.y <= 0.05) yield* this.moveOnGround(dest.x);
     yield* this.relax();
   }
@@ -374,6 +490,23 @@ export abstract class Bird {
 
   // ------------------------------------------------------ overridable hooks
 
+  /**
+   * Place this new flock member `k` places out from `lead`, alternating sides, `gap` apart: afloat beside it,
+   * on the ground beside it, or on a free perch if it is perched.
+   */
+  joinNear(lead: Bird, k: number, gap: number) {
+    const dx = (k % 2 ? -1 : 1) * Math.ceil(k / 2) * gap;
+    const water = this.world.habitat.water;
+    if (lead.afloat && water) this.pos = { x: clamp(lead.pos.x + dx, water.from + 4, 96), y: 0 };
+    else {
+      this.pos = { ...lead.pos };
+      const perch = lead.pos.y > 0.05 || lead.airborne ? this.findPerch(undefined, 'near') : null;
+      this.pos = perch ? { x: perch.x, y: perch.y } : { x: this.world.clampLand(lead.pos.x + dx), y: 0 };
+    }
+    this.airborne = false;
+    this.pose.facing = Math.random() < 0.5 ? 1 : -1;
+  }
+
   /** Where a new bird appears. Runs at the end of the constructor. */
   protected spawn() {
     const perch = this.findPerch(undefined, 'any');
@@ -408,7 +541,12 @@ export abstract class Bird {
   protected *idle(): Script {
     yield* this.settle();
     yield* this.relax(0.3);
-    for (;;) yield* this.lookAround(rand(1, 3));
+    for (;;) {
+      // Right on top of a flockmate, however they got there: a step aside.
+      if (this.onGround && this.flock?.birds.some((b) => b !== this && b.onGround && Math.abs(b.pos.x - this.pos.x) < this.size * 0.2))
+        yield* this.moveOnGround(this.pos.x + (Math.random() < 0.5 ? -1 : 1) * rand(0.4, 0.7) * this.size);
+      yield* this.lookAround(rand(1, 3));
+    }
   }
 
   // ------------------------------------------------------------- flight
@@ -428,16 +566,32 @@ export abstract class Bird {
     const cruise = f.cruiseSpeed * SPEED * speed;
     const accel = 12 + 80 * f.power;
     const decel = 10 + 230 * f.braking ** 2;
-    const turnRate = 1 + 9 * f.agility;
+    const turnRate = this.turnRate;
     // Height lost per second while not flapping: a closed-wing bound drops like a
     // thrown ball, set wings sink only as fast as the glide ratio allows.
     const sink = f.restPose === 'folded' ? 10 : 7 * (1 - f.glide);
 
+    // Already there: no flight at all, not a pop straight up and a loop back down onto the same spot.
+    if (!this.airborne && Math.hypot(target.x - this.pos.x, target.y - this.pos.y) < 0.6) return true;
     if (!this.airborne) yield* this.takeOff(target);
 
-    // The bird stays between x 1 and 99, so a target past that is reached at the edge, not chased into it forever.
-    let goal = { x: clamp(target.x, 1, 99), y: target.y };
+    // The bird stays between x 1 and 99, so a target past that is reached at the edge, not chased into it forever;
+    // a flock that is away (see flyTogether) goes on past the edge, out of sight, and a bird still out there comes back in.
+    const off = this.flock?.away ? 20 : Math.max(0, 1 - this.pos.x, this.pos.x - 99);
+    let goal = { x: clamp(target.x, 1 - off, 99 + off), y: target.y };
     let reached = true;
+    // Which way a turn back toward the goal goes (see below), kept for the whole leg.
+    let side = 0;
+    // In a flock it keeps to its box. Its perches and spots are all in the box; anything else it lands under, on the ground.
+    const box = this.box;
+    if (box && (goal.x < box.x[0] || goal.x > box.x[1] || goal.y < box.y[0] - 0.5 || goal.y > box.y[1] + 0.5)) {
+      // A landing spot folds back in from the edge (see inBoxX); a point it only passes through stops at the
+      // edge, so it never ends up beyond where it is going and has to loop back.
+      const x = land ? this.inBoxX(goal.x) : clamp(goal.x, box.x[0], box.x[1]);
+      goal = { x, y: land ? this.restY(x) : clamp(goal.y, box.y[0], box.y[1]) };
+    }
+    // A point in the air it passes through stays low enough in the box to leave room for the turn, and off the ground.
+    if (box && !land) goal.y = Math.max(this.restY(goal.x) + 2, Math.min(goal.y, box.y[1] - 3));
     if (target.y > f.ceiling) {
       goal = { x: goal.x, y: this.restY(goal.x) };
       reached = false;
@@ -452,7 +606,7 @@ export abstract class Bird {
 
       if (reached && this.airTime > f.endurance) {
         // Spent. Come down wherever it happens to be.
-        const x = this.world.clampLand(this.pos.x + this.pose.facing * 5);
+        const x = this.world.clampLand(this.inBoxX(this.pos.x + this.pose.facing * 5));
         goal = { x, y: this.restY(x) };
         reached = false;
         land = glide = true;
@@ -478,16 +632,38 @@ export abstract class Bird {
       const want = Math.atan2(wy, wx);
       const wantMag = Math.hypot(wx, wy);
       let heading = v > 0.5 ? Math.atan2(this.vel.y, this.vel.x) : want;
-      // Turn rate tightens close in (and after a long miss) so nothing orbits its target forever.
-      const maxTurn = turnRate * dt * (1 + 6 / Math.max(dist, 1)) * (legTime > 8 ? 5 : 1);
       let turn = angleDiff(want, heading);
-      // A near-reversal with no room below goes up and over, not down through the ground.
       const room = this.pos.y - this.restY(this.pos.x);
-      if (Math.abs(turn) > 2 && Math.sin(heading + turn / 2) < 0 && room < (2.5 * v) / turnRate) turn -= Math.sign(turn) * TAU;
+      // Turn rate tightens close in (and after a long miss) so nothing orbits its target forever. Not while it
+      // turns round to a point behind it with room below for the wider turn: a hairpin there flicks it left and
+      // right, a goal it circles past ends up beside it, and then the turn tightens. Low over the ground or the
+      // water, as pulling up out of a dip, it still turns tight, or the swing would take it under.
+      // In a flock, out of the box it turns back harder, so a slow turner's wide swing stays near the frame.
+      const strayed = !!box && (this.pos.x < box.x[0] || this.pos.x > box.x[1] || this.pos.y > box.y[1]);
+      const homing = Math.abs(turn) > 2 && room > (2.5 * v) / turnRate ? 1 : 1 + 6 / Math.max(dist, 1);
+      const maxTurn = turnRate * dt * homing * (legTime > 8 ? 5 : 1) * (strayed ? 3 : 1);
+      // A near-reversal keeps turning the way it started. With the goal straight behind, the shorter way (and
+      // which way is down) flips from one frame to the next, and the bird would wobble on, facing left and
+      // right, without turning round.
+      if (Math.abs(turn) > 2 && side) {
+        if (Math.sign(turn) !== side) turn += side * TAU;
+      }
+      else if (Math.abs(turn) > 2) {
+        // Starting one back down after a climb, or back up after a drop, it swings out the way it faces, so its
+        // facing doesn't flip one way and back. Pulling out of a dive, though, it turns up first, not on down.
+        const alt = turn - Math.sign(turn) * TAU;
+        const pullsUp = Math.sin(heading) > -0.3 || Math.sign(alt) === Math.sign(Math.cos(heading));
+        if (Math.abs(turn) > 2.6 && Math.abs(dx) < Math.abs(dy) && Math.cos(heading + turn / 2) * this.pose.facing < 0 && pullsUp) turn = alt;
+        // With no room below, it goes up and over, not down through the ground. Turning through level flight is
+        // fine; only a turn that would swing it steeply down goes the other way. Landing on a spot more below it
+        // than beside it, down is where it is going: it drops onto it, not loops up and over it.
+        if (Math.sin(heading + turn / 2) < -0.5 && room < (2.5 * v) / turnRate && !(land && Math.abs(dx) < -dy)) turn -= Math.sign(turn) * TAU;
+      }
+      side = Math.abs(turn) > 2 ? Math.sign(turn) : 0;
       heading += clamp(turn, -maxTurn, maxTurn);
       const nv = v < wantMag ? Math.min(wantMag, v + accel * dt) : Math.max(wantMag, v - decel * dt);
       this.vel = { x: Math.cos(heading) * nv, y: Math.sin(heading) * nv };
-      this.pos.x = clamp(this.pos.x + this.vel.x * dt, 1, 99);
+      this.pos.x = clamp(this.pos.x + this.vel.x * dt, 1 - off, 99 + off);
       this.pos.y += this.vel.y * dt;
       if (dist > 2) this.pos.y = Math.max(this.pos.y, this.restY(this.pos.x) + 0.4);
       // A wide turn swings it up, but not out of the top of the scene.
@@ -501,16 +677,29 @@ export abstract class Bird {
     return reached;
   }
 
+  /** How fast it turns in flight, in radians a second. */
+  protected get turnRate(): number {
+    return 1 + 9 * this.flight.agility;
+  }
+
+  /** How wide it turns at cruising speed: a point closer than this beside or behind it it can only reach by looping. */
+  protected get turnRadius(): number {
+    return (this.flight.cruiseSpeed * SPEED) / this.turnRate;
+  }
+
   /** The highest it flies on its own: low enough that its body stays in the scene. */
   protected get sky(): number {
     return STAGE.top - this.size * 0.6;
   }
 
-  /** flyTo, but climbing first when both ends are near the ground. */
+  /**
+   * flyTo, but climbing first when both ends are near the ground: higher the farther it goes, and only a low arc
+   * for a hop of a step or two, which would otherwise go nearly straight up and have to loop back down.
+   */
   protected *flyOver(target: Vec): Script<boolean> {
-    if (target.y < 2 && this.pos.y < 2) {
-      const span = Math.abs(target.x - this.pos.x);
-      const mid = { x: (this.pos.x + target.x) / 2, y: Math.min(this.flight.ceiling, 3 + span * 0.2) };
+    const span = Math.abs(target.x - this.pos.x);
+    if (target.y < 2 && this.pos.y < 2 && span >= 1) {
+      const mid = { x: (this.pos.x + target.x) / 2, y: Math.min(this.flight.ceiling, 3 + span * 0.2, 0.5 + span * 0.6) };
       if (!(yield* this.flyTo(mid, { land: false }))) return false;
     }
     return yield* this.flyTo(target);
@@ -553,6 +742,11 @@ export abstract class Bird {
 
   /** Circle on set wings. Poor gliders have to keep adding flaps. */
   protected *soarCircles(seconds: number, center: Vec, radius: number): Script {
+    const box = this.box;
+    if (box) {
+      radius = Math.min(radius, (box.x[1] - box.x[0]) / 2);
+      center = { x: clamp(center.x, box.x[0] + radius, box.x[1] - radius), y: clamp(center.y, box.y[0], box.y[1]) };
+    }
     yield* this.flyTo({ x: center.x - radius, y: center.y }, { land: false });
     const f = this.flight;
     const w = (f.cruiseSpeed * SPEED * 0.45) / radius;
@@ -566,8 +760,11 @@ export abstract class Bird {
       angle += w * dt;
       this.vel = { x: radius * w * Math.sin(angle), y: 0 };
       this.pos.x = clamp(center.x - radius * Math.cos(angle), 1, 99);
-      this.pos.y = Math.min(Math.max(y0, this.sky), y0 + t * 0.9 * f.glide);
-      if (Math.abs(this.vel.x) > 1) p.facing = this.vel.x > 0 ? 1 : -1;
+      // Climbing in the thermal, as high as the scene allows, or the top of the box in a flock.
+      this.pos.y = Math.min(Math.max(y0, box ? box.y[1] : this.sky), y0 + t * 0.9 * f.glide);
+      // Round the far and near sides of the circle it is flying toward or away from us: it keeps its facing there
+      // (see flightPose), so leaving the circle there it doesn't flip one way and straight back.
+      if (Math.abs(this.vel.x) > Math.max(1, 0.5 * radius * w)) p.facing = this.vel.x > 0 ? 1 : -1;
       p.wings = 'open';
       p.pitch = 0.05;
       p.neck = 0.25;
@@ -576,6 +773,9 @@ export abstract class Bird {
       p.flap = flapNow ? Math.sin(this.airTime * TAU * drawnFlapRate(f.flapRate)) : 0.25 + 0.45 * Math.cos(angle);
       this.adjustFlightPose();
     }
+    // It leaves the circle at full speed the way it faces. Only the part of its speed across the scene was kept
+    // above, and from close to nothing the next flight would start off whichever way that happened to point.
+    this.vel = { x: p.facing * radius * w, y: 0 };
   }
 
   protected *takeOff(toward?: Vec): Script {
@@ -595,7 +795,9 @@ export abstract class Bird {
   private flightPose(flapping: boolean) {
     const p = this.pose;
     const f = this.flight;
-    if (Math.abs(this.vel.x) > 1) p.facing = this.vel.x > 0 ? 1 : -1;
+    // It turns to face the other way only once it is really going that way. Climbing or dropping steeply, a
+    // little drift to either side would flip it back and forth.
+    if (Math.abs(this.vel.x) > Math.max(1, 0.5 * Math.hypot(this.vel.x, this.vel.y))) p.facing = this.vel.x > 0 ? 1 : -1;
     p.rotation = 0;
     p.pitch = clamp(Math.atan2(this.vel.y, Math.abs(this.vel.x)) * 0.7, -1.2, 1.2);
     p.neck = 0.25;
@@ -642,8 +844,10 @@ export abstract class Bird {
   protected waterSpot(): Vec | null {
     const water = this.world.habitat.water;
     if (!this.ecology.swims || !water) return null;
-    const [lo, hi] = this.mealRange() ?? [0, 100];
-    return { x: rand(Math.max(water.from + 6, Math.min(lo, 90)), Math.max(water.from + 8, Math.min(hi, 94))), y: 0 };
+    // In a flock, near the others unless it is going to its food.
+    const c = this.flock && !this.meal ? this.flock.center().x : null;
+    const [lo, hi] = this.mealRange() ?? (c === null ? [0, 100] : [c - this.flock!.reach, c + this.flock!.reach]);
+    return { x: this.inBoxX(rand(Math.max(water.from + 6, Math.min(lo, 90)), Math.max(water.from + 8, Math.min(hi, 94)))), y: 0 };
   }
 
   /** Get onto the water, flying there if need be. Paddling about is moveOnGround(). */
@@ -837,7 +1041,12 @@ export abstract class Bird {
 
   /** Walk, run or hop to x, as the species' gait dictates. Birds that cannot walk fly. */
   protected *moveOnGround(x: number, speedMul = 1): Script {
-    x = Math.min(x, this.wadeMax());
+    x = Math.min(this.inBoxX(x), this.wadeMax());
+    // Not right on top of a flockmate standing there (a crowd at the water's edge would read as one bird): a step
+    // or two short, back the way it came.
+    const mates = this.flock?.birds.filter((b) => b !== this && b.onGround) ?? [];
+    const back = x > this.pos.x ? -1 : x < this.pos.x ? 1 : this.inward;
+    for (let k = 0; k < 4 && mates.some((b) => Math.abs(b.pos.x - x) < this.size * 0.2); k++) x = this.inBoxX(x + back * rand(0.25, 0.5) * this.size);
     const gait = this.ecology.gait;
     if (!this.onGround || gait === 'none') {
       yield* this.flyOver({ x, y: this.restY(x) });
@@ -994,6 +1203,12 @@ export abstract class Bird {
 
   private reachCache: number | null = null;
 
+  /** Drawn at `factor` times the species' length: a flock shows the larger sex larger and juveniles smaller. */
+  scale(factor: number) {
+    this.size = drawLength(this.look.length) * factor;
+    this.reachCache = null;
+  }
+
   /** How far ahead of its feet the bill comes down when it pecks at the ground, measured on the bird's own drawing. */
   protected get groundReach(): number {
     if (this.reachCache !== null) return this.reachCache;
@@ -1081,7 +1296,7 @@ export abstract class Bird {
     for (let tries = Math.random() < 0.5 ? 2 : 1; tries > 0; tries--) {
       yield* this.flyTo({ x: at.x, y: rock.y + 17 }, { land: false });
       this.hold(null);
-      shell = this.world.emit(item, at.x, this.pos.y, { gravity: 30, floor: at.y, life: 30 });
+      shell = this.world.emit(item, at.x, this.pos.y, { gravity: 30, floor: at.y, life: 30, by: this });
       yield* this.flyTo({ x: rock.x, y: rock.y });
       this.pose.facing = 1;
       yield* this.wait(0.3);
@@ -1156,9 +1371,17 @@ export abstract class Bird {
   }
 
   protected findPerch(kinds: PerchKind[] = this.ecology.perches, pick: PerchPick = 'any'): Vec | null {
+    this.claim = this.pickPerch(kinds, pick);
+    return this.claim;
+  }
+
+  private pickPerch(kinds: PerchKind[], pick: PerchPick): Vec | null {
     const d = (q: Vec) => Math.hypot(q.x - this.pos.x, q.y - this.pos.y);
+    // In a flock, one bird to a perch: none that a flockmate sits on or is heading for.
+    const close = (a: Vec | null, q: Vec) => !!a && Math.hypot(a.x - q.x, a.y - q.y) < 1.5;
+    const held = (q: Vec) => !!this.flock?.birds.some((b) => b !== this && (close(b.claim, q) || close(b.pos, q)));
     const options = this.world.habitat.perches
-      .filter((q) => kinds.includes(q.kind) && q.y <= this.flight.ceiling && d(q) > 3)
+      .filter((q) => kinds.includes(q.kind) && q.y <= this.flight.ceiling && d(q) > 3 && !held(q) && this.inBox(q))
       .sort((a, b) => d(a) - d(b));
     if (!options.length) return null;
     // Near the food if there is a perch there.
@@ -1187,7 +1410,7 @@ export abstract class Bird {
     if (!this.meal) return;
     this.lead = null;
     this.taken++;
-    this.world.eat(this.meal.kind, at);
+    this.world.eat(this.meal.kind, at, this);
     const item = FOODS[this.meal.kind].item;
     if (item) this.hold(item, hold);
   }
@@ -1289,8 +1512,11 @@ export abstract class Bird {
   /** A piece of the food the bird can reach from above the ground and inside the scene, for reachFor(). Null if none is left. */
   protected pieceInReach(reach: Partial<NumericPose>, hang = false): Vec | null {
     const patch = this.meal && this.world.food.find((f) => f.kind === this.meal!.kind);
+    const box = this.box;
     const ok = patch?.units.filter((u) => {
       if (u.gone) return false;
+      // In a flock, only pieces in the room it keeps to (see boxSite).
+      if (box && (u.x < box.x[0] || u.x > box.x[1] || u.y > box.y[1])) return false;
       const feet = this.feetFor(u, reach, hang);
       return feet.x > 2 && feet.x < 98 && feet.y >= this.restY(feet.x) + 0.3;
     });
@@ -1451,16 +1677,22 @@ export abstract class Bird {
     this.world.burst('splash', body.x, 0, 6);
   }
 
-  /** How far to swim underwater, up to `span`: toward somewhere in the food, else away from the nearer end of the water. */
+  /**
+   * How far to swim underwater, up to `span`: toward somewhere in the food, else away from the nearer end of the
+   * water, or in a flock toward the middle of its room. A bird in a flock comes up in the room (see Flock.area).
+   */
   protected diveDx(span: number): number {
     const site = this.meal?.site;
     const water = this.world.habitat.water;
+    let dx: number;
     if (site && water) {
       const x = rand(Math.max(site.x[0], water.from + 4, this.pos.x - span), Math.min(site.x[1], 96, this.pos.x + span));
-      return clamp(x - this.pos.x, -span, span) || rand(-1, 1);
+      dx = clamp(x - this.pos.x, -span, span);
+    } else {
+      const dir = this.box ? this.inward : this.pos.x > 80 ? -1 : this.pos.x < 68 ? 1 : Math.random() < 0.5 ? -1 : 1;
+      dx = dir * span * rand(0.7, 1.1);
     }
-    const dir = this.pos.x > 80 ? -1 : this.pos.x < 68 ? 1 : Math.random() < 0.5 ? -1 : 1;
-    return dir * span * rand(0.7, 1.1);
+    return this.inBoxX(this.pos.x + dx) - this.pos.x || rand(-1, 1);
   }
 
   /** Run `main` to the end, calling `side` every frame alongside it. */
@@ -1492,7 +1724,7 @@ export abstract class Bird {
       b.pose.facing = Math.random() < 0.5 ? 1 : -1;
       flock.push(b);
     }
-    this.world.others = flock;
+    this.party = flock;
     return flock;
   }
 
@@ -1526,7 +1758,7 @@ export abstract class Bird {
     dropped = true;
     v.carry = null;
     const from = { ...victim.billTip() };
-    const fish = this.world.emit(item, from.x, from.y, { vx: dir * 2, gravity: 6, floor: 0, life: 4 });
+    const fish = this.world.emit(item, from.x, from.y, { vx: dir * 2, gravity: 6, floor: 0, life: 4, by: this });
     const at = { x: from.x + dir * 2.4, y: Math.max(1.2, from.y - 3) };
     this.startlePrey();
     yield* this.alongside(this.flyTo(at, { land: false, speed: 1.9 }), () => {
@@ -1550,7 +1782,7 @@ export abstract class Bird {
     other.airborne = true;
     other.pos = path(0);
     Object.assign(v, { wings: 'open', carryInFeet: false, neck: 0.25, head: 0, rotation: 0, facing: path(0.05).x >= path(0).x ? 1 : -1 });
-    this.world.others = [other];
+    this.party = [other];
     let clock = 0;
     this.others = (dt) => {
       clock += dt;
@@ -1598,7 +1830,7 @@ export abstract class Bird {
 
   /** Warn the prey: a hunter is coming in. */
   protected startlePrey() {
-    if (this.meal) this.world.startle(this.meal.kind);
+    if (this.meal) this.world.startle(this.meal.kind, this);
   }
 
   /** The animal this bird is going after is at `at`: it is drawn there until the bird takes it. Returns `at`. */
@@ -1616,7 +1848,7 @@ export abstract class Bird {
     // Picking where to go (`show` false) draws nothing yet, unless this is the animal it saw: a hidden animal shows
     // when the bill comes down, so it never has to move from where it was guessed to where the bill lands.
     const seen = this.lead && Math.hypot(at.x - this.lead.x, at.y - this.lead.y) < 0.01;
-    this.world.prey = show || seen ? { kind: this.meal.kind, x: at.x, y: at.y } : null;
+    this.world.prey = show || seen ? { kind: this.meal.kind, x: at.x, y: at.y, by: this } : null;
     return at;
   }
 
@@ -1643,6 +1875,8 @@ export abstract class Bird {
     let [lo, hi] = this.afloat && wet && (!site || over(wet) || !over(land)) ? wet : land;
     // Food on top of a log is eaten from up on the log.
     if (site?.stand) [lo, hi] = [Math.max(lo, site.stand[0]), Math.min(hi, site.stand[1])];
+    const box = this.box;
+    if (box && Math.max(lo, box.x[0]) < Math.min(hi, box.x[1])) [lo, hi] = [Math.max(lo, box.x[0]), Math.min(hi, box.x[1])];
     const at = (x: number) => ({ x, y: this.restY(x) });
     if (!site || !over([lo, hi])) return at(clamp(this.pos.x + rand(-range, range), lo, hi));
     // Walking turns the bird to face the way it goes, so it reaches a bill point b by walking toward
@@ -1707,6 +1941,33 @@ export abstract class Bird {
     return { x, y: Math.min(this.flight.ceiling, site.y + height) };
   }
 
+  /**
+   * Flies through a swarm to `bug` and snaps it up, for a bird that hawks insects on the wing. It takes each one
+   * on a long, level run: one that is not well out ahead of it (behind it, or straight above or below) it first
+   * swings round to come at from the side, not back and forth or up and down inside a swarm smaller than its turn.
+   */
+  protected *sweepTo(bug: Vec, opts: FlyOpts = {}): Script {
+    // Ahead is the way it is going, which a steep climb or dive can leave different from the way it faces.
+    const dir = Math.abs(this.vel.x) > 0.5 ? Math.sign(this.vel.x) : this.pose.facing;
+    if (this.airborne && (bug.x - this.pos.x) * dir < Math.abs(bug.y - this.pos.y)) {
+      // The run starts level with the bug: on this side of it if that is still ahead, else on past both, to swing
+      // round and come back at it.
+      const run = rand(6, 10);
+      let x = (bug.x - dir * run - this.pos.x) * dir > 0 ? bug.x - dir * run : (dir > 0 ? Math.max(bug.x, this.pos.x) : Math.min(bug.x, this.pos.x)) + dir * run;
+      // No room on past it (the edge of the flock's room or the stage): it turns round now, to the start of a run
+      // between it and the bug, and comes at the bug from there, not past it to the edge and round in a loop.
+      const [lo, hi] = this.box?.x ?? [1, 99];
+      if (x < lo || x > hi) x = clamp(bug.x + dir * run, lo, hi);
+      // A start behind it and closer than its turn is wide it would only loop round, and one the edge has pushed
+      // in near the bug leaves a run too short to straighten out of the turn before it: the turn alone brings it
+      // round to the bug, so it heads straight for that.
+      const back = (this.pos.x - x) * dir;
+      if ((back <= 0 || back >= 2 * this.turnRadius) && Math.abs(bug.x - x) >= this.turnRadius) yield* this.flyTo({ x, y: bug.y }, { ...opts, land: false });
+    }
+    yield* this.flyTo(bug, { ...opts, land: false });
+    this.take(0.3, bug);
+  }
+
   /** The point a strike aims at: on the food, else `fallback`. */
   protected preySpot(fallback: Vec): Vec {
     const site = this.meal?.site;
@@ -1716,7 +1977,14 @@ export abstract class Bird {
     const piece = site.units?.[Math.floor(Math.random() * site.units.length)];
     if (piece) return { ...piece };
     // Anywhere through a loose swarm or flock's depth, but not into the ground under it; a fish stays in the water.
-    const x = rand(site.x[0], site.x[1]);
+    // A bird already flying through it takes the next one ahead while there is any ahead, not one behind it:
+    // turning back after every catch, it would flick left and right.
+    let [lo, hi] = site.x;
+    if (this.airborne) {
+      const ahead: [number, number] = this.pose.facing > 0 ? [Math.max(lo, this.pos.x + 2), hi] : [lo, Math.min(hi, this.pos.x - 2)];
+      if (ahead[1] > ahead[0]) [lo, hi] = ahead;
+    }
+    const x = rand(lo, hi);
     const y = site.y + (site.spread ? rand(-1, 1) * site.spread : 0);
     return this.aimAt({ x, y: site.y > 0 ? Math.max(1, y) : site.y < 0 ? clamp(y, this.world.floorY(x) + 0.6, -0.4) : y });
   }
@@ -1731,6 +1999,12 @@ export abstract class Bird {
   }
 
   protected groundSpot(near: number, range: number): Vec {
-    return { x: this.world.clampLand(near + rand(-range, range)), y: 0 };
+    return { x: this.world.clampLand(this.inBoxX(near + rand(-range, range))), y: 0 };
+  }
+
+  /** Whether a point is in the box, or there is none. */
+  protected inBox(q: Vec): boolean {
+    const b = this.box;
+    return !b || (q.x >= b.x[0] && q.x <= b.x[1] && q.y >= b.y[0] && q.y <= b.y[1]);
   }
 }

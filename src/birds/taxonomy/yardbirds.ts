@@ -384,6 +384,7 @@ export abstract class Columbidae extends Columbiformes {
     common: 'Pigeons and doves',
     note: 'Big flight muscles make a fast takeoff, often with a loud wing clap. The head thrusts forward and holds while the body catches up, which is what makes the walk look nodding.',
   };
+  static override ecology: Partial<Ecology> = { flockSize: 10 };
 
   static override flight: Partial<FlightProfile> = {
     cruiseSpeed: 15,
@@ -448,7 +449,7 @@ export abstract class Columbidae extends Columbiformes {
   }
 
   *displayFlight(): Script {
-    const dir = this.pos.x > 50 ? -1 : 1;
+    const dir = this.inward;
     const top = { x: clamp(this.pos.x + dir * 8, 8, 92), y: this.displayHeight };
     yield* this.flyTo(top, { land: false, speed: 1.15 });
     this.say(this.wingSound, 1.5);
@@ -752,7 +753,7 @@ export abstract class Apodidae extends Apodiformes {
     ceiling: 48,
   };
 
-  static override ecology: Partial<Ecology> = { perches: [] };
+  static override ecology: Partial<Ecology> = { flockSize: 15, perches: [] };
 
   static override look: Partial<Look> = {
     build: 0.4,
@@ -801,8 +802,10 @@ export abstract class Apodidae extends Apodiformes {
     for (;;) yield* this.hawkInsects();
   }
 
-  /** A new place in the air, on the far side of the stage. */
+  /** A new place in the air, on the far side of the stage, or of the box in a flock. */
   protected airSpot(): Vec {
+    const b = this.box;
+    if (b) return { x: this.pos.x > (b.x[0] + b.x[1]) / 2 ? rand(b.x[0], b.x[0] + (b.x[1] - b.x[0]) / 3) : rand(b.x[1] - (b.x[1] - b.x[0]) / 3, b.x[1]), y: rand(Math.max(b.y[0] + 3, 6), Math.max(b.y[1] - 3, 8)) };
     return { x: this.pos.x > 50 ? rand(10, 35) : rand(65, 90), y: rand(14, 44) };
   }
 
@@ -825,9 +828,7 @@ export abstract class Apodidae extends Apodiformes {
 
   *hawkInsects(): Script {
     for (let i = 0; i < 6; i++) {
-      const at = this.preySpot(this.airSpot());
-      yield* this.flyTo(at, { land: false, speed: rand(0.9, 1.2) });
-      this.take(0.3, at);
+      yield* this.sweepTo(this.preySpot(this.airSpot()), { speed: rand(0.9, 1.2) });
     }
   }
 
@@ -936,9 +937,7 @@ export abstract class Caprimulgidae extends Caprimulgiformes {
 
   *hawkInsects(): Script {
     for (let i = 0; i < 7; i++) {
-      const to = this.preySpot({ x: clamp(this.pos.x + rand(-22, 22), 8, 92), y: rand(22, 42) });
-      yield* this.flyTo(to, { land: false, speed: rand(0.9, 1.3) });
-      this.take(0.3, to);
+      yield* this.sweepTo(this.preySpot({ x: clamp(this.pos.x + rand(-22, 22), 8, 92), y: rand(22, 42) }), { speed: rand(0.9, 1.3) });
     }
     yield* this.toPerch();
     yield* this.relax();
@@ -968,7 +967,7 @@ export abstract class Chordeiles extends Caprimulgidae {
   };
 
   *boomDive(): Script {
-    const dir = this.pos.x > 50 ? -1 : 1;
+    const dir = this.inward;
     const x = (n: number) => clamp(this.pos.x + dir * n, 8, 92);
     yield* this.flyTo({ x: x(8), y: 44 }, { land: false });
     yield* this.flyTo({ x: x(20), y: 14 }, { land: false, speed: 2.2 });

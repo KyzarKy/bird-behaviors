@@ -21,7 +21,7 @@ export abstract class Charadriidae extends Charadriiformes {
   };
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 14, power: 0.55, agility: 0.7, braking: 0.4, glide: 0.4, flapRate: 6 };
-  static override ecology: Partial<Ecology> = { habitat: 'beach', perches: [], gait: 'run', groundSpeed: 8, posture: 0.3 };
+  static override ecology: Partial<Ecology> = { flockSize: 8, habitat: 'beach', perches: [], gait: 'run', groundSpeed: 8, posture: 0.3 };
   static override look: Partial<Look> = { build: 0.5, neckLength: 0.1, legLength: 0.3, tailLength: 0.3, wingSpan: 1.9, headSize: 0.95, beakShape: 'stout', beakLength: 0.45 };
 
   static override behaviors: BehaviorTable<Charadriidae> = {
@@ -75,14 +75,14 @@ export abstract class Charadrius extends Charadriidae {
   *brokenWing(): Script {
     yield* this.toGround();
     const p = this.pose;
-    const away = this.pos.x > 30 ? -1 : 1;
+    const away = this.inward;
     p.facing = away;
     this.say(this.ecology.call, 4);
     p.wings = 'open';
     yield* this.poseTo({ tailFan: 1, tailAngle: -0.2, crouch: 0.35, pitch: 0.05 }, 0.2);
     for (let i = 0; i < 3; i++) {
       const x0 = this.pos.x;
-      const x1 = this.world.clampLand(x0 + away * 5);
+      const x1 = this.inBoxX(this.world.clampLand(x0 + away * 5));
       yield* this.tween(1.1, (t) => {
         this.pos.x = x0 + (x1 - x0) * t;
         p.flap = -0.9 + 0.25 * Math.sin(t * 40);
@@ -193,7 +193,7 @@ export abstract class Haematopodidae extends Charadriiformes {
   };
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 15, power: 0.5, agility: 0.5, braking: 0.3, glide: 0.4, flapRate: 5 };
-  static override ecology: Partial<Ecology> = { habitat: 'beach', perches: ['rock'], gait: 'walk', groundSpeed: 4, posture: 0.3 };
+  static override ecology: Partial<Ecology> = { flockSize: 4, habitat: 'beach', perches: ['rock'], gait: 'walk', groundSpeed: 4, posture: 0.3 };
   static override look: Partial<Look> = { build: 0.7, neckLength: 0.1, legLength: 0.3, tailLength: 0.25, wingSpan: 1.9, headSize: 0.85, beakShape: 'chisel', beakLength: 1.8 };
 
   static override behaviors: BehaviorTable<Haematopodidae> = {
@@ -298,7 +298,7 @@ export abstract class Scolopacidae extends Charadriiformes {
   };
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 14, power: 0.6, agility: 0.75, braking: 0.4, glide: 0.3, flapRate: 9 };
-  static override ecology: Partial<Ecology> = { habitat: 'beach', perches: [], gait: 'run', groundSpeed: 7, posture: 0.2 };
+  static override ecology: Partial<Ecology> = { flockSize: 20, habitat: 'beach', perches: [], gait: 'run', groundSpeed: 7, posture: 0.2 };
   static override look: Partial<Look> = { build: 0.45, neckLength: 0.1, legLength: 0.3, tailLength: 0.3, wingSpan: 2, headSize: 0.9, beakShape: 'thin', beakLength: 1.1 };
 
   static override behaviors: BehaviorTable<Scolopacidae> = {
@@ -422,8 +422,11 @@ export abstract class Calidris extends Scolopacidae {
   *wheel(): Script {
     const edge = edgeOf(this.world.habitat.water);
     this.say(this.ecology.call, 2);
-    yield* this.flyTo({ x: edge + 15, y: 5 }, { land: false, speed: 1.3 });
-    yield* this.flyTo({ x: edge - 8, y: 3 }, { land: false, speed: 1.3 });
+    // In a flock, out only as far as the flock's room goes, and back a good way from there, so the arc keeps its
+    // swing instead of both ends meeting at the room's edge.
+    const out = Math.min(edge + 15, this.box?.x[1] ?? Infinity);
+    yield* this.flyTo({ x: out, y: 5 }, { land: false, speed: 1.3 });
+    yield* this.flyTo({ x: Math.min(edge - 8, out - 15), y: 3 }, { land: false, speed: 1.3 });
     yield* this.flyTo(this.groundSpot(edge - 12, 6));
     yield* this.relax();
   }
@@ -959,12 +962,16 @@ export abstract class Chroicocephalus extends Laridae {
     if (!water) return;
     const [lo, hi] = this.mealRange() ?? [water.from + 15, water.from + 30];
     yield* this.flyTo({ x: lo - 4, y: 3 }, { land: false });
+    // The climb out of a dip goes on the way it flies but stops short of the next dip, so it never has to turn back.
+    const step = (hi - lo) / 3;
     for (let i = 0; i < 3; i++) {
-      const x = lo + ((hi - lo) * (i + 0.5)) / 3;
+      const x = lo + step * (i + 0.5);
       yield* this.flyTo({ x, y: 0.3 }, { land: false, speed: 0.8 });
       this.world.burst('splash', this.pos.x, 0, 2);
       this.take(0.4, { x, y: 0 });
-      yield* this.flyTo({ x: x + 2, y: 3 }, { land: false });
+      yield* this.flyTo({ x: x + Math.min(2, step / 2), y: 3 }, { land: false });
+      // It flutters there a moment before the next dip, which it starts from that, not from a fast swing past.
+      yield* this.hoverFor(rand(0.2, 0.5));
     }
     yield* this.flyTo(this.groundSpot(water.from - 8, 6));
     yield* this.relax();
@@ -1089,7 +1096,7 @@ export abstract class Alcidae extends Charadriiformes {
     ceiling: 6,
   };
 
-  static override ecology: Partial<Ecology> = { habitat: 'beach', perches: [], gait: 'walk', groundSpeed: 3, swims: true, posture: 0.35 };
+  static override ecology: Partial<Ecology> = { flockSize: 6, habitat: 'beach', perches: [], gait: 'walk', groundSpeed: 3, swims: true, posture: 0.35 };
   static override look: Partial<Look> = { build: 0.75, neckLength: 0.08, legLength: 0.06, tailLength: 0.12, wingSpan: 1.4, headSize: 0.8, beakShape: 'dagger', beakLength: 1.2, legsTrail: true };
 
   static override behaviors: BehaviorTable<Alcidae> = {

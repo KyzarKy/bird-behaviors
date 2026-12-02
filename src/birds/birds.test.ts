@@ -2,10 +2,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { drawnFlapRate } from './core/Bird';
 import { behaviorsOf, buildTree, lineage, resolveTraits, traitSources, variantsOf, type BirdClass } from './core/reflect';
 import { DEEP, HABITATS, STAGE, World, peekSpot } from './core/World';
+import { FLOCK_CAP, FRAME, Flock, JUVENILE_SCALE } from './core/Flock';
 import { EXTRAS, FOOD_SITES, FOODS, eatsIn, type FoodKind } from './core/food';
 import { drawFoodBack, PEEKS, PREY } from '../render/drawFood';
 import type { Ecology, HabitatId } from './core/traits';
 import { inScene } from '../ui/season';
+import { FLOCK_PAN, frameFlock } from '../ui/Stage';
 import { SPECIES } from './taxonomy';
 import { Galliformes, Chicken, CaliforniaQuail } from './taxonomy/galliformes';
 import { AnnasHummingbird, Trochilidae } from './taxonomy/apodiformes';
@@ -189,6 +191,24 @@ describe('regressions', () => {
   }
 });
 
+/**
+ * Times a bird's facing has flipped in the air over the last half second, at `fps` frames a second. A tight
+ * turn round and back flips it twice; three times means it wobbled left and right, as when it climbed steeply
+ * flipping at every little drift to either side.
+ */
+const flipCounter = (fps: number) => {
+  const seen = new Map<object, number[]>();
+  return (b: { pose: { facing: number }; airborne: boolean }, frame: number): number => {
+    const flips = seen.get(b) ?? [];
+    seen.set(b, flips);
+    const last = (b as { lastFacing?: number }).lastFacing;
+    if (b.airborne && last !== undefined && last !== b.pose.facing) flips.push(frame);
+    (b as { lastFacing?: number }).lastFacing = b.airborne ? b.pose.facing : undefined;
+    while (flips.length && flips[0] <= frame - fps / 2) flips.shift();
+    return flips.length;
+  };
+};
+
 describe('auto mode', () => {
   // A bird runs about 6-8 behaviors a minute, so a behavior at 1/20 of the total comes up
   // about once every 2-3 minutes. Anything rarer looks missing to someone watching.
@@ -207,10 +227,12 @@ describe('auto mode', () => {
       const bird = make(cls);
       bird.auto = true;
       const seen = new Set<string>();
+      const flips = flipCounter(60);
       for (let frames = 0; frames < 60 * 120; frames++) {
         bird.world.step(1 / 60);
         bird.update(1 / 60);
         if (bird.current) seen.add(bird.current);
+        expect(flips(bird, frames), `${bird.current}: facing flips back and forth in the air`).toBeLessThan(3);
         expect(bird.pos.x >= 0 && bird.pos.x <= 100 && bird.pos.y > -DEEP - 1).toBe(true);
         // Its head stays under the top of the scene (wingtips at the top of a beat may go past).
         const head = bird.headPoint();
@@ -221,6 +243,73 @@ describe('auto mode', () => {
   }
 });
 
+describe('flocks', () => {
+  const flocking = SPECIES.filter((cls) => Flock.sizeOf(make(cls)) > 1);
+
+  it('come in the sizes the species sets, up to the cap and what fits one frame', () => {
+    expect(flocking.length).toBeGreaterThan(0);
+    for (const cls of flocking) {
+      const f = new Flock(make(cls));
+      f.grow();
+      // Fewer where a flock that size would not fit one frame (see 'flock auto mode').
+      expect(f.birds.length, cls.taxon.common).toBe(Flock.sizeOf(make(cls)));
+      expect(f.birds.length, cls.taxon.common).toBeLessThanOrEqual(Math.min(FLOCK_CAP, make(cls).ecology.flockSize));
+      expect(new Set(f.birds.map((b) => b.world)).size, 'one shared world').toBe(1);
+      expect(new Set(f.birds.map((b) => b.variant)).size, `${cls.taxon.common}: one of each plumage`).toBe(Math.min(f.birds.length, variantsOf(cls).length));
+    }
+  });
+
+  for (const cls of flocking) {
+    for (const scene of (Object.keys(HABITATS) as HabitatId[]).filter((h) => inScene(cls, h))) {
+      it(`${cls.taxon.common} (${scene}) runs as a flock on stage, then goes back to one bird`, () =>
+        seeded(7, () => {
+          const f = new Flock(make(cls, scene));
+          f.grow();
+          const world = f.lead.world;
+          const hidden = (b: (typeof f.birds)[number]) => b.current !== null && behaviorsOf(cls).some((x) => x.key === b.current && FOODS[eatsIn(x.spec, scene)!]?.hidden);
+          for (let frames = 0; frames < 30 * 40; frames++) {
+            f.update(1 / 30);
+            for (const b of f.birds) expect(b.pos.x >= 0 && b.pos.x <= 100 && b.pos.y > -DEEP - 1 && b.pos.y < STAGE.top, `${b.current}: off stage`).toBe(true);
+            // The scene draws one hunted animal, so one bird at a time goes after one.
+            expect(f.birds.filter(hidden).length, 'two birds hunt hidden animals at once').toBeLessThanOrEqual(1);
+          }
+          // Moving off together: everyone goes, and everyone lands.
+          f.perform('flyTogether');
+          for (let frames = 0; frames < 30 * 40 && f.birds.some((b) => b.current === 'flyTogether'); frames++) f.update(1 / 30);
+          expect(f.birds.filter((b) => b.current === 'flyTogether').length, 'still flying together after 40 s').toBe(0);
+          // Back to one bird: the one nearest the middle stays, and the others leave nothing behind.
+          const c = f.center();
+          const d = (b: (typeof f.birds)[number]) => Math.hypot(b.pos.x - c.x, b.pos.y - c.y);
+          const nearest = Math.min(...f.birds.map(d));
+          const keep = f.solo();
+          expect(d(keep)).toBe(nearest);
+          expect(f.birds).toEqual([keep]);
+          expect(keep.flock).toBeNull();
+          expect([...world.feeders].every((b) => b === keep), 'a bird that left is still feeding').toBe(true);
+        }));
+    }
+  }
+
+  it('a flock behavior that leaves the scene goes past the edge, out of sight, and comes back to land', () =>
+    seeded(5, () => {
+      const Base = flocking.find((c) => !make(c).ecology.swims && make(c).flight.endurance > 60)!;
+      class Away extends Base {
+        static override behaviors = { flyTogether: { label: 'Fly off', cue: 'Off out of the scene and back.', flock: true, leaves: true } };
+      }
+      const f = new Flock(make(Away as unknown as (typeof SPECIES)[number]));
+      f.grow();
+      f.perform('flyTogether');
+      let gone = false;
+      for (let frames = 0; frames < 30 * 60 && f.birds.some((b) => b.current === 'flyTogether'); frames++) {
+        f.update(1 / 30);
+        gone ||= f.birds.every((b) => b.pos.x < 0 || b.pos.x > 100);
+      }
+      expect(gone, 'the whole flock was out of the scene at once').toBe(true);
+      expect(f.birds.filter((b) => b.current === 'flyTogether').length, 'still away after a minute').toBe(0);
+      for (const b of f.birds) expect(b.pos.x >= 0 && b.pos.x <= 100 && !b.airborne, 'back on stage and landed').toBe(true);
+    }));
+});
+
 describe('drawn wingbeat rate', () => {
   it('is true to life up to 10/s, smooth above, and 20/s for a hummingbird', () => {
     for (const r of [1, 2.5, 7, 10]) expect(drawnFlapRate(r)).toBe(r);
@@ -229,6 +318,127 @@ describe('drawn wingbeat rate', () => {
     // No kink at the knee, and faster birds always beat faster on screen.
     expect(drawnFlapRate(10.01) - 10).toBeCloseTo(0.01, 3);
     for (let r = 1; r < 45; r++) expect(drawnFlapRate(r + 1)).toBeGreaterThan(drawnFlapRate(r));
+  });
+});
+
+describe('flock auto mode', () => {
+  // A turn on their own or a flock behavior together, and every behavior in a turn finishes before the next starts.
+  const sample = SPECIES.filter((cls) => Flock.sizeOf(make(cls)) > 1).slice(0, 4);
+  for (const cls of sample) {
+    it(`${cls.taxon.common}: nothing is cut off partway through, and flock behaviors are everyone's`, () =>
+      seeded(11, () => {
+        const f = new Flock(make(cls));
+        f.grow();
+        let turns = 0;
+        for (const b of f.birds) {
+          const perform = b.perform.bind(b);
+          b.perform = (key: string) => {
+            expect(b.current, `${key} cut off ${b.current}`).toBeNull();
+            perform(key);
+          };
+        }
+        let was: string | null = null;
+        for (let frames = 0; frames < 30 * 150; frames++) {
+          f.update(1 / 30);
+          if (f.current !== was && (was = f.current)) {
+            turns++;
+            expect(f.birds.every((b) => b.current === was), `${was}: not everyone joins in`).toBe(true);
+          }
+          if (f.current) expect(f.birds.every((b) => b.current === null || b.current === f.current), 'a bird on its own during a flock behavior').toBe(true);
+        }
+        expect(turns, 'no flock behavior in 150 s').toBeGreaterThan(0);
+      }));
+  }
+
+  // A crowded flock overlaps, but birds on the ground seldom stand on exactly the same spot, where two read as one:
+  // birds heading past the edge of the flock's room, or to the water's edge, used to stop on one spot.
+  for (const cls of SPECIES.filter((c) => ['Western Sandpiper', 'Dark-eyed Junco'].includes(c.taxon.common) && Flock.sizeOf(make(c)) > 1)) {
+    it(`${cls.taxon.common}: birds on the ground are seldom right on top of each other`, () =>
+      seeded(17, () => {
+        const f = new Flock(make(cls));
+        f.grow();
+        for (const b of f.birds) b.auto = true;
+        let [stacked, seen] = [0, 0];
+        for (let i = 0; i < 30 * 60; i++) {
+          f.update(1 / 30);
+          if (i % 30) continue;
+          const xs = f.birds.filter((b) => b.onGround).map((b) => b.pos.x);
+          for (const [a, x] of xs.entries()) {
+            seen++;
+            if (xs.some((y, k) => k !== a && Math.abs(y - x) < 0.2)) stacked++;
+          }
+        }
+        expect(stacked / Math.max(1, seen), "share of the time a bird stands on a flockmate's spot").toBeLessThan(0.2);
+      }));
+  }
+
+  // The camera holds one zoom on a flock (FLOCK_ZOOM) and pans slowly after it (FLOCK_PAN), so the flock has to stay
+  // in that frame. A bird or two may be out of it (one swinging wide as it turns, a straggler, the flock strung out
+  // as it moves off), but more than that only for moments, under a tenth of the time.
+  for (const cls of SPECIES.filter((c) => Flock.sizeOf(make(c)) > 1)) {
+    for (const scene of (Object.keys(HABITATS) as HabitatId[]).filter((h) => inScene(cls, h))) {
+      it(`${cls.taxon.common} (${scene}): the flock stays in the camera's frame`, () =>
+        seeded(13, () => {
+          const f = new Flock(make(cls, scene));
+          f.grow();
+          const n = f.birds.length;
+          expect((n - 1) * f.gap + 2 * (Flock.pad(f.lead.size).x + Flock.turn(f.lead.size)), 'more birds than fit side by side').toBeLessThanOrEqual(FRAME.width + 1e-9);
+          // A behavior that never ends holds up the flock's turns.
+          const began = new Map<unknown, { key: string | null; at: number }>();
+          let over = 0;
+          const frames = 30 * 120;
+          const few = Math.max(2, Math.floor(n * 0.15));
+          const cam = { ...frameFlock(f) };
+          const flips = flipCounter(30);
+          // A wobble now and then (one bird, one moment in the two minutes) is fine; a behavior that wobbles every
+          // time it runs shows up two or more times.
+          const wobbling = new Set<unknown>();
+          let wobbles = 0;
+          let firstWobble = '';
+          for (let i = 0; i < frames; i++) {
+            f.update(1 / 30);
+            for (const b of f.birds) {
+              const now = flips(b, i) >= 3;
+              if (now && !wobbling.has(b)) {
+                wobbles++;
+                firstWobble ||= String(b.current);
+              }
+              if (now) wobbling.add(b);
+              else wobbling.delete(b);
+            }
+            for (const b of f.birds) {
+              if (b.current !== null && b.current === began.get(b)?.key) expect(i - began.get(b)!.at, `${b.current} never ends`).toBeLessThan(30 * 45);
+              else began.set(b, { key: b.current, at: i });
+            }
+            // The camera as Stage moves it: after the flock's aim, never past the edge of the stage.
+            const aim = frameFlock(f);
+            const follow = Math.min(1, FLOCK_PAN / 30);
+            cam.x = Math.max(FRAME.width / 2, Math.min(STAGE.width - FRAME.width / 2, cam.x + (aim.x - cam.x) * follow));
+            cam.y = Math.max(STAGE.bottom + FRAME.height / 2, Math.min(STAGE.top - FRAME.height / 2, cam.y + (aim.y - cam.y) * follow));
+            // Out: its middle is off the screen. A bird partly cut off at the edge still shows.
+            const out = f.birds.filter((b) => Math.abs(b.pos.x - cam.x) > FRAME.width / 2 || Math.abs(b.pos.y + b.size * 0.35 - cam.y) > FRAME.height / 2);
+            // A behavior that leaves the scene (Flock.away) takes the birds off screen on purpose.
+            if (out.length > few && !f.away) over++;
+          }
+          expect(over / frames, `share of the time more than ${few} birds are out of the camera's frame`).toBeLessThan(0.1);
+          expect(wobbles, `${firstWobble}: facing flips back and forth in the air, times`).toBeLessThan(2);
+        }));
+    }
+  }
+
+  it('draws juveniles smaller and the larger sex larger, but one bird at the species size', () => {
+    const cls = SPECIES.find((s) => s.taxon.common === 'Mallard')!;
+    const base = make(cls).size;
+    const f = new Flock(make(cls));
+    f.grow();
+    for (const b of f.birds) expect(b.size, b.variant).toBeCloseTo(base * Flock.scaleOf(b));
+    const young = make(cls);
+    Object.assign(young, { variant: 'juvenile' });
+    expect(Flock.scaleOf(young)).toBe(JUVENILE_SCALE);
+    const hen = make(cls);
+    Object.assign(hen, { variant: 'female', look: { ...hen.look, femaleSize: 0.9 } });
+    expect(Flock.scaleOf(hen)).toBe(0.9);
+    expect(f.solo().size).toBeCloseTo(base);
   });
 });
 
@@ -365,7 +575,7 @@ describe('food in the scene', () => {
             for (let frames = 0; bird.current !== null && frames < 60 * 90; frames++) {
               bird.world.step(1 / 60);
               bird.update(1 / 60);
-              others = Math.max(others, bird.world.others.length);
+              others = Math.max(others, bird.party.length);
               held ||= bird.pose.carry === FOODS[kind].item;
               track.push(bird.billTip().x);
               // A diver swallows each catch before it goes under for the next.
@@ -375,7 +585,7 @@ describe('food in the scene', () => {
             expect(at.length, 'never takes any').toBeGreaterThan(0);
             const needs = NEEDS_OTHERS.has(`${cls.taxon.common}:${b.key}`);
             expect(others > 0, needs ? 'never shows the other bird it needs' : 'brings in other birds it could feed without').toBe(needs);
-            expect(bird.world.others, 'other birds stay after the behavior').toEqual([]);
+            expect(bird.party, 'other birds stay after the behavior').toEqual([]);
             // From the first bite to the last it stays at the food. Insects caught in the air are taken on
             // sallies from a perch, so a flycatcher goes back to its perch between catches.
             const margin = kind === 'swarm' ? Infinity : Math.max(8, bird.size);
@@ -702,4 +912,14 @@ describe('food in the scene', () => {
         for (const x of [...chips, ...licks]) expect(Math.sign(x - trunk), 'drills one side and licks the other').toBe(side);
       }
     }));
+});
+
+describe('behavior tables', () => {
+  it('a class takes away an inherited behavior with null', () => {
+    class NoFly extends Chicken {
+      static override behaviors = { fly: null };
+    }
+    expect(behaviorsOf(Chicken).some((b) => b.key === 'fly')).toBe(true);
+    expect(behaviorsOf(NoFly).some((b) => b.key === 'fly')).toBe(false);
+  });
 });
