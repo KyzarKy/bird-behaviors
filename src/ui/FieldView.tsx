@@ -182,7 +182,7 @@ export function FieldView({ species, scene }: { species: SpeciesClass; scene: Ha
                 </Button>
                 <p className="mt-1 px-1 text-muted-foreground text-xs">
                   {why(b.key) && <span className="block text-warning">{why(b.key)}</span>}
-                  {b.spec.feeding && <Tag>Feeding</Tag>} <ClassLink cls={b.declaredIn} />
+                  {b.spec.flock && <Tag>Flock</Tag>} {b.spec.feeding && <Tag>Feeding</Tag>} <ClassLink cls={b.declaredIn} />
                   {b.implementedIn !== b.declaredIn && (
                     <>
                       , overridden in <ClassLink cls={b.implementedIn} />
