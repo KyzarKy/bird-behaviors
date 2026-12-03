@@ -290,7 +290,7 @@ export class CommonRaven extends Corvus {
 
   *barrelRoll(): Script {
     const dir = this.inward;
-    yield* this.flyTo({ x: 50 - dir * 14, y: 36 }, { land: false });
+    yield* this.flyTo({ x: this.mid - dir * 14, y: 36 }, { land: false });
     this.say('kraaak!', 1);
     const vx = dir * this.flight.cruiseSpeed * 2.2;
     this.pose.wings = 'open';

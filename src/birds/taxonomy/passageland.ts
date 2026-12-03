@@ -861,7 +861,7 @@ export abstract class Tyrannus extends Tyrannidae {
     for (let i = 0; dir * (path(clock()).x - home.x) < 30 && path(clock()).x > 4 && path(clock()).x < 96; i++) {
       const c = path(clock() + 0.3);
       // Up above it, then down onto its back.
-      yield* this.flyTo({ x: clamp(c.x - dir * 1, 2, 98), y: Math.min(47, c.y + (i % 2 ? 3 : 1)) }, { land: false, speed: 1.2 });
+      yield* this.flyTo({ x: this.within(c.x - dir * 1, 2), y: Math.min(47, c.y + (i % 2 ? 3 : 1)) }, { land: false, speed: 1.2 });
       if (i % 3 === 1) this.say('kit-kit-kit', 0.8);
     }
     // Then straight back to the same post, while the crow carries on out of sight.
@@ -1043,7 +1043,7 @@ export class RoughLeggedHawk extends Buteo {
   }
 
   *hoverHunt(): Script {
-    yield* this.flyTo(this.huntSpot(16) ?? { x: this.pos.x < 50 ? 62 : 38, y: 16 }, { land: false });
+    yield* this.flyTo(this.huntSpot(16) ?? { x: this.mid + this.inward * 12, y: 16 }, { land: false });
     // Hangs over the vole it has seen, slides a little way and hangs again, then drops on it.
     const vole = this.world.prey ? { x: this.world.prey.x, y: this.world.prey.y } : this.groundSpot(this.pos.x, 2);
     for (let i = 0; i < 2; i++) {
@@ -1224,11 +1224,13 @@ export abstract class Asio extends Strigidae {
 
   *quarter(): Script {
     const m = this.mealRange(true);
-    let dir = (m ? (m[0] + m[1]) / 2 > this.pos.x : this.pos.x < 50) ? 1 : -1;
-    yield* this.flyTo({ x: clamp(this.pos.x + dir * 6, 8, 92), y: 2.5 }, { land: false });
+    let dir: number = m ? ((m[0] + m[1]) / 2 > this.pos.x ? 1 : -1) : this.inward;
+    yield* this.flyTo({ x: this.within(this.pos.x + dir * 6), y: 2.5 }, { land: false });
     for (let leg = 0; leg < 4; leg++) {
-      const x = clamp(this.pos.x + dir * rand(10, 16), 8, 92);
-      if (x <= 8 || x >= 92) dir = -dir;
+      // At the edge of the scene, or of the flock's room, the next leg turns back.
+      const ahead = this.pos.x + dir * rand(10, 16);
+      const x = this.within(ahead);
+      if (x !== ahead) dir = -dir;
       yield* this.flyTo({ x, y: rand(2, 4) }, { land: false, speed: 0.7 });
     }
     yield* this.grab(this.preySpot(this.groundSpot(this.pos.x + dir * 4, 2)));

@@ -1254,7 +1254,7 @@ export abstract class Sturnidae extends Passeriformes {
     // No stagger: flyAsOne paces every bird from the same moment.
     yield* this.flyAsOne(
       10,
-      (j) => ({ x: 50 + 30 * Math.sin(j * 1.1 + phase), y: Math.max(8, top * 0.65 + top * 0.2 * Math.sin(j * 1.7 + phase * 2)) }),
+      (j) => ({ x: this.mid + 30 * Math.sin(j * 1.1 + phase), y: Math.max(8, top * 0.65 + top * 0.2 * Math.sin(j * 1.7 + phase * 2)) }),
       { x: r * 1.6, y: r * 0.7 },
       1.8,
       (j) => 0.55 + 0.45 * Math.sin(j * 1.9 + phase),

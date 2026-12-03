@@ -462,7 +462,7 @@ export abstract class Anser extends Anatidae {
   *flyover(): Script {
     const dir = this.inward;
     this.say(this.ecology.call, 4);
-    yield* this.flyTo({ x: 50, y: this.altitude }, { land: false });
+    yield* this.flyTo({ x: this.mid, y: this.altitude }, { land: false });
     yield* this.flyTo({ x: dir > 0 ? 92 : 8, y: this.altitude - 3 }, { land: false });
     yield* this.toWater();
     yield* this.relax();
@@ -958,7 +958,7 @@ export abstract class Gallinago extends Scolopacidae {
     const x0 = this.pos.x;
     const dir = x0 > 30 ? -1 : 1;
     for (let i = 0; i < 4; i++) {
-      yield* this.flyTo({ x: clamp(x0 + dir * 5 * (i + 1), 2, 98), y: (i % 2 ? 8 : 4) + 3 * i }, { land: false, speed: 1.4 });
+      yield* this.flyTo({ x: this.within(x0 + dir * 5 * (i + 1), 2), y: (i % 2 ? 8 : 4) + 3 * i }, { land: false, speed: 1.4 });
     }
     yield* this.flyTo(this.groundSpot(x0, 8));
     yield* this.relax();
@@ -1203,7 +1203,7 @@ export abstract class Synthliboramphus extends Alcidae {
       p.pitch = 0.25;
       if (Math.random() < 0.3) this.world.burst('splash', this.pos.x, 0, 1, -dir);
     });
-    yield* this.flyTo({ x: clamp(to + dir * 20, 2, 98), y: 1.8 }, { land: false });
+    yield* this.flyTo({ x: this.within(to + dir * 20, 2), y: 1.8 }, { land: false });
     yield* this.toWater();
     yield* this.relax();
   }

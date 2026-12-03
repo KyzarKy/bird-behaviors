@@ -244,6 +244,12 @@ export class World {
     return w && x > w.from ? -Math.min(DEEP, (x - w.from) * SHELVE) : 0;
   }
 
+  /** x range of open water a swimming bird keeps to, clear of the shore and the right edge of the scene; null with no water. */
+  swimRange(): [number, number] | null {
+    const w = this.habitat.water;
+    return w ? [w.from + 4, STAGE.width - 4] : null;
+  }
+
   clampLand(x: number): number {
     const [lo, hi] = this.habitat.land;
     return Math.max(lo, Math.min(hi, x));

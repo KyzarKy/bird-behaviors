@@ -383,6 +383,34 @@ describe('flock auto mode', () => {
       }));
   }
 
+  // Waiting their turn to set off, birds already in the air used to hang there, and a flock with no perches went nowhere.
+  it("Vaux's Swift: the flock flies off together across the scene, no bird stopping in midair", () =>
+    seeded(31, () => {
+      const cls = SPECIES.find((c) => c.taxon.common === "Vaux's Swift")!;
+      let moved = 0;
+      for (let run = 0; run < 6; run++) {
+        const f = new Flock(make(cls));
+        f.update(1 / 30);
+        f.grow();
+        // Half the runs straight after the flock appears, as a click on the behavior does it.
+        for (let i = 0; run % 2 && i < 90; i++) f.update(1 / 30);
+        expect(f.birds.filter((b) => !b.airborne || b.pos.y < 3).length, 'swifts on the ground').toBe(0);
+        const from = f.center().x;
+        f.perform('flyTogether');
+        const still = new Map(f.birds.map((b) => [b, 0]));
+        for (let i = 0; i < 30 * 20 && f.birds.some((b) => b.current === 'flyTogether'); i++) {
+          const was = f.birds.map((b) => ({ ...b.pos }));
+          f.update(1 / 30);
+          for (const [k, b] of f.birds.entries()) {
+            still.set(b, Math.hypot(b.pos.x - was[k].x, b.pos.y - was[k].y) < 0.02 ? still.get(b)! + 1 : 0);
+            expect(still.get(b)!, `frames bird ${k} hangs still in the air`).toBeLessThan(6);
+          }
+        }
+        moved += Math.abs(f.center().x - from) / 6;
+      }
+      expect(moved, 'how far the flock gets').toBeGreaterThan(15);
+    }));
+
   // The camera holds one zoom on a flock (FLOCK_ZOOM) and pans slowly after it (FLOCK_PAN), so the flock has to stay
   // in that frame. A bird or two may be out of it (one swinging wide as it turns, a straggler, the flock strung out
   // as it moves off), but more than that only for moments, under a tenth of the time.

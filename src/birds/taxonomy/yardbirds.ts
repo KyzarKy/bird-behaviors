@@ -463,10 +463,10 @@ export abstract class Columbidae extends Columbiformes {
 
   *displayFlight(): Script {
     const dir = this.inward;
-    const top = { x: clamp(this.pos.x + dir * 8, 8, 92), y: this.displayHeight };
+    const top = { x: this.within(this.pos.x + dir * 8), y: this.displayHeight };
     yield* this.flyTo(top, { land: false, speed: 1.15 });
     this.say(this.wingSound, 1.5);
-    yield* this.flyTo({ x: clamp(top.x + dir * 24, 8, 92), y: 11 }, { land: false, glide: true, speed: 0.8 });
+    yield* this.flyTo({ x: this.within(top.x + dir * 24), y: 11 }, { land: false, glide: true, speed: 0.8 });
     yield* this.toPerch();
     yield* this.relax();
   }
@@ -810,6 +810,10 @@ export abstract class Apodidae extends Apodiformes {
       cue: 'At dusk the birds gather in circling flocks above a hollow tree or chimney and drop into it one after another, wings held up. They roost clinging to the inside wall, never on a branch.',
       flock: true,
     },
+    flyTogether: {
+      label: 'Fly as a flock',
+      cue: 'Often seen in flocks, coursing back and forth over a good feeding area in fast, fluttery, stiff-winged flight. There is no takeoff or landing to watch for: swifts can’t perch on a twig, and at rest they cling to an upright surface, such as the inside of a hollow tree.',
+    },
     fly: {
       label: 'Fly to a new spot',
       cue: 'It never lands on a wire or branch: any swift you see at rest on one is a swallow. A swift flies the whole time it is in view.',
@@ -830,6 +834,14 @@ export abstract class Apodidae extends Apodiformes {
     this.pose.wings = 'open';
   }
 
+  /** A flock's swifts appear on the wing around the first one, already flying: none is ever on the ground. */
+  override joinNear(lead: Bird) {
+    this.pos = { x: this.within(lead.pos.x + rand(-15, 15)), y: clamp(lead.pos.y + rand(-7, 7), 6, this.sky) };
+    this.airborne = true;
+    this.pose.facing = Math.random() < 0.5 ? 1 : -1;
+    this.vel = { x: this.pose.facing * this.flight.cruiseSpeed, y: 0 };
+  }
+
   /** A swift never lands, so nothing below ever has to bring it down. */
   protected override *settle(): Script {}
 
@@ -840,8 +852,9 @@ export abstract class Apodidae extends Apodiformes {
   /** A new place in the air, on the far side of the stage, or of the box in a flock. */
   protected airSpot(): Vec {
     const b = this.box;
-    if (b) return { x: this.pos.x > (b.x[0] + b.x[1]) / 2 ? rand(b.x[0], b.x[0] + (b.x[1] - b.x[0]) / 3) : rand(b.x[1] - (b.x[1] - b.x[0]) / 3, b.x[1]), y: rand(Math.max(b.y[0] + 3, 6), Math.max(b.y[1] - 3, 8)) };
-    return { x: this.pos.x > 50 ? rand(10, 35) : rand(65, 90), y: rand(14, 44) };
+    const right = this.pos.x > this.mid;
+    if (b) return { x: right ? rand(b.x[0], b.x[0] + (b.x[1] - b.x[0]) / 3) : rand(b.x[1] - (b.x[1] - b.x[0]) / 3, b.x[1]), y: rand(Math.max(b.y[0] + 3, 6), Math.max(b.y[1] - 3, 8)) };
+    return { x: right ? rand(10, 35) : rand(65, 90), y: rand(14, 44) };
   }
 
   override forage(): Script {
@@ -861,6 +874,18 @@ export abstract class Apodidae extends Apodiformes {
     yield* this.flyTo(this.airSpot(), { land: false, glide: true });
   }
 
+  /** Already in the air, the flock closes up as it crosses the scene, then swings round together where it has got to. */
+  override *flyTogether(): Script {
+    const f = this.flock;
+    if (!f) return yield* this.fly();
+    f.depart();
+    const r = Math.sqrt(f.birds.length) * this.size * 0.6;
+    const y = f.area ? (f.area.y[0] + f.area.y[1]) / 2 : 28;
+    // Across the room and back, rising one way and dropping the other.
+    const path = [{ x: 12, y: 4 }, { x: -12, y: 7 }, { x: 13, y: -2 }, { x: -11, y: -6 }, { x: 12, y: 2 }];
+    yield* this.flyAsOne(path.length, (j) => ({ x: this.mid + f.heading * path[j].x, y: y + path[j].y }), { x: r * 1.3, y: r * 0.6 }, 1.5);
+  }
+
   *hawkInsects(): Script {
     for (let i = 0; i < 6; i++) {
       yield* this.sweepTo(this.preySpot(this.airSpot()), { speed: rand(0.9, 1.2) });
@@ -868,6 +893,8 @@ export abstract class Apodidae extends Apodiformes {
   }
 
   *roostDrop(): Script {
+    // A flock moves its room over the roost and the sky beside it, where the circling and the drop happen.
+    this.flock?.moveTo(40);
     yield* this.soarCircles(8, { x: 46, y: 32 }, 10);
     // The snag at x=32 stands in for the chimney.
     yield* this.flyTo({ x: 32, y: 34 }, { land: false, speed: 1.6 });
@@ -974,7 +1001,7 @@ export abstract class Caprimulgidae extends Caprimulgiformes {
 
   *hawkInsects(): Script {
     for (let i = 0; i < 7; i++) {
-      yield* this.sweepTo(this.preySpot({ x: clamp(this.pos.x + rand(-22, 22), 8, 92), y: rand(22, 42) }), { speed: rand(0.9, 1.3) });
+      yield* this.sweepTo(this.preySpot({ x: this.within(this.pos.x + rand(-22, 22)), y: rand(22, 42) }), { speed: rand(0.9, 1.3) });
     }
     yield* this.toPerch();
     yield* this.relax();
@@ -1005,7 +1032,7 @@ export abstract class Chordeiles extends Caprimulgidae {
 
   *boomDive(): Script {
     const dir = this.inward;
-    const x = (n: number) => clamp(this.pos.x + dir * n, 8, 92);
+    const x = (n: number) => this.within(this.pos.x + dir * n);
     yield* this.flyTo({ x: x(8), y: 44 }, { land: false });
     yield* this.flyTo({ x: x(20), y: 14 }, { land: false, speed: 2.2 });
     this.say('BWOOOM', 1.4);
