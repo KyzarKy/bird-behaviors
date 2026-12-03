@@ -64,8 +64,8 @@ export abstract class Hirundinidae extends Passeriformes {
     return this.hawk();
   }
 
-  *hawk(): Script {
-    for (let i = 0; i < 5; i++) {
+  *hawk(sweeps = 5): Script {
+    for (let i = 0; i < sweeps; i++) {
       const bug = this.preySpot({ x: rand(15, 85), y: rand(this.hawkLow, this.hawkHigh) });
       this.pose.beakOpen = 1;
       yield* this.sweepTo(bug, { speed: this.swoopSpeed, glide: i % this.glideEvery === this.glideEvery - 1 });
@@ -75,9 +75,9 @@ export abstract class Hirundinidae extends Passeriformes {
     yield* this.relax();
   }
 
-  /** Evenly spaced along a perch, all facing the same way. */
+  /** Evenly spaced along a perch, all facing the same way. One with no room left to sit stays on the wing as long as the row sits. */
   *lineUp(): Script {
-    if (!(yield* this.perchInRows(['branch', 'post', 'twig', 'treetop'], 5, 0.55))) return yield* this.relax();
+    if (!(yield* this.perchInRows(['branch', 'post', 'twig', 'treetop', 'log'], 5, 0.55))) return yield* this.hawk(12);
     this.pose.facing = 1;
     yield* this.wait(rand(6, 10));
     yield* this.relax();

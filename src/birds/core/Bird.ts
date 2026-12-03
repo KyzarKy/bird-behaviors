@@ -229,7 +229,7 @@ export abstract class Bird {
   /** The flock this bird is in when the Flock setting is on, else null. */
   flock: Flock | null = null;
   /** The perch this bird last picked, so flockmates pick others. */
-  protected claim: Vec | null = null;
+  claim: Vec | null = null;
   /** The piece of food this bird last picked to go for (see preySpot), so flockmates pick others. */
   private aim: Vec | null = null;
 
@@ -525,24 +525,14 @@ export abstract class Bird {
   }
 
   /**
-   * The flock perched in short rows, `perRow` to a perch, on the perches of `kinds` nearest its middle, `spacing`
-   * body lengths apart. Birds past the last row join it.
+   * The flock perched in rows, about `perRow` to a perch, on perches of `kinds`, `spacing` body lengths apart where
+   * there is room (see Flock.seat). False if there is nowhere to perch.
    */
   protected *perchInRows(kinds: PerchKind[], perRow: number, spacing: number): Script<boolean> {
-    const c = this.flock?.center() ?? this.pos;
-    const d = (q: Vec) => Math.hypot(q.x - c.x, q.y - c.y);
-    const spots = this.world.habitat.perches.filter((q) => kinds.includes(q.kind) && q.y <= this.flight.ceiling).sort((p, q) => d(p) - d(q));
-    if (!spots.length) return false;
-    const birds = this.flock?.birds ?? [this];
-    const i = [...birds].sort((p, q) => p.pos.x - q.pos.x).indexOf(this);
-    // As many rows as it takes at `perRow` a row, or as there are perches; with too few perches the rows get
-    // longer, all about the same length, rather than the birds past the last row sitting on top of it.
-    const rows = Math.min(Math.ceil(birds.length / perRow), spots.length);
-    const per = Math.ceil(birds.length / rows);
-    const row = Math.floor(i / per);
-    const inRow = Math.min(per, birds.length - row * per);
+    const seat = this.flock ? this.flock.seat(this, kinds, perRow, this.size * spacing) : this.findPerch(kinds, 'near');
+    if (!seat) return false;
     yield* this.wait((this.flock?.delay(this) ?? 0) * 1.5);
-    yield* this.flyTo({ x: spots[row].x + (i - row * per - (inRow - 1) / 2) * this.size * spacing, y: spots[row].y });
+    yield* this.flyTo(seat);
     return true;
   }
 
@@ -1616,11 +1606,14 @@ export abstract class Bird {
       .sort((a, b) => d(a) - d(b));
     const free = usable.filter((q) => !held(q));
     if (free.length) return this.choosePerch(free, pick);
-    // Too few perches for the flock: it shares one, sitting beside the birds already on it, not on top of them. A
-    // fence post has room for one.
-    const shared = usable.filter((q) => q.kind !== 'post');
-    if (!shared.length) return null;
-    return this.besideOn(this.choosePerch(shared, pick));
+    // Too few perches for the flock: it shares one with room, sitting beside the birds already on it, not on top of them.
+    for (let shared = usable; shared.length; ) {
+      const q = this.choosePerch(shared, pick);
+      const spot = this.besideOn(q);
+      if (spot) return spot;
+      shared = shared.filter((p) => p !== q);
+    }
+    return null;
   }
 
   /** One of `options` (nearest first), by `pick`, near the food the behavior is after if it can be. */
@@ -1639,24 +1632,9 @@ export abstract class Bird {
     return options[Math.floor(Math.random() * options.length)];
   }
 
-  /**
-   * A free spot on perch `q` beside the flockmates already there, `SHARE_GAP` body lengths apart: along the limb
-   * toward the trunk for a branch or twig tip, else to either side. Null if the perch has no room left in the box.
-   */
+  /** A free spot at perch `q` beside the flockmates already there, `SHARE_GAP` body lengths apart (see World.seatsOn). Null if it is full. */
   private besideOn(q: Perch): Vec | null {
-    const limb = this.world.habitat.limbs.find(([, , x2, y2]) => Math.hypot(x2 - q.x, y2 - q.y) < 1);
-    for (let k = 1; k <= 6; k++) {
-      const step = this.size * SHARE_GAP * (limb ? k : Math.ceil(k / 2));
-      let spot: Vec;
-      if (limb) {
-        const [x1, y1, x2, y2] = limb;
-        const len = Math.hypot(x1 - x2, y1 - y2);
-        if (step > len * 0.8) break;
-        spot = { x: q.x + ((x1 - x2) * step) / len, y: q.y + ((y1 - y2) * step) / len };
-      } else spot = { x: q.x + (k % 2 ? -1 : 1) * step, y: q.y };
-      if (this.inBox(spot) && this.clearOf(spot)) return spot;
-    }
-    return null;
+    return this.world.seatsOn(q, this.size * SHARE_GAP).find((s) => this.inBox(s) && this.clearOf(s)) ?? null;
   }
 
   // ------------------------------------------------------------- feeding

@@ -412,6 +412,45 @@ describe('flock auto mode', () => {
       expect(close / Math.max(1, seen), 'share of the time a feeding kinglet is on top of another').toBeLessThan(0.1);
     }));
 
+  // Rows used to spread flat to both sides of one perch, off the ends of it into thin air, or down onto the ground.
+  for (const cls of SPECIES.filter((c) => Flock.sizeOf(make(c)) > 1)) {
+    for (const key of ['lineUp', 'huddle', 'dryTogether', 'sunTogether'].filter((k) => behaviorsOf(cls).some((b) => b.key === k))) {
+      for (const scene of (Object.keys(HABITATS) as HabitatId[]).filter((h) => inScene(cls, h))) {
+        it(`${cls.taxon.common} (${scene}): ${key} seats every bird on something, and none on another`, () =>
+          seeded(37, () => {
+            const { perches, limbs, props } = HABITATS[scene];
+            // Feet on a perch, along a limb, or on top of a log, a rock or a fence rail, as drawn.
+            const onWood = ({ x, y }: { x: number; y: number }) =>
+              perches.some((q) => Math.hypot(q.x - x, q.y - y) < 0.3) ||
+              limbs.some(([x1, y1, x2, y2]) => {
+                const t = ((x - x1) * (x2 - x1) + (y - y1) * (y2 - y1)) / ((x2 - x1) ** 2 + (y2 - y1) ** 2);
+                return t > 0 && t < 1.05 && Math.hypot(x - x1 - t * (x2 - x1), y - y1 - t * (y2 - y1)) < 0.6;
+              }) ||
+              props.some((o) => Math.abs(x - o.x) <= o.w / 2 && Math.abs(y - o.y - (o.kind === 'rock' ? o.h * Math.sqrt(1 - ((x - o.x) / (o.w / 2)) ** 2) : o.h)) < 0.3);
+            for (let run = 0; run < 4; run++) {
+              const f = new Flock(make(cls, scene));
+              f.grow();
+              for (let i = 0; i < 90; i++) f.update(1 / 30);
+              f.perform(key);
+              // At 5 s, and again at 8: some take that long to cross the scene, others are done by then.
+              let most = 0;
+              for (const steps of [150, 90]) {
+                for (let i = 0; i < steps; i++) f.update(1 / 30);
+                // Up off the ground, not hopping about on it: the lowest seat, on the small rock's shoulder, is over 1.
+                const up = f.birds.filter((b) => b.current === key && !b.airborne && b.pos.y > 1);
+                most = Math.max(most, up.length);
+                for (const b of up) {
+                  expect(onWood(b.pos), `perched on thin air at ${b.pos.x.toFixed(1)}, ${b.pos.y.toFixed(1)}`).toBe(true);
+                  expect(up.some((o) => o !== b && Math.hypot(o.pos.x - b.pos.x, o.pos.y - b.pos.y) < 0.15 * b.size), 'one bird on top of another').toBe(false);
+                }
+              }
+              expect(most, 'birds perched').toBeGreaterThan(Math.min(4, f.birds.length / 2) - 1);
+            }
+          }));
+      }
+    }
+  }
+
   // Waxwings stripping a tree together each eat berries of their own, from a twig no flockmate is on, and bring in no
   // extra bird (a lone waxwing's berry pass does); bushtits huddled in rows keep a little apart.
   for (const [name, key] of [['Bushtit', 'huddle'], ['Cedar Waxwing', 'feedTogether']] as const) {

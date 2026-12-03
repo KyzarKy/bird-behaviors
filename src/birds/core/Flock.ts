@@ -1,6 +1,6 @@
 import { clamp, rand, type Bird } from './Bird';
 import { behaviorsOf, variantsOf, type SpeciesClass } from './reflect';
-import type { Variant, Vec } from './traits';
+import type { PerchKind, Variant, Vec } from './traits';
 import { STAGE } from './World';
 
 /** The most birds a flock draws, however big it is in life: enough to read as a flock, few enough to stay legible on a phone. */
@@ -11,6 +11,9 @@ export const FLOCK_CAP = 30;
  * in closer and overlap, as a real flock does seen from the side, but never more than the species' real flock size.
  */
 export const CROWD = 3;
+
+/** The closest birds squeeze up in a row, in body lengths: overlapping, but each still showing. */
+const TIGHT = 0.25;
 
 /** Juveniles drawn this much smaller than adults in a flock, so they stand out at flock zoom (real ones are nearly full grown). */
 export const JUVENILE_SCALE = 0.82;
@@ -48,6 +51,8 @@ export class Flock {
   /** While the flock is off past the edge of the scene (see Bird.flyTogether), no room holds the birds. */
   away = false;
   private ownTurns = 0;
+  /** Each bird's seat in the rows the flock is perched in (see seat), or null until the behavior under way asks. */
+  private seats: Map<Bird, Vec> | null = null;
   private plan = new Map<Bird, { delay: number; to: Vec | null; rank: number; side: -1 | 0 | 1 }>();
   /** Which way the flock is heading when it moves, and the middle of where it starts and where it is going. */
   heading: 1 | -1 = 1;
@@ -200,7 +205,7 @@ export class Flock {
     this.birds = [keep];
     this.plan.clear();
     this.turn = null;
-    this.area = this.moveArea = null;
+    this.area = this.moveArea = this.seats = null;
     this.away = false;
     // One bird is drawn at the species' size, whatever its plumage, so plumages compare side by side.
     keep.scale(1);
@@ -209,6 +214,7 @@ export class Flock {
 
   /** Every bird does `key`, a flock behavior. */
   perform(key: string) {
+    this.seats = null;
     this.planMove();
     // A flock that feeds together does it at the food: with too little of it in the room, the room moves over it.
     const food = this.lead.foodOutOfBox(key);
@@ -221,6 +227,61 @@ export class Flock {
   /** Moves the flock's room (see area) to `x`, for a flock behavior that goes to a place of its own, such as a school of fish. */
   moveTo(x: number) {
     this.area = this.anchor({ x, y: -Infinity });
+  }
+
+  /**
+   * `bird`'s seat with the whole flock perched in rows, about `perRow` to a perch of `kinds` and `gap` apart, or null
+   * if there is none left for it. Worked out once for everyone, so no two birds get one seat.
+   */
+  seat(bird: Bird, kinds: PerchKind[], perRow: number, gap: number): Vec | null {
+    this.seats ??= this.seatAll(kinds, perRow, gap);
+    return this.seats.get(bird) ?? null;
+  }
+
+  /**
+   * Seats are only where there is something to sit on (see World.seatsOn), on the perches nearest the flock first.
+   * Short of room, longer rows; then the part of the scene with seats for everyone, where the flock's room moves;
+   * then closer together, down to `TIGHT`. Any birds still left over get no seat, and the nearest ones sit.
+   */
+  private seatAll(kinds: PerchKind[], perRow: number, gap: number): Map<Bird, Vec> {
+    const { world, flight } = this.lead;
+    const c = this.center();
+    const d = (q: Vec) => Math.hypot(q.x - c.x, q.y - c.y);
+    const spots = world.habitat.perches.filter((q) => kinds.includes(q.kind) && q.y <= flight.ceiling).sort((p, q) => d(p) - d(q));
+    // Over each perch, and between each two.
+    const rooms = [this.area ?? this.anchor(), ...spots.flatMap((p, i) => spots.slice(i).map((q) => this.anchor({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }, 0)))];
+    const fill = (room: Box, apart: number) => {
+      const all: Vec[] = [];
+      const [rows, longer]: [Vec[], Vec[]] = [[], []];
+      for (const q of spots) {
+        let inRow = 0;
+        for (const s of world.seatsOn(q, apart)) {
+          if (s.x < room.x[0] || s.x > room.x[1] || s.y < room.y[0] || s.y > room.y[1]) continue;
+          if (all.some((t) => Math.hypot(t.x - s.x, t.y - s.y) < apart * 0.9)) continue;
+          all.push(s);
+          (inRow++ < perRow ? rows : longer).push(s);
+        }
+      }
+      return { room, seats: [...rows, ...longer] };
+    };
+    const n = this.birds.length;
+    let best = { room: rooms[0], seats: [] as Vec[] };
+    for (let apart = gap; best.seats.length < n && apart >= Math.min(gap, this.lead.size * TIGHT); apart *= 0.85) {
+      for (const room of rooms) {
+        const f = fill(room, apart);
+        if (f.seats.length > best.seats.length) best = f;
+        if (best.seats.length >= n) break;
+      }
+    }
+    if (!best.seats.length) return new Map();
+    this.area = best.room;
+    const seats = best.seats.slice(0, n).sort((p, q) => p.x - q.x);
+    const mid = seats[seats.length >> 1];
+    const sitting = [...this.birds].sort((p, q) => Math.hypot(p.pos.x - mid.x, p.pos.y - mid.y) - Math.hypot(q.pos.x - mid.x, q.pos.y - mid.y)).slice(0, seats.length);
+    // All claimed now, before a bird without a seat looks for a spot of its own and takes one.
+    for (const b of this.birds) b.claim = null;
+    sitting.sort((p, q) => p.pos.x - q.pos.x).forEach((b, i) => (b.claim = seats[i]));
+    return new Map(sitting.map((b, i) => [b, seats[i]]));
   }
 
   /** How long `bird` waits before it joins in what the flock is doing. */
