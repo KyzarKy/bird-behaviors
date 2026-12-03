@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { drawnFlapRate } from './core/Bird';
+import { seededRandom } from './core/seed';
 import { behaviorsOf, buildTree, lineage, resolveTraits, traitSources, variantsOf, type BirdClass } from './core/reflect';
 import { DEEP, HABITATS, STAGE, World, peekSpot } from './core/World';
 import { FLOCK_CAP, FRAME, Flock, JUVENILE_SCALE } from './core/Flock';
@@ -24,8 +25,7 @@ const SEED = (() => {
   return v === 'random' ? 1 + Math.floor(Math.random() * 2147483645) : v ? Number(v) : 0;
 })();
 const seeded = <T>(seed: number, run: () => T): T => {
-  let s = SEED ? ((seed + SEED * 48271) % 2147483646) + 1 : seed;
-  const spy = vi.spyOn(Math, 'random').mockImplementation(() => ((s = (s * 16807) % 2147483647) - 1) / 2147483646);
+  const spy = vi.spyOn(Math, 'random').mockImplementation(seededRandom(seed, SEED));
   try {
     return run();
   } catch (e) {
@@ -197,6 +197,11 @@ describe('regressions', () => {
  * turn round and back flips it twice; three times means it wobbled left and right, as when it climbed steeply
  * flipping at every little drift to either side.
  */
+/** When frame `i` of a run at `fps` happens, for a failure message: the second to skip to in the app's dev mode (see src/ui/dev.ts). */
+const at = (i: number, fps = 30) => `t=${(i / fps).toFixed(1)} s`;
+/** Up to five moments for a failure message, and how many more. */
+const moments = (list: string[]) => (list.length ? ` (${list.slice(0, 5).join('; ')}${list.length > 5 ? `; ${list.length - 5} more` : ''})` : '');
+
 const flipCounter = (fps: number) => {
   const seen = new Map<object, number[]>();
   return (b: { pose: { facing: number }; airborne: boolean }, frame: number): number => {
@@ -342,21 +347,22 @@ describe('flock auto mode', () => {
         const f = new Flock(make(cls));
         f.grow();
         let turns = 0;
-        for (const b of f.birds) {
+        let frames = 0;
+        for (const [k, b] of f.birds.entries()) {
           const perform = b.perform.bind(b);
           b.perform = (key: string) => {
-            expect(b.current, `${key} cut off ${b.current}`).toBeNull();
+            expect(b.current, `${key} cut off ${b.current}, bird ${k} at ${at(frames)}`).toBeNull();
             perform(key);
           };
         }
         let was: string | null = null;
-        for (let frames = 0; frames < 30 * 150; frames++) {
+        for (; frames < 30 * 150; frames++) {
           f.update(1 / 30);
           if (f.current !== was && (was = f.current)) {
             turns++;
-            expect(f.birds.every((b) => b.current === was), `${was}: not everyone joins in`).toBe(true);
+            expect(f.birds.every((b) => b.current === was), `${was}: not everyone joins in, at ${at(frames)}`).toBe(true);
           }
-          if (f.current) expect(f.birds.every((b) => b.current === null || b.current === f.current), 'a bird on its own during a flock behavior').toBe(true);
+          if (f.current) expect(f.birds.every((b) => b.current === null || b.current === f.current), `a bird on its own during a flock behavior, at ${at(frames)}`).toBe(true);
         }
         expect(turns, 'no flock behavior in 150 s').toBeGreaterThan(0);
       }));
@@ -371,16 +377,19 @@ describe('flock auto mode', () => {
         f.grow();
         for (const b of f.birds) b.auto = true;
         let [stacked, seen] = [0, 0];
+        const when: string[] = [];
         for (let i = 0; i < 30 * 60; i++) {
           f.update(1 / 30);
           if (i % 30) continue;
           const xs = f.birds.filter((b) => b.onGround).map((b) => b.pos.x);
+          const before = stacked;
           for (const [a, x] of xs.entries()) {
             seen++;
             if (xs.some((y, k) => k !== a && Math.abs(y - x) < 0.2)) stacked++;
           }
+          if (stacked > before) when.push(at(i));
         }
-        expect(stacked / Math.max(1, seen), "share of the time a bird stands on a flockmate's spot").toBeLessThan(0.2);
+        expect(stacked / Math.max(1, seen), `share of the time a bird stands on a flockmate's spot${moments(when)}`).toBeLessThan(0.2);
       }));
   }
 
@@ -515,6 +524,34 @@ describe('flock auto mode', () => {
       }));
   }
 
+  // Waiting their turn to set off, birds already in the air used to hang there, and a flock with no perches went nowhere.
+  it("Vaux's Swift: the flock flies off together across the scene, no bird stopping in midair", () =>
+    seeded(31, () => {
+      const cls = SPECIES.find((c) => c.taxon.common === "Vaux's Swift")!;
+      let moved = 0;
+      for (let run = 0; run < 6; run++) {
+        const f = new Flock(make(cls));
+        f.update(1 / 30);
+        f.grow();
+        // Half the runs straight after the flock appears, as a click on the behavior does it.
+        for (let i = 0; run % 2 && i < 90; i++) f.update(1 / 30);
+        expect(f.birds.filter((b) => !b.airborne || b.pos.y < 3).length, 'swifts on the ground').toBe(0);
+        const from = f.center().x;
+        f.perform('flyTogether');
+        const still = new Map(f.birds.map((b) => [b, 0]));
+        for (let i = 0; i < 30 * 20 && f.birds.some((b) => b.current === 'flyTogether'); i++) {
+          const was = f.birds.map((b) => ({ ...b.pos }));
+          f.update(1 / 30);
+          for (const [k, b] of f.birds.entries()) {
+            still.set(b, Math.hypot(b.pos.x - was[k].x, b.pos.y - was[k].y) < 0.02 ? still.get(b)! + 1 : 0);
+            expect(still.get(b)!, `frames bird ${k} hangs still in the air`).toBeLessThan(6);
+          }
+        }
+        moved += Math.abs(f.center().x - from) / 6;
+      }
+      expect(moved, 'how far the flock gets').toBeGreaterThan(15);
+    }));
+
   // The camera holds one zoom on a flock (FLOCK_ZOOM) and pans slowly after it (FLOCK_PAN), so the flock has to stay
   // in that frame. A bird or two may be out of it (one swinging wide as it turns, a straggler, the flock strung out
   // as it moves off), but more than that only for moments, under a tenth of the time.
@@ -536,21 +573,20 @@ describe('flock auto mode', () => {
           // A wobble now and then (one bird, one moment in the two minutes) is fine; a behavior that wobbles every
           // time it runs shows up two or more times.
           const wobbling = new Set<unknown>();
-          let wobbles = 0;
-          let firstWobble = '';
+          const wobbles: string[] = [];
+          // The start of each stretch with too many birds out of the frame.
+          const outs: string[] = [];
+          let wasOut = false;
           for (let i = 0; i < frames; i++) {
             f.update(1 / 30);
-            for (const b of f.birds) {
+            for (const [k, b] of f.birds.entries()) {
               const now = flips(b, i) >= 3;
-              if (now && !wobbling.has(b)) {
-                wobbles++;
-                firstWobble ||= String(b.current);
-              }
+              if (now && !wobbling.has(b)) wobbles.push(`${b.current}, bird ${k} at ${at(i)}`);
               if (now) wobbling.add(b);
               else wobbling.delete(b);
             }
             for (const b of f.birds) {
-              if (b.current !== null && b.current === began.get(b)?.key) expect(i - began.get(b)!.at, `${b.current} never ends`).toBeLessThan(30 * 45);
+              if (b.current !== null && b.current === began.get(b)?.key) expect(i - began.get(b)!.at, `${b.current} never ends: bird ${f.birds.indexOf(b)} began it at ${at(began.get(b)!.at)}`).toBeLessThan(30 * 45);
               else began.set(b, { key: b.current, at: i });
             }
             // The camera as Stage moves it: after the flock's aim, never past the edge of the stage.
@@ -561,10 +597,13 @@ describe('flock auto mode', () => {
             // Out: its middle is off the screen. A bird partly cut off at the edge still shows.
             const out = f.birds.filter((b) => Math.abs(b.pos.x - cam.x) > FRAME.width / 2 || Math.abs(b.pos.y + b.size * 0.35 - cam.y) > FRAME.height / 2);
             // A behavior that leaves the scene (Flock.away) takes the birds off screen on purpose.
-            if (out.length > few && !f.away) over++;
+            const isOut = out.length > few && !f.away;
+            if (isOut) over++;
+            if (isOut && !wasOut) outs.push(at(i));
+            wasOut = isOut;
           }
-          expect(over / frames, `share of the time more than ${few} birds are out of the camera's frame`).toBeLessThan(0.1);
-          expect(wobbles, `${firstWobble}: facing flips back and forth in the air, times`).toBeLessThan(2);
+          expect(over / frames, `share of the time more than ${few} birds are out of the camera's frame${moments(outs)}`).toBeLessThan(0.1);
+          expect(wobbles.length, `facing flips back and forth in the air, times${moments(wobbles)}`).toBeLessThan(2);
         }));
     }
   }

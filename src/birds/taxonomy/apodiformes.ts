@@ -90,7 +90,7 @@ export abstract class Trochilidae extends Apodiformes {
   }
 
   *diveDisplay(): Script {
-    const audience = this.findPerch(['shrub', 'flower'], 'near') ?? { x: 50, y: 8 };
+    const audience = this.findPerch(['shrub', 'flower'], 'near') ?? { x: this.mid, y: 8 };
     const dir = this.pos.x > audience.x ? -1 : 1;
     yield* this.flyTo({ x: audience.x - dir * 3, y: audience.y + 3 }, { land: false });
     this.pose.facing = dir;
@@ -186,7 +186,7 @@ export abstract class Selasphorus extends Trochilidae {
   }
 
   *shuttle(): Script {
-    const audience = this.findPerch(['shrub', 'flower'], 'near') ?? { x: 50, y: 8 };
+    const audience = this.findPerch(['shrub', 'flower'], 'near') ?? { x: this.mid, y: 8 };
     yield* this.flyTo({ x: audience.x - 4, y: audience.y + 2.5 }, { land: false });
     this.say('zeeeeeee (wing trill)', 2.5);
     for (let pass = 0; pass < 8; pass++) {

@@ -7,6 +7,9 @@ import { HABITATS, World } from '../birds/core/World';
 import { classHref, fieldHref } from './route';
 import { inScene, levelIn, likeliestIn, MONTHS, PRESENCE, THIS_MONTH } from './season';
 import { Stage } from './Stage';
+import { seededRandom, withRandom } from '../birds/core/seed';
+import { getDev, setDev, useDev } from './dev';
+import { DevPanel } from './DevPanel';
 
 export function FieldView({ species, scene }: { species: SpeciesClass; scene: HabitatId }) {
   const [variant, setVariant] = useState<Variant>('adult');
@@ -18,12 +21,23 @@ export function FieldView({ species, scene }: { species: SpeciesClass; scene: Ha
   }, [species]);
   // Flock on: the species' flock, every bird in auto mode. Picking a non-flock behavior goes back to one bird.
   const [flockOn, setFlockOn] = useState(false);
-  const flock = useMemo(() => {
+  // Dev mode: a replay builds the flock as the flock tests do, from the seed's random numbers (see dev.ts).
+  const { replay } = useDev();
+  const { flock, rand } = useMemo(() => {
+    if (replay) {
+      const rand = seededRandom(replay.base, replay.seed);
+      const f = withRandom(rand, () => new Flock(new species(new World(HABITATS[scene]))));
+      withRandom(rand, () => f.grow());
+      return { flock: f, rand };
+    }
     const f = new Flock(new species(new World(HABITATS[scene]), true, variant));
     // A new plumage while the flock is on: the new bird leads a new flock.
     if (flockOn) f.grow();
-    return f;
-  }, [species, scene, variant]);
+    return { flock: f, rand: undefined };
+  }, [species, scene, variant, replay]);
+  useEffect(() => {
+    if (replay) setFlockOn(true);
+  }, [replay]);
   const bird = flock.lead;
   const flocks = Flock.sizeOf(bird) > 1;
   // Flock behaviors only for a species seen in flocks.
@@ -38,6 +52,8 @@ export function FieldView({ species, scene }: { species: SpeciesClass; scene: Ha
   // A flock runs its own auto mode (see Flock); a bird's own is for when it is alone.
   for (const b of flock.birds) b.auto = auto || flockOn;
   const setFlock = (on: boolean) => {
+    // Leaving the flock ends a replay.
+    if (!on && getDev().replay) setDev({ replay: null });
     if (on) flock.grow();
     else flock.solo();
     setFlockOn(on);
@@ -100,7 +116,7 @@ export function FieldView({ species, scene }: { species: SpeciesClass; scene: Ha
           </nav>
         </header>
 
-        <Stage flock={flock} closeUp={closeUp} onBehaviorChange={setCurrent} />
+        <Stage flock={flock} closeUp={closeUp} onBehaviorChange={setCurrent} rand={rand} />
 
         <button
           type="button"
@@ -158,6 +174,7 @@ export function FieldView({ species, scene }: { species: SpeciesClass; scene: Ha
             </>
           )}
         </p>
+        <DevPanel flocks={flocks} />
       </section>
 
       <div className="flex flex-col gap-6">
@@ -182,7 +199,7 @@ export function FieldView({ species, scene }: { species: SpeciesClass; scene: Ha
                 </Button>
                 <p className="mt-1 px-1 text-muted-foreground text-xs">
                   {why(b.key) && <span className="block text-warning">{why(b.key)}</span>}
-                  {b.spec.feeding && <Tag>Feeding</Tag>} <ClassLink cls={b.declaredIn} />
+                  {b.spec.flock && <Tag>Flock</Tag>} {b.spec.feeding && <Tag>Feeding</Tag>} <ClassLink cls={b.declaredIn} />
                   {b.implementedIn !== b.declaredIn && (
                     <>
                       , overridden in <ClassLink cls={b.implementedIn} />

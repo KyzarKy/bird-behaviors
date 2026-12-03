@@ -244,6 +244,12 @@ export class World {
     return w && x > w.from ? -Math.min(DEEP, (x - w.from) * SHELVE) : 0;
   }
 
+  /** x range of open water a swimming bird keeps to, clear of the shore and the right edge of the scene; null with no water. */
+  swimRange(): [number, number] | null {
+    const w = this.habitat.water;
+    return w ? [w.from + 4, STAGE.width - 4] : null;
+  }
+
   /**
    * Spots to sit at perch `q`, `gap` apart along what holds it up, nearest `q` first: back along the limb from a
    * branch or twig tip, over a log, a rock or the leaves of a shrub, or along the top rail of the fence a post is in. A treetop or a lone

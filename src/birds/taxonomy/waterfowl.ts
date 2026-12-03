@@ -159,7 +159,7 @@ export abstract class Anatidae extends Anseriformes {
       p.pitch = 0.1 + 0.3 * t;
     });
     this.world.burst('splash', to, 0, 3 + Math.round(this.runUp / 3), -dir);
-    yield* this.flyTo({ x: clamp(to + dir * 14, 2, 98), y: 9 }, { land: false });
+    yield* this.flyTo({ x: this.within(to + dir * 14, 2), y: 9 }, { land: false });
     yield* this.toWater();
   }
 
@@ -296,7 +296,7 @@ export abstract class Anas extends Anatidae {
   /** Drakes display, one after another and in bursts; hens and young nod. */
   *courtGroup(): Script {
     yield* this.toWater();
-    yield* this.wait((this.flock?.delay(this) ?? 0) * 2);
+    yield* this.wait(this.stagger * 2);
     const rest = this.restingPose();
     if (this.variant !== 'adult') {
       for (let i = 0; i < 4; i++) {
@@ -585,7 +585,7 @@ export abstract class Bucephala extends Anatidae {
   /** Drakes give the head-throw in turns; hens and young nod. */
   *courtGroup(): Script {
     yield* this.toWater();
-    yield* this.wait((this.flock?.delay(this) ?? 0) * 2);
+    yield* this.wait(this.stagger * 2);
     if (this.variant === 'adult') {
       yield* this.wait(rand(0.5, 3));
       return yield* this.headThrow();
@@ -1029,7 +1029,7 @@ export abstract class Mergus extends Anatidae {
     if (!water) return;
     const start = this.world.time + 5;
     yield* this.toWater();
-    const birds = this.flock?.birds ?? [this];
+    const birds = this.group;
     const i = [...birds].sort((a, b) => a.pos.x - b.pos.x).indexOf(this);
     yield* this.moveOnGround(clamp(water.from + 8 + i * (this.flock?.gap ?? 0) * 0.8, water.from + 4, 94));
     yield* this.poseTo({ neck: 0.1, head: -1.3, pitch: -0.1 }, 0.25);

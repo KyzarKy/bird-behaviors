@@ -483,7 +483,7 @@ export abstract class Laridae extends Charadriiformes {
     const u = (((this.flock?.course.to ?? rand(0, 100)) * 7.31) % 1 + 1) % 1;
     const x0 = water.from + 8 + u * Math.max(0, 88 - water.from - 8);
     this.flock?.moveTo(x0);
-    yield* this.wait((this.flock?.delay(this) ?? 0) * 1.5);
+    yield* this.wait(this.stagger * 1.5);
     yield* this.flyTo({ x: clamp(x0 + rand(-6, 6), water.from + 2, 97), y: rand(4, 11) }, { land: false });
     for (let i = 0; i < 4; i++) {
       // It hangs where it is before each drop (as long as it can hover), so the drop starts from there, not from a

@@ -4,6 +4,8 @@ import { STAGE } from '../birds/core/World';
 import { drawBird } from '../render/drawBird';
 import { drawFoodBack, drawFoodFront } from '../render/drawFood';
 import { drawBackdrop, drawForeground } from '../render/drawWorld';
+import { withRandom } from '../birds/core/seed';
+import { clock, getDev, setDev, STEP } from './dev';
 
 const HEIGHT = STAGE.top - STAGE.bottom;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -16,10 +18,12 @@ interface Props {
   /** Zoom in on a single bird. A flock is always framed whole. */
   closeUp: boolean;
   onBehaviorChange: (key: string | null) => void;
+  /** A dev mode replay: the simulation draws from this and takes the tests' fixed steps (see dev.ts). */
+  rand?: () => number;
 }
 
 /** Owns the animation loop: steps the simulation and paints it. */
-export function Stage({ flock, closeUp, onBehaviorChange }: Props) {
+export function Stage({ flock, closeUp, onBehaviorChange, rand }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Read through a ref so changing controls does not restart the loop.
   const live = useRef({ closeUp, onBehaviorChange });
@@ -32,12 +36,29 @@ export function Stage({ flock, closeUp, onBehaviorChange }: Props) {
     let last = performance.now();
     let shown: string | null | undefined;
     let raf = 0;
+    let owed = 0;
+    let steps = 0;
+    clock.t = 0;
+    const step = () => {
+      withRandom(rand!, () => flock.update(STEP));
+      clock.t = ++steps * STEP;
+    };
+    // In dev mode the flock is in the console as `flock`, to look into.
+    if (getDev().on) Object.assign(globalThis, { flock });
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       const real = Math.min(0.05, (now - last) / 1000);
       last = now;
-      if (real > 0) flock.update(real);
+      if (rand) {
+        const dev = getDev();
+        if (dev.skip !== null) {
+          while (clock.t < dev.skip - 1e-9) step();
+          setDev({ skip: null });
+        } else if (!dev.paused) {
+          for (owed += real * dev.speed; owed >= STEP; owed -= STEP) step();
+        }
+      } else if (real > 0) flock.update(real);
       const bird = flock.lead;
       const world = bird.world;
       // A flock shows what it is doing together, not what each bird does on its own.
@@ -102,7 +123,7 @@ export function Stage({ flock, closeUp, onBehaviorChange }: Props) {
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [flock]);
+  }, [flock, rand]);
 
   return <canvas ref={canvasRef} className="block aspect-[100/62] w-full rounded-2xl border border-border bg-muted" aria-label={`Animated ${flock.lead.world.habitat.name}`} />;
 }
