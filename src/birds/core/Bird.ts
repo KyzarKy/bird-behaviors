@@ -1319,15 +1319,17 @@ export abstract class Bird {
     const here = this.world.habitat.perches.some(
       (q) => kinds.includes(q.kind) && Math.hypot(q.x - this.pos.x, q.y - this.pos.y) < 0.5 && (!m || (q.x >= m[0] - 4 && q.x <= m[1] + 4)),
     );
-    if (here && !this.airborne) return;
+    // Not if it is standing where a flockmate sits or is about to: it makes way.
+    const inTheWay = here && !this.clearOf(this.pos, 0.2);
+    if (here && !this.airborne && !inTheWay) return;
     const perch = this.findPerch(kinds, pick);
     if (perch) yield* this.flyOver(perch);
-    else yield* this.settle();
+    else yield* this.settle(inTheWay);
   }
 
-  /** If caught in the air with nothing to do, land somewhere sensible. */
-  protected *settle(): Script {
-    if (!this.airborne) return;
+  /** If caught in the air with nothing to do, or told to `move`, land somewhere sensible. */
+  protected *settle(move = false): Script {
+    if (!this.airborne && !move) return;
     yield* this.flyTo(this.findPerch(undefined, 'near') ?? this.waterSpot() ?? this.groundSpot(this.pos.x, 6));
   }
 
