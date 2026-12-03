@@ -810,6 +810,10 @@ export abstract class Apodidae extends Apodiformes {
       cue: 'At dusk the birds gather in circling flocks above a hollow tree or chimney and drop into it one after another, wings held up. They roost clinging to the inside wall, never on a branch.',
       flock: true,
     },
+    flyTogether: {
+      label: 'Fly as a flock',
+      cue: 'Often seen in flocks, coursing back and forth over a good feeding area in fast, fluttery, stiff-winged flight. There is no takeoff or landing to watch for: swifts can’t perch on a twig, and at rest they cling to an upright surface, such as the inside of a hollow tree.',
+    },
     fly: {
       label: 'Fly to a new spot',
       cue: 'It never lands on a wire or branch: any swift you see at rest on one is a swallow. A swift flies the whole time it is in view.',
