@@ -15,6 +15,7 @@ import { AnnasHummingbird, Trochilidae } from './taxonomy/apodiformes';
 import { Colaptes, NorthernFlicker, Picidae } from './taxonomy/piciformes';
 import { BaldEagle, BeltedKingfisher } from './taxonomy/waterside';
 import { RedBreastedSapsucker } from './taxonomy/yardbirds';
+import { GoldenCrownedKinglet } from './taxonomy/forestbirds';
 
 /** Math.random from a fixed seed for the length of `run`, so a simulated check fails the same way every time. */
 // SEED=<n> shifts every seed so the checks try other paths; SEED=random picks a new n each run. A failure names the
@@ -392,6 +393,137 @@ describe('flock auto mode', () => {
       }));
   }
 
+  // A flock with fewer perches in its room than birds shares them, side by side, so every bird feeds: kinglets used
+  // to get one twig each and most gave up at once. Sharing must not draw one hovering kinglet on top of another.
+  it('Golden-crowned Kinglet: the whole flock feeds together, never one on top of another', () =>
+    seeded(23, () => {
+      let [fed, birds, close, seen] = [0, 0, 0, 0];
+      for (let run = 0; run < 6; run++) {
+        const f = new Flock(make(GoldenCrownedKinglet));
+        f.grow();
+        for (let i = 0; i < 60; i++) f.update(1 / 30);
+        f.perform('feedTogether');
+        const busy = new Map(f.birds.map((b) => [b, 0]));
+        for (let i = 0; i < 40 * 30 && f.current === 'feedTogether'; i++) {
+          f.update(1 / 30);
+          const on = f.birds.filter((b) => b.current === 'feedTogether');
+          for (const b of on) {
+            busy.set(b, busy.get(b)! + 1 / 30);
+            seen++;
+            if (on.some((o) => o !== b && Math.hypot(o.pos.x - b.pos.x, o.pos.y - b.pos.y) < 0.3 * b.size)) close++;
+          }
+        }
+        const longest = Math.max(...busy.values());
+        fed += [...busy.values()].filter((s) => s >= longest / 2).length;
+        birds += f.birds.length;
+      }
+      expect(fed / birds, 'share of the flock feeding for at least half as long as the busiest bird').toBeGreaterThan(0.75);
+      expect(close / Math.max(1, seen), 'share of the time a feeding kinglet is on top of another').toBeLessThan(0.1);
+    }));
+
+  // Rows used to spread flat to both sides of one perch, off the ends of it into thin air, or down onto the ground.
+  for (const cls of SPECIES.filter((c) => Flock.sizeOf(make(c)) > 1)) {
+    for (const key of ['lineUp', 'huddle', 'dryTogether', 'sunTogether'].filter((k) => behaviorsOf(cls).some((b) => b.key === k))) {
+      for (const scene of (Object.keys(HABITATS) as HabitatId[]).filter((h) => inScene(cls, h))) {
+        it(`${cls.taxon.common} (${scene}): ${key} seats every bird on something, and none on another`, () =>
+          seeded(37, () => {
+            const { perches, limbs, props } = HABITATS[scene];
+            // Feet on a perch, along a limb, or on top of a log, a rock or a fence rail, as drawn.
+            const onWood = ({ x, y }: { x: number; y: number }) =>
+              perches.some((q) => Math.hypot(q.x - x, q.y - y) < 0.3) ||
+              limbs.some(([x1, y1, x2, y2]) => {
+                const t = ((x - x1) * (x2 - x1) + (y - y1) * (y2 - y1)) / ((x2 - x1) ** 2 + (y2 - y1) ** 2);
+                return t > 0 && t < 1.05 && Math.hypot(x - x1 - t * (x2 - x1), y - y1 - t * (y2 - y1)) < 0.6;
+              }) ||
+              props.some((o) => Math.abs(x - o.x) <= o.w / 2 && Math.abs(y - o.y - (o.kind === 'rock' ? o.h * Math.sqrt(1 - ((x - o.x) / (o.w / 2)) ** 2) : o.h)) < 0.3);
+            for (let run = 0; run < 4; run++) {
+              const f = new Flock(make(cls, scene));
+              f.grow();
+              for (let i = 0; i < 90; i++) f.update(1 / 30);
+              f.perform(key);
+              // At 5 s, and again at 8: some take that long to cross the scene, others are done by then.
+              let most = 0;
+              for (const steps of [150, 90]) {
+                for (let i = 0; i < steps; i++) f.update(1 / 30);
+                // Up off the ground, not hopping about on it: the lowest seat, on the small rock's shoulder, is over 1.
+                const up = f.birds.filter((b) => b.current === key && !b.airborne && b.pos.y > 1);
+                most = Math.max(most, up.length);
+                for (const b of up) {
+                  expect(onWood(b.pos), `perched on thin air at ${b.pos.x.toFixed(1)}, ${b.pos.y.toFixed(1)}`).toBe(true);
+                  expect(up.some((o) => o !== b && Math.hypot(o.pos.x - b.pos.x, o.pos.y - b.pos.y) < 0.15 * b.size), 'one bird on top of another').toBe(false);
+                }
+              }
+              expect(most, 'birds perched').toBeGreaterThan(Math.min(4, f.birds.length / 2) - 1);
+            }
+          }));
+      }
+    }
+  }
+
+  // One with no seat used to stay out on the water where it was, and the camera, aimed between it and the rest, cut off half the flock.
+  for (const name of ['Double-crested Cormorant', 'Brandt’s Cormorant']) {
+    it(`${name}: one with no seat to dry its wings on stays by the others, and not on top of one`, () =>
+      seeded(43, () => {
+        for (let run = 0; run < 15; run++) {
+          const f = new Flock(make(SPECIES.find((c) => c.taxon.common === name)!, 'beach'));
+          f.grow();
+          for (let i = 0; i < 600; i++) f.update(1 / 30);
+          f.perform('dryTogether');
+          for (let i = 0; i < 180; i++) f.update(1 / 30);
+          const xs = f.birds.map((b) => b.pos.x);
+          expect(Math.max(...xs) - Math.min(...xs), 'how far apart the flock is').toBeLessThan(FRAME.width);
+          for (const b of f.birds) expect(f.birds.some((o) => o !== b && Math.hypot(o.pos.x - b.pos.x, o.pos.y - b.pos.y) < 0.1 * b.size), 'one on top of another').toBe(false);
+        }
+      }));
+  }
+
+  // Each bird used to look for a free perch where the flock already was, and most found none and stayed put.
+  it('Bushtit (yard): the whole flock crosses the gap, one after another, to seats in another tree or shrub', () =>
+    seeded(41, () => {
+      for (let run = 0; run < 6; run++) {
+        const f = new Flock(make(SPECIES.find((c) => c.taxon.common === 'Bushtit')!, 'yard'));
+        f.grow();
+        for (let i = 0; i < run * 60; i++) f.update(1 / 30);
+        const from = f.center().x;
+        f.perform('trickle');
+        const left = new Map<unknown, number>();
+        for (let i = 0; i < 600 && f.birds.some((b) => b.current === 'trickle'); i++) {
+          f.update(1 / 30);
+          for (const b of f.birds) if (b.airborne && !left.has(b)) left.set(b, i / 30);
+        }
+        expect(left.size, 'birds that flew').toBe(f.birds.length);
+        expect(Math.max(...left.values()) - Math.min(...left.values()), 'seconds from the first to leave to the last').toBeGreaterThan(2);
+        expect(Math.abs(f.center().x - from), 'how far the flock went').toBeGreaterThan(12);
+        expect(f.birds.filter((b) => b.airborne || b.pos.y > 1).length / f.birds.length, 'share in the tree or shrub').toBeGreaterThan(0.8);
+      }
+    }));
+
+  // Waxwings stripping a tree together each eat berries of their own, from a twig no flockmate is on, and bring in no
+  // extra bird (a lone waxwing's berry pass does); bushtits huddled in rows keep a little apart.
+  for (const [name, key] of [['Bushtit', 'huddle'], ['Cedar Waxwing', 'feedTogether']] as const) {
+    const cls = SPECIES.find((c) => c.taxon.common === name)!;
+    it(`${name}: ${key} with the flock keeps every bird off the others, with no extra birds`, () =>
+      seeded(29, () => {
+        let [close, seen] = [0, 0];
+        for (let run = 0; run < 4; run++) {
+          const f = new Flock(make(cls));
+          f.grow();
+          for (let i = 0; i < 60; i++) f.update(1 / 30);
+          f.perform(key);
+          for (let i = 0; i < 40 * 30 && f.current === key; i++) {
+            f.update(1 / 30);
+            expect(f.birds.flatMap((b) => b.party), 'birds brought in from outside the flock').toEqual([]);
+            const still = f.birds.filter((b) => b.current === key && !b.airborne && b.pos.y > 0.05);
+            for (const b of still) {
+              seen++;
+              if (still.some((o) => o !== b && Math.hypot(o.pos.x - b.pos.x, o.pos.y - b.pos.y) < 0.2 * b.size)) close++;
+            }
+          }
+        }
+        expect(close / Math.max(1, seen), 'share of the time a perched bird is on top of another').toBeLessThan(0.1);
+      }));
+  }
+
   // Waiting their turn to set off, birds already in the air used to hang there, and a flock with no perches went nowhere.
   it("Vaux's Swift: the flock flies off together across the scene, no bird stopping in midair", () =>
     seeded(31, () => {
@@ -578,7 +710,7 @@ describe('food in the scene', () => {
 
   // A bird feeds alone unless the behavior cannot happen without another bird: a waxwing hands its berry to a
   // neighbor, a robber chases the bird carrying the fish. Flock feeders feed alone until the scene has a flock setting.
-  const NEEDS_OTHERS = new Set(['Cedar Waxwing:forage', 'Cedar Waxwing:feedTogether', 'Parasitic Jaeger:forage', 'Heermann’s Gull:pirate']);
+  const NEEDS_OTHERS = new Set(['Cedar Waxwing:forage', 'Parasitic Jaeger:forage', 'Heermann’s Gull:pirate']);
 
   // Every feeding behavior ends with the bird eating: it takes its food at least once, always where that food is,
   // and holds the catch in its bill or feet unless there is nothing to show (nectar, sap, plankton, carrion).

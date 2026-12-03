@@ -501,6 +501,10 @@ export abstract class Cathartidae extends Cathartiformes {
 
   *sunWings(): Script {
     yield* this.toPerch();
+    yield* this.openWings();
+  }
+
+  private *openWings(): Script {
     yield* this.poseTo({ neck: 0.6, head: -0.2 }, 0.3);
     this.pose.wings = 'open';
     yield* this.poseTo({ flap: 0.2, tailFan: 0.8, pitch: 0.7 }, 0.6);
@@ -545,10 +549,13 @@ export abstract class Cathartidae extends Cathartiformes {
     yield* this.relax();
   }
 
-  /** A few to a perch, then wings out. */
+  /** A few to a perch, then wings out. One with no room left to sit circles over the others, then finds a perch if it can. */
   *sunTogether(): Script {
-    if (!(yield* this.perchInRows(['treetop', 'post'], 3, 1))) return yield* this.sunWings();
-    yield* this.sunWings();
+    if (!(yield* this.perchInRows(['treetop', 'branch', 'post'], 3, 1))) {
+      yield* this.soarCircles(6, { x: 48, y: 40 }, 10 + rand(0, 8));
+      return yield* this.toPerch();
+    }
+    yield* this.openWings();
   }
 }
 

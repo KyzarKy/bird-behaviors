@@ -2,11 +2,13 @@ import { eatsIn, FOODS, type FoodKind, type FoodSite, type FoodSpec } from './fo
 import { behaviorsOf, resolveTraits, variantsOf, type BirdClass } from './reflect';
 import type { BehaviorTable, Ecology, FlightProfile, Item, Look, PerchKind, Script, Taxon, Variant, Variants, Vec } from './traits';
 import type { Box, Flock } from './Flock';
-import { DEEP, peekSpot, SHELVE, STAGE, type Trunk, type World } from './World';
+import { DEEP, peekSpot, SHELVE, STAGE, type Perch, type Trunk, type World } from './World';
 
 /** Stage units per second for each m/s of real airspeed. */
 const SPEED = 2.2;
 const TAU = Math.PI * 2;
+/** Flockmates sharing a perch sit this many body lengths apart: overlapping a little, as a tight flock does, never one on top of another. */
+const SHARE_GAP = 0.6;
 /** Wingbeats up to this rate are drawn at their real speed: at 60 frames a second each beat still gets six frames. */
 const TRUE_TO_LIFE_FLAP = 10;
 /** The fastest beat a 60 Hz screen draws smoothly, three frames per beat. The hummingbird's 45 is drawn here. */
@@ -227,7 +229,9 @@ export abstract class Bird {
   /** The flock this bird is in when the Flock setting is on, else null. */
   flock: Flock | null = null;
   /** The perch this bird last picked, so flockmates pick others. */
-  private claim: Vec | null = null;
+  claim: Vec | null = null;
+  /** The piece of food this bird last picked to go for (see preySpot), so flockmates pick others. */
+  private aim: Vec | null = null;
 
   /**
    * `stock` false is a bird that only plays a part in another's behavior, such as the tern a jaeger robs: it leaves the scene's food alone.
@@ -278,6 +282,7 @@ export abstract class Bird {
     this.others = null;
     this.party = [];
     this.current = this.last = key;
+    this.aim = null;
     const spec = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec;
     const kind = spec && eatsIn(spec, this.world.habitat.id);
     const all = this.world.site(kind ?? null);
@@ -445,7 +450,7 @@ export abstract class Bird {
         this.others = null;
         this.party = [];
       }
-      this.meal = this.lead = null;
+      this.meal = this.lead = this.aim = null;
       this.script = null;
     }
   }
@@ -523,24 +528,47 @@ export abstract class Bird {
       const x = this.inBoxX(this.pos.x);
       yield* this.travelTo({ x, y: this.restY(x) });
     }
-    yield* this.forage();
+    yield* this.feedInFlock();
+  }
+
+  /** How this bird feeds when the whole flock feeds together (see feedTogether): its own forage, unless that needs a partner. */
+  protected feedInFlock(): Script {
+    return this.forage();
   }
 
   /**
-   * The flock perched in short rows, `perRow` to a perch, on the perches of `kinds` nearest its middle, `spacing`
-   * body lengths apart. Birds past the last row join it.
+   * Pick `count` berries or other fruit from a plant, one at a time: reach out in pose `reach`, pluck one, and
+   * swallow it whole with a toss of the head. Tanagers, and waxwings stripping a tree together.
+   */
+  protected *swallowFruit(reach: Partial<NumericPose>, count: number): Script {
+    for (let i = 0, waits = 0; i < count; i++) {
+      const berry = this.pieceInReach(reach);
+      if (!berry) {
+        // In a crowded flock every berry within reach may have a bird at it: it waits its turn a moment.
+        if (!this.flock?.on || ++waits > 3) return;
+        yield* this.lookAround(rand(0.6, 1.2));
+        i--;
+        continue;
+      }
+      yield* this.reachFor(berry, reach, { hold: Infinity });
+      yield* this.poseTo({ neck: 0.95, head: 0, pitch: this.restingPose().pitch }, 0.2);
+      yield* this.wait(0.3);
+      yield* this.poseTo({ head: 0.8, neck: 1.2 }, 0.15);
+      this.hold(null);
+      yield* this.relax(0.2);
+      yield* this.wait(0.3);
+    }
+  }
+
+  /**
+   * The flock perched in rows, about `perRow` to a perch, on perches of `kinds`, `spacing` body lengths apart where
+   * there is room (see Flock.seat). False if there is nowhere to perch.
    */
   protected *perchInRows(kinds: PerchKind[], perRow: number, spacing: number): Script<boolean> {
-    const c = this.flock?.center() ?? this.pos;
-    const d = (q: Vec) => Math.hypot(q.x - c.x, q.y - c.y);
-    const spots = this.world.habitat.perches.filter((q) => kinds.includes(q.kind) && q.y <= this.flight.ceiling).sort((p, q) => d(p) - d(q));
-    if (!spots.length) return false;
-    const birds = this.group;
-    const i = [...birds].sort((p, q) => p.pos.x - q.pos.x).indexOf(this);
-    const row = Math.min(Math.floor(i / perRow), spots.length - 1);
-    const inRow = Math.min(perRow, birds.length - row * perRow);
+    const seat = this.flock ? this.flock.seat(this, kinds, perRow, this.size * spacing) : this.findPerch(kinds, 'near');
+    if (!seat) return false;
     yield* this.wait(this.stagger * 1.5);
-    yield* this.flyTo({ x: spots[row].x + ((i % perRow) - (inRow - 1) / 2) * this.size * spacing, y: spots[row].y });
+    yield* this.flyTo(seat);
     return true;
   }
 
@@ -1317,16 +1345,28 @@ export abstract class Bird {
     const here = this.world.habitat.perches.some(
       (q) => kinds.includes(q.kind) && Math.hypot(q.x - this.pos.x, q.y - this.pos.y) < 0.5 && (!m || (q.x >= m[0] - 4 && q.x <= m[1] + 4)),
     );
-    if (here && !this.airborne) return;
+    // Not if it is standing where a flockmate sits or is about to, or away from where the flock is now.
+    const move = !this.clearOf(this.pos, 0.2) || !this.inBox(this.pos);
+    if (here && !this.airborne && !move) return;
     const perch = this.findPerch(kinds, pick);
     if (perch) yield* this.flyOver(perch);
-    else yield* this.settle();
+    else yield* this.settle(move);
   }
 
-  /** If caught in the air with nothing to do, land somewhere sensible. */
-  protected *settle(): Script {
-    if (!this.airborne) return;
-    yield* this.flyTo(this.findPerch(undefined, 'near') ?? this.waterSpot() ?? this.groundSpot(this.pos.x, 6));
+  /** If caught in the air with nothing to do, or told to `move`, land somewhere sensible. */
+  protected *settle(move = false): Script {
+    if (!this.airborne && !move) return;
+    const b = this.box;
+    const near = b && !this.inBox(this.pos) ? (b.x[0] + b.x[1]) / 2 : this.pos.x;
+    const down = (range: number) => {
+      const water = this.waterSpot();
+      return water && this.world.floorY(water.x) < 0 ? water : this.groundSpot(near, range);
+    };
+    let spot = this.findPerch(undefined, 'near') ?? down(6);
+    // In a flock, farther off if need be, and closer to the others where it is crowded, rather than on top of one.
+    for (let k = 1; k <= 30 && !this.clearOf(spot, 0.25 - k * 0.004); k++) spot = down(6 + k);
+    this.claim = spot;
+    yield* this.flyTo(spot);
   }
 
   /** Peck `times` times. The first takes the food the behavior is after if the bill is on it, unless `eat` is false. */
@@ -1584,15 +1624,38 @@ export abstract class Bird {
     return this.claim;
   }
 
+  /**
+   * Whether no flockmate stands at `p`, or is on its way there, within `gap` body lengths: a spot this bird can
+   * take without being drawn on top of one. Always true for a bird on its own.
+   */
+  protected clearOf(p: Vec, gap = 0.5): boolean {
+    const r = this.size * gap;
+    const near = (q: Vec | null) => !!q && Math.hypot(q.x - p.x, q.y - p.y) < r;
+    return !this.flock?.birds.some((b) => b !== this && (near(b.pos) || near(b.claim)));
+  }
+
   private pickPerch(kinds: PerchKind[], pick: PerchPick): Vec | null {
     const d = (q: Vec) => Math.hypot(q.x - this.pos.x, q.y - this.pos.y);
-    // In a flock, one bird to a perch: none that a flockmate sits on or is heading for.
+    // In a flock, a perch to each bird while there are enough: none that a flockmate sits on or is heading for.
     const close = (a: Vec | null, q: Vec) => !!a && Math.hypot(a.x - q.x, a.y - q.y) < 1.5;
     const held = (q: Vec) => !!this.flock?.birds.some((b) => b !== this && (close(b.claim, q) || close(b.pos, q)));
-    const options = this.world.habitat.perches
-      .filter((q) => kinds.includes(q.kind) && q.y <= this.flight.ceiling && d(q) > 3 && !held(q) && this.inBox(q))
+    const usable = this.world.habitat.perches
+      .filter((q) => kinds.includes(q.kind) && q.y <= this.flight.ceiling && d(q) > 3 && this.inBox(q))
       .sort((a, b) => d(a) - d(b));
-    if (!options.length) return null;
+    const free = usable.filter((q) => !held(q));
+    if (free.length) return this.choosePerch(free, pick);
+    // Too few perches for the flock: it shares one with room, sitting beside the birds already on it, not on top of them.
+    for (let shared = usable; shared.length; ) {
+      const q = this.choosePerch(shared, pick);
+      const spot = this.besideOn(q);
+      if (spot) return spot;
+      shared = shared.filter((p) => p !== q);
+    }
+    return null;
+  }
+
+  /** One of `options` (nearest first), by `pick`, near the food the behavior is after if it can be. */
+  private choosePerch(options: Perch[], pick: PerchPick): Perch {
     // Near the food if there is a perch there.
     const m = this.mealRange();
     // With food in pieces (caterpillars under leaves), a perch with one in reach of the bill.
@@ -1605,6 +1668,11 @@ export abstract class Bird {
     if (pick === 'near') return options[0];
     if (pick === 'far') return options[options.length - 1];
     return options[Math.floor(Math.random() * options.length)];
+  }
+
+  /** A free spot at perch `q` beside the flockmates already there, `SHARE_GAP` body lengths apart (see World.seatsOn). Null if it is full. */
+  private besideOn(q: Perch): Vec | null {
+    return this.world.seatsOn(q, this.size * SHARE_GAP).find((s) => this.inBox(s) && this.clearOf(s)) ?? null;
   }
 
   // ------------------------------------------------------------- feeding
@@ -1732,7 +1800,17 @@ export abstract class Bird {
     if (!ok?.length) return null;
     const lead = this.takeLead();
     const led = lead && ok.find((u) => Math.hypot(u.x - lead.x, u.y - lead.y) < 0.5);
-    return { ...(led || ok[Math.floor(Math.random() * ok.length)]) };
+    if (led) return { ...led };
+    // In a flock, only a piece it can reach from a spot no flockmate stands on or is heading for: neighboring berries
+    // often share one, and two birds there would be drawn one on top of the other. None free is null for now.
+    if (this.flock?.on) {
+      const roomy = ok.filter((u) => this.clearOf(this.feetFor(u, reach, hang), 0.3));
+      if (!roomy.length) return null;
+      const piece = this.pickPiece(roomy);
+      this.claim = this.feetFor(piece, reach, hang);
+      return { ...piece };
+    }
+    return { ...this.pickPiece(ok) };
   }
 
   /**
@@ -2180,17 +2258,24 @@ export abstract class Bird {
   }
 
   /** The point a strike aims at: on the food, else `fallback`. */
-  protected preySpot(fallback: Vec): Vec {
-    const site = this.meal?.site;
-    if (!site) return fallback;
-    const lead = this.takeLead();
-    if (lead) return this.aimAt(lead);
-    const piece = site.units?.[Math.floor(Math.random() * site.units.length)];
-    if (piece) return { ...piece };
-    // Anywhere through a loose swarm or flock's depth, but not into the ground under it; a fish stays in the water.
-    // A bird already flying through it takes the next one ahead while there is any ahead, not one behind it:
-    // turning back after every catch, it would flick left and right.
-    let [lo, hi] = site.x;
+  /**
+   * One of `pieces` at random, and in a flock one no flockmate is going for while there is one, so two are not
+   * drawn at the same berry or leaf. Remembered as this bird's aim for the rest of the behavior.
+   */
+  private pickPiece<V extends Vec>(pieces: V[]): V {
+    const taken = (u: Vec) => !!this.flock?.birds.some((b) => b !== this && b.aim && Math.hypot(b.aim.x - u.x, b.aim.y - u.y) < 0.5);
+    const open = pieces.filter((u) => !taken(u));
+    const pool = open.length ? open : pieces;
+    const piece = pool[Math.floor(Math.random() * pool.length)];
+    this.aim = piece;
+    return piece;
+  }
+
+  /**
+   * An x in the range for the next catch, at least `min` away from a bird already flying through it: ahead while there
+   * is room ahead, not behind it. Turning back after every catch, it would flick left and right.
+   */
+  protected aheadIn([lo, hi]: [number, number], min = 2): number {
     // In a flock, a bird in the air keeps to the part of it a turn inside the room, while there is any: at the edge
     // it has no room to swing round past a catch, and it flicks back and forth between bugs a wingspan apart.
     const box = this.box;
@@ -2198,11 +2283,21 @@ export abstract class Bird {
       const inner: [number, number] = [Math.max(lo, box.x[0] + this.turnRadius), Math.min(hi, box.x[1] - this.turnRadius)];
       if (inner[1] > inner[0]) [lo, hi] = inner;
     }
-    if (this.airborne) {
-      const ahead: [number, number] = this.pose.facing > 0 ? [Math.max(lo, this.pos.x + 2), hi] : [lo, Math.min(hi, this.pos.x - 2)];
-      if (ahead[1] > ahead[0]) [lo, hi] = ahead;
-    }
-    const x = rand(lo, hi);
+    const right: [number, number] = [Math.max(lo, this.pos.x + min), hi];
+    const left: [number, number] = [lo, Math.min(hi, this.pos.x - min)];
+    const ways = !this.airborne ? [] : this.pose.facing > 0 ? [right, left] : [left, right];
+    return rand(...(ways.find(([a, b]) => b > a) ?? [lo, hi]));
+  }
+
+  protected preySpot(fallback: Vec): Vec {
+    const site = this.meal?.site;
+    if (!site) return fallback;
+    const lead = this.takeLead();
+    if (lead) return this.aimAt(lead);
+    const piece = site.units?.length ? this.pickPiece(site.units) : null;
+    if (piece) return { ...piece };
+    // Anywhere through a loose swarm or flock's depth, but not into the ground under it; a fish stays in the water.
+    const x = this.aheadIn(site.x);
     const y = site.y + (site.spread ? rand(-1, 1) * site.spread : 0);
     return this.aimAt({ x, y: site.y > 0 ? Math.max(1, y) : site.y < 0 ? clamp(y, this.world.floorY(x) + 0.6, -0.4) : y });
   }

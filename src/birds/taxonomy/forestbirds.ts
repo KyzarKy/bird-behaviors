@@ -4,7 +4,7 @@
  * the order's `sing`; each family below adds the way it moves through cover.
  */
 import { clamp, rand } from '../core/Bird';
-import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
+import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants, Vec } from '../core/traits';
 import { Passeriformes, Poecile, Turdidae } from './passeriformes';
 
 /** Open-and-close the bill n times, the same gesture `sing` uses. */
@@ -118,14 +118,19 @@ export abstract class Aegithalidae extends Passeriformes {
     yield* this.relax();
   }
 
-  /** One after another, a second or so apart, each to a bush of its own on the far side. */
+  /**
+   * One after another, each to a twig of its own in another tree or shrub, or the ground there if it is full. The
+   * birds at the back go first, past the others, which keeps the string short enough for the camera.
+   */
   *trickle(): Script {
     const f = this.flock;
     if (!f) return yield* this.fly();
     this.say(this.ecology.call, 1.5);
-    yield* this.wait(this.stagger * 3);
-    const perch = this.findPerch(this.ecology.perches, 'far');
-    if (perch) yield* this.flyTo(perch);
+    const seat = f.seat(this, this.ecology.perches, 5, this.size * 0.6, true);
+    const there = f.area ? (f.area.x[0] + f.area.x[1]) / 2 : f.course.to;
+    const dir = Math.sign(there - f.center().x);
+    yield* this.wait(f.birds.filter((b) => (b.pos.x - this.pos.x) * dir < 0).length * 0.3);
+    yield* this.flyTo(seat ?? this.groundSpot(there, 10));
     yield* this.relax();
   }
 
@@ -498,13 +503,19 @@ export abstract class Regulidae extends Passeriformes {
 
   *hoverGlean(): Script {
     for (let visit = 0; visit < 3; visit++) {
-      const twig = this.findPerch(undefined, 'any');
+      // In a flock every twig in the room may be taken; it doesn't sit, so it still finds a leaf of its own.
+      const twig = this.findPerch(undefined, 'any') ?? (this.flock?.on ? this.pos : null);
       if (!twig) return;
-      // Hovers just off a leaf where the caterpillars are, bill to the leaf, not sitting on it.
-      const leaf = this.preySpot({ x: twig.x, y: twig.y + 0.5 });
-      // From the side that keeps it inside the scene.
-      const dir = leaf.x + this.size * 1.1 > 98 ? 1 : leaf.x - this.size * 1.1 < 2 ? -1 : leaf.x >= this.pos.x ? 1 : -1;
-      yield* this.flyTo({ x: leaf.x - dir * this.size * 1.1, y: leaf.y - this.size * 0.25 }, { land: false, speed: 0.8 });
+      // Hovers just off a leaf where the caterpillars are, bill to the leaf, not sitting on it. In a flock, at a leaf
+      // and from a side no flockmate is already working, so two are never drawn one on top of the other; failing
+      // that (more birds than leaf sides), it shares as best it can.
+      let leaf = this.preySpot({ x: twig.x, y: twig.y + 0.5 });
+      let dir = this.hoverSide(leaf);
+      for (let tries = 0; tries < 4 && dir === null; tries++) dir = this.hoverSide((leaf = this.preySpot({ x: twig.x, y: twig.y + 0.5 })));
+      dir ??= this.hoverSide(leaf, false)!;
+      const spot = this.hoverPoint(leaf, dir);
+      this.claim = spot;
+      yield* this.flyTo(spot, { land: false, speed: 0.8 });
       this.pose.facing = dir;
       yield* this.hoverFor(this.hoverSeconds, { aim: -0.6 });
       // Eases in until the bill is at the leaf.
@@ -519,6 +530,26 @@ export abstract class Regulidae extends Passeriformes {
     const twig = this.findPerch(undefined, 'near');
     if (twig) yield* this.flyTo(twig);
     yield* this.flickWings();
+  }
+
+  /** Where it hovers to work `leaf` from side `dir` (facing that way): a body length and a bit off it, a little below. */
+  private hoverPoint(leaf: Vec, dir: 1 | -1): Vec {
+    return { x: leaf.x - dir * this.size * 1.1, y: leaf.y - this.size * 0.25 };
+  }
+
+  /**
+   * Which side to hover at `leaf` from: one that keeps it inside the scene, the nearer first. With `clear`, only a
+   * side no flockmate is at or heading for (see clearOf), else null.
+   */
+  private hoverSide(leaf: Vec, clear = true): 1 | -1 | null {
+    const inside = (d: 1 | -1) => {
+      const x = this.hoverPoint(leaf, d).x;
+      return x > 2 && x < 98;
+    };
+    const near: 1 | -1 = leaf.x >= this.pos.x ? 1 : -1;
+    const sides = ([near, -near] as (1 | -1)[]).filter(inside);
+    if (!sides.length) sides.push(near);
+    return (clear ? sides.find((d) => this.clearOf(this.hoverPoint(leaf, d))) : sides[0]) ?? null;
   }
 
   *flickWings(): Script {
@@ -906,6 +937,12 @@ export abstract class Bombycillidae extends Passeriformes {
 
   override forage(): Script {
     return this.berryPass();
+  }
+
+  // Stripping a tree with the flock, each swallows the berries it picks: the flock is all the company it has, and a
+  // pass would need a flockmate to stop what it is doing.
+  protected override feedInFlock(): Script {
+    return this.swallowFruit({ neck: 1.5, head: 0.35, pitch: this.restingPose().pitch - 0.25 }, 3);
   }
 
   *berryPass(): Script {

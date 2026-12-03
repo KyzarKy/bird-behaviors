@@ -64,9 +64,11 @@ export abstract class Hirundinidae extends Passeriformes {
     return this.hawk();
   }
 
-  *hawk(): Script {
-    for (let i = 0; i < 5; i++) {
-      const bug = this.preySpot({ x: rand(15, 85), y: rand(this.hawkLow, this.hawkHigh) });
+  *hawk(sweeps = 5): Script {
+    for (let i = 0; i < sweeps; i++) {
+      // In a flock, inside its room: one past the edge would be pulled back to it, sweep after sweep at the same spot.
+      const b = this.box;
+      const bug = this.preySpot({ x: this.aheadIn(b?.x ?? [15, 85], 6), y: rand(this.hawkLow, Math.min(this.hawkHigh, b?.y[1] ?? Infinity)) });
       this.pose.beakOpen = 1;
       yield* this.sweepTo(bug, { speed: this.swoopSpeed, glide: i % this.glideEvery === this.glideEvery - 1 });
       this.pose.beakOpen = 0;
@@ -75,9 +77,9 @@ export abstract class Hirundinidae extends Passeriformes {
     yield* this.relax();
   }
 
-  /** Evenly spaced along a perch, all facing the same way. */
+  /** Evenly spaced along a perch, all facing the same way. One with no room left to sit stays on the wing as long as the row sits. */
   *lineUp(): Script {
-    if (!(yield* this.perchInRows(['branch', 'post', 'twig', 'treetop'], 5, 0.55))) return yield* this.relax();
+    if (!(yield* this.perchInRows(['branch', 'post', 'twig', 'treetop', 'log'], 5, 0.55))) return yield* this.hawk(12);
     this.pose.facing = 1;
     yield* this.wait(rand(6, 10));
     yield* this.relax();
@@ -638,18 +640,7 @@ export abstract class Cardinalidae extends Passeriformes {
 
   *pluckFruit(): Script {
     // Into the shrub, beside a berry, and reach out for it.
-    const reach = { neck: 1.1, head: -0.5, pitch: 0.5 };
-    for (let i = 0; i < 2; i++) {
-      const berry = this.pieceInReach(reach);
-      if (!berry) return;
-      yield* this.reachFor(berry, reach, { hold: Infinity });
-      yield* this.poseTo({ neck: 0.95, head: 0, pitch: this.restingPose().pitch }, 0.2);
-      yield* this.wait(0.3);
-      yield* this.poseTo({ head: 0.8, neck: 1.2 }, 0.15);
-      this.hold(null);
-      yield* this.relax(0.2);
-      yield* this.wait(0.3);
-    }
+    yield* this.swallowFruit({ neck: 1.1, head: -0.5, pitch: 0.5 }, 2);
   }
 }
 

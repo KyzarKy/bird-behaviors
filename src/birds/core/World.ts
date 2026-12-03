@@ -250,6 +250,47 @@ export class World {
     return w ? [w.from + 4, STAGE.width - 4] : null;
   }
 
+  /**
+   * Spots to sit at perch `q`, `gap` apart along what holds it up, nearest `q` first: back along the limb from a
+   * branch or twig tip, over a log, a rock or the leaves of a shrub, or along the top rail of the fence a post is in. A treetop or a lone
+   * post has room for one. Every spot is on something drawn (see drawWorld), never in the air beside it.
+   */
+  seatsOn(q: Perch, gap: number): Vec[] {
+    const { limbs, props, foliage } = this.habitat;
+    const seats: Vec[] = [{ x: q.x, y: q.y }];
+    const limb = limbs.find(([, , x2, y2]) => Math.hypot(x2 - q.x, y2 - q.y) < 1);
+    if (limb) {
+      const [x1, y1, x2, y2] = limb;
+      const len = Math.hypot(x1 - x2, y1 - y2);
+      // Short of the trunk it grows from.
+      for (let s = gap; s <= len - 1.5; s += gap) seats.push({ x: q.x + ((x1 - x2) * s) / len, y: q.y + ((y1 - y2) * s) / len });
+    }
+    const top = props.find((o) => o.kind === q.kind && Math.abs(o.x - q.x) < 1);
+    if (top?.kind === 'log' || top?.kind === 'rock') {
+      const rock = top.kind === 'rock';
+      for (let s = gap; s <= (rock ? top.w * 0.4 : top.w / 2 - 0.5); s += gap) {
+        const y = rock ? top.h * Math.sqrt(1 - (s / (top.w / 2)) ** 2) : q.y;
+        seats.push({ x: q.x + s, y }, { x: q.x - s, y });
+      }
+    }
+    if (q.kind === 'shrub') {
+      // Over the tops of the round clumps that make it up, which stand on the ground.
+      const clumps = foliage.filter((c) => c.y < c.r + 1 && Math.abs(c.x - q.x) < 10);
+      const leaves = (x: number) => Math.max(0, ...clumps.filter((c) => Math.abs(x - c.x) < c.r).map((c) => c.y + Math.sqrt(c.r ** 2 - (x - c.x) ** 2)));
+      for (let s = gap; s < 12; s += gap) for (const x of [q.x + s, q.x - s]) if (leaves(x) > 3) seats.push({ x, y: leaves(x) });
+    }
+    if (top?.kind === 'post') {
+      const rail = props.filter((o) => o.kind === 'rail' && Math.abs(o.x - q.x) <= o.w / 2 + 0.1).sort((a, b) => b.y - a.y)[0];
+      if (rail) {
+        // The same spots from either post, spread evenly between them.
+        const n = Math.floor((rail.w - 2) / gap) + 1;
+        const row = Array.from({ length: n }, (_, i) => ({ x: rail.x + (i - (n - 1) / 2) * gap, y: rail.y + rail.h }));
+        seats.push(...row.sort((a, b) => Math.abs(a.x - q.x) - Math.abs(b.x - q.x)));
+      }
+    }
+    return seats;
+  }
+
   clampLand(x: number): number {
     const [lo, hi] = this.habitat.land;
     return Math.max(lo, Math.min(hi, x));
