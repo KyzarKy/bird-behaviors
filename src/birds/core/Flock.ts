@@ -253,12 +253,15 @@ export class Flock {
     const over = spots.flatMap((p, i) => spots.slice(i).map((q) => this.anchor({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }, 0)));
     const rooms = away ? over.filter((r) => Math.abs((r.x[0] + r.x[1]) / 2 - c.x) > 20) : [this.area ?? this.anchor(), ...over];
     const fill = (room: Box, apart: number) => {
+      const side = Math.sign((room.x[0] + room.x[1]) / 2 - c.x);
       const all: Vec[] = [];
       const [rows, longer]: [Vec[], Vec[]] = [[], []];
       for (const q of spots) {
         let inRow = 0;
         for (const s of world.seatsOn(q, apart)) {
           if (s.x < room.x[0] || s.x > room.x[1] || s.y < room.y[0] || s.y > room.y[1]) continue;
+          // Going away: not back to the tree it is in, or off to both sides.
+          if (away && (s.x - c.x) * side < 12) continue;
           if (all.some((t) => Math.hypot(t.x - s.x, t.y - s.y) < apart * 0.9)) continue;
           all.push(s);
           (inRow++ < perRow ? rows : longer).push(s);
