@@ -1,5 +1,7 @@
 // Runs the simulated bird tests under N random seeds (default 20) and lists what failed under which seed.
 // Usage: npm run sweep [-- N]. Each failing seed is rerun once to tell a repeatable failure from one that isn't.
+// Under each failure is the check that failed, with the moment it happened where the test gives one: the second to
+// skip to when replaying that SEED in the app's dev mode (devMode() in the browser console).
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -17,9 +19,11 @@ const run = (seed) => {
   });
   try {
     const r = JSON.parse(readFileSync(out, 'utf8'));
-    return r.testResults.flatMap((f) => f.assertionResults.filter((a) => a.status === 'failed').map((a) => a.fullName));
+    // Each failure's name, and the first line of what failed without the error type or the SEED, which is printed above.
+    const why = (a) => (a.failureMessages?.[0] ?? '').split('\n')[0].replace(/^\w*Error: /, '').replace(/ \(reproduce with SEED=\d+\)/, '');
+    return r.testResults.flatMap((f) => f.assertionResults.filter((a) => a.status === 'failed').map((a) => ({ name: a.fullName, why: why(a) })));
   } catch {
-    return ['(the test run itself failed)'];
+    return [{ name: '(the test run itself failed)', why: '' }];
   }
 };
 
@@ -37,9 +41,12 @@ if (!failed.size) {
 }
 console.log('');
 for (const [seed, names] of failed) {
-  const again = new Set(run(seed));
+  const again = new Set(run(seed).map((f) => f.name));
   console.log(`SEED=${seed}`);
-  for (const name of names) console.log(`  ${again.has(name) ? 'repeats ' : 'once    '} ${name}`);
+  for (const { name, why } of names) {
+    console.log(`  ${again.has(name) ? 'repeats ' : 'once    '} ${name}`);
+    if (why) console.log(`           ${why}`);
+  }
 }
 console.log(`\n${failed.size} of ${n} seeds failed.`);
 process.exit(1);
