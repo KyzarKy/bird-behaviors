@@ -1319,18 +1319,28 @@ export abstract class Bird {
     const here = this.world.habitat.perches.some(
       (q) => kinds.includes(q.kind) && Math.hypot(q.x - this.pos.x, q.y - this.pos.y) < 0.5 && (!m || (q.x >= m[0] - 4 && q.x <= m[1] + 4)),
     );
-    // Not if it is standing where a flockmate sits or is about to: it makes way.
-    const inTheWay = here && !this.clearOf(this.pos, 0.2);
-    if (here && !this.airborne && !inTheWay) return;
+    // Not if it is standing where a flockmate sits or is about to, or away from where the flock is now.
+    const move = !this.clearOf(this.pos, 0.2) || !this.inBox(this.pos);
+    if (here && !this.airborne && !move) return;
     const perch = this.findPerch(kinds, pick);
     if (perch) yield* this.flyOver(perch);
-    else yield* this.settle(inTheWay);
+    else yield* this.settle(move);
   }
 
   /** If caught in the air with nothing to do, or told to `move`, land somewhere sensible. */
   protected *settle(move = false): Script {
     if (!this.airborne && !move) return;
-    yield* this.flyTo(this.findPerch(undefined, 'near') ?? this.waterSpot() ?? this.groundSpot(this.pos.x, 6));
+    const b = this.box;
+    const near = b && !this.inBox(this.pos) ? (b.x[0] + b.x[1]) / 2 : this.pos.x;
+    const down = (range: number) => {
+      const water = this.waterSpot();
+      return water && this.world.floorY(water.x) < 0 ? water : this.groundSpot(near, range);
+    };
+    let spot = this.findPerch(undefined, 'near') ?? down(6);
+    // In a flock, farther off if need be, and closer to the others where it is crowded, rather than on top of one.
+    for (let k = 1; k <= 30 && !this.clearOf(spot, 0.25 - k * 0.004); k++) spot = down(6 + k);
+    this.claim = spot;
+    yield* this.flyTo(spot);
   }
 
   /** Peck `times` times. The first takes the food the behavior is after if the bill is on it, unless `eat` is false. */
@@ -2235,6 +2245,17 @@ export abstract class Bird {
     return piece;
   }
 
+  /**
+   * An x in the range for the next catch, at least `min` away from a bird already flying through it: ahead while there
+   * is room ahead, not behind it. Turning back after every catch, it would flick left and right.
+   */
+  protected aheadIn([lo, hi]: [number, number], min = 2): number {
+    const right: [number, number] = [Math.max(lo, this.pos.x + min), hi];
+    const left: [number, number] = [lo, Math.min(hi, this.pos.x - min)];
+    const ways = !this.airborne ? [] : this.pose.facing > 0 ? [right, left] : [left, right];
+    return rand(...(ways.find(([a, b]) => b > a) ?? [lo, hi]));
+  }
+
   protected preySpot(fallback: Vec): Vec {
     const site = this.meal?.site;
     if (!site) return fallback;
@@ -2243,14 +2264,7 @@ export abstract class Bird {
     const piece = site.units?.length ? this.pickPiece(site.units) : null;
     if (piece) return { ...piece };
     // Anywhere through a loose swarm or flock's depth, but not into the ground under it; a fish stays in the water.
-    // A bird already flying through it takes the next one ahead while there is any ahead, not one behind it:
-    // turning back after every catch, it would flick left and right.
-    let [lo, hi] = site.x;
-    if (this.airborne) {
-      const ahead: [number, number] = this.pose.facing > 0 ? [Math.max(lo, this.pos.x + 2), hi] : [lo, Math.min(hi, this.pos.x - 2)];
-      if (ahead[1] > ahead[0]) [lo, hi] = ahead;
-    }
-    const x = rand(lo, hi);
+    const x = this.aheadIn(site.x);
     const y = site.y + (site.spread ? rand(-1, 1) * site.spread : 0);
     return this.aimAt({ x, y: site.y > 0 ? Math.max(1, y) : site.y < 0 ? clamp(y, this.world.floorY(x) + 0.6, -0.4) : y });
   }

@@ -66,7 +66,9 @@ export abstract class Hirundinidae extends Passeriformes {
 
   *hawk(sweeps = 5): Script {
     for (let i = 0; i < sweeps; i++) {
-      const bug = this.preySpot({ x: rand(15, 85), y: rand(this.hawkLow, this.hawkHigh) });
+      // In a flock, inside its room: one past the edge would be pulled back to it, sweep after sweep at the same spot.
+      const b = this.box;
+      const bug = this.preySpot({ x: this.aheadIn(b?.x ?? [15, 85], 6), y: rand(this.hawkLow, Math.min(this.hawkHigh, b?.y[1] ?? Infinity)) });
       this.pose.beakOpen = 1;
       yield* this.sweepTo(bug, { speed: this.swoopSpeed, glide: i % this.glideEvery === this.glideEvery - 1 });
       this.pose.beakOpen = 0;

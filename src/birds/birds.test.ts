@@ -451,6 +451,23 @@ describe('flock auto mode', () => {
     }
   }
 
+  // One with no seat used to stay out on the water where it was, and the camera, aimed between it and the rest, cut off half the flock.
+  for (const name of ['Double-crested Cormorant', 'Brandt’s Cormorant']) {
+    it(`${name}: one with no seat to dry its wings on stays by the others, and not on top of one`, () =>
+      seeded(43, () => {
+        for (let run = 0; run < 15; run++) {
+          const f = new Flock(make(SPECIES.find((c) => c.taxon.common === name)!, 'beach'));
+          f.grow();
+          for (let i = 0; i < 600; i++) f.update(1 / 30);
+          f.perform('dryTogether');
+          for (let i = 0; i < 180; i++) f.update(1 / 30);
+          const xs = f.birds.map((b) => b.pos.x);
+          expect(Math.max(...xs) - Math.min(...xs), 'how far apart the flock is').toBeLessThan(FRAME.width);
+          for (const b of f.birds) expect(f.birds.some((o) => o !== b && Math.hypot(o.pos.x - b.pos.x, o.pos.y - b.pos.y) < 0.1 * b.size), 'one on top of another').toBe(false);
+        }
+      }));
+  }
+
   // Each bird used to look for a free perch where the flock already was, and most found none and stayed put.
   it('Bushtit (yard): the whole flock crosses the gap, one after another, to seats in another tree or shrub', () =>
     seeded(41, () => {
