@@ -118,14 +118,19 @@ export abstract class Aegithalidae extends Passeriformes {
     yield* this.relax();
   }
 
-  /** One after another, a second or so apart, each to a bush of its own on the far side. */
+  /**
+   * One after another, each to a twig of its own in another tree or shrub, or the ground there if it is full. The
+   * birds at the back go first, past the others, which keeps the string short enough for the camera.
+   */
   *trickle(): Script {
     const f = this.flock;
     if (!f) return yield* this.fly();
     this.say(this.ecology.call, 1.5);
-    yield* this.wait(f.delay(this) * 3);
-    const perch = this.findPerch(this.ecology.perches, 'far');
-    if (perch) yield* this.flyTo(perch);
+    const seat = f.seat(this, this.ecology.perches, 5, this.size * 0.6, true);
+    const there = f.area ? (f.area.x[0] + f.area.x[1]) / 2 : f.course.to;
+    const dir = Math.sign(there - f.center().x);
+    yield* this.wait(f.birds.filter((b) => (b.pos.x - this.pos.x) * dir < 0).length * 0.3);
+    yield* this.flyTo(seat ?? this.groundSpot(there, 10));
     yield* this.relax();
   }
 

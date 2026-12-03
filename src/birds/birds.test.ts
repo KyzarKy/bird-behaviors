@@ -451,6 +451,27 @@ describe('flock auto mode', () => {
     }
   }
 
+  // Each bird used to look for a free perch where the flock already was, and most found none and stayed put.
+  it('Bushtit (yard): the whole flock crosses the gap, one after another, to seats in another tree or shrub', () =>
+    seeded(41, () => {
+      for (let run = 0; run < 6; run++) {
+        const f = new Flock(make(SPECIES.find((c) => c.taxon.common === 'Bushtit')!, 'yard'));
+        f.grow();
+        for (let i = 0; i < run * 60; i++) f.update(1 / 30);
+        const from = f.center().x;
+        f.perform('trickle');
+        const left = new Map<unknown, number>();
+        for (let i = 0; i < 600 && f.birds.some((b) => b.current === 'trickle'); i++) {
+          f.update(1 / 30);
+          for (const b of f.birds) if (b.airborne && !left.has(b)) left.set(b, i / 30);
+        }
+        expect(left.size, 'birds that flew').toBe(f.birds.length);
+        expect(Math.max(...left.values()) - Math.min(...left.values()), 'seconds from the first to leave to the last').toBeGreaterThan(2);
+        expect(Math.abs(f.center().x - from), 'how far the flock went').toBeGreaterThan(12);
+        expect(f.birds.filter((b) => b.airborne || b.pos.y > 1).length / f.birds.length, 'share in the tree or shrub').toBeGreaterThan(0.8);
+      }
+    }));
+
   // Waxwings stripping a tree together each eat berries of their own, from a twig no flockmate is on, and bring in no
   // extra bird (a lone waxwing's berry pass does); bushtits huddled in rows keep a little apart.
   for (const [name, key] of [['Bushtit', 'huddle'], ['Cedar Waxwing', 'feedTogether']] as const) {

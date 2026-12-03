@@ -231,10 +231,11 @@ export class Flock {
 
   /**
    * `bird`'s seat with the whole flock perched in rows, about `perRow` to a perch of `kinds` and `gap` apart, or null
-   * if there is none left for it. Worked out once for everyone, so no two birds get one seat.
+   * if there is none left for it. With `away`, in another part of the scene, where the flock's room moves. Worked out
+   * once for everyone, so no two birds get one seat.
    */
-  seat(bird: Bird, kinds: PerchKind[], perRow: number, gap: number): Vec | null {
-    this.seats ??= this.seatAll(kinds, perRow, gap);
+  seat(bird: Bird, kinds: PerchKind[], perRow: number, gap: number, away = false): Vec | null {
+    this.seats ??= this.seatAll(kinds, perRow, gap, away);
     return this.seats.get(bird) ?? null;
   }
 
@@ -243,13 +244,14 @@ export class Flock {
    * Short of room, longer rows; then the part of the scene with seats for everyone, where the flock's room moves;
    * then closer together, down to `TIGHT`. Any birds still left over get no seat, and the nearest ones sit.
    */
-  private seatAll(kinds: PerchKind[], perRow: number, gap: number): Map<Bird, Vec> {
+  private seatAll(kinds: PerchKind[], perRow: number, gap: number, away: boolean): Map<Bird, Vec> {
     const { world, flight } = this.lead;
     const c = this.center();
     const d = (q: Vec) => Math.hypot(q.x - c.x, q.y - c.y);
     const spots = world.habitat.perches.filter((q) => kinds.includes(q.kind) && q.y <= flight.ceiling).sort((p, q) => d(p) - d(q));
     // Over each perch, and between each two.
-    const rooms = [this.area ?? this.anchor(), ...spots.flatMap((p, i) => spots.slice(i).map((q) => this.anchor({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }, 0)))];
+    const over = spots.flatMap((p, i) => spots.slice(i).map((q) => this.anchor({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }, 0)));
+    const rooms = away ? over.filter((r) => Math.abs((r.x[0] + r.x[1]) / 2 - c.x) > 20) : [this.area ?? this.anchor(), ...over];
     const fill = (room: Box, apart: number) => {
       const all: Vec[] = [];
       const [rows, longer]: [Vec[], Vec[]] = [[], []];
@@ -265,7 +267,7 @@ export class Flock {
       return { room, seats: [...rows, ...longer] };
     };
     const n = this.birds.length;
-    let best = { room: rooms[0], seats: [] as Vec[] };
+    let best: { room: Box; seats: Vec[] } = { room: this.area ?? this.anchor(), seats: [] };
     for (let apart = gap; best.seats.length < n && apart >= Math.min(gap, this.lead.size * TIGHT); apart *= 0.85) {
       for (const room of rooms) {
         const f = fill(room, apart);
