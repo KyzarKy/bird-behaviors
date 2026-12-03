@@ -359,9 +359,12 @@ export abstract class Bird {
     return this.flock?.birds ?? [this];
   }
 
-  /** Seconds this bird waits before it joins in what the flock is doing (see Flock.delay); none alone. */
+  /**
+   * Seconds this bird waits before it joins in what the flock is doing (see Flock.delay); none alone, and none for a
+   * bird already in the air, which would hang there motionless.
+   */
   protected get stagger(): number {
-    return this.flock?.delay(this) ?? 0;
+    return this.airborne ? 0 : (this.flock?.delay(this) ?? 0);
   }
 
   /**
@@ -492,7 +495,7 @@ export abstract class Bird {
   protected *rollAcross(step: (find: boolean) => Script): Script {
     const f = this.flock;
     if (!f) return;
-    yield* this.wait(f.delay(this) * 2);
+    yield* this.wait(this.stagger * 2);
     yield* this.travelTo(this.groundSpot(f.center().x, f.reach / 2));
     const [lo, hi] = this.world.habitat.land;
     const dir = f.heading;
@@ -599,7 +602,7 @@ export abstract class Bird {
   *flyTogether(): Script {
     const f = this.flock;
     if (!f) return yield* this.fly();
-    yield* this.wait(f.delay(this));
+    yield* this.wait(this.stagger);
     if (f.away) {
       // Off past the edge of the scene the way the flock is going, out of sight until the whole flock is (or a
       // while has gone by), then back in a moment apart as they left, so they come back together.
@@ -635,7 +638,7 @@ export abstract class Bird {
     const y = clamp(Math.min(height, this.flight.ceiling) + up, 5, STAGE.top - 4);
     f.depart();
     const dest = f.destination(this) ?? this.findPerch(undefined, 'far') ?? this.groundSpot(f.course.to, 6);
-    yield* this.wait(f.delay(this));
+    yield* this.wait(this.stagger);
     yield* this.flyTo({ x: this.within(f.course.from + dir * 10 - dir * back, 2), y }, { land: false });
     yield* this.flyTo({ x: this.within(f.course.to + dir * 6 - dir * back, 2), y }, { land: false });
     if (!(yield* this.flyTo(dest)) && dest.y <= 0.05) yield* this.moveOnGround(dest.x);

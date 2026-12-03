@@ -539,7 +539,7 @@ export abstract class Cathartidae extends Cathartiformes {
   *kettle(): Script {
     const f = this.flock;
     const rank = f ? f.station(this).rank : 0;
-    yield* this.wait((f?.delay(this) ?? 0) * 2);
+    yield* this.wait(this.stagger * 2);
     yield* this.soarCircles(12, { x: 48, y: 18 + rank * 4 }, 10 + rand(0, 8));
     yield* this.toPerch(undefined, 'far');
     yield* this.relax();

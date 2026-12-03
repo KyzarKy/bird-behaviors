@@ -326,7 +326,7 @@ export class Flock {
     this.heading = to >= c ? 1 : -1;
     this.course = { from: c, to };
     this.area = this.anchor();
-    this.moveArea = perched ? this.perchArea() : this.anchor({ x: to, y: 0 });
+    this.moveArea = perched ? this.perchArea(to) : this.anchor({ x: to, y: 0 });
     this.plan.clear();
     const stations = [...this.birds].sort(() => Math.random() - 0.5);
     [...this.birds]
@@ -342,8 +342,11 @@ export class Flock {
       });
   }
 
-  /** A frame's room around perches the lead can use, with a perch for every bird if there is such a place, away from here if it can be. */
-  private perchArea(): Box {
+  /**
+   * A frame's room around perches the lead can use, with a perch for every bird if there is such a place, away from
+   * here if it can be. For a bird with no perches (swifts), a room at `x`, as high up as the flock is now.
+   */
+  private perchArea(x: number): Box {
     const lead = this.lead;
     const ok = lead.world.habitat.perches.filter((q) => lead.ecology.perches.includes(q.kind) && q.y <= lead.flight.ceiling);
     const c = this.center();
@@ -351,7 +354,7 @@ export class Flock {
       const box = this.anchor(q);
       return { box, room: Math.min(this.perchesIn(box), this.birds.length), away: Math.abs((box.x[0] + box.x[1]) / 2 - c.x) > 15 };
     });
-    if (!options.length) return this.anchor();
+    if (!options.length) return this.anchor({ x, y: c.y });
     const most = Math.max(...options.map((o) => o.room));
     const best = options.filter((o) => o.room === most);
     const off = best.filter((o) => o.away);

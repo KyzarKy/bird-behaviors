@@ -123,7 +123,7 @@ export abstract class Aegithalidae extends Passeriformes {
     const f = this.flock;
     if (!f) return yield* this.fly();
     this.say(this.ecology.call, 1.5);
-    yield* this.wait(f.delay(this) * 3);
+    yield* this.wait(this.stagger * 3);
     const perch = this.findPerch(this.ecology.perches, 'far');
     if (perch) yield* this.flyTo(perch);
     yield* this.relax();

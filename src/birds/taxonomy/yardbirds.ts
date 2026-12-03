@@ -862,6 +862,18 @@ export abstract class Apodidae extends Apodiformes {
     yield* this.flyTo(this.airSpot(), { land: false, glide: true });
   }
 
+  /** Already in the air, the flock closes up as it crosses the scene, then swings round together where it has got to. */
+  override *flyTogether(): Script {
+    const f = this.flock;
+    if (!f) return yield* this.fly();
+    f.depart();
+    const r = Math.sqrt(f.birds.length) * this.size * 0.6;
+    const y = f.area ? (f.area.y[0] + f.area.y[1]) / 2 : 28;
+    // Across the room and back, rising one way and dropping the other.
+    const path = [{ x: 12, y: 4 }, { x: -12, y: 7 }, { x: 13, y: -2 }, { x: -11, y: -6 }, { x: 12, y: 2 }];
+    yield* this.flyAsOne(path.length, (j) => ({ x: this.mid + f.heading * path[j].x, y: y + path[j].y }), { x: r * 1.3, y: r * 0.6 }, 1.5);
+  }
+
   *hawkInsects(): Script {
     for (let i = 0; i < 6; i++) {
       yield* this.sweepTo(this.preySpot(this.airSpot()), { speed: rand(0.9, 1.2) });
