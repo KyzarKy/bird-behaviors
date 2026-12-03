@@ -2,7 +2,7 @@
  * Yard birds from three orders: woodpeckers (extending Picidae), pigeons and
  * doves, swifts (extending Apodiformes) and nighthawks.
  */
-import { Bird, rand, type Pose } from '../core/Bird';
+import { Bird, clamp, rand, type Pose } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Vec } from '../core/traits';
 import type { World } from '../core/World';
 import { Picidae } from './piciformes';
@@ -828,6 +828,14 @@ export abstract class Apodidae extends Apodiformes {
     this.pos = { x: rand(30, 70), y: rand(20, 32) };
     this.airborne = true;
     this.pose.wings = 'open';
+  }
+
+  /** A flock's swifts appear on the wing around the first one, already flying: none is ever on the ground. */
+  override joinNear(lead: Bird) {
+    this.pos = { x: this.within(lead.pos.x + rand(-15, 15)), y: clamp(lead.pos.y + rand(-7, 7), 6, this.sky) };
+    this.airborne = true;
+    this.pose.facing = Math.random() < 0.5 ? 1 : -1;
+    this.vel = { x: this.pose.facing * this.flight.cruiseSpeed, y: 0 };
   }
 
   /** A swift never lands, so nothing below ever has to bring it down. */

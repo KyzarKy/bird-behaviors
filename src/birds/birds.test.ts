@@ -390,8 +390,11 @@ describe('flock auto mode', () => {
       let moved = 0;
       for (let run = 0; run < 6; run++) {
         const f = new Flock(make(cls));
+        f.update(1 / 30);
         f.grow();
-        for (let i = 0; i < 90; i++) f.update(1 / 30);
+        // Half the runs straight after the flock appears, as a click on the behavior does it.
+        for (let i = 0; run % 2 && i < 90; i++) f.update(1 / 30);
+        expect(f.birds.filter((b) => !b.airborne || b.pos.y < 3).length, 'swifts on the ground').toBe(0);
         const from = f.center().x;
         f.perform('flyTogether');
         const still = new Map(f.birds.map((b) => [b, 0]));
