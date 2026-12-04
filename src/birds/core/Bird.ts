@@ -728,7 +728,10 @@ export abstract class Bird {
     else {
       this.pos = { ...lead.pos };
       const perch = lead.pos.y > 0.05 || lead.airborne ? this.findPerch(undefined, 'near') : null;
-      this.pos = perch ? { x: perch.x, y: perch.y } : { x: this.world.clampLand(lead.pos.x + dx), y: 0 };
+      // Beside a lead out on a piling, the rest line up back from the water's edge, not all on it.
+      const edge = this.world.habitat.land[1];
+      const x = wet && lead.pos.x > edge ? edge - k * gap : lead.pos.x + dx;
+      this.pos = perch ? { x: perch.x, y: perch.y } : { x: this.world.clampLand(x), y: 0 };
     }
     this.airborne = false;
     this.pose.facing = Math.random() < 0.5 ? 1 : -1;
@@ -776,7 +779,7 @@ export abstract class Bird {
     for (;;) {
       // Right on top of a flockmate, however they got there: a step aside.
       if (this.onGround && this.flock?.birds.some((b) => b !== this && b.onGround && Math.abs(b.pos.x - this.pos.x) < this.size * 0.2))
-        yield* this.moveOnGround(this.pos.x + (Math.random() < 0.5 ? -1 : 1) * rand(0.4, 0.7) * this.size);
+        yield* this.moveOnGround(this.pos.x + (this.atShore || Math.random() < 0.5 ? -1 : 1) * rand(0.4, 0.7) * this.size);
       yield* this.lookAround(rand(1, 3));
     }
   }
@@ -819,13 +822,14 @@ export abstract class Bird {
     if (box && (goal.x < box.x[0] || goal.x > box.x[1] || goal.y < box.y[0] - 0.5 || goal.y > box.y[1] + 0.5)) {
       // A landing spot folds back in from the edge (see inBoxX); a point it only passes through stops at the
       // edge, so it never ends up beyond where it is going and has to loop back.
-      const x = land ? this.inBoxX(goal.x) : clamp(goal.x, box.x[0], box.x[1]);
+      const x = land ? Math.min(this.inBoxX(goal.x), this.wadeMax()) : clamp(goal.x, box.x[0], box.x[1]);
       goal = { x, y: land ? this.restY(x) : clamp(goal.y, box.y[0], box.y[1]) };
     }
     // A point in the air it passes through stays low enough in the box to leave room for the turn, and off the ground.
     if (box && !land) goal.y = Math.max(this.restY(goal.x) + 2, Math.min(goal.y, box.y[1] - 3));
     if (target.y > f.ceiling) {
-      goal = { x: goal.x, y: this.restY(goal.x) };
+      const x = Math.min(goal.x, this.wadeMax());
+      goal = { x, y: this.restY(x) };
       reached = false;
       land = true;
     }
@@ -1265,6 +1269,12 @@ export abstract class Bird {
     return !this.airborne && this.pose.rotation === 0 && Math.abs(this.pos.y - this.restY(this.pos.x)) < 0.05;
   }
 
+  /** Near enough to the water, or in it, that a bird that doesn't swim steps aside inland. */
+  private get atShore(): boolean {
+    const water = this.world.habitat.water;
+    return !!water && !this.ecology.swims && this.pos.x + this.size * 0.7 > water.from;
+  }
+
   /** How far out a bird that doesn't swim can wade: until the water is most of the way up its legs. */
   protected wadeMax(): number {
     const water = this.world.habitat.water;
@@ -1279,7 +1289,7 @@ export abstract class Bird {
     // or two short, back the way it came.
     const mates = this.flock?.birds.filter((b) => b !== this && b.onGround) ?? [];
     const back = x > this.pos.x ? -1 : x < this.pos.x ? 1 : this.inward;
-    for (let k = 0; k < 4 && mates.some((b) => Math.abs(b.pos.x - x) < this.size * 0.2); k++) x = this.inBoxX(x + back * rand(0.25, 0.5) * this.size);
+    for (let k = 0; k < 4 && mates.some((b) => Math.abs(b.pos.x - x) < this.size * 0.2); k++) x = Math.min(this.inBoxX(x + back * rand(0.25, 0.5) * this.size), this.wadeMax());
     const gait = this.ecology.gait;
     if (!this.onGround || gait === 'none') {
       yield* this.flyOver({ x, y: this.restY(x) });

@@ -160,9 +160,10 @@ export class Flock {
    * A frame's worth of room around `c` (by default where the flock is now), less the room the birds themselves
    * take: as wide as the frame, and one band of height, the ground and low perches or up in the trees, whichever
    * most of the flock is in. Up in the trees only where there is a perch there for each of the `n` birds (or
-   * the birds never perch).
+   * the birds never perch). For birds that don't swim its middle is no farther out than the edge of the land, unless
+   * it is over their `food`: a room around a piling out in the bay has no ground in it, and birds walked into the water.
    */
-  private anchor(c?: Vec, n = this.birds.length): Box {
+  private anchor(c?: Vec, n = this.birds.length, food = false): Box {
     const size = Math.max(...this.birds.map((b) => b.size));
     const pad = Flock.pad(size);
     const half = FRAME.width / 2 - pad.x - Flock.turn(size);
@@ -172,7 +173,9 @@ export class Flock {
     // high birds alone would sit above the middle of a flock that is always in the air, and the band crept up off it.
     const ys = this.birds.map((b) => b.pos.y).sort((p, q) => p - q);
     const at = c ?? { x: this.center().x, y: high.length * 2 > this.birds.length ? ys[Math.floor(ys.length / 2)] : -Infinity };
-    const x = clamp(at.x, half + 1, STAGE.width - half - 1);
+    const { land, water } = this.lead.world.habitat;
+    const out = water && !this.lead.ecology.swims && !food ? land[1] : Infinity;
+    const x = clamp(Math.min(at.x, out), half + 1, STAGE.width - half - 1);
     // No lower than the ground or the bottom of the water, so a frame on dry land is not half soil.
     const world = this.lead.world;
     const floor = Math.min(world.floorY(x - half), world.floorY(x + half));
@@ -219,7 +222,7 @@ export class Flock {
     this.planMove();
     // A flock that feeds together does it at the food: with too little of it in the room, the room moves over it.
     const food = this.lead.foodOutOfBox(key);
-    if (food) this.area = this.anchor({ x: (food.x[0] + food.x[1]) / 2, y: food.y });
+    if (food) this.area = this.anchor({ x: (food.x[0] + food.x[1]) / 2, y: food.y }, undefined, true);
     this.away = !!behaviorsOf(this.lead.constructor as SpeciesClass).find((b) => b.key === key)?.spec.leaves;
     for (const b of this.birds) b.perform(key);
     this.turn = { together: key };
@@ -227,7 +230,7 @@ export class Flock {
 
   /** Moves the flock's room (see area) to `x`, for a flock behavior that goes to a place of its own, such as a school of fish. */
   moveTo(x: number) {
-    this.area = this.anchor({ x, y: -Infinity });
+    this.area = this.anchor({ x, y: -Infinity }, undefined, true);
   }
 
   /**
