@@ -307,6 +307,27 @@ describe('flocks', () => {
     }
   }
 
+  // A flock started by a bird on a piling kept its room out over the bay, and its birds walked in over their heads.
+  for (const cls of flocking.filter((c) => inScene(c, 'beach') && !make(c).ecology.swims && make(c).ecology.perches.includes('post'))) {
+    it(`${cls.taxon.common}: a flock started from a piling wades no deeper than its legs`, () =>
+      seeded(19, () => {
+        for (const post of HABITATS.beach.perches.filter((p) => p.kind === 'post')) {
+          const lead = make(cls, 'beach');
+          lead.pos = { x: post.x, y: post.y };
+          const f = new Flock(lead);
+          f.grow();
+          for (let i = 0; i < 30 * 90; i++) {
+            f.update(1 / 30);
+            for (const b of f.birds) {
+              if (b.airborne || b.pos.y > 0) continue;
+              // A little over the legs' reach for a gull paddling its feet in the shallows.
+              expect(-b.world.floorY(b.pos.x), `${b.current ?? 'idle'} at x=${b.pos.x.toFixed(1)}: too deep`).toBeLessThan((b.look.legLength * 0.6 + 0.2) * b.size);
+            }
+          }
+        }
+      }));
+  }
+
   it('a flock behavior that leaves the scene goes past the edge, out of sight, and comes back to land', () =>
     seeded(5, () => {
       const Base = flocking.find((c) => !make(c).ecology.swims && make(c).flight.endurance > 60)!;
