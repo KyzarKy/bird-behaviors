@@ -380,6 +380,9 @@ describe('recordings', () => {
         expect(rec.habitat).toBe(f.lead.world.habitat.id);
         expect(rec.frames[rec.frames.length - 1].t - rec.frames[0].t).toBeLessThanOrEqual(KEEP);
         const play = new Playback(JSON.parse(JSON.stringify(rec)));
+        // Played in steps shorter than a frame, as the app's 60 frames a second play 30 a second, it still moves on.
+        for (let i = 0; i < 60; i++) play.advance(1 / 60);
+        expect(play.t - play.start).toBeCloseTo(1, 1);
         play.seek(play.end);
         expect(play.flock.birds.map((b) => b.pos)).toEqual(at);
         expect(play.flock.birds.map((b) => b.constructor)).toEqual(f.birds.map((b) => b.constructor));

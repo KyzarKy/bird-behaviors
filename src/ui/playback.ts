@@ -14,10 +14,13 @@ export class Playback {
   readonly flock: Flock;
   private birds = new Map<number, Bird>();
   private i = 0;
+  /** Where playback is on the world's clock: between frames, so steps shorter than a frame add up. */
+  private at = 0;
 
   constructor(readonly recording: Recording) {
     this.world = new World(HABITATS[recording.habitat]);
     this.flock = new Flock(this.bird(recording.frames[0].birds[0]));
+    this.at = this.start;
     this.show(0);
   }
 
@@ -36,11 +39,12 @@ export class Playback {
 
   /** On by `dt` seconds of the world's clock, stopping at the last frame. */
   advance(dt: number) {
-    this.seek(this.t + dt);
+    this.seek(Math.min(this.at + dt, this.end));
   }
 
   /** To the last frame at or before `t`. */
   seek(t: number) {
+    this.at = t;
     const frames = this.recording.frames;
     let i = t < this.t ? 0 : this.i;
     while (i + 1 < frames.length && frames[i + 1].t <= t + 1e-9) i++;
