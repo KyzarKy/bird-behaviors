@@ -679,6 +679,35 @@ describe('flock auto mode', () => {
   });
 });
 
+describe('shrub seats', () => {
+  // A shrub seats birds over the tops of its clumps first and then in among its leaves, at the spacing of every bird
+  // that perches in one: each seat in the drawn leaves, a body's room off the ground, and none on top of another.
+  for (const [id, h] of Object.entries(HABITATS)) {
+    for (const q of h.perches.filter((p) => p.kind === 'shrub')) {
+      it(`${id}: the shrub at x=${q.x} seats birds over and in among its leaves`, () => {
+        const world = new World(h);
+        const clumps = h.foliage.filter((c) => c.y < c.r + 1 && Math.abs(c.x - q.x) < 10);
+        const top = (x: number) => Math.max(0, ...clumps.filter((c) => Math.abs(x - c.x) < c.r).map((c) => c.y + Math.sqrt(c.r ** 2 - (x - c.x) ** 2)));
+        const sizes = new Set(SPECIES.map((c) => make(c, id as HabitatId)).filter((b) => b.ecology.perches.includes('shrub')).map((b) => b.size));
+        for (const size of sizes) {
+          const gap = size * 0.6;
+          const seats = world.seatsOn(q, gap);
+          const inside = seats.map((s, i) => [s, i] as const).filter(([s, i]) => i > 0 && s.y < top(s.x) - 1e-6);
+          expect(inside.length, `room in among the leaves at a gap of ${gap.toFixed(2)}`).toBeGreaterThan(0);
+          // The tops come first, as they did before the shrub had room inside: a bird that found a seat then finds the same one.
+          expect(inside[0][1], 'a seat inside before one over the top').toBe(seats.length - inside.length);
+          for (const [s] of inside) {
+            expect(clumps.some((c) => Math.hypot(s.x - c.x, s.y - c.y) <= c.r), `(${s.x.toFixed(1)}, ${s.y.toFixed(1)}) is out of the leaves`).toBe(true);
+            expect(s.y, 'off the ground').toBeGreaterThanOrEqual(1.5);
+            expect(top(s.x) - s.y, 'under the top by a body').toBeGreaterThanOrEqual(gap - 1e-6);
+          }
+          for (const [i, a] of seats.entries()) for (const b of seats.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y), 'two seats on one spot').toBeGreaterThan(gap * 0.95);
+        }
+      });
+    }
+  }
+});
+
 describe('scene requirements', () => {
   // A behavior that gives up on its first frame in a scene is missing something there; it must say what, so the UI can disable it.
   for (const cls of SPECIES) {
