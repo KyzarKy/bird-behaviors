@@ -330,6 +330,27 @@ describe('flocks', () => {
       }));
   }
 
+  // Brant lookouts kept watch where they stood when the flock flew out to the eelgrass, far from it, until they were done.
+  for (const cls of flocking.filter((c) => behaviorsOf(c).some((b) => b.key === 'feedWithLookouts'))) {
+    for (const h of (Object.keys(HABITATS) as HabitatId[]).filter((id) => inScene(cls, id))) {
+      it(`${cls.taxon.common} (${h}): lookouts keep watch at the food with the flock`, () =>
+        seeded(23, () => {
+          const lead = make(cls, h);
+          lead.pos = { x: HABITATS[h].land[0] + 2, y: 0 };
+          const f = new Flock(lead);
+          f.grow();
+          f.perform('feedWithLookouts');
+          for (let i = 0; i < 30 * 5; i++) f.update(1 / 30);
+          for (const b of f.birds) {
+            const site = (b as unknown as { meal: { site: { x: [number, number] } } | null }).meal?.site;
+            if (!site || b.airborne || b.current !== 'feedWithLookouts') continue;
+            expect(b.pos.x, `a bird ${(b.pos.x - (site.x[0] + site.x[1]) / 2).toFixed(0)} from the food after 5 s`).toBeGreaterThan(site.x[0] - 12);
+            expect(b.pos.x).toBeLessThan(site.x[1] + 12);
+          }
+        }));
+    }
+  }
+
   it('a flock behavior that leaves the scene goes past the edge, out of sight, and comes back to land', () =>
     seeded(5, () => {
       const Base = flocking.find((c) => !make(c).ecology.swims && make(c).flight.endurance > 60)!;
