@@ -15,6 +15,8 @@ import { AnnasHummingbird, Trochilidae } from './taxonomy/apodiformes';
 import { Colaptes, NorthernFlicker, Picidae } from './taxonomy/piciformes';
 import { BaldEagle, BeltedKingfisher } from './taxonomy/waterside';
 import { RedBreastedSapsucker } from './taxonomy/yardbirds';
+import { KEEP, recorder } from './core/record';
+import { Playback } from '../ui/playback';
 import { GoldenCrownedKinglet } from './taxonomy/forestbirds';
 
 /** Math.random from a fixed seed for the length of `run`, so a simulated check fails the same way every time. */
@@ -357,6 +359,35 @@ describe('drawn wingbeat rate', () => {
     expect(drawnFlapRate(10.01) - 10).toBeCloseTo(0.01, 3);
     for (let r = 1; r < 45; r++) expect(drawnFlapRate(r + 1)).toBeGreaterThan(drawnFlapRate(r));
   });
+});
+
+// A failing test's recording (see core/record.ts) puts every bird back where it was when the app plays it.
+describe('recordings', () => {
+  it('play back each bird where it was, the last KEEP seconds of the world stepped last', () =>
+    seeded(43, () => {
+      const was = recorder.on;
+      recorder.on = true;
+      recorder.reset();
+      try {
+        new Flock(make(SPECIES.find((c) => c.taxon.common === 'Bushtit')!)).update(1 / 30);
+        const f = new Flock(make(SPECIES.find((c) => c.taxon.common === 'Western Sandpiper')!));
+        f.grow();
+        for (let i = 0; i < 30 * (KEEP + 5); i++) f.update(1 / 30);
+        // Each frame is taken as the world steps, so the last one is from before the last step's birds moved.
+        const at = f.birds.map((b) => ({ ...b.pos }));
+        f.lead.world.step(1 / 30);
+        const rec = recorder.take('test', 0, '')!;
+        expect(rec.habitat).toBe(f.lead.world.habitat.id);
+        expect(rec.frames[rec.frames.length - 1].t - rec.frames[0].t).toBeLessThanOrEqual(KEEP);
+        const play = new Playback(JSON.parse(JSON.stringify(rec)));
+        play.seek(play.end);
+        expect(play.flock.birds.map((b) => b.pos)).toEqual(at);
+        expect(play.flock.birds.map((b) => b.constructor)).toEqual(f.birds.map((b) => b.constructor));
+      } finally {
+        recorder.on = was;
+        recorder.reset();
+      }
+    }));
 });
 
 describe('flock auto mode', () => {

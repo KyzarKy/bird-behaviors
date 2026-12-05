@@ -1,5 +1,6 @@
 import { EXTRAS, FOOD_SITES, FOODS, type FoodKind, type FoodSite } from './food';
 import type { Bird } from './Bird';
+import { recorder } from './record';
 import type { HabitatId, Item, PerchKind, Vec } from './traits';
 
 /**
@@ -192,6 +193,7 @@ export class World {
   }
 
   step(dt: number) {
+    recorder.frame(this);
     this.time += dt;
     for (const f of this.food) f.away = Math.max(0, Math.min(1, f.away + (f.flushed ? dt / 1.2 : -dt / 2)));
     if (this.peek && !this.peek.held && (this.peek.t += dt) > this.peek.seconds) this.peek = null;

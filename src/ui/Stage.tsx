@@ -6,6 +6,7 @@ import { drawFoodBack, drawFoodFront } from '../render/drawFood';
 import { drawBackdrop, drawForeground } from '../render/drawWorld';
 import { withRandom } from '../birds/core/seed';
 import { clock, getDev, setDev, STEP } from './dev';
+import type { Playback } from './playback';
 
 const HEIGHT = STAGE.top - STAGE.bottom;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -20,10 +21,12 @@ interface Props {
   onBehaviorChange: (key: string | null) => void;
   /** A dev mode replay: the simulation draws from this and takes the tests' fixed steps (see dev.ts). */
   rand?: () => number;
+  /** A dev mode recording: played back frame by frame, with nothing simulated (see playback.ts). */
+  playback?: Playback;
 }
 
 /** Owns the animation loop: steps the simulation and paints it. */
-export function Stage({ flock, closeUp, onBehaviorChange, rand }: Props) {
+export function Stage({ flock, closeUp, onBehaviorChange, rand, playback }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Read through a ref so changing controls does not restart the loop.
   const live = useRef({ closeUp, onBehaviorChange });
@@ -38,7 +41,7 @@ export function Stage({ flock, closeUp, onBehaviorChange, rand }: Props) {
     let raf = 0;
     let owed = 0;
     let steps = 0;
-    clock.t = 0;
+    clock.t = playback?.t ?? 0;
     const step = () => {
       withRandom(rand!, () => flock.update(STEP));
       clock.t = ++steps * STEP;
@@ -50,7 +53,14 @@ export function Stage({ flock, closeUp, onBehaviorChange, rand }: Props) {
       raf = requestAnimationFrame(frame);
       const real = Math.min(0.05, (now - last) / 1000);
       last = now;
-      if (rand) {
+      if (playback) {
+        const dev = getDev();
+        if (dev.skip !== null) {
+          playback.seek(dev.skip);
+          setDev({ skip: null });
+        } else if (!dev.paused) playback.advance(real * dev.speed);
+        clock.t = playback.t;
+      } else if (rand) {
         const dev = getDev();
         if (dev.skip !== null) {
           while (clock.t < dev.skip - 1e-9) step();
@@ -123,7 +133,7 @@ export function Stage({ flock, closeUp, onBehaviorChange, rand }: Props) {
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [flock, rand]);
+  }, [flock, rand, playback]);
 
   return <canvas ref={canvasRef} className="block aspect-[100/62] w-full rounded-2xl border border-border bg-muted" aria-label={`Animated ${flock.lead.world.habitat.name}`} />;
 }

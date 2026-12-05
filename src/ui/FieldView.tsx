@@ -10,6 +10,7 @@ import { Stage } from './Stage';
 import { seededRandom, withRandom } from '../birds/core/seed';
 import { getDev, setDev, useDev } from './dev';
 import { DevPanel } from './DevPanel';
+import { Playback } from './playback';
 
 export function FieldView({ species, scene }: { species: SpeciesClass; scene: HabitatId }) {
   const [variant, setVariant] = useState<Variant>('adult');
@@ -22,8 +23,10 @@ export function FieldView({ species, scene }: { species: SpeciesClass; scene: Ha
   // Flock on: the species' flock, every bird in auto mode. Picking a non-flock behavior goes back to one bird.
   const [flockOn, setFlockOn] = useState(false);
   // Dev mode: a replay builds the flock as the flock tests do, from the seed's random numbers (see dev.ts).
-  const { replay } = useDev();
-  const { flock, rand } = useMemo(() => {
+  const { replay, recording } = useDev();
+  // A recording plays in place of the bird, whichever bird the page is on.
+  const playback = useMemo(() => (recording ? new Playback(recording) : undefined), [recording]);
+  const { flock: live, rand } = useMemo(() => {
     if (replay) {
       const rand = seededRandom(replay.base, replay.seed);
       const f = withRandom(rand, () => new Flock(new species(new World(HABITATS[scene]))));
@@ -35,6 +38,7 @@ export function FieldView({ species, scene }: { species: SpeciesClass; scene: Ha
     if (flockOn) f.grow();
     return { flock: f, rand: undefined };
   }, [species, scene, variant, replay]);
+  const flock = playback?.flock ?? live;
   useEffect(() => {
     if (replay) setFlockOn(true);
   }, [replay]);
@@ -116,7 +120,7 @@ export function FieldView({ species, scene }: { species: SpeciesClass; scene: Ha
           </nav>
         </header>
 
-        <Stage flock={flock} closeUp={closeUp} onBehaviorChange={setCurrent} rand={rand} />
+        <Stage flock={flock} closeUp={closeUp} onBehaviorChange={setCurrent} rand={rand} playback={playback} />
 
         <button
           type="button"

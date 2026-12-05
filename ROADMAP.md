@@ -56,6 +56,30 @@ Still to decide when this starts: where the endpoint is hosted, and whether an a
 
 ## Deferred
 
+### Tests as scenarios the app can run live
+Deferred because it is risky and expensive: it means rewriting the simulated tests. Recordings (see `src/birds/core/record.ts`) already let any failing test be watched in the app. What they can't do is let you poke at the live birds in the console, step a frame at a time with the real code running, or try a fix and watch the same run again. This item would.
+
+**What it is.** Each simulated test in `src/birds/birds.test.ts` becomes a *scenario*: a generator function in its own module that builds the world and birds from a seeded random source and `yield`s once per step, with its checks as named assertions. Vitest runs a scenario to the end and fails on the first broken assertion. The app's dev panel lists the same scenarios and runs one live, under the same seed, with the 1/30 s steps the test takes, stopping (not throwing) where an assertion breaks.
+
+**Shape.**
+- `src/birds/scenarios/`: one module per test group, each exporting `{ name, base, scenes, run(ctx) }`. `run` is a generator; `ctx` gives the seeded random source, `step(dt)` and `check(name, ok, detail)`.
+- A small runner shared by both: in vitest it loops the generator and turns a failed `check` into a failing `expect`; in the app it steps the generator from `Stage`'s loop, under `withRandom`, the way the replay does now.
+- The dev panel's three hard-coded `TESTS` go away; the panel lists every scenario that fits the bird and scene in view.
+- New tests are written as scenarios from the start. A rule in CLAUDE.md says so, with a test that fails if a simulated test steps a world outside a scenario.
+
+**Risks.**
+- About 20 seeded test groups and many more cases (the per-behavior simulation loops, food, flocks, regressions) all have to be rewritten. Each must still fail the same way under the same SEED, or sweep history stops meaning anything. Check by running the old and new versions side by side over the same 100 seeds and comparing failures before deleting the old ones.
+- A scenario that draws random numbers in a different order from today's test is a different test. Expect some reseeding and an honest note in the PR where a failure rate changes.
+- Tests that don't seed their randomness today (single-bird auto mode, some food checks) need seeds first.
+- Generators that yield inside nested loops are harder to read than plain loops. Keep `run` flat where possible.
+
+**Plan.** In separate PRs, so each can be reviewed and swept alone:
+1. The runner and the dev panel listing, with the three flock tests the panel replays today moved over as the first scenarios. Delete `TESTS`.
+2. The flock tests, then the food tests, then the per-behavior simulation loops, then the regressions: one PR each, each with the 100-seed side-by-side comparison.
+3. The CLAUDE.md rule and its test.
+
+**Done when** every simulated test is a scenario, the dev panel can run any of them live on the bird and scene it names, and a sweep failure's SEED reproduces the same failure in the app as in vitest.
+
 ### How likely you are to see it, here and today
 What field notes should eventually answer: the odds of actually seeing this bird where you are today. That depends on location, date, habitat, time of day and how detectable the bird is, which is mostly item 2's work. World population and Red List status alone did not answer it, so they were taken out of the app; the data for all 163 assessed species is kept in [`research/rarity/`](research/rarity/README.md) as one input.
 

@@ -1,8 +1,10 @@
 import { useSyncExternalStore } from 'react';
+import type { Recording } from '../birds/core/record';
 
 /**
  * Dev mode: `devMode()` in the browser console shows a panel under the stage that replays a sweep failure, with the
- * random numbers and fixed steps the failing test ran on. `devMode(false)` hides it. It stays on across reloads.
+ * random numbers and fixed steps the failing test ran on, or plays a recording of any failing test (see
+ * core/record.ts). `devMode(false)` hides it. It stays on across reloads.
  */
 export interface Replay {
   /** The SEED the sweep printed. */
@@ -16,6 +18,8 @@ export interface Replay {
 export interface Dev {
   on: boolean;
   replay: Replay | null;
+  /** A failing test's recording, playing on the stage in place of the bird. */
+  recording: Recording | null;
   speed: number;
   paused: boolean;
   /** Run the replay forward to this second at once, then clear. */
@@ -32,7 +36,7 @@ export const TESTS = [
 /** The step the tests take, and the replay too, so it matches them exactly. */
 export const STEP = 1 / 30;
 
-let state: Dev = { on: globalThis.localStorage?.getItem('devMode') === '1', replay: null, speed: 1, paused: false, skip: null };
+let state: Dev = { on: globalThis.localStorage?.getItem('devMode') === '1', replay: null, recording: null, speed: 1, paused: false, skip: null };
 const listeners = new Set<() => void>();
 
 export function setDev(change: Partial<Dev>) {
@@ -54,6 +58,6 @@ export function useDev(): Dev {
 export const clock = { t: 0 };
 
 (globalThis as unknown as { devMode: (on?: boolean) => string }).devMode = (on = true) => {
-  setDev({ on, replay: on ? state.replay : null });
+  setDev({ on, replay: on ? state.replay : null, recording: on ? state.recording : null });
   return on ? 'Dev mode on: the replay panel is under the stage.' : 'Dev mode off.';
 };
