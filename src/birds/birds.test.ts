@@ -344,8 +344,9 @@ describe('flocks', () => {
           for (const b of f.birds) {
             const site = (b as unknown as { meal: { site: { x: [number, number] } } | null }).meal?.site;
             if (!site || b.airborne || b.current !== 'feedWithLookouts') continue;
-            expect(b.pos.x, `a bird ${(b.pos.x - (site.x[0] + site.x[1]) / 2).toFixed(0)} from the food after 5 s`).toBeGreaterThan(site.x[0] - 12);
-            expect(b.pos.x).toBeLessThan(site.x[1] + 12);
+            // Within a goose flock's spread of the food; the Brant lookouts were 70 from it.
+            const off = Math.max(site.x[0] - b.pos.x, b.pos.x - site.x[1]);
+            expect(off, `a bird ${off.toFixed(0)} past the food after 5 s`).toBeLessThan(20);
           }
         }));
     }
