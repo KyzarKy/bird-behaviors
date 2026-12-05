@@ -680,7 +680,7 @@ describe('flock auto mode', () => {
 });
 
 describe('shrub seats', () => {
-  // A shrub seats birds over the tops of its clumps first and then in among its leaves, at the spacing of every bird
+  // A shrub seats a flock over the tops of its clumps first and then in among its leaves, at the spacing of every bird
   // that perches in one: each seat in the drawn leaves, a body's room off the ground, and none on top of another.
   for (const [id, h] of Object.entries(HABITATS)) {
     for (const q of h.perches.filter((p) => p.kind === 'shrub')) {
@@ -691,8 +691,10 @@ describe('shrub seats', () => {
         const sizes = new Set(SPECIES.map((c) => make(c, id as HabitatId)).filter((b) => b.ecology.perches.includes('shrub')).map((b) => b.size));
         for (const size of sizes) {
           const gap = size * 0.6;
-          const seats = world.seatsOn(q, gap);
+          const seats = world.seatsOn(q, gap, true);
           const inside = seats.map((s, i) => [s, i] as const).filter(([s, i]) => i > 0 && s.y < top(s.x) - 1e-6);
+          // A bird on its own, or sharing a perch with flockmates, keeps to the tops.
+          expect(world.seatsOn(q, gap), 'seats inside for a bird the flock is not seating').toEqual(seats.slice(0, seats.length - inside.length));
           expect(inside.length, `room in among the leaves at a gap of ${gap.toFixed(2)}`).toBeGreaterThan(0);
           // The tops come first, as they did before the shrub had room inside: a bird that found a seat then finds the same one.
           expect(inside[0][1], 'a seat inside before one over the top').toBe(seats.length - inside.length);
