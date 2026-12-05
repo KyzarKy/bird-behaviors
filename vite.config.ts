@@ -8,5 +8,5 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: { port: 5183 },
   // The browser tests in e2e/ belong to Playwright.
-  test: { include: ['src/**/*.test.ts'] },
+  test: { include: ['src/**/*.test.ts'], setupFiles: ['src/birds/record.setup.ts'] },
 });

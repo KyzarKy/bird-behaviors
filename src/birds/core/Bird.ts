@@ -2,6 +2,7 @@ import { eatsIn, FOODS, type FoodKind, type FoodSite, type FoodSpec } from './fo
 import { behaviorsOf, resolveTraits, variantsOf, type BirdClass } from './reflect';
 import type { BehaviorTable, Ecology, FlightProfile, Item, Look, PerchKind, Script, Taxon, Variant, Variants, Vec } from './traits';
 import type { Box, Flock } from './Flock';
+import { recorder } from './record';
 import { DEEP, peekSpot, SHELVE, STAGE, type Perch, type Trunk, type World } from './World';
 
 /** Stage units per second for each m/s of real airspeed. */
@@ -431,6 +432,7 @@ export abstract class Bird {
   }
 
   update(dt: number) {
+    recorder.saw(this);
     if (this.speechTimer > 0 && (this.speechTimer -= dt) <= 0) this.pose.speech = null;
     if (!this.script) {
       this.current = null;

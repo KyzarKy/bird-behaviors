@@ -2,6 +2,7 @@
 
 ## Rules
 
+- **Everything stays in this folder.** Working notes and scratch files go in `notes/`, extra checkouts for parallel work in `.claude/worktrees/`, and sweep recordings in `recordings/`, all gitignored. Never write into the parent `Claude Projects` folder.
 - **Natural food only.** Birds eat what they eat in nature. The app never shows, mentions or encourages bird feeders, suet, birdseed or feeding stations: not in scenes, species notes, behavior cues, docs or the roadmap. A test in `src/birds/birds.test.ts` checks the species text.
 - **Carrion stays hidden.** Never draw a recognizable dead animal. Carrion is a shapeless mound behind cover (a grass tussock, a heap of kelp), it never peeks, and text says "carrion" without naming the animal.
 - **One engine, tuned by parameters.** Birds and behaviors share as much code as they reasonably can. A new bird or behavior is mostly data: a `look`, `flight`, `ecology` or `behaviors` entry, or a field a family overrides (`grazeBites`, `hoverSeconds`). When a behavior needs a movement, a pose or a catch that another bird might use, put it in `Bird` (or the nearest shared class) with parameters, not in the species. Fix a bug in the shared helper every caller goes through, not in the one species where it showed up.
@@ -14,7 +15,7 @@
 - **Sweep 20 random seeds before reporting a significant change.** The simulated tests in `src/birds/birds.test.ts` run on fixed seeds, so a plain `npm test` checks the same random paths every time. `npm run sweep` reruns them under 20 new seeds (about 12 minutes, so run it in the background) and lists each failure with its seed, marked "repeats" or "once" after a second run of that seed.
   - Significant means any change to how a bird, its food or the world moves or is drawn (`src/birds`, `src/render`), or to the tests themselves. Text-only, docs and tooling changes don't need it.
   - Run it after `npm run verify` passes, on the finished change, not on a draft.
-  - Reproduce every failure with `SEED=<n>` and classify it by the assertion that fails. A failure marked "once" may still be real: a test that doesn't seed its randomness fails at some rate, not on a seed.
+  - Reproduce every failure with `SEED=<n>` and classify it by the assertion that fails. To watch one, the sweep writes the last 20 seconds of each failing test to `recordings/<SEED>/`: run `devMode()` in the browser console and open the file under the stage. `RECORD=<dir>` does the same for any `npx vitest` run. A failure marked "once" may still be real: a test that doesn't seed its randomness fails at some rate, not on a seed.
   - Judge a failure by how often it happens, measured over many seeds (about 100), not by the one seed. Fix what is frequent or visible, such as an idle-state problem or a behavior that goes wrong most times it runs; occasional brief oddities are fine to leave. Report rare ones with their measured rate and move on, and say so when chasing one is turning into perfectionism.
   - Fix the behavior, not the seed: a fix tuned to the failing seeds can raise the overall rate, so measure the rate before and after. Never rerun until it passes. Loosen a check only to a stated rate (for example, one brief wobble per run), never to get a particular seed through.
   - Report the result to the user: seeds run, any that failed, and what came of each.
