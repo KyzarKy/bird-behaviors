@@ -11,11 +11,14 @@
 // and, with --peek, `peek`: "taken" (the one that showed), "ignored" (it hid and the bird went for another) or "jumped".
 // --all adds every other behavior (displays, flight, songs, flock behaviors). A flock behavior is run by a grown flock and
 // framed on the whole flock; the trace follows the first bird.
+// --seed=N picks the run (default 1): the same seed gives the same run, so a burst can be aimed from an earlier sheet.
+// Close-up, burst and seed runs get their own file names (-close, -burst, -s<N>) and don't overwrite the plain sheet.
 // --close zooms in on the bird, about a third of the frame across, to judge its stance or pose.
 // --burst=t0:t1 fills the sheet with frames 0.1 s apart from t0 to t1 seconds, for rhythm (probing, drumming, wingbeats).
 // Every sheet also gets <sheet>.trace.json: `rows`, the bird every 1/30 s (position, `alt` above the ground or water,
 // rotation, pitch, neck, head, crouch, wings, flap, speed, `state`: air, under, afloat, ground or perch, and the bill tip,
 // in stage units; `size` is the bird's drawn length in the same units, so heights read in body lengths);
+// speed is along the path (vertical too), and tailFan is in the rows.
 // `events`, each change of state with the pose at that moment and `peakAlt`, the highest it got in the state it left
 // (a dive's entry angle and the height it fell from); and `pecks`, every peck() call with its time, count and speed.
 import { chromium } from '@playwright/test';
@@ -26,6 +29,7 @@ const args = process.argv.slice(2);
 const withPeek = args.includes('--peek');
 const all = args.includes('--all');
 const close = args.includes('--close');
+const seed = Number(args.find((a) => a.startsWith('--seed='))?.slice(7) ?? 1);
 const burst = args.find((a) => a.startsWith('--burst='))?.slice(8).split(':').map(Number) ?? null;
 const [out, filter = ''] = args.filter((a) => !a.startsWith('--'));
 if (!out) throw new Error('usage: npm run sheets -- <outdir> [regex]');
@@ -52,20 +56,24 @@ const meta = [];
 try {
 for (const [name, scene, key] of todo) {
   const res = await page.evaluate(
-    async ([name, scene, key, withPeek, burst, close]) => {
+    async ([name, scene, key, withPeek, burst, close, seed]) => {
       const { SPECIES } = await import('/src/birds/taxonomy/index.ts');
       const { behaviorsOf } = await import('/src/birds/core/reflect.ts');
       const { HABITATS, World, STAGE, peekSpot } = await import('/src/birds/core/World.ts');
       const { eatsIn, FOODS } = await import('/src/birds/core/food.ts');
       const { drawBird } = await import('/src/render/drawBird.ts');
       const { Flock } = await import('/src/birds/core/Flock.ts');
+      const { seededRandom } = await import('/src/birds/core/seed.ts');
+      // The same run every time for the same seed, so a burst window picked from one sheet catches the same moment in the next.
+      const realRandom = Math.random;
+      Math.random = seededRandom(seed);
       const { drawFoodBack, drawFoodFront } = await import('/src/render/drawFood.ts');
       const { drawBackdrop, drawForeground } = await import('/src/render/drawWorld.ts');
       const cls = SPECIES.find((c) => c.taxon.common === name);
       const spec = behaviorsOf(cls).find((b) => b.key === key).spec;
       const kind = eatsIn(spec, scene);
       const bird = new cls(new World(HABITATS[scene]));
-      if (bird.missing(key)) return null;
+      if (bird.missing(key)) return (Math.random = realRandom), null;
       const flock = spec.flock ? new Flock(bird) : null;
       if (flock) flock.grow();
       const birds = flock ? flock.birds : [bird];
@@ -176,7 +184,7 @@ for (const [name, scene, key] of todo) {
         return bird.airborne ? 'air' : bird.onGround ? 'ground' : 'perch';
       };
       const r2 = (v) => +v.toFixed(2);
-      let state = stateOf(), peakAlt = -Infinity, x1 = bird.pos.x;
+      let state = stateOf(), peakAlt = -Infinity, x1 = bird.pos.x, y1 = bird.pos.y;
       const peck = bird.peck.bind(bird);
       bird.peck = function* (...a) {
         pecks.push({ t: r2(t), n: a[0], speed: a[1], x: r2(bird.pos.x) });
@@ -193,8 +201,9 @@ for (const [name, scene, key] of todo) {
         }
         peakAlt = Math.max(peakAlt, alt);
         const bill = bird.billTip();
-        rows.push({ t: r2(t), x: r2(x), y: r2(bird.pos.y), alt: r2(alt), speed: r2(Math.abs(x - x1) * 30), state: s, ...pose, crest: r2(p.crest), tailAngle: r2(p.tailAngle), beakOpen: r2(p.beakOpen), carry: p.carry, bill: [r2(bill.x), r2(bill.y)] });
+        rows.push({ t: r2(t), x: r2(x), y: r2(bird.pos.y), alt: r2(alt), speed: r2(Math.hypot(x - x1, bird.pos.y - y1) * 30), state: s, ...pose, crest: r2(p.crest), tailAngle: r2(p.tailAngle), tailFan: r2(p.tailFan), beakOpen: r2(p.beakOpen), carry: p.carry, bill: [r2(bill.x), r2(bill.y)] });
         x1 = x;
+        y1 = bird.pos.y;
       };
       if (flock) flock.perform(key);
       else bird.perform(key);
@@ -204,7 +213,7 @@ for (const [name, scene, key] of todo) {
       let frame = 0;
       let taken = 0;
       if (!burst) snap();
-      while (bird.current !== null && frame < 60 * 90) {
+      while (birds.some((b) => b.current !== null) && frame < 60 * 90) {
         const x0 = bird.pos.x;
         const before = takes.length;
         if (flock) flock.update(1 / 60);
@@ -270,12 +279,13 @@ for (const [name, scene, key] of todo) {
       s.font = '12px sans-serif';
       lines.forEach((l, i) => s.fillText(l, 6, 34 + 14 * i));
       pick.forEach(({ c }, i) => s.drawImage(c, (i % cols) * W, top + Math.floor(i / cols) * H));
+      Math.random = realRandom;
       return { url: sheet.toDataURL('image/png'), trace: { size: +bird.size.toFixed(2), length: bird.look.length, rows, events, pecks }, takes, secs: +t.toFixed(1), label: spec.label, kind, cue: spec.cue, backward: +backward.toFixed(1), peek };
     },
-    [name, scene, key, withPeek, burst, close],
+    [name, scene, key, withPeek, burst, close, seed],
   );
   if (!res) continue;
-  const file = `${name.replace(/[^A-Za-z]+/g, '')}-${scene}-${key}.png`;
+  const file = `${name.replace(/[^A-Za-z]+/g, '')}-${scene}-${key}${close ? '-close' : ''}${burst ? '-burst' : ''}${seed !== 1 ? `-s${seed}` : ''}.png`;
   writeFileSync(`${out}/${file}`, Buffer.from(res.url.split(',')[1], 'base64'));
   writeFileSync(`${out}/${file.replace(/png$/, 'trace.json')}`, JSON.stringify(res.trace));
   meta.push({ file, name, scene, key, label: res.label, kind: res.kind, cue: res.cue, secs: res.secs, takes: res.takes, backward: res.backward, peek: res.peek });
