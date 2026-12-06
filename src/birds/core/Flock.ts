@@ -262,7 +262,7 @@ export class Flock {
       const [rows, longer]: [Vec[], Vec[]] = [[], []];
       for (const q of spots) {
         let inRow = 0;
-        for (const s of world.seatsOn(q, apart)) {
+        for (const s of world.seatsOn(q, apart, true)) {
           if (s.x < room.x[0] || s.x > room.x[1] || s.y < room.y[0] || s.y > room.y[1]) continue;
           // Going away: not back to the tree it is in, or off to both sides.
           if (away && (s.x - c.x) * side < 12) continue;
