@@ -1252,18 +1252,20 @@ export abstract class Pelecanidae extends Pelecaniformes {
     note: 'Huge birds with a throat pouch hung from a very long bill. The pouch scoops fish and drains water before the bird swallows.',
   };
 
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 12, power: 0.25, agility: 0.2, braking: 0.15, glide: 0.85, flapRate: 2.2, flapDuty: 0.5, cyclePeriod: 4, ceiling: 25 };
-  static override ecology: Partial<Ecology> = { flockSize: 8, flockJuveniles: 0.25, perches: ['post', 'rock', 'log'], gait: 'walk', groundSpeed: 2, posture: 0.2 };
+  // "Heavy flaps interspersed with long glides" [BW]: under half of each cycle flapping. Floats and swims on the
+  // water after a dive [ML 668065260, ML 655211889]. Sources in research/birds/pelecanidae.md.
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 12, power: 0.25, agility: 0.2, braking: 0.15, glide: 0.85, flapRate: 2.2, flapDuty: 0.35, cyclePeriod: 4, ceiling: 25 };
+  static override ecology: Partial<Ecology> = { flockSize: 8, flockJuveniles: 0.25, perches: ['post', 'rock', 'log'], gait: 'walk', groundSpeed: 2, posture: 0.2, swims: true };
   static override look: Partial<Look> = { build: 0.7, neckLength: 0.4, legLength: 0.1, tailLength: 0.18, wingSpan: 1.75, headSize: 0.45, beakShape: 'stout', beakLength: 2.4 };
 
   static override behaviors: BehaviorTable<Pelecanidae> = {
     skim: {
       label: 'Skim the swell',
-      cue: 'Glides in a line just above the water with the wingtips close to the surface, flapping a few times and then gliding again. The air cushion under the wings saves energy. Cormorants flap continuously and fly lower.',
+      cue: 'Glides in a line just above the water, rising and falling with the swells, a few heavy flaps and then a long glide.',
     },
     lineFlight: {
       label: 'Fly in a line',
-      cue: 'Pelicans travel in single file low over the waves, flapping and gliding in unison.',
+      cue: 'Pelicans travel in single file or a V low over the waves, flapping and gliding in unison; higher up they fly in loose formation.',
       flock: true,
       weight: 2,
     },
@@ -1273,17 +1275,39 @@ export abstract class Pelecanidae extends Pelecaniformes {
     return { ...super.restingPose(), neck: 1.25, neckExt: 0.6 };
   }
 
+  /**
+   * Low along the water from the end nearer the bird, out the way it is going (it never turns back): a few heavy
+   * flaps, then a long glide, and again while there is water left, rising and falling a little as it goes, then
+   * down onto the water ahead.
+   */
   *skim(): Script {
-    const water = this.world.habitat.water;
-    if (!water) return;
-    yield* this.flyTo({ x: water.from + 4, y: 1.6 }, { land: false });
-    yield* this.flyTo({ x: water.from + rand(28, 34), y: 1.2 }, { land: false, glide: true });
-    yield* this.flyTo(this.findPerch() ?? this.groundSpot(water.from - 8, 6));
+    const wet = this.world.swimRange();
+    if (!wet) return;
+    const [lo, hi] = wet;
+    const dir = this.pos.x < (lo + hi) / 2 ? 1 : -1;
+    // Farther out from a high perch, so it drops off ahead in a slant rather than hooking back down under itself.
+    const out = 3 + 0.6 * Math.max(0, this.pos.y - 3);
+    const start = dir > 0 ? clamp(this.pos.x + out, lo, hi - 20) : clamp(this.pos.x - out, lo + 20, hi);
+    // The glides end short of the far end of the water, where it comes down on it, ahead: it never turns back.
+    const end = dir > 0 ? hi - 4 : lo + 4;
+    const swell = rand(0, Math.PI * 2);
+    const y = (x: number) => 2 + 0.7 * Math.sin(swell + x * 0.35);
+    yield* this.flyTo({ x: start, y: y(start) }, { land: false, speed: 0.6 });
+    for (let x = start, flaps = true; (end - x) * dir > 1; flaps = !flaps) {
+      // A few beats, then a glide two or three times as long, slowing a little as it goes.
+      const leg = flaps ? 7 : rand(18, 24);
+      const stop = dir > 0 ? Math.min(end, x + leg) : Math.max(end, x - leg);
+      for (; (stop - x) * dir > 0.5; ) {
+        x = dir > 0 ? Math.min(stop, x + 5) : Math.max(stop, x - 5);
+        yield* this.flyTo({ x, y: y(x) }, { land: false, glide: !flaps, speed: flaps ? 0.4 : 0.32 });
+      }
+    }
+    yield* this.flyTo({ x: dir > 0 ? hi : lo, y: 0 });
     yield* this.relax();
   }
 
   *lineFlight(): Script {
-    yield* this.formationFlight('line', 4);
+    yield* this.formationFlight('line', 3, { unison: true, overWater: true });
   }
 }
 
@@ -1333,9 +1357,14 @@ export class BrownPelican extends Pelecanus {
     forage: {
       eats: 'baitfish',
       label: 'Plunge-dive',
-      cue: 'Circles 30 feet or more above the water, then folds the wings and drops headfirst with a huge splash onto a school of fish. It comes up with the pouch full, tips the bill down to drain the water, then swallows. No other large waterbird here dives from this height.',
+      cue: 'Circles 30 feet or more above the water, sometimes as high as 60, then swings the wings back and drops headfirst, twisting to the left, with a huge splash onto a school of fish. It comes up with the pouch full of water, tips the bill down to drain it, then throws its head back to swallow. It is the only pelican here that dives from the air.',
     },
   };
+
+  // Dives from 30 to 60 ft up [BW, AU]: heights in the scene are relative, so near the top of the stage (the owner:
+  // "a really high dive"), with the ceiling raised to reach it.
+  static override flight: Partial<FlightProfile> = { ceiling: 44 };
+  protected diveHeight = 40;
 
   override forage(): Script {
     return this.plungeDive();
@@ -1345,15 +1374,28 @@ export class BrownPelican extends Pelecanus {
     const water = this.world.habitat.water;
     if (!water) return;
     const x = this.preySpot({ x: water.from + rand(12, 26), y: 0 }).x;
-    yield* this.flyTo({ x: x - 12, y: 14 }, { land: false });
-    yield* this.flyTo({ x: x - 2, y: 15 }, { land: false, speed: 0.6 });
-    yield* this.plungeAt(x, { speed: 2.2 });
-    yield* this.flyTo(this.findPerch() ?? this.groundSpot(water.from - 8, 6));
-    // Drains the pouch, then tips the fish down.
-    yield* this.poseTo({ head: -1.2, neck: 0.8 }, 0.3);
-    yield* this.wait(0.5);
-    yield* this.poseTo({ head: 0.9, neck: 1.3 }, 0.2);
+    const top = Math.min(this.sky, this.diveHeight);
+    // Up high over the school and round in a circle on set wings [AAB-OV], then over into the dive.
+    const r = 7;
+    yield* this.flyTo({ x: x - r, y: top - 6 }, { land: false });
+    yield* this.soarCircles(rand(3.5, 5.5), { x, y: top }, r);
+    // Wings swept back and raised in a V above the back, not tucked tight; a steep head-first drop, twisting to the
+    // left [AAB-LH, AAB-OV, ML 668065260, ML 655211889]. The splash a narrow white column about twice the bird's
+    // height [ML 668065260]. Comes up and sits on the water.
+    yield* this.plungeAt(x, { speed: 2.4, fold: { sweep: 0.85, raise: 0.8, pitch: -1.45, twist: 0.9 }, splash: this.size * 2, surface: true });
+    // The pouch full of water [AAB-LH]: the bill held down on the water to drain it, then the neck up with the bill
+    // still pointing down, then the head thrown back, bill up, to swallow [AU, ML 668065260].
+    this.pose.throat = 1;
+    yield* this.poseTo({ head: -1.15, neck: 0.75 }, 0.35);
+    yield* this.tween(1.4, (t) => (this.pose.throat = 1 - 0.6 * t));
+    yield* this.poseTo({ head: -1.0, neck: 1.25, throat: 0.25 }, 0.4);
+    yield* this.tween(0.8, (t) => (this.pose.throat = 0.25 * (1 - t)));
+    yield* this.poseTo({ head: 1.0, neck: 1.4, throat: 0 }, 0.2);
+    yield* this.wait(0.4);
     this.hold(null);
+    yield* this.relax(0.4);
+    yield* this.wait(rand(1, 2));
+    yield* this.flyTo(this.findPerch() ?? this.groundSpot(water.from - 8, 6));
     yield* this.relax();
   }
 }

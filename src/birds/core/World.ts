@@ -59,6 +59,8 @@ export interface Particle extends Vec {
   life: number;
   /** The bird whose behavior put it down, so only that behavior's end clears it. */
   by?: Bird;
+  /** Drawn radius, if not the kind's usual size. */
+  r?: number;
 }
 
 /** A food on show. A piece a bird takes is gone until its behavior ends, then the food is as it was. */
@@ -237,6 +239,18 @@ export class World {
         gravity: 25,
         life: 0.5 + Math.random() * 0.5,
       });
+    }
+  }
+
+  /**
+   * A narrow column of spray thrown up from the water surface at x, its top `height` units up: a big plunge-diver's
+   * splash (ENGINE.md M1), against `burst`'s low puff. Falls back to the water and is gone.
+   */
+  spout(x: number, height: number, count = 70) {
+    const g = 60;
+    for (let i = 0; i < count; i++) {
+      const vy = Math.sqrt(2 * g * height) * (0.45 + 0.55 * Math.random());
+      this.emit('splash', x + (Math.random() - 0.5) * 1.2, 0, { vx: (Math.random() - 0.5) * height * 0.12, vy, gravity: g, life: (2 * vy) / g, r: 0.45 });
     }
   }
 

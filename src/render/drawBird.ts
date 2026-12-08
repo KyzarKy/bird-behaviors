@@ -136,13 +136,15 @@ export function drawItem(ctx: Ctx, kind: Item | string, s: number) {
   ctx.restore();
 }
 
-function drawWing(ctx: Ctx, color: string, a: number, b: number, span: number, flap: number) {
-  let lift = span * Math.sin(flap * 1.2);
+function drawWing(ctx: Ctx, color: string, a: number, b: number, span: number, flap: number, sweep = 0) {
+  // Swept back (a plunge-diver's dive), the tip reaches toward the tail and the wing stands less far off the body.
+  let lift = span * Math.sin(flap * 1.2) * (1 - 0.4 * sweep);
+  const tipX = -a * 0.25 - span * (0.14 + 0.55 * sweep);
   // Edge-on, a set wing still has some visible thickness.
   if (Math.abs(lift) < span * 0.1) lift = span * 0.1 * (lift < 0 ? -1 : 1);
   shape(ctx, color, () => {
     ctx.moveTo(a * 0.5, b * 0.25);
-    ctx.quadraticCurveTo(a * 0.35, lift * 0.9 + b * 0.25, -a * 0.25 - span * 0.14, lift + b * 0.25);
+    ctx.quadraticCurveTo(a * 0.35, lift * 0.9 + b * 0.25, tipX, lift + b * 0.25);
     ctx.quadraticCurveTo(-a * 0.75, lift * 0.4 + b * 0.25, -a * 0.65, b * 0.25);
     ctx.closePath();
   });
@@ -214,7 +216,7 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
   ctx.rotate(-gape);
   if (k.pouch) {
     // A throat pouch slung under the lower bill, bulging when it holds fish.
-    const sag = depth * (p.carry ? 2.2 : 0.9);
+    const sag = depth * (p.carry ? 2.2 : 0.9) + depth * 2.5 * p.throat;
     shape(ctx, k.pouch, () => {
       ctx.moveTo(-hr * 0.4, -depth * 0.2);
       ctx.quadraticCurveTo(len * 0.35, -depth / 2 - sag * 2, len * 0.85, -depth * 0.3);
@@ -339,8 +341,10 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   }
 
   ctx.translate(0, cy);
-  if (p.roll) ctx.scale(1, Math.cos(p.roll));
   ctx.rotate(p.pitch);
+  // Rolled about its long axis, the bird shows edge-on: thinner across the body, in the body's own frame, so a
+  // head-down diver's twist doesn't shorten it.
+  if (p.roll) ctx.scale(1, Math.cos(p.roll));
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = L * 0.012;
 
@@ -362,7 +366,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.save();
     ctx.translate(a * 0.12, 0);
     ctx.globalAlpha = 0.8;
-    drawWing(ctx, k.underwing ?? k.wing, a, b, span, p.flap);
+    drawWing(ctx, k.underwing ?? k.wing, a, b, span, p.flap, p.sweep);
     ctx.restore();
   }
 
@@ -411,7 +415,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   ctx.restore();
 
   if (open) {
-    drawWing(ctx, k.wing, a, b, span, p.flap);
+    drawWing(ctx, k.wing, a, b, span, p.flap, p.sweep);
   } else {
     shape(ctx, k.wing, () => ctx.ellipse(-a * 0.12, b * 0.12, a * 0.72, b * 0.55, -0.12, 0, TAU));
     if (k.wingBar) {
