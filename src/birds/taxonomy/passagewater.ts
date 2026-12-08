@@ -1384,7 +1384,7 @@ export class BrownPelican extends Pelecanus {
     // The pouch full of water [AAB-LH]: the bill held down on the water to drain it, then the neck up with the bill
     // still pointing down, then the head thrown back, bill up, to swallow [AU, ML 668065260].
     this.pose.throat = 1;
-    yield* this.poseTo({ head: -1.3, neck: 0.4 }, 0.35);
+    yield* this.poseTo({ head: -1.15, neck: 0.75 }, 0.35);
     yield* this.tween(1.4, (t) => (this.pose.throat = 1 - 0.6 * t));
     yield* this.poseTo({ head: -1.0, neck: 1.25, throat: 0.25 }, 0.4);
     yield* this.tween(0.8, (t) => (this.pose.throat = 0.25 * (1 - t)));
