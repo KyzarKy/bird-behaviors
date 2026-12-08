@@ -151,11 +151,11 @@ export abstract class Colaptes extends Picidae {
       }
       yield* this.moveOnGround(to);
       for (let bout = Math.ceil(rand(1, 3)); bout >= 0; bout--) {
-        yield* this.jabBurst(rand(1, 3), stance);
+        yield* this.jabBurst(rand(0.8, 2.4), stance);
         if (bout === 0) break;
         // A look-up: head level, body still low.
         yield* this.poseTo({ ...crouch, neck: rest.neck - 0.3, head: 0 }, 0.12);
-        yield* this.wait(rand(0.2, 0.55));
+        yield* this.wait(rand(0.15, 0.45));
       }
       yield* this.relax(0.15);
     }

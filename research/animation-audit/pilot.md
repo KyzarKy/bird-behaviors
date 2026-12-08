@@ -68,6 +68,7 @@ Verdict: gaps (3)
 Fix: add a `tongue` pose field (length in bill lengths) to `Bird.pose`, drawn from the bill tip in `drawBird`; `peck()` extends it on the down-stroke when the food has `tongue: true` in `FOODS` (ants, nectar, sap). Let `foodSpot` ask for a hop of at least one body length when the bird has been in one spot for two clusters.
 Shares fix with: tongue -> hummingbirds (nectar), sapsuckers, hitchUp probing, Wryneck-type feeders; hop -> every ground forager.
 Sheets: NorthernFlicker-yard-forage.png, NorthernFlicker-beach-forage.png, close/NorthernFlicker-yard-forage.png, burst/NorthernFlicker-yard-forage.png (2.0-2.9 s)
+Status 2026-12-08: fixed in the flicker PR (branch `flicker-ant-probe`): flat crouch, jab bouts with look-ups (`Bird.jabBurst`), hops to a new spot, tongue flick (`Pose.tongue`, `Look.tongueReach`) between bouts only. Description changed to research/birds/picidae.md's proposed wording. Claims 5 and 6 now ✅ (tongue drawn, at most 2 in past the bill to scale with the drawn body); claim checks in `src/birds/claims.test.ts`. The tongue comes out once per run while hopping, not on the down-stroke as the fix sketch said: the owner's recall puts it between bouts.
 
 ## Northern Flicker · Drum · `Picidae.drum` (drum)
 Cue: A fast, even roll on the most resonant dead wood available. Drumming is the woodpecker’s song: it claims territory, and it is far faster than feeding taps.

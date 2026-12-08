@@ -116,7 +116,7 @@ const CLAIMS: Claim[] = [
         const run = rows.slice(b.from, b.to + 1);
         const secs = run[run.length - 1].t - run[0].t;
         expect(secs, 'a bout lasts about 1-3 s').toBeGreaterThanOrEqual(0.9);
-        expect(secs).toBeLessThanOrEqual(3.5);
+        expect(secs).toBeLessThanOrEqual(3.2);
         expect(new Set(run.map((r) => r.x)).size, 'in one spot').toBe(1);
         // Each jab lifts the head a little and drives it back: a peak in `head`.
         const peaks = run.filter((r, i) => i > 0 && i < run.length - 1 && r.head > run[i - 1].head && r.head >= run[i + 1].head).map((r) => r.t);

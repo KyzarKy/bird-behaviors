@@ -203,11 +203,11 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
     ctx.save();
     ctx.rotate(gape / 2);
     ctx.strokeStyle = '#d9707a';
-    ctx.lineWidth = Math.max(0.5, depth * 0.12);
+    ctx.lineWidth = depth * 0.25;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(len * 0.3, 0);
-    ctx.quadraticCurveTo(len + out * 0.5, 0, tip - Math.abs(p.tongueSide) * out * 0.25, p.tongueSide * out * 0.35);
+    ctx.quadraticCurveTo(len + out * 0.5, 0, tip - Math.abs(p.tongueSide) * out * 0.25, p.tongueSide * out * 0.6);
     ctx.stroke();
     ctx.restore();
   }
