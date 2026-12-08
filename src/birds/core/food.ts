@@ -91,6 +91,8 @@ export interface FoodSite {
   units?: Vec[];
   /** The food is on top of something a bird stands on to feed (the drift log): this x range of it, at height `y`. */
   stand?: [number, number];
+  /** The food is in the bark of every climbable trunk: World puts its places there and sets `x`, `y` and `spread` from them. */
+  onBark?: boolean;
   /** The food lies along the seabed, at whatever depth the bottom is: a piece's y is its height above the bottom. */
   onBottom?: boolean;
 }
@@ -139,7 +141,7 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     ants: { x: [24, 27], y: 0 },
     grassBugs: { x: [15, 30], y: 0 },
     litterBugs: { x: [60, 73], y: 0 },
-    barkBugs: { x: [31, 33], y: 15, spread: 14 },
+    barkBugs: { x: [0, 100], y: 15, onBark: true },
     // Under the leaves at the ends of the low oak limbs, along the bottom of the crown, and at the twig tips of the shrub.
     leafBugs: {
       x: [44, 98],

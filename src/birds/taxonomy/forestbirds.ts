@@ -232,7 +232,7 @@ export abstract class Certhiidae extends Passeriformes {
           this.pose.crouch = 0.3 * Math.sin(Math.PI * t);
         });
         yield* this.wait(0.12);
-        if (step % 3 === 2) yield* this.peck(1, 0.5);
+        if (step % 3 === 2 || this.pos.y >= top - 2) yield* this.peck(1, 0.5);
         if (step % 5 === 4) {
           side = -side as 1 | -1;
           this.cling(side, true);

@@ -90,17 +90,16 @@ export interface Peek extends Vec {
  * Where the animal in a peek is at this moment of it: some run, hop or swim while they show. The
  * drawing follows this, and so does a bird that goes after the one it saw.
  */
-export function peekSpot(p: Peek, habitat: Habitat): Vec {
+export function peekSpot(p: Peek, _habitat: Habitat): Vec {
   const t = p.t / p.seconds;
   switch (p.kind) {
     case 'grassBugs':
       return { x: p.x + 2.4 * t, y: p.y + 1.6 * Math.sin(Math.PI * Math.min(1, t * 1.5)) };
     case 'litterBugs':
       return { x: p.x + 1.6 * Math.sin(Math.PI * t), y: p.y };
-    case 'barkBugs': {
-      const trunk = habitat.trunks.find((k) => Math.abs(k.x - p.x) < 3);
-      return { x: (trunk?.x ?? p.x) + 0.3, y: 5 + ((p.x * 37.13) % 1) * 20 + 1.5 * t };
-    }
+    case 'barkBugs':
+      // From one of its places in the bark (see `World.place`), a little way up the trunk.
+      return { x: p.x + 0.3, y: p.y + 1.5 * t };
     case 'leafBugs':
       return { x: p.x - 0.4 + 0.6 * t, y: p.y };
     case 'sandCritters':
@@ -147,9 +146,21 @@ export class World {
   stock(kinds: FoodKind[]) {
     const sites = FOOD_SITES[this.habitat.id];
     this.food = [...new Set([...EXTRAS[this.habitat.id], ...kinds])].flatMap((kind) => {
-      const site = sites[kind];
+      const site = sites[kind] && this.place(sites[kind]);
       return site ? [{ kind, site, units: (site.units ?? []).map((u) => ({ x: u.x, y: site.onBottom ? this.floorY(u.x) + u.y : u.y, gone: false })), flushed: false, away: 0 }] : [];
     });
+  }
+
+  /** Food in the bark goes on every climbable trunk: places every 2 up its bark, and the x range across them. */
+  private place(site: FoodSite): FoodSite {
+    const trunks = this.habitat.trunks.filter((t) => t.climb);
+    if (!site.onBark || !trunks.length) return site;
+    const units: Vec[] = [];
+    for (const { x, climb } of trunks) for (let y = climb![0] + 1; y <= climb![1] - 1.5; y += 2) units.push({ x, y });
+    const xs = trunks.map((t) => t.x);
+    const ys = units.map((u) => u.y);
+    const [y0, y1] = [Math.min(...ys), Math.max(...ys)];
+    return { ...site, x: [Math.min(...xs) - 1.5, Math.max(...xs) + 1.5], y: (y0 + y1) / 2, spread: (y1 - y0) / 2 + 1, units };
   }
 
   site(kind: FoodKind | null): FoodSite | null {
@@ -329,7 +340,8 @@ export const HABITATS: Record<HabitatId, Habitat> = {
     land: [4, 96],
     litter: [60, 73],
     trunks: [
-      { x: 12, top: 44, width: 2.2, climb: null, color: '#5b4636' },
+      // The fir's crown is drawn in front of birds, so its bark is climbable only below the crown.
+      { x: 12, top: 44, width: 2.2, climb: [2, 10], color: '#5b4636' },
       { x: 32, top: 34, width: 1.9, climb: [2, 30], color: '#8d8478' },
       { x: 86, top: 22, width: 2.4, climb: [2, 15], color: '#6b5443' },
     ],
@@ -388,7 +400,8 @@ export const HABITATS: Record<HabitatId, Habitat> = {
     ground: 'sand',
     land: [4, 55],
     water: { from: 58 },
-    trunks: [{ x: 8, top: 42, width: 2.2, climb: null, color: '#8d8478' }],
+    // A bare snag above the beach: bark from the foot to just under the top.
+    trunks: [{ x: 8, top: 42, width: 2.2, climb: [2, 38], color: '#8d8478' }],
     limbs: [[8, 30, 16, 33, 0.6]],
     foliage: [
       { x: 1, y: 7, r: 9, color: '#3a6b45' },

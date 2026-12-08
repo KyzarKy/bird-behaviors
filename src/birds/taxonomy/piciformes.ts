@@ -71,7 +71,8 @@ export abstract class Picidae extends Piciformes {
         this.pose.crouch = 0.4 * Math.sin(Math.PI * t);
       });
       yield* this.wait(0.16);
-      if (step % 3 === 2) {
+      // Every third hitch, and the last one, so a short climb (under the fir's crown) feeds too.
+      if (step % 3 === 2 || this.pos.y >= top - 2) {
         yield* this.wait(rand(0.2, 0.5));
         yield* this.peck(Math.ceil(rand(2, 4)), 0.8);
         this.world.burst('chip', this.pos.x, this.pos.y + this.size * 0.5, 2, this.pose.rotation < 0 ? 1 : -1);
