@@ -72,6 +72,19 @@ function bouts(rows: Trace['rows']) {
 /** Northern Flicker tongue reach in stage units: 2 in (0.0508 m) past the bill, to scale with the drawn body. */
 const flickerTongueCap = (size: number) => (0.0508 / 0.31) * size;
 
+/** A Brown Pelican's plunge: the rows of the drop (head down in the air, to the first row under water) and the rest. */
+function plunge(rows: Trace['rows']) {
+  // From tipping over high up to the water (under it, or in shallows only to the surface).
+  const top = rows.findIndex((r) => r.state === 'air' && r.alt > 20 && r.pitch < -0.5);
+  const entry = rows.findIndex((r, i) => i > top && r.state !== 'air');
+  return { entry, top, drop: rows.slice(top, entry), after: rows.slice(entry) };
+}
+
+/** Frames of a flock behavior with every bird in the air, as rows of each bird at that frame. */
+function allAloft(birds: Trace['birds']) {
+  return birds[0].rows.map((_, i) => birds.map((b) => b.rows[i])).filter((fr) => fr.every((r) => r.state === 'air'));
+}
+
 /** Seeds every claim is checked on: a description holds every time the behavior runs, not on one lucky run. */
 const SEEDS = [1, 2, 3];
 
@@ -160,6 +173,105 @@ const CLAIMS: Claim[] = [
       const hop = (r: Trace['rows'][number]) => r.alt > 0.05;
       expect(rows.some((r) => hop(r) && r.t < t && r.t > t - 1), 'hops just before').toBe(true);
       expect(rows.some((r) => hop(r) && r.t > t && r.t < t + 1), 'hops just after').toBe(true);
+    },
+  },
+  {
+    species: 'Brown Pelican', scene: 'beach', behavior: 'forage',
+    claim: 'Circles 30 feet or more above the water, sometimes as high as 60 (high up the stage: heights are relative)',
+    check({ rows, events }) {
+      const dive = events.find((e) => e.from === 'air' && (e.to === 'under' || e.to === 'afloat'));
+      expect(dive, 'dives').toBeDefined();
+      expect(dive!.peakAlt, 'drops from high up the stage (51 tall)').toBeGreaterThanOrEqual(30);
+      expect(plunge(rows).top, 'tips over into a dive high up').toBeGreaterThan(-1);
+      const high = rows.slice(0, plunge(rows).top).filter((r) => r.state === 'air' && r.alt > 25 && r.x > 58);
+      expect(new Set(high.map((r) => r.facing)).size, 'round a circle up there: one way, then back').toBe(2);
+    },
+  },
+  {
+    species: 'Brown Pelican', scene: 'beach', behavior: 'forage',
+    claim: 'Swings the wings back and drops headfirst, twisting',
+    check({ rows }) {
+      const { entry, drop } = plunge(rows);
+      // Past the tip-over (the first 0.4 s), down to the water.
+      const fall = drop.slice(12);
+      expect(fall.length, 'a long drop').toBeGreaterThan(15);
+      expect(fall.every((r) => r.wings === 'open' && r.sweep >= 0.6 && r.flap >= 0.5), 'wings swept back and raised, not tucked').toBe(true);
+      expect(Math.max(...fall.map((r) => r.roll)), 'twists on the way down').toBeGreaterThanOrEqual(0.6);
+      const at = rows[entry - 1];
+      expect(at.pitch, 'steep').toBeLessThanOrEqual(-1.3);
+      expect(at.head, 'bill first').toBeLessThanOrEqual(-1.2);
+      const [a, b] = [drop[0], drop[drop.length - 1]];
+      expect(Math.abs(b.x - a.x), 'near vertical: far more down than across').toBeLessThan(0.35 * (a.y - b.y));
+    },
+  },
+  {
+    species: 'Brown Pelican', scene: 'beach', behavior: 'forage',
+    claim: 'With a huge splash',
+    check({ rows, size }) {
+      const { entry } = plunge(rows);
+      const spray = rows.slice(entry, entry + 45).map((r) => r.splash);
+      expect(Math.max(...spray), 'a column of spray over a body length tall').toBeGreaterThanOrEqual(1.2 * size);
+      expect(Math.max(...spray), 'no taller than twice the bird [ML 668065260]').toBeLessThanOrEqual(2 * size);
+    },
+  },
+  {
+    species: 'Brown Pelican', scene: 'beach', behavior: 'forage',
+    claim: 'Comes up with the pouch full of water, tips the bill down to drain it, then throws its head back to swallow',
+    check({ rows }) {
+      const afloat = plunge(rows).after.filter((r) => r.state === 'afloat');
+      const full = afloat.findIndex((r) => r.throat >= 0.9);
+      expect(full, 'pouch full on the water').toBeGreaterThan(-1);
+      const drain = afloat.slice(full).filter((r) => r.head <= -0.9 && r.carry);
+      expect(drain.length / 30, 'bill held down for a second or more').toBeGreaterThanOrEqual(1);
+      expect(drain[drain.length - 1].throat, 'the pouch empties').toBeLessThan(drain[0].throat - 0.5);
+      const toss = afloat.findIndex((r) => r.head >= 0.8 && r.carry && r.t > drain[drain.length - 1].t);
+      expect(toss, 'head thrown back, bill up, after draining').toBeGreaterThan(-1);
+      expect(afloat.slice(toss).some((r) => !r.carry), 'then swallows').toBe(true);
+    },
+  },
+  {
+    species: 'Brown Pelican', scene: 'beach', behavior: 'skim',
+    claim: 'Glides in a line just above the water, rising and falling with the swells, a few heavy flaps and then a long glide',
+    check({ rows, size }) {
+      // Out over the water, from when it is first down low to when it comes down on the water.
+      const low = rows.findIndex((r) => r.state === 'air' && r.x > 62 && r.alt < 3);
+      const end = rows.findIndex((r, i) => i > low && r.state !== 'air');
+      // Less the last half second, coming down onto the water.
+      const run = rows.slice(low, end - 15);
+      expect(run.length / 30, 'a long run low over the water').toBeGreaterThanOrEqual(1.2);
+      expect(Math.max(...run.map((r) => r.alt)), 'just above it').toBeLessThanOrEqual(0.3 * size);
+      expect(Math.min(...run.map((r) => r.alt)), 'never in it').toBeGreaterThan(0.3);
+      const alts = run.map((r) => r.alt);
+      expect(Math.max(...alts) - Math.min(...alts), 'rising and falling').toBeGreaterThanOrEqual(0.8);
+      expect(new Set(run.map((r) => r.facing)).size, 'one way: it never turns back').toBe(1);
+      // Glides: wings held set (flap 0.12) frame after frame.
+      const set = (r: Trace['rows'][number]) => r.flap === 0.12;
+      const glide = run.reduce((best, r, i) => (set(r) ? Math.max(best, i - run.slice(0, i + 1).map(set).lastIndexOf(false)) : best), 0) / 30;
+      const flapping = run.filter((r) => !set(r)).length / 30;
+      expect(glide, 'a long glide').toBeGreaterThanOrEqual(1.2);
+      expect(flapping, 'and some flapping').toBeGreaterThan(0.5);
+    },
+  },
+  {
+    species: 'Brown Pelican', scene: 'beach', behavior: 'lineFlight',
+    claim: 'Pelicans travel in single file low over the waves, flapping and gliding in unison',
+    check({ birds, size }) {
+      const aloft = allAloft(birds);
+      expect(aloft.length / 30, 'the whole flock in the air together a while').toBeGreaterThan(1);
+      // Strung out in a line: at one height, each bird a good way from the next.
+      const file = aloft.filter((fr) => {
+        const xs = fr.map((r) => r.x).sort((a, b) => a - b);
+        const ys = fr.map((r) => r.alt);
+        return Math.max(...ys) - Math.min(...ys) <= 1.5 && xs.slice(1).every((x, i) => x - xs[i] >= 0.5 * size);
+      });
+      expect(file.length / 30, 'single file for a second or more').toBeGreaterThanOrEqual(1);
+      expect(file.every((fr) => fr.every((r) => r.alt <= 0.6 * size)), 'low').toBe(true);
+      expect(file.some((fr) => fr.every((r) => r.x > 58)), 'over the water').toBe(true);
+      // In step at least 85% of the time: a bird coming down to land beats its wings on its own, and one moving from
+      // one leg to the next is a frame out while its wings ease over.
+      const step = file.filter((fr) => Math.max(...fr.map((r) => r.flap)) - Math.min(...fr.map((r) => r.flap)) < 0.05);
+      expect(step.length / file.length, 'wings in step').toBeGreaterThanOrEqual(0.85);
+      expect(file.some((fr) => fr[0].flap === 0.12) && file.some((fr) => fr[0].flap !== 0.12), 'flapping and gliding').toBe(true);
     },
   },
 ];

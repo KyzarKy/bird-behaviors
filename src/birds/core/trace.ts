@@ -21,6 +21,10 @@ export interface TraceRow {
   bill: [number, number];
   /** Tongue out past the bill tip, in stage units (straight-line, so a side swing reads a little shorter), and its swing. */
   tongue: number; tongueSide: number;
+  /** Wings swept back toward the tail (0..1) and the pouch swollen with water (0..1). */
+  sweep: number; throat: number;
+  /** Top of the spray from any splash in the scene, above the water surface; 0 with none in the air. */
+  splash: number;
 }
 
 export interface TraceEvent extends Pick<TraceRow, 't' | 'x' | 'pitch' | 'rotation' | 'neck' | 'head' | 'crouch' | 'wings' | 'flap' | 'facing'> {
@@ -44,6 +48,8 @@ const r2 = (v: number) => Math.round(v * 100) / 100;
 export function traceState(bird: Bird): TraceState {
   const water = bird.world.habitat.water;
   const wet = !!water && bird.pos.x > water.from && bird.pos.y < 0.2;
+  // A swimmer sitting on the water rests on it (onGround), but it floats; it doesn't wade.
+  if (bird.afloat) return 'afloat';
   if (bird.onGround) return wet ? 'wading' : 'ground';
   if (wet && !bird.airborne && !bird.ecology.swims && bird.pos.y < 0) return 'wading';
   if (wet) return bird.pos.y < -0.05 ? 'under' : 'afloat';
@@ -96,6 +102,8 @@ export class Tracer implements BirdTrace {
       crest: r2(p.crest), tailAngle: r2(p.tailAngle), tailFan: r2(p.tailFan), beakOpen: r2(p.beakOpen),
       carry: p.carry ?? null, bill: [r2(bill.x), r2(bill.y)],
       tongue: r2(p.tongue * (bird.look.tongueReach ?? 0) * (bird.size / bird.look.length)), tongueSide: r2(p.tongueSide),
+      sweep: r2(p.sweep), throat: r2(p.throat),
+      splash: r2(Math.max(0, ...bird.world.particles.filter((q) => q.kind === 'splash').map((q) => q.y))),
     });
     this.last = { x, y: bird.pos.y };
   }

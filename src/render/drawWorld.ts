@@ -141,7 +141,7 @@ export function drawForeground(ctx: Ctx, world: World) {
         dot(ctx, '#b79f7a', 0.3);
         break;
       case 'splash':
-        dot(ctx, '#eaf6fb', 0.25);
+        dot(ctx, '#eaf6fb', p.r ?? 0.25);
         break;
       case 'chip':
         dot(ctx, '#a08060', 0.18);
