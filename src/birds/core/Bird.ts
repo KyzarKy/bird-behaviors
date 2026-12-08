@@ -1460,8 +1460,9 @@ export abstract class Bird {
   }
 
   /**
-   * A blink-fast tongue flick (ENGINE.md R3): bill a little open, the tongue shot straight out along it, its tip
-   * swung a little to one side, then drawn back. The head doesn't move. Never past `Look.tongueReach`.
+   * A tongue flick (ENGINE.md R3): bill a little open, the tongue shot straight out along it, its tip swung a little
+   * to one side, then drawn back, over `seconds` (the default 0.2 s is the flicker's blink-fast flick). The head
+   * doesn't move. Never past `Look.tongueReach`.
    */
   protected *tongueFlick(reach = 1, seconds = 0.2): Script {
     const p = this.pose;
