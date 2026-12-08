@@ -397,7 +397,13 @@ export class Flock {
     this.area = this.anchor();
     this.moveArea = perched ? this.perchArea(to) : this.anchor({ x: to, y: 0 });
     this.plan.clear();
-    const stations = [...this.birds].sort(() => Math.random() - 0.5);
+    // Fisher-Yates: a sort with a random comparator is biased, and orders differently in Node and the browser, so the
+    // same seed would draw different runs in the tests and on a contact sheet.
+    const stations = [...this.birds];
+    for (let i = stations.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [stations[i], stations[j]] = [stations[j], stations[i]];
+    }
     [...this.birds]
       .sort((a, b) => a.pos.x - b.pos.x)
       .forEach((b, i) => {
