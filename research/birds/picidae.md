@@ -1,0 +1,118 @@
+# Woodpeckers (Picidae)
+Sources used: BirdWeb [BW-sp] https://www.birdweb.org/birdweb/bird/<northern_flicker|downy_woodpecker|hairy_woodpecker|pileated_woodpecker|red-breasted_sapsucker>; Audubon Guide [AU-sp] https://www.audubon.org/field-guide/bird/<name>; All About Birds overview [AAB-sp-OV] and life history [AAB-sp-LH] https://www.allaboutbirds.org/guide/<Name>/overview and /lifehistory; Macaulay Library videos (ML <number>); owner's video [OWN] `PXL_20261203_172749152.mp4`. "[BW general]" = the woodpecker-family paragraph on every BirdWeb page. Full list at the end.
+Last researched: 2026-12-07, for roadmap item 2 (animations match descriptions).
+
+Not found in any source read (text or video): wingbeat rates, drum rates in hits per second, chip distances. Drum patterns can't be judged from video frames (sound), so no clip was used for them.
+
+## Northern Flicker (Colaptes auratus)
+### Flight
+- Strongly undulating [BW]; "rising and falling smoothly as they intersperse periods of flapping with gliding" [AAB-NOFL-LH]. Wings broad, rounded [AU].
+- Flash of color in the wings (yellow East, red West) and a bright white rump in flight [AAB-NOFL-OV]; underwing "reddish-orange" [BW] / "salmon-pink" [AU].
+- When flushed, "often perch erect on thin horizontal branches rather than hitching up or around a tree trunk" [AAB-NOFL-LH]. Sometimes catches insects in the air [AU].
+### Probe for ants (`antProbe`)
+Description now: "A woodpecker on the ground, on a lawn or the open sand above the beach. Hops, then drives its bill into the ground again and again in one spot, lapping ants with a tongue that reaches two inches past the bill tip."
+- Mainly forages on the ground, sometimes among sparrows and blackbirds [AAB-NOFL-LH]; hops on the ground [AU]; lawns, parks, grassland, sagebrush, sand dunes [BW]; open fields with scattered trees, parks, suburbs [AAB-NOFL-LH].
+- Goes after ants underground, "hammering at the soil the way other woodpeckers drill into wood" [AAB-NOFL-LH]; digs with its slightly curved bill [AAB-NOFL-OV].
+- Tongue: "can dart out 2 inches beyond the end of the bill to snare prey" [AAB-NOFL-LH]; "long barbed tongue to lap up the ants" [AAB-NOFL-OV].
+- Posture and rhythm: ML 615680919 at 0:01.5-0:03.0 and 0:06.0-0:07.4: body held flat and horizontal, belly close to the grass, head down with the bill in the turf; small up-down head movements between 0.1 s frames while the body stays still; head-down bouts about 1-3 s, broken by look-ups of 0.5-1 s with the bill level (0:01.8-0:02.2, 0:06.5-0:07.3); bill driven steeply down at 0:02.3-0:02.5. [OWN] agrees: crouched flat and low, bursts of rapid jabs in one hole at a changing rhythm, tongue flicks, brief look-ups. 2 clips agree.
+- Tongue not visible in ML 615680919 (resolution); seen as flicks in [OWN] only.
+- Verdict: incomplete. Ground, lawn, hops, ants, one spot, lapping tongue, 2 inches: right [AAB-NOFL-LH, AAB-NOFL-OV, AU]. "Open sand above the beach": sources say "sand dunes" [BW]; keep, close enough. Missing the drawable posture: flat crouch, head-down bouts with look-ups [ML 615680919, OWN].
+- Proposed wording: "A woodpecker on the ground, on a lawn or the open sand above the beach. Hops, then crouches low and flat and hammers its bill into the soil in one spot, lifting its head now and then to look around. Laps up the ants with a barbed tongue that reaches two inches past the bill tip."
+### Drum (`drum`, shared `Picidae.drum`, also Downy's `Dryobates.drum`)
+Description now: "A fast, even roll on the most resonant dead wood available. Drumming is the woodpecker's song: it claims territory, and it is far faster than feeding taps."
+- Drumming is communication and territory defense; "the object is to make as loud a noise as possible", so they sometimes drum on metal; one flicker on a tractor was heard half a mile away [AAB-NOFL-OV].
+- Woodpeckers "drum loudly against pieces of wood or metal" in place of song; "feeding birds make surprisingly little noise even when they're digging vigorously into wood" [AAB-DOWO-OV].
+- Verdict: incomplete. Song/territory right [AAB-NOFL-OV, AAB-DOWO-OV]. "Most resonant ... available" right in spirit (loudest object, wood or metal) [AAB-NOFL-OV]. "Fast, even roll": no source found. "Far faster than feeding taps": no source found; sources contrast loudness, not speed [AAB-DOWO-OV].
+- Proposed wording (if no rate source turns up): "A loud roll on whatever rings loudest: a dead limb, sometimes metal. Drumming is the woodpecker's song: it claims territory, and it is far louder than the quiet taps of feeding."
+
+## Downy Woodpecker (Dryobates pubescens)
+### Flight
+- Undulating, "alternating quick wingbeats with folding the wings against the body" [AAB-DOWO-LH]; Flap/Glide, Rapid Wingbeats [AU]. Wings broad, rounded, short [AU]. Length 5-7 in, span 9.8-11.8 in [AU].
+- Spring courtship flights between trees "with slow, fluttering wingbeats that look almost butterfly-like" [AAB-DOWO-LH].
+### Hitch up the trunk (`hitchUp`, shared `Picidae.hitchUp`)
+Description now: "Lands low and works upward in jerks, tail pressed to the bark as a prop, stopping to tap and probe for beetle grubs and ants. Reaches the top, drops to the base of the next tree, and starts again."
+- Moves quickly over trunks, branches and weed stems, "characteristically leaning against its stiffened tail feathers for support" [AAB-DOWO-LH]; woodpeckers brace with claws and stiff tail [BW general].
+- Downies "move horizontally and downwards on trees much more readily than most other woodpeckers" [AAB-DOWO-LH].
+- Hairy hitches up "springing upward with both feet at once" [AAB-HAWO-LH] (the jerk; said of the Hairy).
+- Food: beetle larvae in wood or bark, ants, caterpillars [AAB-DOWO-LH].
+- Verdict: incomplete. Tail prop, upward jerks, beetle grubs and ants: right [AAB-DOWO-LH, AAB-HAWO-LH]. "Lands low", "reaches the top, drops to the base of the next tree": no source found. A Downy also moves sideways and down readily [AAB-DOWO-LH].
+- Proposed wording: "Hitches up the trunk in jerks, springing with both feet at once, tail pressed to the bark as a prop, stopping to tap and probe for beetle grubs and ants. A Downy also works sideways and down the trunk more readily than most woodpeckers." (Drop the next-tree loop unless a source turns up.)
+### Probe weed stems (`stemProbe`)
+Description now: "Small enough to work thin stalks and shrub twigs that would bend under a Hairy. Hangs on a weed stem, taps lightly to get at the seed and the grubs inside, and moves on. A Hairy is almost always on a trunk or a big limb."
+- "Perched atop tall weeds such as goldenrod in late summer, hammering away at a plant gall to get at the larva inside" [AAB-DOWO-LH]; "balancing on slender plant galls, sycamore seed balls" [AAB-DOWO-OV]; eats "insects living on or in the stems of weeds", "hammering at goldenrod galls to extract the fly larvae" [AAB-DOWO-OV].
+- Often acrobatic, hanging upside down [AU]; mullein and other herbaceous stalks [BW]; in winter males feed more on small branches and weed stems, females on larger branches and trunks [AAB-DOWO-OV].
+- Hairy: "never feed on weed stalks, cattails, or reeds" [AAB-HAWO-LH]; forages along trunks and main branches [AAB-HAWO-OV].
+- Verdict: incomplete. Weed stems, a Hairy on trunks: right [AAB-DOWO-LH, AAB-HAWO-LH]. "Taps lightly": sources say "hammering" at galls [AAB-DOWO-LH]. "Seed": sources name larvae in galls and stems [AAB-DOWO-OV]; acorns and grains are in the diet generally [AAB-DOWO-LH] but not from stems. "Would bend under a Hairy": no source found. "Almost always": the source says "never" for weed stalks [AAB-HAWO-LH].
+- Proposed wording: "Small enough to forage on weed stems and slender twigs. Perches on top of a tall weed such as goldenrod and hammers at a gall to get the larva inside, often hanging upside down, then moves on. A Hairy never feeds on weed stalks; it works trunks and big limbs."
+### Drum (`Dryobates.drum`)
+- Same description and verdict as the shared `Picidae.drum` above. Downy drums "loudly on dead limbs" [AU-DOWO].
+
+## Hairy Woodpecker (Leuconotopicus villosus)
+(No audited unit of its own; facts kept because Downy and Pileated descriptions compare with it.)
+- Flight: Flap/Glide, Rapid Wingbeats, Undulating [AU]. Length 7.1-10.2 in, span 13-16.1 in [AU].
+- "Erect, straight-backed posture on tree trunks"; bill much longer than the Downy's "almost thornlike bill" [AAB-HAWO-OV].
+- Hitches "leaning back against their stiff tail feathers and springing upward with both feet at once" [AAB-HAWO-LH].
+- "Energetic tapping" audible when foraging [AAB-HAWO-OV]. Drums frequently in spring [BW]. No drum rate found.
+- Follows Pileated Woodpeckers, drawn by "the heavy sounds of a pileated excavating", and works the deep holes after it leaves [AAB-HAWO-OV]. Drinks at sapsucker wells [AAB-HAWO-OV, AU].
+- Conflict: raises both wings over the back at about 45 degrees, cranes the head back [AAB-HAWO-LH].
+
+## Pileated Woodpecker (Dryocopus pileatus)
+### Flight
+- "Strong, but slow and slightly undulating; the wingbeats are deep but quick and somewhat unevenly paced" [AAB-PIWO-LH]. White underwing linings and wrist patch in flight [BW]. Length 16-19 in, span 26-29 in [AU]; nearly crow-sized [AAB-PIWO-OV].
+### Excavate a hole (`excavate`)
+Description now: "Braces its tail, throws its whole body back, and hits the trunk with single heavy blows to reach the carpenter ants inside. Chips fly several feet. No other woodpecker here leaves holes this big or this squared off."
+- Forages in large dead wood: snags, stumps, logs on the forest floor [AAB-PIWO-LH]; often on logs and near tree bases, at all heights [AAB-PIWO-OV].
+- "Use their long neck to pull far back from the tree, then make powerful strikes with their heavy bill, pulling with their feet to increase the strength of the blow. The sound is often audible as a heavy thunk, and large chips of wood collect on the ground below" [AAB-PIWO-LH].
+- Holes: "impressive rectangular excavations that can be a foot or more long and go deep inside the wood", following carpenter-ant tunnels [AAB-PIWO-LH]; "unique rectangular holes" [AAB-PIWO-OV]; can break small trees in half [AAB-PIWO-OV]; "oval or rectangular" [BW].
+- Video: ML 547384101 at 0:02.0-0:03.5: on a mossy log at ground level, head driven down into the wood (0:02.8-0:03.0), then pulled up and back with a strip of bark in the bill (0:02.2-0:02.6, 0:03.1-0:03.4), one cycle about 0.6-1 s; body stays upright, tail on the log; debris drops beside the log. ML 377122381 (two males on a trunk): no strikes in the frames checked. 1 clip shows working; it shows tearing, not single blows.
+- Verdict: incomplete, partly wrong. Tail braced, heavy blows, carpenter ants, big squared-off holes: right [AAB-PIWO-LH, AAB-PIWO-OV]. "Throws its whole body back": sources say it pulls back with the long neck and pulls with its feet [AAB-PIWO-LH]. "Chips fly several feet": no source found; source says large chips collect on the ground below [AAB-PIWO-LH]. Missing: often low, on logs and stumps [AAB-PIWO-OV].
+- Proposed wording: "Braces its tail, pulls its long neck far back, and hits the dead wood with powerful single blows, heard as a heavy thunk, to reach the carpenter ants inside. Large chips pile up on the ground below. Often works low, on stumps and fallen logs. No other woodpecker here leaves rectangular holes this big, often a foot or more long."
+### Drum (`Dryocopus.drum`)
+Description now: "A slow, loud roll that speeds up and then trails off, carrying a long way through the woods. A Hairy or Downy is much faster and much quieter."
+- "Deep, loud drumming" [AAB-PIWO-OV]; "can be heard for long distances" [BW]; loud drumming defends territory [AU].
+- Downy drums "loudly" [AU-DOWO, AAB-DOWO-OV].
+- Verdict: incomplete, partly wrong. Loud, carries far: right [AAB-PIWO-OV, BW]. "Slow", "speeds up and then trails off": no source found. "Much quieter" Downy/Hairy: contradicted, Downy drums loudly [AU-DOWO, AAB-DOWO-OV]. "Much faster": no source found.
+- Proposed wording (if no pattern source turns up): "A deep, loud roll that carries a long way through the woods."
+
+## Red-breasted Sapsucker (Sphyrapicus ruber)
+### Flight
+- Undulating, alternating flapping and gliding [AAB-RBSA-LH]; wings broad, rounded [AU]; flies out to catch insects in midair [AAB-RBSA-LH, AU].
+### Tend sap wells (`tapWells`)
+Description now: "Drills a column of small square holes up one trunk, flies off, and comes back to lick them in order. Other woodpeckers peck at random and do not return to the same spot."
+- "Neat horizontal rows of holes", returns to feed on sap and insects [BW]; "tiny holes ... in neatly spaced rows", returns periodically [AU]; "drilling rows of shallow wells in shrubs and trees, and then lapping up the sap with their brush-tipped tongues" [AAB-RBSA-OV]; "drill shallow holes in trees to facilitate the flow of sap" [AAB-RBSA-LH].
+- Tongue "shorter than those of other woodpeckers, with brushy tips that help them lap up sap" [AAB-RBSA-LH].
+- "Both males and females spend most of their time near their wells, and guard them from other sapsuckers, bird species, and mammals", with head thrusting, wing flicking and loud calls [AAB-RBSA-LH].
+- Others use the wells: many insects, birds and mammals [AAB-RBSA-OV]; Rufous Hummingbirds nest near wells and follow a sapsucker to fresh ones [AAB-RBSA-OV]; Hairy drinks at sapsucker wells [AAB-HAWO-OV, AU].
+- Well shape (video): ML 417418551 at 0:01-0:46 and 0:09 close: a patch about the bird's body size or larger, densely covered in dark rectangular wells, each wider than tall, side by side in horizontal rows stacked tightly above one another; bark around them worn orange-red; bird clings at the patch edge with the bill at the wells for most of the clip (0:01-0:33). 1 clip. Tongue not visible.
+- Verdict: wrong. "Column up one trunk": sources say horizontal rows [BW, AU, AAB-RBSA-OV], and the video shows a grid of stacked rows [ML 417418551]. "Small square holes": shallow [AAB-RBSA-LH], rectangular in the video [ML 417418551]; "square" close enough. "Flies off and comes back": sources say it spends most of its time near the wells and guards them [AAB-RBSA-LH]; returns "periodically" [AU]. "Lick": right, brush-tipped tongue laps sap [AAB-RBSA-LH]. "In order": no source found. "Other woodpeckers ... do not return": contradicted, Hairy drinks at the wells [AAB-HAWO-OV].
+- Proposed wording: "Drills rows of small, shallow wells across a trunk, row above row, then stays near them and laps up the sap that seeps out with its brush-tipped tongue, chasing off other birds. Hummingbirds and other woodpeckers come to drink at its wells."
+### Drum (`Sphyrapicus.drum`)
+Description now: "Not a roll. A quick burst that slows into separate taps, like a stuttering Morse code, and it is repeated at the same pace. Downy and Hairy keep an even beat."
+- "Irregular, stuttering drumming" [AAB-RBSA-OV].
+- Verdict: incomplete. "Stuttering", not an even roll: right [AAB-RBSA-OV]. "Quick burst that slows into separate taps", "repeated at the same pace", "Downy and Hairy keep an even beat": no source found.
+- Proposed wording (if no pattern source turns up): "Not a smooth roll: an irregular, stuttering drum."
+
+## Still open (no source found after text and video)
+- Flicker drum "fast, even"; "far faster than feeding taps".
+- hitchUp "lands low", "drops to the base of the next tree".
+- stemProbe "would bend under a Hairy".
+- Pileated "chips fly several feet"; drum "slow ... speeds up and then trails off"; Downy/Hairy "much faster".
+- Sapsucker "licks them in order"; drum "burst that slows into separate taps", "repeated at the same pace".
+- Leads not yet read: Birds of the World accounts (Wiebe & Moore 2017 flicker; Jackson & Ouellet 2002 Downy; Bull & Jackson 2011 Pileated; cited on the AAB pages), and the AAB Sounds pages for drum patterns.
+
+## Sources
+- [BW-sp] Seattle Audubon BirdWeb species pages (see top), accessed 2026-12-07 (pilot draft).
+- [AU-sp] Audubon Guide to North American Birds species pages (see top), accessed 2026-12-07 (pilot draft). AU-DOWO = Downy page.
+- [AAB-NOFL-OV] All About Birds, Northern Flicker Overview, https://www.allaboutbirds.org/guide/Northern_Flicker/overview, accessed 2026-12-07
+- [AAB-NOFL-LH] All About Birds, Northern Flicker Life History, https://www.allaboutbirds.org/guide/Northern_Flicker/lifehistory, accessed 2026-12-07
+- [AAB-DOWO-OV] / [AAB-DOWO-LH] All About Birds, Downy Woodpecker Overview / Life History, https://www.allaboutbirds.org/guide/Downy_Woodpecker/overview, /lifehistory, accessed 2026-12-07
+- [AAB-HAWO-OV] / [AAB-HAWO-LH] All About Birds, Hairy Woodpecker Overview / Life History, https://www.allaboutbirds.org/guide/Hairy_Woodpecker/overview, /lifehistory, accessed 2026-12-07
+- [AAB-PIWO-OV] / [AAB-PIWO-LH] All About Birds, Pileated Woodpecker Overview / Life History, https://www.allaboutbirds.org/guide/Pileated_Woodpecker/overview, /lifehistory, accessed 2026-12-07
+- [AAB-RBSA-OV] / [AAB-RBSA-LH] All About Birds, Red-breasted Sapsucker Overview / Life History, https://www.allaboutbirds.org/guide/Red-breasted_Sapsucker/overview, /lifehistory, accessed 2026-12-07
+- [ML 615680919] Macaulay Library, Northern Flicker, Andrew Thomas, 18 Apr 2023, Spokane WA, https://macaulaylibrary.org/asset/615680919, watched 2026-12-07
+- [ML 547384101] Macaulay Library, Pileated Woodpecker, Seth Honig, 19 Mar 2023, Great Falls Park VA, https://macaulaylibrary.org/asset/547384101, watched 2026-12-07
+- [ML 377122381] Macaulay Library, Pileated Woodpecker, Seth Honig, 11 Oct 2021, Huntley Meadows VA, https://macaulaylibrary.org/asset/377122381, watched 2026-12-07
+- [ML 417418551] Macaulay Library, Red-breasted Sapsucker, Will Brooks, 18 Feb 2022, Pierce Co. WA, https://macaulaylibrary.org/asset/417418551, watched 2026-12-07
+- [OWN] Owner's video `PXL_20261203_172749152.mp4` (Northern Flicker on the ground), 2026-12-03; observations from the pilot draft.
+
+Method for video: frames grabbed at set times from the page's own player and laid out in a grid with their timestamps; 0.1 s steps for rhythm.
