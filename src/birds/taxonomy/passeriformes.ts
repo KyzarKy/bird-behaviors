@@ -646,8 +646,9 @@ export abstract class Sittidae extends Passeriformes {
     yield* this.flyToTrunk(trunk, top - 1, false);
     for (let step = 0; this.pos.y > bottom + 2; step++) {
       const y0 = this.pos.y;
+      const y1 = Math.max(y0 - this.size * 0.4, bottom + 2);
       yield* this.tween(0.1, (t) => {
-        this.pos.y = y0 - this.size * 0.4 * t;
+        this.pos.y = y0 + (y1 - y0) * t;
         this.pose.crouch = 0.4 * Math.sin(Math.PI * t);
       });
       yield* this.wait(0.1);

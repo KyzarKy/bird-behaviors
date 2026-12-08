@@ -297,7 +297,7 @@ function onBark(rows: Trace['rows'], trunks: Trunk[]) {
     const t = trunks.find((k) => Math.abs(Math.abs(r.x - k.x) - k.width / 2) < 0.05);
     expect(t, `at ${r.t}s, x ${r.x}: on a trunk's edge`).toBeTruthy();
     expect(r.y, `at ${r.t}s: up the bark, not below it`).toBeGreaterThanOrEqual(t!.climb![0]);
-    expect(r.y, `at ${r.t}s: no higher than the bark goes`).toBeLessThanOrEqual(t!.climb![1] + 0.5);
+    expect(r.y, `at ${r.t}s: no higher than the bark goes`).toBeLessThanOrEqual(t!.climb![1]);
   }
   return new Set(clinging.map((r) => trunks.find((k) => Math.abs(Math.abs(r.x - k.x) - k.width / 2) < 0.05)));
 }

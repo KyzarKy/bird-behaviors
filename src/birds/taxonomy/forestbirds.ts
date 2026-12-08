@@ -227,8 +227,9 @@ export abstract class Certhiidae extends Passeriformes {
       let side = yield* this.flyToTrunk(trunk, bottom + 0.5, true);
       for (let step = 0; this.pos.y < top - 2; step++) {
         const y0 = this.pos.y;
+        const y1 = Math.min(y0 + this.size * 0.35, top - 2);
         yield* this.tween(0.1, (t) => {
-          this.pos.y = y0 + this.size * 0.35 * t;
+          this.pos.y = y0 + (y1 - y0) * t;
           this.pose.crouch = 0.3 * Math.sin(Math.PI * t);
         });
         yield* this.wait(0.12);
