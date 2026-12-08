@@ -1,0 +1,129 @@
+import type { Bird, Pose } from './Bird';
+import type { Flock } from './Flock';
+
+/**
+ * A trace of how a bird moved through a behavior, read by the contact-sheet tool (`scripts/sheets.mjs`) and by the
+ * claim checks in `src/birds/claims.test.ts`. Angles are radians; pitch 0 is level, negative is nose-down. Lengths
+ * are stage units; divide by `size` (the drawn body length) for body lengths.
+ */
+export type TraceState = 'air' | 'under' | 'afloat' | 'wading' | 'ground' | 'perch';
+
+export interface TraceRow {
+  t: number; x: number; y: number;
+  /** Height above the ground, or above the water surface where there is water (negative is under it). */
+  alt: number;
+  /** Along the path, vertical too, in units per second. */
+  speed: number;
+  state: TraceState;
+  pitch: number; rotation: number; roll: number; neck: number; neckExt: number; head: number; headThrust: number;
+  crouch: number; wings: 'folded' | 'open'; flap: number; facing: number; stride: number;
+  crest: number; tailAngle: number; tailFan: number; beakOpen: number; carry: Pose['carry'];
+  bill: [number, number];
+}
+
+export interface TraceEvent extends Pick<TraceRow, 't' | 'x' | 'pitch' | 'rotation' | 'neck' | 'head' | 'crouch' | 'wings' | 'flap' | 'facing'> {
+  from: TraceState;
+  to: TraceState;
+  /** The highest `alt` reached in the state it left: the height a dive fell from. */
+  peakAlt: number;
+}
+
+/** One `peck()` call: when, how many jabs, how deep (1 is a full jab), and where. */
+export interface TracePeck { t: number; n: number; depth: number; x: number }
+
+export interface BirdTrace { rows: TraceRow[]; events: TraceEvent[]; pecks: TracePeck[] }
+
+const r2 = (v: number) => Math.round(v * 100) / 100;
+
+/**
+ * Where the bird is, by its position as well as its flags: a plunge-diver stays `airborne` through the splash, and a
+ * wader standing knee-deep is `wading`, not under.
+ */
+export function traceState(bird: Bird): TraceState {
+  const water = bird.world.habitat.water;
+  const wet = !!water && bird.pos.x > water.from && bird.pos.y < 0.2;
+  if (bird.onGround) return wet ? 'wading' : 'ground';
+  if (wet && !bird.airborne && !bird.ecology.swims && bird.pos.y < 0) return 'wading';
+  if (wet) return bird.pos.y < -0.05 ? 'under' : 'afloat';
+  // Off the ground and not flying: perched, or in the air for a hop (read `alt` to tell them apart).
+  return bird.airborne ? 'air' : 'perch';
+}
+
+/** Records one bird. Call `record(t)` every 1/30 s; `pecks` fill in as the bird calls `peck()`. */
+export class Tracer implements BirdTrace {
+  rows: TraceRow[] = [];
+  events: TraceEvent[] = [];
+  pecks: TracePeck[] = [];
+  private state: TraceState;
+  private peakAlt = -Infinity;
+  private last: { x: number; y: number };
+  private t = 0;
+
+  constructor(private bird: Bird) {
+    const self = this;
+    this.state = traceState(bird);
+    this.last = { x: bird.pos.x, y: bird.pos.y };
+    // `peck` is protected; the trace wraps it from outside, the way a spy would.
+    const b = bird as unknown as { peck: (times?: number, depth?: number, eat?: boolean) => Generator };
+    const peck = b.peck.bind(bird);
+    b.peck = function* (times = 1, depth = 1, eat = true) {
+      self.pecks.push({ t: r2(self.t), n: times, depth, x: r2(bird.pos.x) });
+      return yield* peck(times, depth, eat);
+    };
+  }
+
+  record(t: number) {
+    const { bird } = this;
+    this.t = t;
+    const p = bird.pose, x = bird.pos.x, s = traceState(bird);
+    const water = bird.world.habitat.water;
+    const alt = water && x > water.from ? bird.pos.y : bird.pos.y - bird.world.floorY(x);
+    const pose = { pitch: r2(p.pitch), rotation: r2(p.rotation), neck: r2(p.neck), head: r2(p.head), crouch: r2(p.crouch), wings: p.wings, flap: r2(p.flap), facing: p.facing };
+    if (s !== this.state) {
+      this.events.push({ t: r2(t), from: this.state, to: s, ...pose, peakAlt: r2(this.peakAlt), x: r2(x) });
+      this.state = s;
+      this.peakAlt = -Infinity;
+    }
+    this.peakAlt = Math.max(this.peakAlt, alt);
+    const bill = bird.billTip();
+    const dt = this.rows.length ? t - this.rows[this.rows.length - 1].t : 0;
+    const speed = dt > 0 ? Math.hypot(x - this.last.x, bird.pos.y - this.last.y) / dt : 0;
+    this.rows.push({
+      t: r2(t), x: r2(x), y: r2(bird.pos.y), alt: r2(alt), speed: r2(speed), state: s, ...pose,
+      roll: r2(p.roll), neckExt: r2(p.neckExt), headThrust: r2(p.headThrust), stride: r2(p.stride),
+      crest: r2(p.crest), tailAngle: r2(p.tailAngle), tailFan: r2(p.tailFan), beakOpen: r2(p.beakOpen),
+      carry: p.carry ?? null, bill: [r2(bill.x), r2(bill.y)],
+    });
+    this.last = { x, y: bird.pos.y };
+  }
+
+  toJSON(): BirdTrace {
+    return { rows: this.rows, events: this.events, pecks: this.pecks };
+  }
+}
+
+/**
+ * Runs a behavior to its end (or 90 s) and traces every bird in it: the one bird, or every bird of a flock.
+ * `onStep(t, frame)` runs once after the behavior starts (frame 0) and after every 1/60 s step.
+ */
+export function runTraced(lead: Bird, key: string, opts: { flock?: Flock | null; onStep?: (t: number, frame: number) => void } = {}) {
+  const { flock = null, onStep } = opts;
+  const birds = flock ? flock.birds : [lead];
+  const tracers = birds.map((b) => new Tracer(b));
+  if (flock) flock.perform(key);
+  else lead.perform(key);
+  for (const tr of tracers) tr.record(0);
+  onStep?.(0, 0);
+  let t = 0, frame = 0;
+  while (birds.some((b) => b.current !== null) && frame < 60 * 90) {
+    if (flock) flock.update(1 / 60);
+    else {
+      lead.world.step(1 / 60);
+      lead.update(1 / 60);
+    }
+    t += 1 / 60;
+    if (++frame % 2 === 0) for (const tr of tracers) tr.record(t);
+    onStep?.(t, frame);
+  }
+  return { seconds: t, traces: tracers.map((tr) => tr.toJSON()) };
+}

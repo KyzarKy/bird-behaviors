@@ -10,27 +10,30 @@
 // meta.json in <outdir> has the label, description, length and takes of every sheet, plus `backward` (seconds moving backward)
 // and, with --peek, `peek`: "taken" (the one that showed), "ignored" (it hid and the bird went for another) or "jumped".
 // --all adds every other behavior (displays, flight, songs, flock behaviors). A flock behavior is run by a grown flock and
-// framed on the whole flock; the trace follows the first bird.
+// framed on the whole flock (with --close, on the first bird); the trace has every bird.
 // --seed=N picks the run (default 1): the same seed gives the same run, so a burst can be aimed from an earlier sheet.
 // Close-up, burst and seed runs get their own file names (-close, -burst, -s<N>) and don't overwrite the plain sheet.
 // --close zooms in on the bird, about a third of the frame across, to judge its stance or pose.
-// --burst=t0:t1 fills the sheet with frames 0.1 s apart from t0 to t1 seconds, for rhythm (probing, drumming, wingbeats).
-// Every sheet also gets <sheet>.trace.json: `rows`, the bird every 1/30 s (position, `alt` above the ground or water,
-// rotation, pitch, neck, head, crouch, wings, flap, speed, `state`: air, under, afloat, ground or perch, and the bill tip,
-// in stage units; `size` is the bird's drawn length in the same units, so heights read in body lengths);
-// speed is along the path (vertical too), and tailFan is in the rows.
-// `events`, each change of state with the pose at that moment and `peakAlt`, the highest it got in the state it left
-// (a dive's entry angle and the height it fell from); and `pecks`, every peck() call with its time, count and speed.
+// --burst=t0:t1 fills the sheet with frames 0.1 s apart from t0 to t1 seconds, for rhythm (probing, drumming, wingbeats);
+// it implies --all.
+// Every sheet also gets <sheet>.trace.json, recorded by src/birds/core/trace.ts (the claim checks in
+// src/birds/claims.test.ts read the same trace): `rows`, the bird every 1/30 s (position, `alt` above the ground or
+// water, the pose, speed along the path, `state`: air, under, afloat, wading, ground or perch, and the bill tip, in stage
+// units); `events`, each change of state with the pose then and `peakAlt` (a dive's entry angle and the height it fell
+// from); `pecks`, every peck() with its count and depth. `size` is the drawn body length, so heights read in body
+// lengths. `rows`, `events` and `pecks` are the first bird's; `birds` has the same for every bird of a flock.
 import { chromium } from '@playwright/test';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
 
 const args = process.argv.slice(2);
+const bad = args.find((a) => a.startsWith('--') && !/^--(peek|all|close|seed=\d+|burst=[\d.]+:[\d.]+)$/.test(a));
+if (bad) throw new Error(`unknown option ${bad}: use --peek, --all, --close, --seed=N, --burst=t0:t1`);
 const withPeek = args.includes('--peek');
-const all = args.includes('--all');
 const close = args.includes('--close');
 const seed = Number(args.find((a) => a.startsWith('--seed='))?.slice(7) ?? 1);
 const burst = args.find((a) => a.startsWith('--burst='))?.slice(8).split(':').map(Number) ?? null;
+const all = args.includes('--all') || !!burst;
 const [out, filter = ''] = args.filter((a) => !a.startsWith('--'));
 if (!out) throw new Error('usage: npm run sheets -- <outdir> [regex]');
 mkdirSync(out, { recursive: true });
@@ -64,11 +67,13 @@ for (const [name, scene, key] of todo) {
       const { drawBird } = await import('/src/render/drawBird.ts');
       const { Flock } = await import('/src/birds/core/Flock.ts');
       const { seededRandom } = await import('/src/birds/core/seed.ts');
-      // The same run every time for the same seed, so a burst window picked from one sheet catches the same moment in the next.
-      const realRandom = Math.random;
-      Math.random = seededRandom(seed);
+      const { runTraced } = await import('/src/birds/core/trace.ts');
       const { drawFoodBack, drawFoodFront } = await import('/src/render/drawFood.ts');
       const { drawBackdrop, drawForeground } = await import('/src/render/drawWorld.ts');
+      // The same run every time for the same seed, so a burst window picked from one sheet catches the same moment in the
+      // next. Seeded after every import, so it doesn't matter which sheet loaded a module first.
+      const realRandom = Math.random;
+      Math.random = seededRandom(seed);
       const cls = SPECIES.find((c) => c.taxon.common === name);
       const spec = behaviorsOf(cls).find((b) => b.key === key).spec;
       const kind = eatsIn(spec, scene);
@@ -78,7 +83,9 @@ for (const [name, scene, key] of todo) {
       if (flock) flock.grow();
       const birds = flock ? flock.birds : [bird];
       // --close zooms in until the bird is about a third of the frame across, to judge a stance or a pose.
-      const W = 330, H = 205, ZOOM = flock ? 1.2 : close ? Math.max(2.6, Math.min(10, 28 / bird.size)) : 2.6;
+      const W = 330, H = 205, ZOOM = close ? Math.max(2.6, Math.min(10, 28 / bird.size)) : flock ? 1.2 : 2.6;
+      // A flock is framed whole, except in a close-up, which follows the first bird.
+      const wide = flock && !close;
       const HEIGHT = STAGE.top - STAGE.bottom;
       const path = [];
       const takes = [];
@@ -144,17 +151,25 @@ for (const [name, scene, key] of todo) {
         ctx.fillText(text, 4, 12);
       };
       const frames = [];
+      // Drawing takes no numbers from the run's seed (something drawn may call Math.random), so the trace matches the
+      // claim checks' run of the same seed, which draws nothing.
+      const drawRandom = seededRandom(seed + 7919);
       const snap = (take = false) => {
+        const runRandom = Math.random;
+        Math.random = drawRandom;
+        try { draw(take); } finally { Math.random = runRandom; }
+      };
+      const draw = (take) => {
         const c = document.createElement('canvas');
         c.width = W;
         c.height = H;
         const ctx = c.getContext('2d');
         const halfW = STAGE.width / 2 / ZOOM, halfH = HEIGHT / 2 / ZOOM;
-        const at = flock ? flock.center() : bird.pos;
+        const at = wide ? flock.center() : bird.pos;
         const cx = Math.max(halfW, Math.min(STAGE.width - halfW, at.x));
         // Centered on the bird, or between its back and its bill when the bill reaches down past its feet (an upend, a dive).
         const low = Math.min(bird.pos.y, bird.billTip().y);
-        const cy = Math.max(STAGE.bottom + halfH, Math.min(STAGE.top - halfH, flock ? at.y + bird.size : (bird.pos.y + bird.size + low) / 2));
+        const cy = Math.max(STAGE.bottom + halfH, Math.min(STAGE.top - halfH, wide ? at.y + bird.size : (bird.pos.y + bird.size + low) / 2));
         const k = (W / STAGE.width) * ZOOM;
         ctx.setTransform(k, 0, 0, -k, W / 2 - cx * k, H / 2 + cy * k);
         scene_(ctx);
@@ -174,71 +189,34 @@ for (const [name, scene, key] of todo) {
           peekAt = peekSpot(bird.world.peek, bird.world.habitat);
         }
       }
-      // The trace (see the top of this file).
-      const rows = [], events = [], pecks = [];
-      const water = bird.world.habitat.water;
-      // By where the bird is, not its flags: a plunge-diver stays `airborne` through the splash.
-      const stateOf = () => {
-        const wet = water && bird.pos.x > water.from && bird.pos.y < 0.2;
-        if (wet) return bird.pos.y < -0.05 ? 'under' : 'afloat';
-        return bird.airborne ? 'air' : bird.onGround ? 'ground' : 'perch';
-      };
-      const r2 = (v) => +v.toFixed(2);
-      let state = stateOf(), peakAlt = -Infinity, x1 = bird.pos.x, y1 = bird.pos.y;
-      const peck = bird.peck.bind(bird);
-      bird.peck = function* (...a) {
-        pecks.push({ t: r2(t), n: a[0], speed: a[1], x: r2(bird.pos.x) });
-        return yield* peck(...a);
-      };
-      const record = () => {
-        const p = bird.pose, x = bird.pos.x, s = stateOf();
-        const alt = water && x > water.from ? bird.pos.y : bird.pos.y - bird.world.floorY(x);
-        const pose = { pitch: r2(p.pitch), rotation: r2(p.rotation), neck: r2(p.neck), head: r2(p.head), crouch: r2(p.crouch), wings: p.wings, flap: r2(p.flap), facing: p.facing };
-        if (s !== state) {
-          events.push({ t: r2(t), from: state, to: s, ...pose, peakAlt: r2(peakAlt), x: r2(x) });
-          state = s;
-          peakAlt = -Infinity;
-        }
-        peakAlt = Math.max(peakAlt, alt);
-        const bill = bird.billTip();
-        rows.push({ t: r2(t), x: r2(x), y: r2(bird.pos.y), alt: r2(alt), speed: r2(Math.hypot(x - x1, bird.pos.y - y1) * 30), state: s, ...pose, crest: r2(p.crest), tailAngle: r2(p.tailAngle), tailFan: r2(p.tailFan), beakOpen: r2(p.beakOpen), carry: p.carry, bill: [r2(bill.x), r2(bill.y)] });
-        x1 = x;
-        y1 = bird.pos.y;
-      };
-      if (flock) flock.perform(key);
-      else bird.perform(key);
-      record();
       let peek = peekAt ? 'pending' : undefined;
       let backward = 0;
-      let frame = 0;
       let taken = 0;
-      if (!burst) snap();
-      while (birds.some((b) => b.current !== null) && frame < 60 * 90) {
-        const x0 = bird.pos.x;
-        const before = takes.length;
-        if (flock) flock.update(1 / 60);
-        else {
-          bird.world.step(1 / 60);
-          bird.update(1 / 60);
-        }
-        t += 1 / 60;
-        if (frame % 2 === 1) record();
-        // Backward: against the way it faces, while walking, swimming or diving (not in the air, where it can hover and drift).
-        const back = !bird.airborne && (bird.pos.x - x0) * bird.pose.facing < -0.01;
-        if (back) backward += 1 / 60;
-        path.push({ t, x: bird.pos.x, y: bird.pos.y + bird.size * 0.3, back });
-        const q = bird.world.prey;
-        const last = preyPath[preyPath.length - 1];
-        if (peek === 'pending' && takes.length > before) peek = 'taken';
-        else if (peek === 'pending' && q) peek = Math.hypot(q.x - peekAt.x, q.y - peekAt.y) < 2 ? 'seen' : 'ignored';
-        else if (peek === 'seen' && takes.length > before) peek = 'taken';
-        else if (peek === 'seen' && (!q || (last && Math.hypot(q.x - last.x, q.y - last.y) > 2))) peek = 'jumped';
-        if (q) preyPath.push({ t, x: q.x, y: q.y });
-        // Every 0.2 s, and always the frame of a take; with --burst, every 0.1 s from t0 to t1 and nothing else.
-        if (burst) ++frame % 6 === 0 && t >= burst[0] && t <= burst[1] && snap();
-        else if (++frame % 12 === 0 || takes.length > taken) snap(takes.length > taken);
-        taken = takes.length;
-      }
+      let x0 = bird.pos.x, before = 0;
+      const { traces } = runTraced(bird, key, {
+        flock,
+        onStep: (now, frame) => {
+          t = now;
+          if (frame === 0) return void (burst || snap());
+          // Backward: against the way it faces, while walking, swimming or diving (not in the air, where it can hover and drift).
+          const back = !bird.airborne && (bird.pos.x - x0) * bird.pose.facing < -0.01;
+          if (back) backward += 1 / 60;
+          x0 = bird.pos.x;
+          path.push({ t, x: bird.pos.x, y: bird.pos.y + bird.size * 0.3, back });
+          const q = bird.world.prey;
+          const last = preyPath[preyPath.length - 1];
+          if (peek === 'pending' && takes.length > before) peek = 'taken';
+          else if (peek === 'pending' && q) peek = Math.hypot(q.x - peekAt.x, q.y - peekAt.y) < 2 ? 'seen' : 'ignored';
+          else if (peek === 'seen' && takes.length > before) peek = 'taken';
+          else if (peek === 'seen' && (!q || (last && Math.hypot(q.x - last.x, q.y - last.y) > 2))) peek = 'jumped';
+          before = takes.length;
+          if (q) preyPath.push({ t, x: q.x, y: q.y });
+          // Every 0.2 s, and always the frame of a take; with --burst, every 0.1 s from t0 to t1 and nothing else.
+          if (burst) frame % 6 === 0 && t >= burst[0] && t <= burst[1] && snap();
+          else if (frame % 12 === 0 || takes.length > taken) snap(takes.length > taken);
+          taken = takes.length;
+        },
+      });
       if (!burst) snap();
 
       // The whole scene, with the full path and every take.
@@ -254,8 +232,9 @@ for (const [name, scene, key] of todo) {
       overlay(mctx, 1 / mk, Infinity);
       caption(mctx, `map: ${takes.length} take(s)${backward > 0.1 ? `, BACKWARD ${backward.toFixed(1)}s` : ''}${peek ? `, peek ${peek}` : ''}`);
 
-      // 29 frames at most: every take frame, then evenly spaced fill.
-      const keep = new Set(frames.filter((f) => f.take));
+      // 29 frames at most: take frames (up to 20, so a long run still shows its end), then evenly spaced fill.
+      const takeFrames = frames.filter((f) => f.take);
+      const keep = new Set(takeFrames.filter((_, i) => i % Math.ceil(takeFrames.length / 20) === 0));
       for (let i = 0; keep.size < Math.min(29, frames.length) && i < 29; i++) keep.add(frames[Math.round((i * (frames.length - 1)) / 28)]);
       const pick = [{ c: map }, ...frames.filter((f) => keep.has(f)).slice(0, 29)];
       const cols = 6, gridRows = Math.ceil(pick.length / cols);
@@ -280,7 +259,7 @@ for (const [name, scene, key] of todo) {
       lines.forEach((l, i) => s.fillText(l, 6, 34 + 14 * i));
       pick.forEach(({ c }, i) => s.drawImage(c, (i % cols) * W, top + Math.floor(i / cols) * H));
       Math.random = realRandom;
-      return { url: sheet.toDataURL('image/png'), trace: { size: +bird.size.toFixed(2), length: bird.look.length, rows, events, pecks }, takes, secs: +t.toFixed(1), label: spec.label, kind, cue: spec.cue, backward: +backward.toFixed(1), peek };
+      return { url: sheet.toDataURL('image/png'), trace: { size: +bird.size.toFixed(2), length: bird.look.length, ...traces[0], birds: flock ? traces : undefined }, takes, secs: +t.toFixed(1), label: spec.label, kind, cue: spec.cue, backward: +backward.toFixed(1), peek };
     },
     [name, scene, key, withPeek, burst, close, seed],
   );
@@ -291,7 +270,10 @@ for (const [name, scene, key] of todo) {
   meta.push({ file, name, scene, key, label: res.label, kind: res.kind, cue: res.cue, secs: res.secs, takes: res.takes, backward: res.backward, peek: res.peek });
   process.stdout.write('.');
 }
-writeFileSync(`${out}/meta.json`, JSON.stringify(meta, null, 1));
+// Merged with earlier runs into the same folder: a sheet's entry is replaced, the others kept.
+const metaFile = `${out}/meta.json`;
+const earlier = existsSync(metaFile) ? JSON.parse(readFileSync(metaFile, 'utf8')).filter((m) => !meta.some((n) => n.file === m.file)) : [];
+writeFileSync(metaFile, JSON.stringify([...earlier, ...meta], null, 1));
 } finally {
   await browser.close();
   await server.close();
