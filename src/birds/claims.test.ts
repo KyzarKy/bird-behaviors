@@ -249,6 +249,7 @@ const CLAIMS: Claim[] = [
       const glide = run.reduce((best, r, i) => (set(r) ? Math.max(best, i - run.slice(0, i + 1).map(set).lastIndexOf(false)) : best), 0) / 30;
       const flapping = run.filter((r) => !set(r)).length / 30;
       expect(glide, 'a long glide').toBeGreaterThanOrEqual(1.2);
+      expect(glide, 'longer than the flapping').toBeGreaterThan(flapping);
       expect(flapping, 'and some flapping').toBeGreaterThan(0.5);
     },
   },

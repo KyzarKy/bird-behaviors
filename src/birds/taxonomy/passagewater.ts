@@ -1285,7 +1285,9 @@ export abstract class Pelecanidae extends Pelecaniformes {
     if (!wet) return;
     const [lo, hi] = wet;
     const dir = this.pos.x < (lo + hi) / 2 ? 1 : -1;
-    const start = dir > 0 ? clamp(this.pos.x + 3, lo, hi - 24) : clamp(this.pos.x - 3, lo + 24, hi);
+    // Farther out from a high perch, so it drops off ahead in a slant rather than hooking back down under itself.
+    const out = 3 + 0.6 * Math.max(0, this.pos.y - 3);
+    const start = dir > 0 ? clamp(this.pos.x + out, lo, hi - 20) : clamp(this.pos.x - out, lo + 20, hi);
     // The glides end short of the far end of the water, where it comes down on it, ahead: it never turns back.
     const end = dir > 0 ? hi - 4 : lo + 4;
     const swell = rand(0, Math.PI * 2);
@@ -1297,7 +1299,7 @@ export abstract class Pelecanidae extends Pelecaniformes {
       const stop = dir > 0 ? Math.min(end, x + leg) : Math.max(end, x - leg);
       for (; (stop - x) * dir > 0.5; ) {
         x = dir > 0 ? Math.min(stop, x + 5) : Math.max(stop, x - 5);
-        yield* this.flyTo({ x, y: y(x) }, { land: false, glide: !flaps, speed: flaps ? 0.45 : 0.38 });
+        yield* this.flyTo({ x, y: y(x) }, { land: false, glide: !flaps, speed: flaps ? 0.4 : 0.32 });
       }
     }
     yield* this.flyTo({ x: dir > 0 ? hi : lo, y: 0 });

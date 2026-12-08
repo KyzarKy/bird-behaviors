@@ -118,6 +118,7 @@ Verdict: gaps (6)
 Fix: `BrownPelican.plungeDive`: take the start height from a `diveHeight` field (as `Trochilidae` has) near the stage top limited by `flight.ceiling`, use `Bird.soarCircles` for a circle or two before the fold, `poseTo({ wings: 'folded' })` for the fall, and give `plungeAt` a `splash` size parameter (bigger burst for large birds); draw the pouch swelling when `carry` is set.
 Shares fix with: `soarCircles` -> Osprey search, Bald Eagle; `plungeAt` splash size -> Sterna, Hydroprogne, Alcedinidae (scaled by bird size); folded-fall -> tern, gannet-style dives.
 Sheets: BrownPelican-beach-forage.png, close/BrownPelican-beach-forage.png, burst/BrownPelican-beach-forage.png (2.0-3.0 s)
+Update (2026-12-08, branch pelican-dive): description replaced by the research wording (research/birds/pelecanidae.md). Now circles at the top of the stage (peakAlt 42.8), drops with wings swept back and raised, twisting (roll 0.9), entry pitch -1.45 bill first, a spray column about 2 body lengths, then afloat: pouch full, bill down to drain, head thrown back to swallow. Claim checks in claims.test.ts; sheets in notes/impl/pelican/.
 
 ## Brown Pelican · Skim the swell · `Pelecanidae.skim` (skim)
 Cue: Glides in a line just above the water with the wingtips close to the surface, flapping a few times and then gliding again. The air cushion under the wings saves energy. Cormorants flap continuously and fly lower.
@@ -134,6 +135,7 @@ Verdict: gaps (4)
 Fix: `Pelecanidae.skim`: pick the entry end nearest the bird so it never U-turns, start the low line over the water (not the beach), clamp the first leg's descent (the 10% case dives under), repeat flap-burst/glide cycles by alternating `flyTo` with `glide: true` over the length of the water, and drop the wings a little in the glide (`flap` -0.3 with the wingtip near the surface).
 Shares fix with: lineFlight (low line over the water), cormorant low flight, shearwater/gull skimming; the "approach from the near end" rule -> any behavior that flies a leg between two fixed points (Sterna patrol, Hydroprogne).
 Sheets: BrownPelican-beach-skim.png, close/BrownPelican-beach-skim.png, burst/BrownPelican-beach-skim.png (0.4-2.3 s, shows the dive-under run); 10-run rates were measured from throwaway sheets outside the project
+Update (2026-12-08, branch pelican-dive): description replaced by the research wording; wingtips, air cushion and cormorant claims removed (no source). Now one way only from the nearer end, 0.2-2.7 u over the water, rising and falling, flap burst then long glide, landing on the water ahead.
 
 ## Brown Pelican · Fly in a line · `Pelecanidae.lineFlight` (lineFlight)
 Cue: Pelicans travel in single file low over the waves, flapping and gliding in unison.
@@ -148,6 +150,7 @@ Verdict: gaps (4)
 Fix: `Bird.formationFlight`: drive the flap/glide phase from a flock clock (a `Flock.time`) instead of each bird's `airTime` so all wings rise together, and alternate flap bursts and glides on that clock; keep the line over water by choosing a course that crosses the water and a low `height`; don't clamp rear stations to the scene edge (shorten `step` or start them already in line).
 Shares fix with: `flyTogether` and V formation (geese, `formationFlight('V', ...)`), skim (flap-glide cycles).
 Sheets: BrownPelican-beach-lineFlight.png, burst/BrownPelican-beach-lineFlight.png (0.5-2.5 s). The sheet stops when the lead lands (2.6 s), so the followers are never seen arriving.
+Update (2026-12-08, branch pelican-dive): `formationFlight(..., { unison, overWater })`: single file in order along the heading, a frame-length line, at 3 u, flap and glide on the world clock (wings in step 93% of the all-aloft frames on seed 1), out over the water and down on it in a row. The shared flock clock for V flights and flyTogether (M8) is still open.
 
 ## Mechanisms
 
