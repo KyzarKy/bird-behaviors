@@ -346,10 +346,13 @@ describe('every tree climbable', () => {
   for (const species of BARK_FORAGERS)
     for (const trunk of climbable('yard'))
       for (const seed of SEEDS)
-        it(`${species} (yard) forage on the trunk at x ${trunk.x}, seed ${seed}: climbs it, feet on the bark`, () => {
-          const trunks = onBark(onTrunk(trunk, () => traceBehavior(species, 'yard', 'forage', seed)).rows, climbable('yard'));
+        it(`${species} (yard) forage on the trunk at x ${trunk.x}, seed ${seed}: climbs it, feet on the bark, and pecks there`, () => {
+          const tr = onTrunk(trunk, () => traceBehavior(species, 'yard', 'forage', seed));
           // After spawning on any tree, it works the one it picked.
-          expect(trunks.has(trunk), 'climbs the tree it picked').toBe(true);
+          expect(onBark(tr.rows, climbable('yard')).has(trunk), 'climbs the tree it picked').toBe(true);
+          // The Pileated's blows aren't pecks; its take is checked in birds.test.ts.
+          if (species !== 'Pileated Woodpecker')
+            expect(tr.pecks.some((k) => Math.abs(Math.abs(k.x - trunk.x) - trunk.width / 2) < 0.05), 'pecks on this tree').toBe(true);
         });
 
   for (const [species, scene] of DRUMS)
