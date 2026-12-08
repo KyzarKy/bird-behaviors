@@ -55,6 +55,10 @@ export interface Pose {
   crouch: number;
   crest: number;
   beakOpen: number;
+  /** Tongue out past the bill tip: 0 in .. 1 at the species' sourced reach (`Look.tongueReach`). */
+  tongue: number;
+  /** -1..1: the tongue tip swung to one side or the other of straight ahead along the bill. */
+  tongueSide: number;
   /** -1..1 walking leg swing. */
   stride: number;
   /** -1 reaching forward .. 1 raked back, per foot. */
@@ -276,7 +280,7 @@ export abstract class Bird {
     const method = (this as unknown as Record<string, unknown>)[key];
     if (typeof method !== 'function') throw new Error(`${this.constructor.name} has no behavior "${key}"`);
     const p = this.pose;
-    p.kickNear = p.kickFar = p.stride = p.headThrust = p.roll = p.beakOpen = p.crest = 0;
+    p.kickNear = p.kickFar = p.stride = p.headThrust = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = 0;
     this.hold(null);
     this.world.feeders.delete(this);
     this.world.restore(this);
@@ -764,6 +768,8 @@ export abstract class Bird {
       crouch: 0,
       crest: 0,
       beakOpen: 0,
+      tongue: 0,
+      tongueSide: 0,
       stride: 0,
       kickNear: 0,
       kickFar: 0,
@@ -1384,15 +1390,7 @@ export abstract class Bird {
   /** Peck `times` times. The first takes the food the behavior is after if the bill is on it, unless `eat` is false. */
   protected *peck(times = 1, depth = 1, eat = true): Script {
     const rest = this.restingPose();
-    // Food just behind it: turn round to it first. Only the bill's x matters here; the peck brings it down.
-    // Not while clinging to bark: turning round there would turn it head-down.
-    const site = this.meal?.site;
-    const off = (x: number) => (site ? Math.max(0, site.x[0] - x, x - site.x[1]) : 0);
-    // The animal it saw, wherever in the food it is, decides it instead.
-    if (!this.faceLead() && site && !this.pose.carry && this.pose.rotation === 0 && off(this.billTip().x) > 0) {
-      this.pose.facing = this.pose.facing === 1 ? -1 : 1;
-      if (off(this.billTip().x) > 0) this.pose.facing = this.pose.facing === 1 ? -1 : 1;
-    }
+    this.turnToFood(() => this.billTip().x);
     // Down to the food, or the ground, or what it holds in its feet: a long-legged bird reaches further.
     const low = this.peckHeight();
     const up = { pitch: rest.pitch - 0.55 * depth, neck: -0.6 * depth, head: -1.1 * depth };
@@ -1411,6 +1409,69 @@ export abstract class Bird {
       yield* this.poseTo({ pitch: rest.pitch, neck: rest.neck, head: 0, crouch: rest.crouch }, 0.11);
       yield* this.wait(rand(0.08, 0.22));
     }
+  }
+
+  /**
+   * Food just behind it: turn round to it first. Only the bill's x (`billX`, as the bird will hold it) matters.
+   * Not while clinging to bark: turning round there would turn it head-down. The animal it saw, wherever in the
+   * food it is, decides it instead.
+   */
+  private turnToFood(billX: () => number) {
+    const site = this.meal?.site;
+    const off = (x: number) => (site ? Math.max(0, site.x[0] - x, x - site.x[1]) : 0);
+    if (!this.faceLead() && site && !this.pose.carry && this.pose.rotation === 0 && off(billX()) > 0) {
+      this.pose.facing = this.pose.facing === 1 ? -1 : 1;
+      if (off(billX()) > 0) this.pose.facing = this.pose.facing === 1 ? -1 : 1;
+    }
+  }
+
+  /**
+   * A bout of small rapid jabs in one spot (ENGINE.md M6): the bill goes down into the food and stays there while
+   * the head bobs a little, `amp` of the way back up, at a gap that changes from jab to jab within `gap` seconds,
+   * for `seconds`. `stance` is the head-down pose (a flicker crouches flat; a sandpiper would lean in). The first
+   * jab takes the food, as a peck's does. Ends head-down: the caller decides whether it looks up or jabs on.
+   */
+  protected *jabBurst(seconds: number, stance: Partial<NumericPose>, gap: [number, number] = [0.1, 0.28], amp = 0.25, eat = true): Script {
+    // On the ground the bill comes down where a peck's would (`billWith` gives a point below the ground there).
+    this.turnToFood(() => (this.onGround ? this.pos.x + this.pose.facing * this.groundReach : this.billWith(stance).x));
+    const low = this.peckHeight();
+    const reach = this.billWith(stance);
+    const where = low === null ? reach : { x: reach.x, y: Math.max(low, reach.y) };
+    const spot = eat && (yield* this.glimpse(where));
+    // The body settles into the stance first, so the bill touching down doesn't stop it half-crouched.
+    const { neck, head, ...body } = stance;
+    yield* this.poseTo(body, 0.1);
+    yield* this.reachDown({ neck, head }, 0.1, low ?? -Infinity);
+    if (spot) this.aimAt(this.billTip());
+    if (eat) this.takeOrHide(spot);
+    const p = this.pose;
+    const down = { neck: p.neck, head: p.head };
+    // The rhythm drifts: each bout has its own tempo, and each jab strays from it.
+    const tempo = rand(0, 1);
+    for (let left = seconds; left > 0; ) {
+      const g = gap[0] + (gap[1] - gap[0]) * Math.min(1, Math.max(0, tempo + rand(-0.35, 0.35)));
+      yield* this.tween(g, (t) => {
+        const lift = amp * Math.sin(Math.PI * t);
+        p.neck = down.neck + 0.6 * lift;
+        p.head = down.head + lift;
+      });
+      left -= g;
+    }
+  }
+
+  /**
+   * A blink-fast tongue flick (ENGINE.md R3): bill a little open, the tongue shot straight out along it, its tip
+   * swung a little to one side, then drawn back. The head doesn't move. Never past `Look.tongueReach`.
+   */
+  protected *tongueFlick(reach = 1, seconds = 0.2): Script {
+    const p = this.pose;
+    const side = Math.random() < 0.5 ? -1 : 1;
+    yield* this.poseTo({ beakOpen: 0.3 }, seconds * 0.15);
+    yield* this.poseTo({ tongue: Math.min(1, reach) }, seconds * 0.25);
+    yield* this.poseTo({ tongueSide: side * rand(0.3, 0.6) }, seconds * 0.2);
+    yield* this.poseTo({ tongue: 0, tongueSide: 0 }, seconds * 0.25);
+    yield* this.poseTo({ beakOpen: 0 }, seconds * 0.15);
+    p.tongue = p.tongueSide = 0;
   }
 
   /**

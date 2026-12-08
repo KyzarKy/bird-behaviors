@@ -195,6 +195,22 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
     ctx.closePath();
   });
   ctx.restore();
+  if (p.tongue > 0 && k.tongueReach) {
+    // Out along the half-open bill, past its tip by the species' sourced reach at full stretch (to scale with the
+    // drawn body: units per meter of real length). A swing to the side shows as the tip bending off the bill line.
+    const out = p.tongue * k.tongueReach * (bird.size / k.length);
+    const tip = len + out;
+    ctx.save();
+    ctx.rotate(gape / 2);
+    ctx.strokeStyle = '#d9707a';
+    ctx.lineWidth = Math.max(0.5, depth * 0.12);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(len * 0.3, 0);
+    ctx.quadraticCurveTo(len + out * 0.5, 0, tip - Math.abs(p.tongueSide) * out * 0.25, p.tongueSide * out * 0.35);
+    ctx.stroke();
+    ctx.restore();
+  }
   ctx.rotate(-gape);
   if (k.pouch) {
     // A throat pouch slung under the lower bill, bulging when it holds fish.

@@ -116,7 +116,7 @@ export abstract class Colaptes extends Picidae {
     forage: {
       eats: 'ants',
       label: 'Probe for ants',
-      cue: 'A woodpecker on the ground, on a lawn or the open sand above the beach. Hops, then drives its bill into the ground again and again in one spot, lapping ants with a tongue that reaches two inches past the bill tip.',
+      cue: 'A woodpecker on the ground, on a lawn or the open sand above the beach. Hops, then crouches low and flat and hammers its bill into the soil in one spot, lifting its head now and then to look around. Laps up the ants with a barbed tongue that reaches two inches past the bill tip.',
     },
   };
 
@@ -125,17 +125,40 @@ export abstract class Colaptes extends Picidae {
     return this.antProbe();
   }
 
+  /**
+   * Hops to a spot, crouches flat with its belly near the grass and hammers in bouts of rapid jabs (1-3 s, rhythm
+   * changing), lifting its head level for 0.5-1 s between them; then hops on. ML 615680919 and the owner's video
+   * (research/birds/picidae.md). Now and then, between spots and only while hopping, a tongue flick: the owner saw
+   * about 5 in 15 minutes, so one run of this behavior shows one.
+   */
   *antProbe(): Script {
     yield* this.toGround(10);
-    for (let i = 0; i < 3; i++) {
-      yield* this.moveOnGround(this.foodSpot(5).x);
-      yield* this.lookAround(0.5);
-      for (let j = 0; j < 3; j++) {
-        yield* this.peck(Math.ceil(rand(2, 5)), 1.2);
-        yield* this.wait(rand(0.2, 0.5));
+    const rest = this.restingPose();
+    const crouch = { pitch: 0, crouch: 0.75 };
+    const stance = { ...crouch, neck: -1.3, head: -1.45 };
+    const spots = 3;
+    for (let i = 0; i < spots; i++) {
+      // Hops on to a new spot rather than staying put, if the food has one.
+      let to = this.foodSpot(5).x;
+      for (let k = 0; k < 4 && i > 0 && Math.abs(to - this.pos.x) < 0.7; k++) to = this.foodSpot(5).x;
+      // On the way from the first spot to the next, a pause between hops for the flick: half way there, or a hop
+      // back first if the next spot is right here.
+      if (i === 1) {
+        const near = Math.abs(to - this.pos.x) < 0.7;
+        yield* this.moveOnGround(near ? this.pos.x - this.pose.facing * this.size * 0.4 : (this.pos.x + to) / 2);
+        yield* this.poseTo({ pitch: rest.pitch, crouch: rest.crouch, neck: rest.neck, head: 0 }, 0.12);
+        yield* this.tongueFlick();
       }
+      yield* this.moveOnGround(to);
+      for (let bout = Math.ceil(rand(1, 3)); bout >= 0; bout--) {
+        yield* this.jabBurst(rand(1, 3), stance);
+        if (bout === 0) break;
+        // A look-up: head level, body still low.
+        yield* this.poseTo({ ...crouch, neck: rest.neck - 0.3, head: 0 }, 0.12);
+        yield* this.wait(rand(0.2, 0.55));
+      }
+      yield* this.relax(0.15);
     }
-    yield* this.relax();
   }
 }
 
@@ -164,5 +187,7 @@ export class NorthernFlicker extends Colaptes {
     tail: '#2a2420',
     beak: '#333333',
     legs: '#555555',
+    // "can dart out 2 inches beyond the end of the bill" (All About Birds life history; ABC agrees).
+    tongueReach: 0.0508,
   };
 }

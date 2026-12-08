@@ -19,6 +19,8 @@ export interface TraceRow {
   crouch: number; wings: 'folded' | 'open'; flap: number; facing: number; stride: number;
   crest: number; tailAngle: number; tailFan: number; beakOpen: number; carry: Pose['carry'];
   bill: [number, number];
+  /** Tongue out past the bill tip, in stage units (straight-line, so a side swing reads a little shorter), and its swing. */
+  tongue: number; tongueSide: number;
 }
 
 export interface TraceEvent extends Pick<TraceRow, 't' | 'x' | 'pitch' | 'rotation' | 'neck' | 'head' | 'crouch' | 'wings' | 'flap' | 'facing'> {
@@ -93,6 +95,7 @@ export class Tracer implements BirdTrace {
       roll: r2(p.roll), neckExt: r2(p.neckExt), headThrust: r2(p.headThrust), stride: r2(p.stride),
       crest: r2(p.crest), tailAngle: r2(p.tailAngle), tailFan: r2(p.tailFan), beakOpen: r2(p.beakOpen),
       carry: p.carry ?? null, bill: [r2(bill.x), r2(bill.y)],
+      tongue: r2(p.tongue * (bird.look.tongueReach ?? 0) * (bird.size / bird.look.length)), tongueSide: r2(p.tongueSide),
     });
     this.last = { x, y: bird.pos.y };
   }

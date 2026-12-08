@@ -123,6 +123,8 @@ export interface Look {
   headSize: number;
   /** Multiple of head diameter. */
   beakLength: number;
+  /** How far the tongue reaches past the bill tip, in meters, from a source (`Pose.tongue` 1 is this far). */
+  tongueReach?: number;
   /** Color of a throat pouch under the bill, for a pelican. */
   pouch?: string;
   beakShape: 'cone' | 'stout' | 'thin' | 'needle' | 'dagger' | 'hook' | 'chisel';
