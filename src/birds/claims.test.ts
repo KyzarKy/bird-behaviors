@@ -29,8 +29,9 @@ interface Claim {
 
 /**
  * Runs a behavior the way `npm run sheets` does with `--seed=<seed>`, so a failing check can be looked at on its sheet.
- * A solo run is the same step for step; a flock run drifts apart after a few seconds (Node and the browser differ
- * somewhere in it), so check a flock claim on its own trace, not by matching the sheet.
+ * A solo run is the same step for step. A flock run drifts apart after a few seconds: Node and the browser's engine
+ * round `Math.atan2` differently in the last bit, and 15 interacting birds grow that until a check flips (a berry free
+ * or not). So check a flock claim on its own trace, not by matching the sheet.
  */
 export function traceBehavior(species: string, scene: HabitatId, key: string, seed = 1): Trace {
   return withRandom(seededRandom(seed), () => {
