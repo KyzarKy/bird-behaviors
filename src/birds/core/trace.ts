@@ -29,8 +29,8 @@ export interface TraceRow {
   holes: [number, number, number, number][];
   /** Chips lying on the ground (thrown with `stay`, they don't fade) and the size they are drawn. */
   chipsDown: number; chipR: number;
-  /** Where the other birds in the behavior's story are (`Bird.party`): an intruder chased off, a robber's victim. */
-  others: [number, number][];
+  /** Where the other birds in the behavior's story are (`Bird.party`): an intruder chased off, a robber's victim. Each is x, y and its cruising speed (`Bird.cruise`). */
+  others: [number, number, number][];
 }
 
 export interface TraceEvent extends Pick<TraceRow, 't' | 'x' | 'pitch' | 'rotation' | 'neck' | 'head' | 'crouch' | 'wings' | 'flap' | 'facing'> {
@@ -117,7 +117,7 @@ export class Tracer implements BirdTrace {
       splash: r2(Math.max(0, ...bird.world.particles.filter((q) => q.kind === 'splash').map((q) => q.y))),
       holes: bird.world.holes.map((h) => [r2(h.x), r2(h.y), r2(h.w), r2(h.h)]),
       ...chips(bird),
-      others: bird.party.map((o) => [r2(o.pos.x), r2(o.pos.y)]),
+      others: bird.party.map((o) => [r2(o.pos.x), r2(o.pos.y), r2(o.cruise)]),
     });
     this.last = { x, y: bird.pos.y };
   }

@@ -433,18 +433,28 @@ export abstract class Sphyrapicus extends Picidae {
     const tip = other.billTip();
     const well = { x: trunk.x + far * (trunk.width / 2 - 0.35), y: wellY };
     const to = hummer ? { x: well.x - tip.x, y: well.y - tip.y } : { x: trunk.x + (far * trunk.width) / 2, y: wellY - other.size * 0.3 };
-    const speed = hummer ? 9 : 7;
+    // At its own cruising speed, braking over the last few units into the hover or onto the bark.
+    const cruise = other.cruise;
     const len = Math.hypot(to.x - from.x, to.y - from.y);
-    const arrive = len / speed;
+    const brake = Math.min(4, len / 3);
+    const coast = (len - brake) / cruise;
+    const arrive = coast + (2 * brake) / cruise;
+    const along = (t: number) => {
+      if (t < coast) return cruise * t;
+      const u = Math.min(t, arrive) - coast;
+      return len - brake + cruise * u - (cruise * cruise * u * u) / (4 * brake);
+    };
+    // It flees a little faster than it cruises, up and away the way it came, getting going over 0.2 s.
+    const flee = cruise * 1.1, up = 0.48, out = Math.sqrt(1 - up * up);
     let fled = -1;
     const path = (t: number): Vec => {
       if (fled < 0 || t < fled) {
-        const k = Math.min(1, t / arrive);
+        const k = along(t) / len;
         return { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k };
       }
-      // Turned back: off up and away the way it came, faster.
       const d = t - fled;
-      return { x: to.x + far * d * 11, y: to.y + d * 6 };
+      const s = d < 0.2 ? (flee * d * d) / 0.4 : flee * (d - 0.1);
+      return { x: to.x + far * out * s, y: to.y + up * s };
     };
     const v = other.pose;
     const clock = this.flyOther(other, path, hummer ? 12 : 8, (t) => {

@@ -452,6 +452,32 @@ const CLAIMS: Claim[] = [
     },
   },
   {
+    species: 'Red-breasted Sapsucker', scene: 'yard', behavior: 'forage',
+    claim: 'The visitor flies in and away at its own cruising speed',
+    check({ rows }) {
+      // Rows are 1/30 s apart (their t is rounded to 0.01, too coarse for a speed).
+      const seen = rows.filter((r) => r.others.length);
+      const v = seen.slice(1).map((r, k) => {
+        const [x0, y0] = seen[k].others[0], [x1, y1] = r.others[0];
+        return Math.hypot(x1 - x0, y1 - y0) * 30;
+      });
+      const cruise = seen[0].others[0][2];
+      // In: from the start until it slows into the hover or onto the bark (the last few units). Away: once it is going.
+      const stop = v.findIndex((s) => s < 1);
+      expect(stop, 'it stops at the wells').toBeGreaterThan(10);
+      const into = v.slice(0, stop).filter((s) => s > 0.6 * cruise);
+      const go = v.findIndex((s, k) => k > stop && s > 1);
+      const away = v.slice(go + 6, -1);
+      const median = (a: number[]) => [...a].sort((p, q) => p - q)[a.length >> 1];
+      expect(into.length / stop, 'most of the way in is at speed').toBeGreaterThan(0.8);
+      for (const [name, a] of [['in', into], ['away', away]] as const) {
+        expect(a.length, `${name}: frames`).toBeGreaterThan(5);
+        expect(median(a) / cruise, `${name}: median speed / cruise`).toBeGreaterThan(0.8);
+        expect(median(a) / cruise, `${name}: median speed / cruise`).toBeLessThan(1.2);
+      }
+    },
+  },
+  {
     species: 'Red-breasted Sapsucker', scene: 'yard', behavior: 'drum',
     claim: 'Not a smooth roll: an irregular, stuttering drum',
     check({ rows }) {

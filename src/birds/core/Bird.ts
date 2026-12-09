@@ -1005,9 +1005,14 @@ export abstract class Bird {
     return 1 + 9 * this.flight.agility;
   }
 
+  /** Its cruising speed in flight, in world units a second. */
+  get cruise(): number {
+    return this.flight.cruiseSpeed * SPEED;
+  }
+
   /** How wide it turns at cruising speed: a point closer than this beside or behind it it can only reach by looping. */
   protected get turnRadius(): number {
-    return (this.flight.cruiseSpeed * SPEED) / this.turnRate;
+    return this.cruise / this.turnRate;
   }
 
   /** The highest it flies on its own: low enough that its body stays in the scene. */
