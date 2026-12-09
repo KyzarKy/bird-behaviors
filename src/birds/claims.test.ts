@@ -6,7 +6,7 @@ import { seededRandom, withRandom } from './core/seed';
 import { runTraced, type BirdTrace } from './core/trace';
 import type { HabitatId } from './core/traits';
 import { HABITATS, World, type Trunk } from './core/World';
-import { FOOD_SITES, GALL_TOP } from './core/food';
+import { FOOD_SITES, GALL_TOP, WELL } from './core/food';
 import { SPECIES } from './taxonomy';
 
 /**
@@ -112,6 +112,29 @@ function plunge(rows: Trace['rows']) {
 /** Frames of a flock behavior with every bird in the air, as rows of each bird at that frame. */
 function allAloft(birds: Trace['birds']) {
   return birds[0].rows.map((_, i) => birds.map((b) => b.rows[i])).filter((fr) => fr.every((r) => r.state === 'air'));
+}
+
+/** A Pileated's hole a foot long, to scale with the drawn body: 0.3048 m for a 0.46 m bird (AAB life history; Audubon length). */
+const pileatedFoot = (size: number) => (0.3048 / 0.46) * size;
+/** The Pileated's blows: rows where the neck is pulled back (wind-up), each run one blow. */
+function windups(rows: Trace['rows']) {
+  const out: Trace['rows'][number][] = [];
+  rows.forEach((r, i) => {
+    if (clingRow(r) && r.neckExt >= 1.3 && !(i > 0 && rows[i - 1].neckExt >= 1.3)) out.push(r);
+  });
+  return out;
+}
+/** The sap wells on the oak. */
+const WELLS = FOOD_SITES.yard.sap!.units!;
+/** The oak, where the wells are. */
+const OAK = HABITATS.yard.trunks.find((t) => t.x === 86)!;
+/** Strokes of a drum on the trace: each run of rows with the head driven down. */
+function strokes(rows: Trace['rows']) {
+  const out: number[] = [];
+  rows.forEach((r, i) => {
+    if (clingRow(r) && r.head < -0.45 && !(i > 0 && rows[i - 1].head < -0.45)) out.push(r.t);
+  });
+  return out;
 }
 
 /** Seeds every claim is checked on: a description holds every time the behavior runs, not on one lucky run. */
@@ -337,6 +360,111 @@ const CLAIMS: Claim[] = [
     },
   },
   {
+    species: 'Pileated Woodpecker', scene: 'yard', behavior: 'forage',
+    claim: 'Braces its tail, pulls its long neck far back, and hits the dead wood with powerful single blows',
+    check({ rows }) {
+      const ups = windups(rows);
+      expect(ups.length, 'blows').toBeGreaterThanOrEqual(8);
+      // Single blows, each its own wind-up, not a roll.
+      for (let i = 1; i < ups.length; i++) expect(ups[i].t - ups[i - 1].t, `at ${ups[i].t}s: a separate blow`).toBeGreaterThanOrEqual(0.3);
+      // On the trunk it flew to (it may start the run clinging where it spawned).
+      const clinging = rows.slice(rows.findIndex((r) => r.state === 'air')).filter(clingRow);
+      // The neck stretched far back (half again its length) at the top of each wind-up, the body staying upright.
+      expect(Math.max(...clinging.map((r) => r.neckExt)), 'neck pulled far back').toBeGreaterThanOrEqual(1.4);
+      expect(Math.max(...clinging.map((r) => r.pitch)), 'body upright, not thrown back').toBeLessThanOrEqual(0.3);
+      const digging = clinging.filter((r) => r.t >= ups[0].t && r.t <= ups.at(-1)!.t);
+      expect(digging.every((r) => r.tailAngle === -0.5), 'tail braced on the bark through every blow').toBe(true);
+    },
+  },
+  {
+    species: 'Pileated Woodpecker', scene: 'yard', behavior: 'forage',
+    claim: 'Leaves rectangular holes this big, often a foot or more long; large chips pile up on the ground below',
+    check({ rows, size }) {
+      const biggest = rows.flatMap((r) => r.holes).sort((a, b) => b[3] - a[3])[0];
+      expect(biggest, 'cuts a hole').toBeTruthy();
+      // A foot long (to scale), never past it, and taller than wide: a rectangle on the trunk it works.
+      expect(biggest[3]).toBeCloseTo(pileatedFoot(size), 1);
+      expect(biggest[3], 'longer than wide').toBeGreaterThan(2 * biggest[2]);
+      const trunk = HABITATS.yard.trunks.find((t) => Math.abs(t.x - biggest[0]) < t.width / 2)!;
+      expect(trunk, 'on a trunk').toBeTruthy();
+      expect(Math.abs(biggest[0] - trunk.x) + biggest[2] / 2, 'inside the bark').toBeLessThanOrEqual(trunk.width / 2);
+      // It grows as the bird works, blow by blow.
+      const sizes = [...new Set(rows.filter((r) => r.holes.length).map((r) => r.holes[0][3]))];
+      expect(sizes.length, 'grows blow by blow').toBeGreaterThanOrEqual(8);
+      // The chips stay where they fall, bigger than the usual chips (0.18).
+      const end = rows.filter((r) => r.holes.length).at(-1)!;
+      expect(end.chipsDown, 'chips lying on the ground').toBeGreaterThanOrEqual(20);
+      expect(end.chipR, 'large chips').toBeGreaterThanOrEqual(0.3);
+      // Nothing runs down: hole and chips are gone when the behavior ends.
+      expect(rows.at(-1)!.holes.length + rows.at(-1)!.chipsDown, 'gone at the end').toBe(0);
+    },
+  },
+  {
+    species: 'Red-breasted Sapsucker', scene: 'yard', behavior: 'forage',
+    claim: 'Drills rows of small, shallow wells across a trunk, row above row',
+    check({ rows }) {
+      const drilled = rows.filter((r) => r.holes.length).at(-1)!.holes;
+      expect(drilled.length, 'drills several wells').toBeGreaterThanOrEqual(3);
+      const ys = new Set(drilled.map((h) => h[1]));
+      expect(ys.size, 'in one horizontal row').toBe(1);
+      const top = Math.max(...WELLS.map((u) => u.y));
+      expect([...ys][0], 'a row above the patch\'s top row').toBeCloseTo(top + 0.6, 2);
+      const xs = drilled.map((h) => h[0]);
+      expect(Math.max(...xs) - Math.min(...xs), 'across the trunk').toBeGreaterThanOrEqual(0.6);
+      expect(drilled.every((h) => h[2] === WELL.w && h[3] === WELL.h && h[2] > h[3]), 'small, wider than tall').toBe(true);
+      // One after another along the row, not all at once.
+      const counts = [...new Set(rows.map((r) => r.holes.length))];
+      expect(counts, 'one well at a time').toEqual(expect.arrayContaining([1, 2, 3]));
+      expect(rows.at(-1)!.holes.length, 'gone at the end').toBe(0);
+    },
+  },
+  {
+    species: 'Red-breasted Sapsucker', scene: 'yard', behavior: 'forage',
+    claim: 'Stays near its wells and laps up the sap that seeps out',
+    check({ rows }) {
+      // Lapping: bill a little open at a well, the head dipping.
+      const at = (r: Trace['rows'][number]) => WELLS.find((u) => Math.hypot(r.bill[0] - u.x, r.bill[1] - u.y) < 0.3);
+      const laps = rows.filter((r) => clingRow(r) && r.beakOpen > 0.1 && at(r));
+      const wells = new Set(laps.map(at));
+      expect(wells.size, 'laps at several wells').toBeGreaterThanOrEqual(3);
+      expect(new Set(laps.map((r) => r.head)).size, 'the head dips as it laps').toBeGreaterThan(5);
+      // From the first lap to the last it never goes far from the wells.
+      const span = rows.slice(rows.indexOf(laps[0]), rows.indexOf(laps.at(-1)!) + 1);
+      expect(Math.max(...span.map((r) => Math.abs(r.x - OAK.x))), 'stays near').toBeLessThanOrEqual(8);
+    },
+  },
+  {
+    species: 'Red-breasted Sapsucker', scene: 'yard', behavior: 'forage',
+    claim: 'Chasing off other birds',
+    check({ rows }) {
+      const i = rows.findIndex((r) => r.others.some(([x, y]) => Math.hypot(x - OAK.x, y - 8) < 6));
+      expect(i, 'another bird comes to the wells').toBeGreaterThan(0);
+      // It leaves the bark and goes at it.
+      const j = rows.findIndex((r, k) => k > i && r.state === 'air');
+      expect(j, 'flies at it').toBeGreaterThan(i);
+      const gap = (r: Trace['rows'][number]) => Math.hypot(r.x - r.others[0][0], r.y - r.others[0][1]);
+      expect(Math.min(...rows.slice(j, j + 30).filter((r) => r.others.length).map(gap)), 'within a body length of it').toBeLessThan(5.7);
+      // The other bird goes, and the sapsucker is back on the wells' tree.
+      const back = rows.findIndex((r, k) => k > j && clingRow(r));
+      expect(Math.abs(rows[back].x - OAK.x), 'back at the wells').toBeLessThanOrEqual(OAK.width / 2 + 0.05);
+      const out = rows.find((r, k) => k > j && r.others.every(([x, y]) => x < -2 || x > 102 || y > 52));
+      expect(out, 'the other bird leaves the scene').toBeTruthy();
+    },
+  },
+  {
+    species: 'Red-breasted Sapsucker', scene: 'yard', behavior: 'drum',
+    claim: 'Not a smooth roll: an irregular, stuttering drum',
+    check({ rows }) {
+      const ts = strokes(rows);
+      const gaps = ts.slice(1).map((t, i) => t - ts[i]).filter((g) => g < 1);
+      expect(gaps.length, 'strokes').toBeGreaterThanOrEqual(12);
+      // Gaps short and long mixed: the longest at least three times the shortest, and short ones after long ones.
+      expect(Math.max(...gaps) / Math.min(...gaps)).toBeGreaterThanOrEqual(3);
+      const turns = gaps.slice(1).filter((g, k) => g < gaps[k] * 0.6).length;
+      expect(turns, 'quick strokes after slow ones, not a steady slowing').toBeGreaterThanOrEqual(3);
+    },
+  },
+  {
     species: 'Brown Pelican', scene: 'beach', behavior: 'lineFlight',
     claim: 'Pelicans travel in single file low over the waves, flapping and gliding in unison',
     check({ birds, size }) {
@@ -366,6 +494,20 @@ describe('claim checks', () => {
       it(`${c.species} (${c.scene}) ${c.behavior}, seed ${seed}: ${c.claim}`, () => {
         c.check(traceBehavior(c.species, c.scene, c.behavior, seed));
       });
+});
+
+describe('Pileated Woodpecker: often low, over several runs', () => {
+  // "Often near tree bases, at all heights" (AAB overview): low on the trunk in at least half of six runs, and not every time.
+  it('forage, seeds 1-6: often works low on the trunk', () => {
+    const low = [1, 2, 3, 4, 5, 6].map((seed) => {
+      const { rows } = traceBehavior('Pileated Woodpecker', 'yard', 'forage', seed);
+      // Where it lands to dig (it may start the run clinging where it spawned).
+      const first = rows.slice(rows.findIndex((r) => r.state === 'air')).find(clingRow)!;
+      const trunk = HABITATS.yard.trunks.find((t) => Math.abs(first.x - t.x) <= t.width / 2 + 0.05)!;
+      return first.y <= trunk.climb![0] + 1.05;
+    });
+    expect(low.filter(Boolean).length).toBeGreaterThanOrEqual(3);
+  });
 });
 
 describe('Downy Woodpecker: often, over several runs', () => {

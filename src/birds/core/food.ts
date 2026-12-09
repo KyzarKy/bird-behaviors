@@ -129,6 +129,11 @@ function inCrowns(n: number, crowns: [number, number, number][]): Vec[] {
 const along = (n: number, lo: number, hi: number, y = 0): Vec[] =>
   Array.from({ length: n }, (_, i) => ({ x: lo + ((i + between(0.2, 0.8)) * (hi - lo)) / n, y }));
 
+/** Where the wells sit across one row on the oak's trunk (x 84.8 to 87.2). */
+export const SAP_ROW = [85.15, 85.5, 85.85, 86.15, 86.5, 86.85];
+/** A sapsucker's well: wider than tall (ML 417418551). */
+export const WELL = { w: 0.24, h: 0.14 };
+
 const SHRUB: [number, number, number][] = [[46, 3.6, 4], [50.5, 4.6, 4.6], [54, 3.2, 3.4]];
 const OAK: [number, number, number][] = [[86, 31, 8], [78, 27, 6], [94, 29, 6], [86, 37, 6]];
 const FIR: [number, number, number][] = [[12, 32.5, 5.4], [11.5, 26, 7], [12.5, 18.5, 8.2]];
@@ -138,7 +143,9 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     berries: { x: [45, 56], y: 6, units: inCrowns(16, SHRUB).map((p) => ({ x: p.x, y: Math.max(1.2, p.y + 1.2) })) },
     acorns: { x: [80, 92], y: 0, units: [...inCrowns(12, OAK), ...along(3, 82, 91)] },
     cones: { x: [5, 21], y: 22, units: inCrowns(9, FIR) },
-    sap: { x: [85, 87], y: 9, units: [6.5, 8, 9.5, 11].flatMap((y) => [{ x: 85.5, y }, { x: 86.5, y: y + 0.4 }]) },
+    // A sapsucker's wells on the oak: horizontal rows across the trunk, stacked tightly, row above row, in a patch about
+    // the bird's body size (research/birds/picidae.md: BirdWeb, Audubon, ML 417418551).
+    sap: { x: [85, 87], y: 8, units: [6.6, 7.2, 7.8, 8.4, 9, 9.6].flatMap((y) => SAP_ROW.map((x) => ({ x, y }))) },
     seedHeads: { x: [37, 42], y: 6, units: along(6, 37.6, 41.8).map((p, i) => ({ x: p.x, y: 4.6 + ((i * 5) % 3) * 0.9 })) },
     fallenSeed: { x: [33, 43], y: 0, units: along(14, 33, 43, 0.12) },
     nectar: { x: [43, 57], y: 8.5, spread: 2.5 },

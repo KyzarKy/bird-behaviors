@@ -3,7 +3,7 @@
  * Expects a y-up context in stage units.
  * drawFoodBack goes under the bird. drawFoodFront goes over it: the cover that hides carrion.
  */
-import { GALL_TOP, type FoodKind } from '../birds/core/food';
+import { GALL_TOP, WELL, type FoodKind } from '../birds/core/food';
 import { peekSpot, type FoodPatch, type Peek, type World } from '../birds/core/World';
 
 const TAU = Math.PI * 2;
@@ -20,12 +20,19 @@ const BACK: Record<FoodKind, Draw> = {
   berries: (ctx, f) => units(ctx, f, (r) => disc(ctx, '#b3263a', 0.36 * r)),
   acorns: (ctx, f) => units(ctx, f, (r) => acorn(ctx, r)),
   cones: (ctx, f) => units(ctx, f, (r) => oval(ctx, '#7a5532', 0.32 * r, 0.62 * r)),
-  sap: (ctx, f) =>
-    units(ctx, f, (r) => {
-      disc(ctx, '#3b2a1e', 0.2);
-      ctx.globalAlpha *= r;
-      disc(ctx, '#e0a43a', 0.13);
-    }),
+  sap(ctx, f) {
+    // Each well a small dark rectangle, wider than tall; sap beads at its foot until a bird has licked it.
+    for (const u of f.units) {
+      ctx.fillStyle = '#2a1c12';
+      ctx.fillRect(u.x - WELL.w / 2, u.y - WELL.h / 2, WELL.w, WELL.h);
+      if (!u.gone) {
+        ctx.save();
+        ctx.translate(u.x, u.y - WELL.h / 2);
+        disc(ctx, '#e0a43a', 0.07);
+        ctx.restore();
+      }
+    }
+  },
   seedHeads(ctx, f) {
     // Thistle and dock gone to seed: the stalks stay, the heads get eaten.
     ctx.strokeStyle = '#8a7a4a';

@@ -4,10 +4,10 @@
  */
 import { Bird, clamp, rand, type Pose } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Vec } from '../core/traits';
-import type { World } from '../core/World';
-import { GALL_TOP } from '../core/food';
+import type { Trunk, World } from '../core/World';
+import { GALL_TOP, WELL } from '../core/food';
 import { Picidae } from './piciformes';
-import { Apodiformes } from './apodiformes';
+import { Apodiformes, RufousHummingbird } from './apodiformes';
 
 // ================================================================ Picidae
 
@@ -160,42 +160,81 @@ export abstract class Dryocopus extends Picidae {
     rank: 'genus',
     name: 'Dryocopus',
     common: 'Black woodpeckers',
-    note: 'Crow-sized woodpeckers that cut deep into rotting wood for carpenter ants. Their feeding holes are rectangles a hand long, and the chips pile up at the base of the tree.',
+    note: 'Crow-sized woodpeckers that dig deep into dead wood for carpenter ants. Their feeding holes are rectangles, often a foot or more long, and the chips pile up on the ground below.',
   };
 
   static override behaviors: BehaviorTable<Dryocopus> = {
     forage: {
       eats: 'barkBugs',
       label: 'Excavate a hole',
-      cue: 'Braces its tail, throws its whole body back, and hits the trunk with single heavy blows to reach the carpenter ants inside. Chips fly several feet. No other woodpecker here leaves holes this big or this squared off.',
+      cue: 'Braces its tail, pulls its long neck far back, and hits the dead wood with powerful single blows, heard as a heavy thunk, to reach the carpenter ants inside. Large chips pile up on the ground below. Often works low, on stumps and fallen logs. No other woodpecker here leaves rectangular holes this big, often a foot or more long.',
     },
     drum: {
       label: 'Drum',
-      cue: 'A slow, loud roll that speeds up and then trails off, carrying a long way through the woods. A Hairy or Downy is much faster and much quieter.',
+      cue: 'A deep, loud roll that carries a long way through the woods.',
     },
   };
+
+  /** How long the hole gets, in metres: "a foot or more long" (AAB Pileated life history), drawn at the foot. */
+  protected holeLength = 0.3048;
+  /** How often it works low on the trunk, near the base: "often on logs and near tree bases, at all heights" (AAB overview). */
+  protected lowShare = 0.65;
 
   override forage(): Script {
     return this.excavate();
   }
 
+  /**
+   * Clings low on the trunk (often) or anywhere up it, then digs a rectangular hole upward in rounds of three blows,
+   * each blow a full pull back of the neck and a heavy strike (`blow`). The hole grows with every blow, large chips fly
+   * out and lie where they fall, and it hitches up as the hole lengthens, until the last round breaks into the
+   * carpenter ants' gallery. research/birds/picidae.md (AAB, ML 547384101).
+   */
   *excavate(): Script {
     const trunk = this.findTrunk();
     if (!trunk?.climb) return;
-    const side = yield* this.flyToTrunk(trunk, (trunk.climb[0] + trunk.climb[1]) / 2, true);
+    const [bottom, top] = trunk.climb;
+    const full = (this.holeLength / this.look.length) * this.size;
+    const rounds = 4;
+    const hit = { neck: -0.7, head: -1.2, pitch: this.ecology.posture - 0.3 };
+    // The bill, at the strike, from the feet.
+    const reach = () => this.billWith(hit).y - this.pos.y;
+    // The hole runs up from the bill's first strike; the feet end a round's climb below it, inside the bark.
+    const highest = Math.max(bottom + 1, top - 2 - full);
+    const y0 = Math.random() < this.lowShare ? bottom + 1 : bottom + 1 + Math.random() * (highest - bottom - 1);
+    const side = yield* this.flyToTrunk(trunk, y0, true);
     this.pose.tailAngle = -0.5;
-    for (let round = 0; round < 4; round++) {
-      yield* this.poseTo({ neck: 1.2, head: 0.5 }, 0.2);
-      for (let blow = 0; blow < 3; blow++) {
-        yield* this.poseTo({ neck: -0.7, head: -1.2 }, 0.06);
-        this.world.burst('chip', this.pos.x, this.pos.y + this.size * 0.5, 5, side);
-        // The last blow breaks into the carpenter ants' gallery.
-        if (round === 3 && blow === 1) yield* this.glimpse();
-        if (round === 3 && blow === 2) this.take(1.2);
-        yield* this.poseTo({ neck: 1.1, head: 0.4 }, 0.12);
+    const base = this.pos.y + reach();
+    // Not sourced: the width; a rectangle narrower than the trunk's face.
+    const w = Math.min(full * 0.3, trunk.width * 0.5);
+    const cx = clamp(this.billWith(hit).x, trunk.x - trunk.width / 2 + w / 2, trunk.x + trunk.width / 2 - w / 2);
+    const hole = this.world.cut(cx, base, w * 0.4, 0.2, this);
+    const grow = (k: number) => {
+      hole.h = Math.max(0.2, full * k);
+      hole.w = w * Math.min(1, 0.4 + k);
+      hole.y = base + hole.h / 2 - 0.1;
+    };
+    for (let round = 0; round < rounds; round++) {
+      for (let n = 0; n < 3; n++) {
+        yield* this.blow(hit, 1, 0.28, 0.07);
+        const tip = this.billTip();
+        grow((round * 3 + n + 1) / (rounds * 3));
+        this.world.burst('chip', tip.x, tip.y, 3, side, { speed: 1.2, r: 0.3, stay: this });
+        // The last blows break into the carpenter ants' gallery.
+        if (round === rounds - 1 && n === 1) yield* this.glimpse();
+        if (round === rounds - 1 && n === 2) this.take(1.2);
+        yield* this.wait(0.12);
       }
-      yield* this.wait(rand(0.3, 0.7));
+      // Back to rest between rounds, the tail kept braced.
+      const rest = this.restingPose();
+      yield* this.poseTo({ neck: rest.neck, neckExt: rest.neckExt, head: rest.head, pitch: rest.pitch }, 0.15);
+      // Up to the hole's new top for the next round.
+      if (round < rounds - 1) {
+        yield* this.wait(rand(0.2, 0.5));
+        yield* this.hitch(base + hole.h - 0.3 - reach() - this.pos.y);
+      }
     }
+    yield* this.wait(0.6);
     yield* this.relax(0.2);
   }
 
@@ -212,7 +251,7 @@ export abstract class Dryocopus extends Picidae {
       for (let t = 0; t < secs; ) {
         const dt = yield;
         t += dt;
-        // Strokes per second climb from 5 to 12 and fall back.
+        // Strokes per second climb from 5 to 12 and fall back. (No source gives the Pileated's drum pattern; the cue claims only a roll.)
         phase += dt * Math.PI * (5 + 7 * Math.sin((Math.PI * t) / secs));
         strike(this.pose, phase);
       }
@@ -268,18 +307,18 @@ export abstract class Sphyrapicus extends Picidae {
     rank: 'genus',
     name: 'Sphyrapicus',
     common: 'Sapsuckers',
-    note: 'Woodpeckers that drill neat shallow wells in living bark and lick the sap and the insects stuck in it. The wells are in horizontal and vertical rows, and the bird keeps tending them for weeks.',
+    note: 'Woodpeckers that drill neat rows of shallow wells in trees and shrubs and lap up the sap with a short, brush-tipped tongue. They spend most of their time near their wells and guard them.',
   };
 
   static override behaviors: BehaviorTable<Sphyrapicus> = {
     forage: {
       eats: 'sap',
       label: 'Tend sap wells',
-      cue: 'Drills a column of small square holes up one trunk, flies off, and comes back to lick them in order. Other woodpeckers peck at random and do not return to the same spot.',
+      cue: 'Drills rows of small, shallow wells across a trunk, row above row, then stays near them and laps up the sap that seeps out with its brush-tipped tongue, chasing off other birds. Hummingbirds and other woodpeckers come to drink at its wells.',
     },
     drum: {
       label: 'Drum',
-      cue: 'Not a roll. A quick burst that slows into separate taps, like a stuttering Morse code, and it is repeated at the same pace. Downy and Hairy keep an even beat.',
+      cue: 'Not a smooth roll: an irregular, stuttering drum.',
     },
   };
 
@@ -287,53 +326,134 @@ export abstract class Sphyrapicus extends Picidae {
     return this.tapWells();
   }
 
+  /**
+   * Clings at the edge of its patch of wells, drills a new row across the top of it (each well opened by a few quick
+   * blows, reaching across the bark in front), then laps sap at wells in the rows below. Part way through another bird
+   * (a Rufous Hummingbird or a Hairy Woodpecker, both drinkers at sapsucker wells) comes in; it threatens, flies at it
+   * and comes straight back to the wells. research/birds/picidae.md (BirdWeb, Audubon, AAB, ML 417418551). No source
+   * gives the tongue's reach, so no tongue is drawn: only the bill at the well, lapping.
+   */
   *tapWells(): Script {
     const trunk = this.findTrunk();
     if (!trunk?.climb) return;
-    // The wells: where the sap is on this trunk, or a column up the bark. Each row is one height.
-    const sap = this.world.food.find((f) => f.kind === 'sap')?.units.filter((u) => Math.abs(u.x - trunk.x) < 2) ?? [];
-    const rows: Vec[] = [];
-    for (const u of [...sap].sort((a, b) => a.y - b.y)) if (!rows.some((r) => Math.abs(r.y - u.y) < 0.8)) rows.push({ ...u });
-    if (!rows.length) for (let i = 0; i < 4; i++) rows.push({ x: trunk.x, y: trunk.climb[0] + 2.5 + i * 2.5 });
-    const drill = { neck: -0.15, head: -0.9 };
-    // Feet low enough that the bill, struck against the bark, meets the well.
+    const sap = this.world.food.find((f) => f.kind === 'sap')?.units.filter((u) => Math.abs(u.x - trunk.x) < trunk.width / 2) ?? [];
+    const drill = this.drillPose();
+    const ys = [...new Set(sap.map((u) => u.y))].sort((a, b) => a - b);
+    const gap = ys.length > 1 ? ys[1] - ys[0] : 0.6;
+    const topRow = ys.length ? ys[ys.length - 1] + gap : trunk.climb[0] + 4;
+    // Feet low enough that the bill, struck against the bark, meets a well at height y.
     const footFor = (y: number) => y - (this.billWith(drill).y - this.pos.y);
-    // Up the bark in a hitch or two, tail braced, not a slide.
-    const hitchTo = (y: number) => {
-      const y0 = this.pos.y;
-      return this.tween(0.15, (t) => {
-        this.pos.y = y0 + (y - y0) * t;
-        this.pose.crouch = 0.4 * Math.sin(Math.PI * t);
-      });
-    };
-    const side = yield* this.flyToTrunk(trunk, rows[0].y, true);
-    // The well in a row on the side of the trunk it is working.
-    const wellAt = (row: Vec) => sap.filter((u) => Math.abs(u.y - row.y) < 0.8).sort((a, b) => Math.abs(a.x - this.pos.x) - Math.abs(b.x - this.pos.x))[0] ?? row;
+    const side = yield* this.flyToTrunk(trunk, footFor(topRow), true);
+    const edge = trunk.x + (side * trunk.width) / 2;
+    // The wells on its half of the face, nearest its edge first: what it reaches from there.
+    const near = (y: number) =>
+      (sap.length ? [...new Set(sap.map((u) => u.x))] : [trunk.x + side * 0.85, trunk.x + side * 0.5, trunk.x + side * 0.15])
+        .filter((x) => Math.sign(x - trunk.x) === side)
+        .sort((a, b) => Math.abs(a - edge) - Math.abs(b - edge))
+        .map((x) => ({ x, y }));
     this.pose.tailAngle = -0.5;
-    for (const row of rows) {
-      yield* hitchTo(footFor(row.y));
-      const well = wellAt(row);
-      // Drilling only opens the well; the sap comes later.
-      for (let hit = 0; hit < 3; hit++) {
-        yield* this.poseTo(drill, 0.05);
-        if (hit === 0) this.world.burst('chip', well.x, well.y, 2, side);
-        yield* this.poseTo({ neck: 0.95, head: 0 }, 0.12);
+    const reachFor = (well: Vec) => well.x - this.billWith(drill).x;
+    const at = (well: Vec) => this.sidle(trunk, reachFor(well), 0.2);
+    const home = () => this.sidle(trunk, edge - this.pos.x, 0.2);
+    const upTo = (y: number) => this.hitch(footFor(y) - this.pos.y);
+
+    // A new row across the top of the patch.
+    for (const well of near(topRow)) {
+      yield* at(well);
+      let hole = null as ReturnType<World['cut']> | null;
+      for (let n = 0; n < 3; n++) {
+        yield* this.blow(drill, 0.35, 0.12, 0.05);
+        if (!hole) {
+          hole = this.world.cut(well.x, well.y, WELL.w * 0.4, WELL.h * 0.6, this);
+          this.world.burst('chip', well.x, well.y, 2, side);
+        }
+        Object.assign(hole, { w: WELL.w * (0.4 + 0.2 * (n + 1)), h: WELL.h * Math.min(1, 0.6 + 0.2 * (n + 1)) });
       }
       yield* this.wait(0.15);
     }
-    // Leave for a while, then come back to the bottom well on the same side and lick up the column in the same order.
-    yield* this.toPerch(['branch'], 'near');
-    yield* this.lookAround(1.5);
-    yield* this.flyToTrunk(trunk, footFor(rows[0].y), true, side);
+    yield* this.relax(0.1);
     this.pose.tailAngle = -0.5;
-    for (const row of rows) {
-      yield* hitchTo(footFor(row.y));
-      yield* this.poseTo(drill, 0.12);
-      this.take(0.5, wellAt(row));
-      yield* this.wait(0.35);
-      yield* this.poseTo({ neck: 0.95, head: 0 }, 0.12);
+
+    // Laps at wells below, staying with the patch; another bird comes in part way through and is chased off.
+    const rows = ys.length ? [...ys].sort(() => Math.random() - 0.5).slice(0, 4) : [topRow];
+    for (let i = 0; i < rows.length; i++) {
+      if (i === 2) {
+        yield* this.chaseFromWells(trunk, side, rows[i]);
+        this.pose.tailAngle = -0.5;
+      }
+      yield* home();
+      yield* upTo(rows[i]);
+      const wells = near(rows[i]);
+      yield* at(wells[Math.floor(Math.random() * Math.min(2, wells.length))]);
+      yield* this.lap();
     }
+    yield* home();
     yield* this.relax();
+    // The chased bird is out of sight before the behavior ends.
+    while (this.party.some((o) => o.pos.x > -6 && o.pos.x < 106 && o.pos.y < 56)) yield;
+  }
+
+  /** Bill into the bark in front, past the trunk's edge: how it reaches a well from where it clings. */
+  protected drillPose() {
+    return { neck: -0.9, head: -1.6, pitch: this.ecology.posture - 0.35 };
+  }
+
+  /** Bill at the well, a little open, lapping: small dips of the head for a second or two, taking the sap that seeped out. */
+  protected *lap(): Script {
+    const drill = this.drillPose();
+    yield* this.poseTo({ ...drill, beakOpen: 0.2 }, 0.12);
+    this.take(0.5);
+    for (let k = Math.ceil(rand(4, 7)); k > 0; k--)
+      yield* this.tween(rand(0.2, 0.3), (t) => {
+        const lift = Math.sin(Math.PI * t);
+        this.pose.neck = drill.neck + 0.15 * lift;
+        this.pose.head = drill.head + 0.3 * lift;
+      });
+    const rest = this.restingPose();
+    yield* this.poseTo({ neck: rest.neck, head: rest.head, pitch: rest.pitch, beakOpen: 0 }, 0.12);
+  }
+
+  /**
+   * Another bird comes down to the wells from the sky on its side: it calls, thrusts its head and flicks its wings at
+   * it, flies at it, and the other bird turns and leaves; then it flies straight back to the patch (AAB life history:
+   * guards them from other sapsuckers, other birds and mammals, with head thrusting, wing flicking and loud calls).
+   */
+  protected *chaseFromWells(trunk: Trunk, side: 1 | -1, wellY: number): Script {
+    const hummer = Math.random() < 0.5;
+    const other = hummer ? new RufousHummingbird(this.world, false) : new HairyWoodpecker(this.world, false);
+    const from = { x: trunk.x + side * 22, y: 56 };
+    const to = { x: trunk.x + side * 4, y: wellY + 1 };
+    const speed = hummer ? 9 : 7;
+    const len = Math.hypot(to.x - from.x, to.y - from.y);
+    let fled = -1;
+    let fledAt = to;
+    const path = (t: number): Vec => {
+      if (fled < 0 || t < fled) {
+        const k = Math.min(1, (t * speed) / len);
+        return { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k };
+      }
+      // Turned back: off up and away the way it came, faster.
+      const d = t - fled;
+      return { x: fledAt.x + side * d * 11, y: fledAt.y + d * 6 };
+    };
+    const clock = this.flyOther(other, path, hummer ? 12 : 8);
+    // It lets it come close to the wells.
+    while (Math.hypot(path(clock()).x - to.x, path(clock()).y - to.y) > 3) yield;
+    this.say(this.ecology.call, 1.2);
+    for (let k = 0; k < 2; k++) {
+      // Head thrust out at it, away from the bark, with a flick of the wings.
+      this.pose.wings = 'open';
+      yield* this.poseTo({ neck: 1.5, head: 0.7, flap: 0.6 }, 0.1);
+      yield* this.poseTo({ neck: 0.95, head: this.restingPose().head, flap: -0.2 }, 0.14);
+      this.pose.wings = 'folded';
+    }
+    // Then at it: the other bird turns as it comes.
+    const c = path(clock() + 0.3);
+    fledAt = path(clock());
+    fled = clock();
+    yield* this.flyTo({ x: clamp(c.x, trunk.x - 7, trunk.x + 7), y: c.y + 1 }, { land: false, speed: 1.5 });
+    this.say(this.ecology.call, 0.8);
+    yield* this.flyToTrunk(trunk, wellY - (this.billWith(this.drillPose(), this.pos, true).y - this.pos.y), true, side);
   }
 
   override *drum(): Script {
@@ -343,11 +463,12 @@ export abstract class Sphyrapicus extends Picidae {
     this.pose.tailAngle = -0.5;
     for (let burst = 0; burst < 2; burst++) {
       yield* this.wait(0.5);
-      this.say('rat-a-tat… tat… tat   tat', 2);
-      // Each gap is a little longer than the last, with some jitter.
-      for (let gap = 0.05; gap < 0.6; gap *= rand(1.1, 1.3)) {
+      this.say('rat-a-tat… tat-tat… tat', 2);
+      // Irregular: quick strokes and longer gaps mixed at random, not an even roll (AAB overview: "irregular,
+      // stuttering drumming"; no source gives the pattern, so no pattern is drawn).
+      for (let n = 0; n < 14; n++) {
         yield* this.poseTo({ neck: -0.15, head: -0.9 }, 0.03);
-        yield* this.poseTo({ neck: 0.95, head: 0 }, gap);
+        yield* this.poseTo({ neck: 0.95, head: 0 }, Math.random() < 0.55 ? rand(0.05, 0.08) : rand(0.18, 0.45));
       }
       yield* this.relax(0.1);
       this.pose.tailAngle = -0.5;
