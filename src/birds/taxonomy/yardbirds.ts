@@ -216,14 +216,14 @@ export abstract class Dryocopus extends Picidae {
     };
     for (let round = 0; round < rounds; round++) {
       for (let n = 0; n < 3; n++) {
-        yield* this.blow(hit, 1, 0.28, 0.07);
+        yield* this.blow(hit, 1, rand(0.22, 0.36), 0.07);
         const tip = this.billTip();
         grow((round * 3 + n + 1) / (rounds * 3));
         this.world.burst('chip', tip.x, tip.y, 3, side, { speed: 1.2, r: 0.3, stay: this });
         // The last blows break into the carpenter ants' gallery.
         if (round === rounds - 1 && n === 1) yield* this.glimpse();
         if (round === rounds - 1 && n === 2) this.take(1.2);
-        yield* this.wait(0.12);
+        yield* this.wait(rand(0.06, 0.25));
       }
       // Back to rest between rounds, the tail kept braced.
       const rest = this.restingPose();
@@ -355,7 +355,7 @@ export abstract class Sphyrapicus extends Picidae {
     const reachFor = (well: Vec) => well.x - this.billWith(drill).x;
     const at = (well: Vec) => this.sidle(trunk, reachFor(well), 0.2);
     const home = () => this.sidle(trunk, edge - this.pos.x, 0.2);
-    const upTo = (y: number) => this.hitch(footFor(y) - this.pos.y);
+    const upTo = (y: number) => this.hitchTo(footFor(y));
 
     // A new row across the top of the patch.
     for (const well of near(topRow)) {
@@ -401,44 +401,64 @@ export abstract class Sphyrapicus extends Picidae {
   /** Bill at the well, a little open, lapping: small dips of the head for a second or two, taking the sap that seeped out. */
   protected *lap(): Script {
     const drill = this.drillPose();
-    yield* this.poseTo({ ...drill, beakOpen: 0.2 }, 0.12);
+    yield* this.poseTo({ ...drill, beakOpen: 0.35 }, 0.12);
     this.take(0.5);
+    // Each dip draws the bill back off the well and puts it in again, the bill opening and closing a little.
     for (let k = Math.ceil(rand(4, 7)); k > 0; k--)
-      yield* this.tween(rand(0.2, 0.3), (t) => {
+      yield* this.tween(rand(0.22, 0.32), (t) => {
         const lift = Math.sin(Math.PI * t);
-        this.pose.neck = drill.neck + 0.15 * lift;
-        this.pose.head = drill.head + 0.3 * lift;
+        this.pose.neck = drill.neck + 0.3 * lift;
+        this.pose.head = drill.head + 0.5 * lift;
+        this.pose.beakOpen = 0.35 - 0.25 * lift;
       });
     const rest = this.restingPose();
     yield* this.poseTo({ neck: rest.neck, head: rest.head, pitch: rest.pitch, beakOpen: 0 }, 0.12);
   }
 
   /**
-   * Another bird comes down to the wells from the sky on its side: it calls, thrusts its head and flicks its wings at
-   * it, flies at it, and the other bird turns and leaves; then it flies straight back to the patch (AAB life history:
+   * Another bird comes to drink at the wells on the far half of the trunk: it calls, thrusts its head and flicks its
+   * wings at it, flies at it, and the other bird turns and leaves; then it flies straight back to the patch (AAB life history:
    * guards them from other sapsuckers, other birds and mammals, with head thrusting, wing flicking and loud calls).
    */
   protected *chaseFromWells(trunk: Trunk, side: 1 | -1, wellY: number): Script {
     const hummer = Math.random() < 0.5;
     const other = hummer ? new RufousHummingbird(this.world, false) : new HairyWoodpecker(this.world, false);
-    const from = { x: trunk.x + side * 22, y: 56 };
-    const to = { x: trunk.x + side * 4, y: wellY + 1 };
+    // It comes down out of the sky on the far side of the trunk, to the wells on that half: a hummingbird hovers with
+    // its bill at one, a Hairy clings at the trunk's far edge beside them.
+    const far = -side as 1 | -1;
+    const from = { x: trunk.x + far * 22, y: 56 };
+    const to = hummer ? { x: trunk.x + far * (trunk.width / 2 + other.size * 0.45), y: wellY + other.size * 0.1 } : { x: trunk.x + (far * trunk.width) / 2, y: wellY - other.size * 0.3 };
     const speed = hummer ? 9 : 7;
     const len = Math.hypot(to.x - from.x, to.y - from.y);
+    const arrive = len / speed;
     let fled = -1;
-    let fledAt = to;
     const path = (t: number): Vec => {
       if (fled < 0 || t < fled) {
-        const k = Math.min(1, (t * speed) / len);
+        const k = Math.min(1, t / arrive);
         return { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k };
       }
       // Turned back: off up and away the way it came, faster.
       const d = t - fled;
-      return { x: fledAt.x + side * d * 11, y: fledAt.y + d * 6 };
+      return { x: to.x + far * d * 11, y: to.y + d * 6 };
     };
-    const clock = this.flyOther(other, path, hummer ? 12 : 8);
-    // It lets it come close to the wells.
-    while (Math.hypot(path(clock()).x - to.x, path(clock()).y - to.y) > 3) yield;
+    const v = other.pose;
+    const clock = this.flyOther(other, path, hummer ? 12 : 8, (t) => {
+      if (t < arrive || (fled >= 0 && t >= fled)) return;
+      // At the wells, drinking, facing them.
+      v.facing = (-far) as 1 | -1;
+      if (hummer) v.pitch = 0.5;
+      else {
+        v.rotation = (-far * Math.PI) / 2;
+        v.facing = (-far) as 1 | -1;
+        v.wings = 'folded';
+        v.pitch = 0.25;
+        v.tailAngle = -0.5;
+        v.flap = 0;
+        other.airborne = false;
+      }
+    });
+    // It lets it get to the wells and drink a moment.
+    while (clock() < arrive + rand(0.6, 1)) yield;
     this.say(this.ecology.call, 1.2);
     for (let k = 0; k < 2; k++) {
       // Head thrust out at it, away from the bark, with a flick of the wings.
@@ -447,11 +467,12 @@ export abstract class Sphyrapicus extends Picidae {
       yield* this.poseTo({ neck: 0.95, head: this.restingPose().head, flap: -0.2 }, 0.14);
       this.pose.wings = 'folded';
     }
-    // Then at it: the other bird turns as it comes.
-    const c = path(clock() + 0.3);
-    fledAt = path(clock());
+    // Then at it, round the trunk: the other bird turns and goes as it comes.
     fled = clock();
-    yield* this.flyTo({ x: clamp(c.x, trunk.x - 7, trunk.x + 7), y: c.y + 1 }, { land: false, speed: 1.5 });
+    Object.assign(v, { rotation: 0, wings: 'open', tailAngle: 0 });
+    other.airborne = true;
+    const c = path(clock() + 0.3);
+    yield* this.flyTo({ x: clamp(c.x, trunk.x - 5, trunk.x + 5), y: c.y + 1 }, { land: false, speed: 1.5 });
     this.say(this.ecology.call, 0.8);
     yield* this.flyToTrunk(trunk, wellY - (this.billWith(this.drillPose(), this.pos, true).y - this.pos.y), true, side);
   }

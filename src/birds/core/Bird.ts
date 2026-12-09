@@ -1835,6 +1835,14 @@ export abstract class Bird {
     return around ? (side === 1 ? -1 : 1) : side;
   }
 
+  /** While clinging, hitch up or down to height `y` in springs no longer than `step`, pausing between them. */
+  protected *hitchTo(y: number, step = this.size * 0.4, pause = 0.12): Script {
+    for (let d = y - this.pos.y; Math.abs(d) > 0.02; d = y - this.pos.y) {
+      yield* this.hitch(clamp(d, -step, step));
+      if (Math.abs(y - this.pos.y) > 0.02) yield* this.wait(pause);
+    }
+  }
+
   /**
    * While clinging, shift `dx` across the bark in front of the trunk and back (to reach a well further along a row) over
    * `secs`, the body turning toward us as it leaves the trunk's edge (half as far as on a hitch round the trunk: it reaches
@@ -2352,9 +2360,10 @@ export abstract class Bird {
 
   /**
    * Another bird in this behavior's story flying `path` (seconds since it appeared to position) until the
-   * behavior ends: a jaeger's victim, the crow a kingbird chases off. Returns the seconds it has flown.
+   * behavior ends: a jaeger's victim, the crow a kingbird chases off. Returns the seconds it has flown. `pose(t)`, if
+   * given, runs after each frame's flying pose, to set another (hovering at a flower, clinging to a trunk).
    */
-  protected flyOther(other: Bird, path: (t: number) => Vec, flapHz = 4): () => number {
+  protected flyOther(other: Bird, path: (t: number) => Vec, flapHz = 4, pose?: (t: number) => void): () => number {
     const v = other.pose;
     other.airborne = true;
     other.pos = path(0);
@@ -2369,6 +2378,7 @@ export abstract class Bird {
       v.facing = b.x >= a.x ? 1 : -1;
       v.pitch = clamp(Math.atan2(b.y - a.y, Math.abs(b.x - a.x)) * 0.7, -0.8, 0.8);
       v.flap = Math.sin(clock * TAU * flapHz);
+      pose?.(clock);
     };
     return () => clock;
   }

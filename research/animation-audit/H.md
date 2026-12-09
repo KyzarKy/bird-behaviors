@@ -56,6 +56,7 @@ Tags: stance, wing-pose, effect, scene-object
 Fix: (a) Body throw: in `Dryocopus.excavate` (yardbirds.ts:160) add `pitch` to the wind-up and strike poses (about +0.9 at the wind-up so the bird leans well off the trunk, about -0.1 on the blow, with `crouch 0.25` on the blow), alongside the existing `neck`/`head`. Blast radius: this method only. Effort S. (b) Chips: `World.burst(kind, x, y, count, dirX)` (World.ts:232) has fixed speeds; add an optional `speed = 1` multiplier and call it with about 2.5 and count 8 here. Other callers (dust, splash, chip in Picidae.hitchUp, tapWells) keep the default. Effort S. (c) Hole: a trunk feature drawn on the snag: add `holes?: {y, w, h}[]` to the `Trunk` type in the habitat and draw dark squared cut-outs in `drawWorld` for trunks; `excavate` appends one hole (about 1.2 x 2 units) on its last round and `world.restore` removes it when the behavior ends (food rule: nothing runs down). Blast radius: none for other birds. Effort L. (d) Tail: with the bird standing off the trunk, move `flyToTrunk`'s stand-off so the tail tip touches; Blast radius: all clingers. Effort M.
 Shares fix with: Picidae.hitchUp chips, Sphyrapicus.tapWells (wells could be real square cut-outs from the same trunk holes list)
 Sheets: PileatedWoodpecker-yard-forage.png, PileatedWoodpecker-yard-forage-close.png, PileatedWoodpecker-yard-forage-burst.png (0.2-2.1 s)
+Update (2026-12-09, branch pileated-sapsucker): description replaced by the research wording. Each blow is `Picidae.blow` (neck stretched far back, body upright, then the strike); a rectangular hole (`World.cut`, S5) grows blow by blow to a foot at the bird's scale as it hitches up; large chips (`World.burst` with `stay`) pile at the base; low on the trunk about 65% of runs. "Throws its whole body back" and "chips fly several feet" removed (research: neck pull; chips collect below). Claim checks in claims.test.ts; sheets in notes/impl/pileated-sapsucker/.
 
 ## Pileated Woodpecker · Drum · `Dryocopus.drum` (drum)
 Cue: A slow, loud roll that speeds up and then trails off, carrying a long way through the woods. A Hairy or Downy is much faster and much quieter.
@@ -71,6 +72,7 @@ Tags: peck-rhythm
 Fix: Where `Dryocopus.drum`, yardbirds.ts:195 (`5 + 7 * Math.sin(...)`). What: lower the range to about 3 to 8 strokes per second so the peak sits clearly under the Downy's 14. Blast radius: this method only. Effort S.
 Shares fix with: none
 Sheets: PileatedWoodpecker-yard-drum.png
+Update (2026-12-09, branch pileated-sapsucker): cue is now "A deep, loud roll that carries a long way through the woods." (the speed shape and the Hairy/Downy comparison had no source). Animation unchanged.
 
 ## Red-breasted Sapsucker · Tend sap wells · `Sphyrapicus.tapWells` (forage)
 Cue: Drills a column of small square holes up one trunk, flies off, and comes back to lick them in order. Other woodpeckers peck at random and do not return to the same spot.
@@ -88,6 +90,7 @@ Tags: tongue, scene-object
 Fix: (a) Square wells: drawFood.ts:23 `sap` draws two `disc`s per unit; draw a dark square (about 0.4 x 0.4) with a small amber droplet. Blast radius: sap food is only the sapsucker's. Effort S. (b) Tongue: needs a pose field `tongue` (0..1) in `Pose` (Bird.ts:38) and a thin pink line from `billTip()` in `drawHead` (drawBird.ts:178) that extends by `tongue` bill lengths. Set it 0 to 0.6 during the `take()` hold in `tapWells` (yardbirds.ts:311). Blast radius: opt-in field defaults 0. Effort L (drawing). Depends on: nothing.
 Shares fix with: Colaptes.antProbe (tongue two inches past the bill), hummingbirds hoverFeed (tongue), tongue-lapping behaviors in other batches
 Sheets: RedbreastedSapsucker-yard-forage.png, RedbreastedSapsucker-yard-forage-close.png
+Update (2026-12-09, branch pileated-sapsucker): description replaced by the research wording. Wells are rectangles in tight horizontal rows; it drills a new row across the top (holes via `World.cut`, reaching across the bark with `Bird.sidle`), laps at wells below (bill open, head dipping), and chases off a hummingbird or Hairy before going straight back. No tongue: no sourced reach. Claim checks in claims.test.ts.
 
 ## Red-breasted Sapsucker · Drum · `Sphyrapicus.drum` (drum)
 Cue: Not a roll. A quick burst that slows into separate taps, like a stuttering Morse code, and it is repeated at the same pace. Downy and Hairy keep an even beat.
@@ -103,6 +106,7 @@ Tags: peck-rhythm
 Fix: Where `Sphyrapicus.drum`, yardbirds.ts:327 (`gap *= rand(1.1, 1.3)`). What: alternate short and long gaps (for example multiply by 1.1 then add a 0.15 s rest every 2-3 taps). Blast radius: this method only. Effort S.
 Shares fix with: none
 Sheets: RedbreastedSapsucker-yard-drum.png
+Update (2026-12-09, branch pileated-sapsucker): cue is now "Not a smooth roll: an irregular, stuttering drum." Strokes at quick and slow gaps mixed at random; the burst-that-slows shape, "repeated at the same pace" and the Downy/Hairy comparison had no source.
 
 ## Band-tailed Pigeon · Walk and peck seeds · `Columbidae.forage` (forage)
 Cue: Walks with a steady head-nod, pecking up seeds from the ground as it goes. Compare the stop-and-stab of a robin.
