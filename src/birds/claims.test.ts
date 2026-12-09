@@ -557,6 +557,25 @@ describe('Downy Woodpecker: often, over several runs', () => {
   });
 });
 
+describe('Bark foragers take a grub with a strike at the bark', () => {
+  // "Stopping to tap and probe": the grub is taken as the bill hits the bark, never with the bill held off it, and
+  // not before the strike (the owner saw a grub in a Downy's and a Hairy's bill before it pecked, and one taken without a peck).
+  for (const species of ['Downy Woodpecker', 'Hairy Woodpecker'])
+    it(`${species} forage, seeds 1-3: every take comes as the bill strikes in to the bark`, () => {
+      for (const seed of SEEDS) {
+        const { rows, size } = traceBehavior(species, 'yard', 'forage', seed);
+        const takes = rows.map((_, i) => i).filter((i) => i > 15 && rows[i].carry === 'insect' && !rows[i - 1].carry && clingRow(rows[i]));
+        expect(takes.length, `seed ${seed}: takes`).toBeGreaterThanOrEqual(1);
+        for (const i of takes) {
+          const r = rows[i], before = rows[i - 12];
+          const gap = (q: typeof r) => Math.abs(q.bill[0] - q.x);
+          expect(gap(before) - gap(r), `seed ${seed}, ${r.t}s: the bill came in to the bark for it`).toBeGreaterThanOrEqual(0.2 * size);
+          expect(gap(r), `seed ${seed}, ${r.t}s: the bill at the bark`).toBeLessThanOrEqual(0.1 * size);
+        }
+      }
+    });
+});
+
 /**
  * Every tree climbable (ENGINE.md S1, PLAN decision 5). The bird's feet stay on the bark of the trunk it climbs:
  * at the trunk's edge (or crossing its face on the way round), inside the trunk's climb range. Rows where it clings (turned onto its side) are the climb.

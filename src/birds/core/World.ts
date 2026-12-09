@@ -162,12 +162,12 @@ export class World {
     });
   }
 
-  /** Food in the bark goes on every climbable trunk: places every 2 up its bark, and the x range across them. */
+  /** Food in the bark goes on every climbable trunk: places every 2 up its bark, to the top (a bill clinging at the top of the climb reaches there), and the x range across them. */
   private place(site: FoodSite): FoodSite {
     const trunks = this.habitat.trunks.filter((t) => t.climb);
     if (!site.onBark || !trunks.length) return site;
     const units: Vec[] = [];
-    for (const { x, climb } of trunks) for (let y = climb![0] + 1; y <= climb![1] - 1.5; y += 2) units.push({ x, y });
+    for (const { x, climb } of trunks) for (let y = climb![0] + 1; y <= climb![1]; y += 2) units.push({ x, y });
     const xs = trunks.map((t) => t.x);
     const ys = units.map((u) => u.y);
     const [y0, y1] = [Math.min(...ys), Math.max(...ys)];

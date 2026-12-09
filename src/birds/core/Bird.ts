@@ -1644,8 +1644,9 @@ export abstract class Bird {
 
   /** How low a peck goes: to the food on or under the ground or water, to the ground, or to the feet on a perch. Null: food up in a plant, peck as usual. */
   protected peckHeight(): number | null {
-    // Hanging head down on bark or a stem, the bill is already below the food: it jabs sideways into it.
-    if (this.clinging && this.pose.facing === (this.pose.rotation < 0 ? 1 : -1)) return null;
+    // Clinging to bark or a stem, head up or down, it strikes the bark in front of it, never down to a height: a
+    // reach down would stop at once with the bill already level with the grub, taking it without a peck.
+    if (this.clinging) return null;
     const site = this.meal?.site;
     const b = this.billTip();
     if (site) {
