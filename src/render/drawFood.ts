@@ -3,7 +3,7 @@
  * Expects a y-up context in stage units.
  * drawFoodBack goes under the bird. drawFoodFront goes over it: the cover that hides carrion.
  */
-import type { FoodKind } from '../birds/core/food';
+import { GALL_TOP, type FoodKind } from '../birds/core/food';
 import { peekSpot, type FoodPatch, type Peek, type World } from '../birds/core/World';
 
 const TAU = Math.PI * 2;
@@ -35,6 +35,23 @@ const BACK: Record<FoodKind, Draw> = {
       disc(ctx, '#b49a5e', 0.5 * r);
       disc(ctx, '#e6dcc0', 0.28 * r);
     });
+  },
+  galls(ctx, f) {
+    // Dead goldenrod stalks, each with a round gall part way up; one a bird has opened shows its hole.
+    for (const u of f.units) {
+      ctx.strokeStyle = '#8a7a4a';
+      ctx.lineWidth = 0.18;
+      line(ctx, u.x + 0.15, 0, u.x, u.y + GALL_TOP);
+      ctx.save();
+      ctx.translate(u.x, u.y + GALL_TOP);
+      oval(ctx, '#b49a5e', 0.3, 0.7);
+      ctx.restore();
+      ctx.save();
+      ctx.translate(u.x, u.y);
+      oval(ctx, '#9c8350', 0.5, 0.55);
+      if (u.gone) disc(ctx, '#3b2a1e', 0.2);
+      ctx.restore();
+    }
   },
   fallenSeed: (ctx, f) => units(ctx, f, (r) => oval(ctx, '#6b5536', 0.16 * r, 0.1 * r)),
   // The flowers themselves are the nectar.

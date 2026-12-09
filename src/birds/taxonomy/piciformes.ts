@@ -15,7 +15,7 @@ export abstract class Picidae extends Piciformes {
     rank: 'family',
     name: 'Picidae',
     common: 'Woodpeckers',
-    note: 'Stiff tail feathers act as a third leg against the trunk, so woodpeckers climb upward, never head-down. In flight they are the most deeply undulating birds in the woods.',
+    note: 'Stiff tail feathers act as a third leg against the trunk, propping the bird as it climbs. In flight they are the most deeply undulating birds in the woods.',
   };
 
   // Three or four flaps, then wings clamped shut for longer than they were open.
@@ -38,12 +38,12 @@ export abstract class Picidae extends Piciformes {
       eats: 'barkBugs',
       label: 'Hitch up the trunk',
       needs: 'bark',
-      cue: 'Lands low and works upward in jerks, tail pressed to the bark as a prop, stopping to tap and probe for beetle grubs and ants. Reaches the top, drops to the base of the next tree, and starts again.',
+      cue: 'Hitches up the trunk in jerks, springing with both feet at once, tail pressed to the bark as a prop, stopping to tap and probe for beetle grubs and ants.',
     },
     drum: {
       label: 'Drum',
       needs: 'bark',
-      cue: 'A fast, even roll on the most resonant dead wood available. Drumming is the woodpecker’s song: it claims territory, and it is far faster than feeding taps.',
+      cue: 'A loud roll on whatever rings loudest: a dead limb, sometimes metal. Drumming is the woodpecker’s song: it claims territory, and it is far louder than the quiet taps of feeding.',
     },
   };
 
@@ -58,23 +58,25 @@ export abstract class Picidae extends Piciformes {
     return this.hitchUp();
   }
 
+  /** Chance that a hitch goes round the trunk or down it instead of up (a Downy does both readily; research/birds/picidae.md). */
+  protected roam = 0;
+
   *hitchUp(): Script {
     const trunk = this.findTrunk();
     if (!trunk?.climb) return;
     const [bottom, top] = trunk.climb;
     yield* this.flyToTrunk(trunk, bottom + 1, true);
-    for (let step = 0; this.pos.y < top - 2; step++) {
-      const y0 = this.pos.y;
-      // The last hitch stops at the end of the climb, not past it (into the fir's crown).
-      const y1 = Math.min(y0 + this.size * 0.4, top - 2);
+    const step = this.size * 0.4;
+    for (let n = 0; this.pos.y < top - 2; n++) {
       this.pose.tailAngle = -0.5;
-      yield* this.tween(0.1, (t) => {
-        this.pos.y = y0 + (y1 - y0) * t;
-        this.pose.crouch = 0.4 * Math.sin(Math.PI * t);
-      });
+      const r = Math.random();
+      if (r < this.roam / 2 && this.pos.y - step >= bottom + 1) yield* this.hitch(-step);
+      else if (r < this.roam) yield* this.hitch(0, trunk);
+      // The last hitch stops at the end of the climb, not past it (into the fir's crown).
+      else yield* this.hitch(Math.min(step, top - 2 - this.pos.y));
       yield* this.wait(0.16);
       // Every third hitch, and the last one, so a short climb (under the fir's crown) feeds too.
-      if (step % 3 === 2 || this.pos.y >= top - 2) {
+      if (n % 3 === 2 || this.pos.y >= top - 2) {
         yield* this.wait(rand(0.2, 0.5));
         yield* this.peck(Math.ceil(rand(2, 4)), 0.8);
         this.world.burst('chip', this.pos.x, this.pos.y + this.size * 0.5, 2, this.pose.rotation < 0 ? 1 : -1);

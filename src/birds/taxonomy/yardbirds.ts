@@ -5,6 +5,7 @@
 import { Bird, clamp, rand, type Pose } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Vec } from '../core/traits';
 import type { World } from '../core/World';
+import { GALL_TOP } from '../core/food';
 import { Picidae } from './piciformes';
 import { Apodiformes } from './apodiformes';
 
@@ -87,25 +88,41 @@ export class DownyWoodpecker extends Dryobates {
   static override look: Partial<Look> = { length: 0.16, build: 0.55, beakLength: 0.5, tailLength: 0.4 };
 
   static override behaviors: BehaviorTable<DownyWoodpecker> = {
+    forage: {
+      label: 'Hitch up the trunk',
+      needs: 'bark',
+      cue: 'Hitches up the trunk in jerks, springing with both feet at once, tail pressed to the bark as a prop, stopping to tap and probe for beetle grubs and ants. A Downy also works sideways and down the trunk more readily than most woodpeckers.',
+    },
     stemProbe: {
-      eats: 'seedHeads',
+      eats: 'galls',
       label: 'Probe weed stems',
       feeding: true,
-      cue: 'Small enough to work thin stalks and shrub twigs that would bend under a Hairy. Hangs on a weed stem, taps lightly to get at the seed and the grubs inside, and moves on. A Hairy is almost always on a trunk or a big limb.',
+      cue: 'Small enough to forage on weed stems and slender twigs. Perches on top of a tall weed such as goldenrod and hammers at a gall to get the larva inside, often hanging upside down, then moves on. A Hairy never feeds on weed stalks; it works trunks and big limbs.',
     },
   };
 
   protected override drumHz = 14;
   protected override drumSecs = 1.4;
+  protected override roam = 0.3;
 
+  /**
+   * Lands on top of a goldenrod stalk, then goes down it to the gall, most often head first (hanging upside down),
+   * otherwise tail first, leaning on its tail, and hammers the gall open for the larva; then the next stalk.
+   * research/birds/picidae.md (AAB, Audubon).
+   */
   *stemProbe(): Script {
-    // A seed-head stem, to dig out the grubs inside.
-    const stem = this.preySpot(this.findPerch(['flower', 'twig', 'shrub'], 'any') ?? { ...this.pos });
-    yield* this.flyOver(stem);
-    for (let i = 0; i < 4; i++) {
-      yield* this.poseTo({ pitch: 0.7 }, 0.12);
-      yield* this.peck(Math.ceil(rand(2, 3)), 0.6);
-      yield* this.wait(rand(0.2, 0.5));
+    const galls = [...(this.world.food.find((f) => f.kind === 'galls')?.units ?? [])].sort(() => Math.random() - 0.5);
+    for (const gall of galls.slice(0, 2)) {
+      const stem = { x: gall.x, width: 0.2 };
+      yield* this.flyOver({ x: gall.x, y: gall.y + GALL_TOP });
+      yield* this.wait(rand(0.3, 0.6));
+      yield* this.swingOnto(stem, Math.random() < 0.35, gall);
+      this.pose.tailAngle = -0.5;
+      for (let bout = 0; bout < 2; bout++) {
+        yield* this.peck(Math.ceil(rand(3, 5)), 1, bout === 0, true);
+        this.world.burst('chip', gall.x, gall.y, 2, this.pose.rotation < 0 ? 1 : -1);
+        yield* this.wait(rand(0.2, 0.4));
+      }
     }
     yield* this.relax();
   }

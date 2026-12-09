@@ -24,6 +24,7 @@ export type FoodKind =
   | 'grassBugs'
   | 'litterBugs'
   | 'barkBugs'
+  | 'galls'
   | 'leafBugs'
   | 'swarm'
   | 'sandCritters'
@@ -64,6 +65,8 @@ export const FOODS: Record<FoodKind, FoodSpec> = {
   grassBugs: { item: 'grasshopper', hidden: true },
   litterBugs: { item: 'insect', hidden: true },
   barkBugs: { item: 'insect', hidden: true },
+  // The gall is drawn on its stem and stays there; the bird digs out the larva inside.
+  galls: { item: 'insect' },
   leafBugs: { item: 'caterpillar', hidden: true },
   swarm: { item: 'insect', onWing: true },
   sandCritters: { item: 'crab', hidden: true },
@@ -78,6 +81,9 @@ export const FOODS: Record<FoodKind, FoodSpec> = {
   flock: { item: 'prey' },
   carrion: { item: null },
 };
+
+/** How far a goldenrod stalk rises above its gall (`galls`: drawn in drawFood, perched on by the Downy). */
+export const GALL_TOP = 3.4;
 
 /** Where a food is. */
 export interface FoodSite {
@@ -142,6 +148,8 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     grassBugs: { x: [15, 30], y: 0 },
     litterBugs: { x: [60, 73], y: 0 },
     barkBugs: { x: [0, 100], y: 15, onBark: true },
+    // Ball galls part way up a clump of last year's goldenrod stalks, in the weed patch by the snag (the Downy's).
+    galls: { x: [37, 43], y: 6, units: [[38, 5.4], [40.2, 6.5], [42.2, 5.8]].map(([x, y]) => ({ x, y })) },
     // Under the leaves at the ends of the low oak limbs, along the bottom of the crown, and at the twig tips of the shrub.
     leafBugs: {
       x: [44, 98],

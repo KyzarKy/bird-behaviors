@@ -824,7 +824,8 @@ export abstract class Bird {
       pitch: this.ecology.posture,
       neck: 0.95,
       neckExt: 1,
-      head: 0,
+      // On bark or a stem the body leans out from it (posture), so the head tips back in: the bill toward what it climbs.
+      head: this.clinging ? -(this.ecology.posture + 0.25) : 0,
       headThrust: 0,
       tailAngle: this.look.tailCock,
       tailFan: 0,
@@ -1461,13 +1462,23 @@ export abstract class Bird {
   }
 
   /** Peck `times` times. The first takes the food the behavior is after if the bill is on it, unless `eat` is false. */
-  protected *peck(times = 1, depth = 1, eat = true): Script {
+  /**
+   * The pose a peck's jab of `depth` (1 a full one) goes to from here: a short jab where nothing below stops the bill
+   * (in a plant, hanging on bark), else down to the food or the ground (reachDown stops it where the bill gets there).
+   */
+  protected peckPose(depth = 1, low = this.peckHeight()): Partial<NumericPose> {
+    const pitch = this.restingPose().pitch;
+    return low === null ? { pitch: pitch - 0.55 * depth, neck: -0.6 * depth, head: -1.1 * depth } : { pitch: pitch - 0.9 * depth, neck: -1.4, head: -1.5, crouch: 0.45 };
+  }
+
+  /** With `jab`, a short jab straight at what is in front of the bill (a gall on the stem it clings to), never down to the food's height. */
+  protected *peck(times = 1, depth = 1, eat = true, jab = false): Script {
     const rest = this.restingPose();
     this.turnToFood(() => this.billTip().x);
     // Down to the food, or the ground, or what it holds in its feet: a long-legged bird reaches further.
-    const low = this.peckHeight();
-    const up = { pitch: rest.pitch - 0.55 * depth, neck: -0.6 * depth, head: -1.1 * depth };
-    const down = { pitch: rest.pitch - 0.9 * depth, neck: -1.4, head: -1.5, crouch: 0.45 };
+    const low = jab ? null : this.peckHeight();
+    const up = this.peckPose(depth, null);
+    const down = this.peckPose(depth, 0);
     for (let i = 0; i < times; i++) {
       // The animal shows where the bill is about to land, not where it is now: up in a plant or on bark, or no
       // deeper than the bill reaches in water (a fish of the school deeper down stays out of sight).
@@ -1479,7 +1490,7 @@ export abstract class Bird {
       if (spot) this.aimAt(this.billTip());
       if (eat && i === 0) this.takeOrHide(spot);
       yield* this.wait(0.04);
-      yield* this.poseTo({ pitch: rest.pitch, neck: rest.neck, head: 0, crouch: rest.crouch }, 0.11);
+      yield* this.poseTo({ pitch: rest.pitch, neck: rest.neck, head: rest.head, crouch: rest.crouch }, 0.11);
       yield* this.wait(rand(0.08, 0.22));
     }
   }
@@ -1623,6 +1634,8 @@ export abstract class Bird {
 
   /** How low a peck goes: to the food on or under the ground or water, to the ground, or to the feet on a perch. Null: food up in a plant, peck as usual. */
   protected peckHeight(): number | null {
+    // Hanging head down on bark or a stem, the bill is already below the food: it jabs sideways into it.
+    if (this.clinging && this.pose.facing === (this.pose.rotation < 0 ? 1 : -1)) return null;
     const site = this.meal?.site;
     const b = this.billTip();
     if (site) {
@@ -1745,13 +1758,69 @@ export abstract class Bird {
   protected cling(side: 1 | -1, headUp: boolean) {
     this.pose.rotation = (-side * Math.PI) / 2;
     this.pose.facing = (headUp ? -side : side) as 1 | -1;
+    this.pose.head = this.restingPose().head;
   }
 
-  /** Onto the trunk at height y, on `side` of it (by default the side the bird is on). Returns the side. */
-  protected *flyToTrunk(trunk: Trunk, y: number, headUp: boolean, side: 1 | -1 = this.pos.x >= trunk.x ? 1 : -1): Script<1 | -1> {
+  /** Turned onto its side against bark or a stem (see cling). */
+  get clinging(): boolean {
+    return !!this.pose && Math.abs(Math.abs(this.pose.rotation) - Math.PI / 2) < 0.05;
+  }
+
+  /**
+   * Onto the trunk (or a weed stem: anything upright with an x and a width) at height y, on `side` of it (by default
+   * the side the bird is on). Returns the side.
+   */
+  protected *flyToTrunk(trunk: Pick<Trunk, 'x' | 'width'>, y: number, headUp: boolean, side: 1 | -1 = this.pos.x >= trunk.x ? 1 : -1): Script<1 | -1> {
     yield* this.flyTo({ x: trunk.x + (side * trunk.width) / 2, y });
     this.cling(side, headUp);
     return side;
+  }
+
+  /**
+   * From standing on top of an upright stem (a weed stalk), swing onto its side, head up or head down, then hitch
+   * along it until a jab (peck with `jab`) of `depth` lands on `at` (a gall on the stem): the stem then runs through the feet.
+   */
+  protected *swingOnto(stem: Pick<Trunk, 'x' | 'width'>, headUp: boolean, at: Vec, depth = 1): Script {
+    const f = this.pose.facing;
+    const side = (headUp ? -f : f) as 1 | -1;
+    const x0 = this.pos.x, x1 = stem.x + (side * stem.width) / 2;
+    yield* this.tween(0.2, (t) => {
+      this.pose.rotation = ((-side * Math.PI) / 2) * t;
+      this.pos.x = x0 + (x1 - x0) * t;
+    });
+    this.cling(side, headUp);
+    const step = this.size * 0.4;
+    const jab = () => this.billWith(this.peckPose(depth, null));
+    for (let d = at.y - jab().y; Math.abs(d) > 0.05; d = at.y - jab().y) {
+      yield* this.hitch(clamp(d, -step, step));
+      yield* this.wait(0.12);
+    }
+    const dx = at.x - jab().x;
+    yield* this.tween(0.08, (t) => (this.pos.x = x1 + dx * t));
+  }
+
+  /**
+   * One hitch along a trunk while clinging: a quick crouch, then a spring with both feet at once to `dy` up (negative
+   * goes down, tail first, head still up). With `around`, the hitch takes it round the trunk to the other side instead,
+   * crossing the bark in front (drawn in profile, foreshortened) and turning at the middle. Returns the side it is on.
+   */
+  protected *hitch(dy: number, around?: Pick<Trunk, 'x' | 'width'>): Script<1 | -1> {
+    const side: 1 | -1 = this.pose.rotation < 0 ? 1 : -1;
+    const headUp = this.pose.facing === -side;
+    const x0 = this.pos.x, y0 = this.pos.y;
+    const x1 = around ? around.x - (side * around.width) / 2 : x0;
+    yield* this.poseTo({ crouch: 0.4 }, 0.06);
+    let turned = false;
+    yield* this.tween(around ? 0.14 : 0.1, (t) => {
+      this.pos.x = x0 + (x1 - x0) * t;
+      this.pos.y = y0 + dy * t;
+      this.pose.crouch = 0.4 * (1 - t);
+      if (around && !turned && t >= 0.5) {
+        this.cling(side === 1 ? -1 : 1, headUp);
+        turned = true;
+      }
+    });
+    return around ? (side === 1 ? -1 : 1) : side;
   }
 
   /**

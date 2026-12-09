@@ -6,6 +6,7 @@ import { seededRandom, withRandom } from './core/seed';
 import { runTraced, type BirdTrace } from './core/trace';
 import type { HabitatId } from './core/traits';
 import { HABITATS, World, type Trunk } from './core/World';
+import { FOOD_SITES, GALL_TOP } from './core/food';
 import { SPECIES } from './taxonomy';
 
 /**
@@ -69,6 +70,33 @@ function bouts(rows: Trace['rows']) {
     return acc;
   }, []);
 }
+
+/** Rows where the bird clings to bark or a stem (turned onto its side). */
+const clingRow = (r: Trace['rows'][number]) => Math.abs(Math.abs(r.rotation) - Math.PI / 2) < 0.05;
+/** Which side of what it clings to the bird is on (1: right of it), and whether its head is down. */
+const sideOf = (r: Trace['rows'][number]) => (r.rotation < 0 ? 1 : -1);
+const headDown = (r: Trace['rows'][number]) => clingRow(r) && r.facing === sideOf(r);
+
+/**
+ * A climber's hitches: runs of clinging rows where it moves, with the crouch it gathered in the row before the move
+ * and the crouch at the end of it, how far it went and whether it came out on the other side of the trunk.
+ */
+function hitches(rows: Trace['rows']) {
+  const out: { t: number; secs: number; dx: number; dy: number; around: boolean; gather: number; end: number }[] = [];
+  for (let i = 1; i < rows.length; i++) {
+    const moved = (j: number) => clingRow(rows[j]) && clingRow(rows[j - 1]) && (rows[j].x !== rows[j - 1].x || rows[j].y !== rows[j - 1].y);
+    if (!moved(i)) continue;
+    let j = i;
+    while (j + 1 < rows.length && moved(j + 1)) j++;
+    const a = rows[i - 1], b = rows[j];
+    out.push({ t: a.t, secs: b.t - a.t, dx: b.x - a.x, dy: b.y - a.y, around: sideOf(a) !== sideOf(b), gather: a.crouch, end: b.crouch });
+    i = j;
+  }
+  return out;
+}
+
+/** The goldenrod galls in the yard, and where a stalk's top is. */
+const GALLS = FOOD_SITES.yard.galls!.units!;
 
 /** Northern Flicker tongue reach in stage units: 2 in (0.0508 m) past the bill, to scale with the drawn body. */
 const flickerTongueCap = (size: number) => (0.0508 / 0.31) * size;
@@ -255,6 +283,51 @@ const CLAIMS: Claim[] = [
     },
   },
   {
+    species: 'Downy Woodpecker', scene: 'yard', behavior: 'forage',
+    claim: 'Hitches up the trunk in jerks, springing with both feet at once',
+    check({ rows, size }) {
+      const hs = hitches(rows);
+      const ups = hs.filter((h) => !h.around && h.dy > 0);
+      expect(ups.length, 'hitches up').toBeGreaterThanOrEqual(3);
+      // A jerk: a quick move of under half a body length, from a crouch (gathering) that it springs out of.
+      for (const h of ups) {
+        expect(h.secs, `at ${h.t}s: quick`).toBeLessThanOrEqual(0.15);
+        expect(h.dy, `at ${h.t}s: a short hop`).toBeLessThanOrEqual(0.45 * size);
+        expect(h.gather, `at ${h.t}s: crouches first`).toBeGreaterThanOrEqual(0.3);
+        expect(h.end, `at ${h.t}s: legs straight at the end`).toBeLessThan(0.1);
+      }
+      expect(rows[rows.length - 1].y - rows.find(clingRow)!.y, 'ends higher up than it started').toBeGreaterThan(size);
+    },
+  },
+  {
+    species: 'Downy Woodpecker', scene: 'yard', behavior: 'forage',
+    claim: 'Also works sideways and down the trunk',
+    check({ rows }) {
+      const hs = hitches(rows);
+      // Each run shows at least one; seeds 1-3 between them show both (checked below).
+      expect(hs.some((h) => h.around || (h.dy < 0 && h.dx === 0)), 'a hitch round or down the trunk').toBe(true);
+      for (const h of hs.filter((k) => k.dy < 0)) expect(clingRow(rows.find((r) => r.t === h.t)!) && !headDown(rows.find((r) => r.t === h.t)!), `at ${h.t}s: down tail first`).toBe(true);
+    },
+  },
+  {
+    species: 'Downy Woodpecker', scene: 'yard', behavior: 'stemProbe',
+    claim: 'Perches on top of a tall weed and hammers at a gall to get the larva inside, then moves on',
+    check({ rows, pecks }) {
+      // Stands on a stalk's top (not clinging) before going down it.
+      const tops = GALLS.filter((g) => rows.some((r) => r.state === 'perch' && r.rotation === 0 && Math.abs(r.x - g.x) < 0.3 && Math.abs(r.y - (g.y + GALL_TOP)) < 0.3));
+      expect(tops.length, 'perches on top of the stalks').toBeGreaterThanOrEqual(2);
+      // Takes the larva with the bill at a gall, clinging to its stem.
+      const takes = rows.filter((r, i) => i > 0 && r.carry === 'insect' && !rows[i - 1].carry);
+      const at = takes.map((r) => GALLS.find((g) => Math.hypot(r.bill[0] - g.x, r.bill[1] - g.y) < 0.3));
+      expect(takes.length, 'takes').toBeGreaterThanOrEqual(2);
+      expect(at.every(Boolean), 'each take at a gall').toBe(true);
+      expect(takes.every(clingRow), 'clinging to the stem').toBe(true);
+      expect(new Set(at).size, 'moves on to another stalk').toBeGreaterThanOrEqual(2);
+      // Hammers: full jabs, several in a row, at each gall.
+      expect(pecks.every((k) => k.depth === 1 && k.n >= 3), 'hard jabs in runs').toBe(true);
+    },
+  },
+  {
     species: 'Brown Pelican', scene: 'beach', behavior: 'lineFlight',
     claim: 'Pelicans travel in single file low over the waves, flapping and gliding in unison',
     check({ birds, size }) {
@@ -286,20 +359,37 @@ describe('claim checks', () => {
       });
 });
 
+describe('Downy Woodpecker: often, over several runs', () => {
+  const runs = (key: string) => SEEDS.map((seed) => traceBehavior('Downy Woodpecker', 'yard', key, seed));
+  it('stemProbe, seeds 1-3: often hanging upside down (head down at most of the galls it works)', () => {
+    const at = runs('stemProbe').flatMap((tr) => tr.rows.filter((r, i) => i > 0 && r.carry === 'insect' && !tr.rows[i - 1].carry));
+    expect(at.filter(headDown).length / at.length).toBeGreaterThan(0.5);
+  });
+  it('forage, seeds 1-3: works sideways and down the trunk, both; a Hairy only climbs up', () => {
+    const hs = runs('forage').flatMap((tr) => hitches(tr.rows));
+    expect(hs.some((h) => h.around), 'round the trunk').toBe(true);
+    expect(hs.some((h) => h.dy < 0 && !h.around), 'down it').toBe(true);
+    const hairy = SEEDS.flatMap((seed) => hitches(traceBehavior('Hairy Woodpecker', 'yard', 'forage', seed).rows));
+    expect(hairy.every((h) => h.dy > 0 && !h.around)).toBe(true);
+  });
+});
+
 /**
  * Every tree climbable (ENGINE.md S1, PLAN decision 5). The bird's feet stay on the bark of the trunk it climbs:
- * at the trunk's edge, inside the trunk's climb range. Rows where it clings (turned onto its side) are the climb.
+ * at the trunk's edge (or crossing its face on the way round), inside the trunk's climb range. Rows where it clings (turned onto its side) are the climb.
  */
 function onBark(rows: Trace['rows'], trunks: Trunk[]) {
   const clinging = rows.filter((r) => Math.abs(Math.abs(r.rotation) - Math.PI / 2) < 0.05);
   expect(clinging.length, 'clings to a trunk').toBeGreaterThan(0);
+  // At its edge, or crossing the bark in front on the way round it (a Downy's sideways hitch).
+  const on = (r: Trace['rows'][number], k: Trunk) => Math.abs(r.x - k.x) <= k.width / 2 + 0.05;
   for (const r of clinging) {
-    const t = trunks.find((k) => Math.abs(Math.abs(r.x - k.x) - k.width / 2) < 0.05);
-    expect(t, `at ${r.t}s, x ${r.x}: on a trunk's edge`).toBeTruthy();
+    const t = trunks.find((k) => on(r, k));
+    expect(t, `at ${r.t}s, x ${r.x}: on a trunk`).toBeTruthy();
     expect(r.y, `at ${r.t}s: up the bark, not below it`).toBeGreaterThanOrEqual(t!.climb![0]);
     expect(r.y, `at ${r.t}s: no higher than the bark goes`).toBeLessThanOrEqual(t!.climb![1]);
   }
-  return new Set(clinging.map((r) => trunks.find((k) => Math.abs(Math.abs(r.x - k.x) - k.width / 2) < 0.05)));
+  return new Set(clinging.map((r) => trunks.find((k) => on(r, k))));
 }
 
 /** Runs with `findTrunk` always answering `trunk`: what the behavior does on that tree. */
