@@ -58,7 +58,11 @@ export abstract class Picidae extends Piciformes {
     return this.hitchUp();
   }
 
-  /** Chance that a hitch goes round the trunk or down it instead of up (a Downy does both readily; research/birds/picidae.md). */
+  /**
+   * Chance that a hitch turns into a detour: round the trunk, or a stretch of two or three hitches back down it, tail
+   * first. A bird with any `roam` backs down at least once per climb (a Downy does both readily;
+   * research/birds/picidae.md).
+   */
   protected roam = 0;
 
   *hitchUp(): Script {
@@ -67,13 +71,25 @@ export abstract class Picidae extends Piciformes {
     const [bottom, top] = trunk.climb;
     yield* this.flyToTrunk(trunk, bottom + 1, true);
     const step = this.size * 0.4;
+    let backedDown = false;
     for (let n = 0; this.pos.y < top - 2; n++) {
       this.pose.tailAngle = -0.5;
+      const room = Math.floor((this.pos.y - bottom - 1) / step);
       const r = Math.random();
-      if (r < this.roam / 2 && this.pos.y - step >= bottom + 1) yield* this.hitch(-step);
-      else if (r < this.roam) yield* this.hitch(0, trunk);
       // The last hitch stops at the end of the climb, not past it (into the fir's crown).
-      else yield* this.hitch(Math.min(step, top - 2 - this.pos.y));
+      const up = Math.min(step, top - 2 - this.pos.y);
+      const atTop = this.pos.y + up >= top - 2;
+      if (this.roam && room >= 2 && (r < this.roam / 4 || (atTop && !backedDown))) {
+        // Back down a stretch, tail first, pausing between hitches as on the way up.
+        for (let k = Math.min(room, 2 + Math.floor(Math.random() * 2)); k > 0; k--) {
+          yield* this.hitch(-step);
+          yield* this.wait(0.16);
+        }
+        backedDown = true;
+        continue;
+      }
+      if (r < this.roam * 0.75) yield* this.hitch(0, trunk);
+      else yield* this.hitch(up);
       yield* this.wait(0.16);
       // Every third hitch, and the last one, so a short climb (under the fir's crown) feeds too.
       if (n % 3 === 2 || this.pos.y >= top - 2) {

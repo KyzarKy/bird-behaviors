@@ -1801,25 +1801,32 @@ export abstract class Bird {
 
   /**
    * One hitch along a trunk while clinging: a quick crouch, then a spring with both feet at once to `dy` up (negative
-   * goes down, tail first, head still up). With `around`, the hitch takes it round the trunk to the other side instead,
-   * crossing the bark in front (drawn in profile, foreshortened) and turning at the middle. Returns the side it is on.
+   * goes down, tail first, head still up). With `around`, it shuffles round the trunk to the other side instead: it
+   * crosses the bark in front over `aroundSecs`, its body narrowing (foreshortened, `roll`) as it turns side-on to us,
+   * and flips to the other side at the narrowest. Returns the side it is on.
    */
-  protected *hitch(dy: number, around?: Pick<Trunk, 'x' | 'width'>): Script<1 | -1> {
+  protected *hitch(dy: number, around?: Pick<Trunk, 'x' | 'width'>, aroundSecs = 0.4): Script<1 | -1> {
     const side: 1 | -1 = this.pose.rotation < 0 ? 1 : -1;
     const headUp = this.pose.facing === -side;
     const x0 = this.pos.x, y0 = this.pos.y;
     const x1 = around ? around.x - (side * around.width) / 2 : x0;
     yield* this.poseTo({ crouch: 0.4 }, 0.06);
     let turned = false;
-    yield* this.tween(around ? 0.14 : 0.1, (t) => {
-      this.pos.x = x0 + (x1 - x0) * t;
-      this.pos.y = y0 + dy * t;
-      this.pose.crouch = 0.4 * (1 - t);
-      if (around && !turned && t >= 0.5) {
+    const secs = around ? aroundSecs : 0.1;
+    // Round the trunk at an even pace, so no frame jumps; a hitch up or down is a quick spring (eased).
+    for (let t = 0; t < secs; ) {
+      t = Math.min(secs, t + (yield));
+      const k = around ? t / secs : ease(t / secs);
+      this.pos.x = x0 + (x1 - x0) * k;
+      this.pos.y = y0 + dy * k;
+      this.pose.crouch = 0.4 * (1 - k);
+      if (around) this.pose.roll = (Math.PI / 2) * 0.85 * Math.sin(Math.PI * k);
+      if (around && !turned && k >= 0.5) {
         this.cling(side === 1 ? -1 : 1, headUp);
         turned = true;
       }
-    });
+    }
+    this.pose.roll = 0;
     return around ? (side === 1 ? -1 : 1) : side;
   }
 

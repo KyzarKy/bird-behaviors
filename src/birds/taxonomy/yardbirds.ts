@@ -14,11 +14,16 @@ import { Apodiformes } from './apodiformes';
 /** The tallest bare trunk is the loudest sounding board. */
 const tallestSnag = (world: World) => [...world.habitat.trunks.filter((t) => t.climb)].sort((a, b) => b.climb![1] - a.climb![1])[0];
 
-/** One head stroke; phase advances by pi per stroke. */
+/**
+ * One head stroke; phase advances by pi per stroke. The head swings back from the bark and drives the bill into it,
+ * far enough to see (a stroke much smaller than the head is invisible at the roll's speed) and onto the bark.
+ */
 const strike = (p: Pose, phase: number) => {
   const hit = Math.abs(Math.sin(phase));
-  p.neck = 0.95 - 1.1 * hit;
-  p.head = -0.9 * hit;
+  p.neck = 1.2 - 1.8 * hit;
+  p.head = 0.2 - 1.3 * hit;
+  // The body rocks in from its lean (Picidae posture 0.25) with each blow, so the bill meets the bark.
+  p.pitch = 0.25 - 0.5 * hit;
 };
 
 // ------------------------------------------------------------- Dryobates
@@ -106,7 +111,7 @@ export class DownyWoodpecker extends Dryobates {
   protected override roam = 0.3;
 
   /**
-   * Lands on top of a goldenrod stalk, then goes down it to the gall, most often head first (hanging upside down),
+   * Lands on top of a goldenrod stalk, then goes down it to the gall, usually head first (hanging upside down),
    * otherwise tail first, leaning on its tail, and hammers the gall open for the larva; then the next stalk.
    * research/birds/picidae.md (AAB, Audubon).
    */
@@ -116,7 +121,7 @@ export class DownyWoodpecker extends Dryobates {
       const stem = { x: gall.x, width: 0.2 };
       yield* this.flyOver({ x: gall.x, y: gall.y + GALL_TOP });
       yield* this.wait(rand(0.3, 0.6));
-      yield* this.swingOnto(stem, Math.random() < 0.35, gall);
+      yield* this.swingOnto(stem, Math.random() < 0.2, gall);
       this.pose.tailAngle = -0.5;
       for (let bout = 0; bout < 2; bout++) {
         yield* this.peck(Math.ceil(rand(3, 5)), 1, bout === 0, true);

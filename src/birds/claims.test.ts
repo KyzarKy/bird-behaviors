@@ -304,9 +304,18 @@ const CLAIMS: Claim[] = [
     claim: 'Also works sideways and down the trunk',
     check({ rows }) {
       const hs = hitches(rows);
-      // Each run shows at least one; seeds 1-3 between them show both (checked below).
-      expect(hs.some((h) => h.around || (h.dy < 0 && h.dx === 0)), 'a hitch round or down the trunk').toBe(true);
-      for (const h of hs.filter((k) => k.dy < 0)) expect(clingRow(rows.find((r) => r.t === h.t)!) && !headDown(rows.find((r) => r.t === h.t)!), `at ${h.t}s: down tail first`).toBe(true);
+      // Down: a stretch of hitches back down the bark, tail first (head still up), not one slip.
+      const downs = hs.filter((h) => h.dy < 0 && !h.around);
+      expect(downs.length, 'hitches down').toBeGreaterThanOrEqual(2);
+      for (const h of downs) {
+        const r = rows.find((k) => k.t === h.t)!;
+        expect(!headDown(r), `at ${h.t}s: down tail first`).toBe(true);
+        expect(h.gather, `at ${h.t}s: springs down like it springs up`).toBeGreaterThanOrEqual(0.3);
+      }
+      // Round the trunk it moves across the bark a little each frame (foreshortened), never in a jump.
+      for (let i = 1; i < rows.length; i++)
+        if (clingRow(rows[i]) && clingRow(rows[i - 1]))
+          expect(Math.abs(rows[i].x - rows[i - 1].x), `at ${rows[i].t}s: no jump across the bark`).toBeLessThanOrEqual(0.3);
     },
   },
   {
@@ -361,9 +370,9 @@ describe('claim checks', () => {
 
 describe('Downy Woodpecker: often, over several runs', () => {
   const runs = (key: string) => SEEDS.map((seed) => traceBehavior('Downy Woodpecker', 'yard', key, seed));
-  it('stemProbe, seeds 1-3: often hanging upside down (head down at most of the galls it works)', () => {
-    const at = runs('stemProbe').flatMap((tr) => tr.rows.filter((r, i) => i > 0 && r.carry === 'insect' && !tr.rows[i - 1].carry));
-    expect(at.filter(headDown).length / at.length).toBeGreaterThan(0.5);
+  it('stemProbe, seeds 1-3: often hanging upside down (head down for most of the time it clings at the galls)', () => {
+    const clinging = runs('stemProbe').flatMap((tr) => tr.rows.filter(clingRow));
+    expect(clinging.filter(headDown).length / clinging.length).toBeGreaterThan(0.5);
   });
   it('forage, seeds 1-3: works sideways and down the trunk, both; a Hairy only climbs up', () => {
     const hs = runs('forage').flatMap((tr) => hitches(tr.rows));
