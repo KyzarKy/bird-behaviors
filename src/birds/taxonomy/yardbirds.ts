@@ -477,7 +477,9 @@ export abstract class Sphyrapicus extends Picidae {
     Object.assign(v, { rotation: 0, wings: 'open', tailAngle: 0 });
     other.airborne = true;
     const c = path(clock() + 0.3);
-    yield* this.flyTo({ x: clamp(c.x, trunk.x - 5, trunk.x + 5), y: c.y + 1 }, { land: false, speed: 1.5 });
+    // Close in to the trunk: the turn back from a fast chase swings a few units wide (sweep: out to the edge of the site's
+    // 8-unit margin at trunk ± 5).
+    yield* this.flyTo({ x: clamp(c.x, trunk.x - 3, trunk.x + 3), y: c.y + 1 }, { land: false, speed: 1.5 });
     this.say(this.ecology.call, 0.8);
     yield* this.flyToTrunk(trunk, wellY - (this.billWith(this.drillPose(), this.pos, true).y - this.pos.y), true, side);
   }
