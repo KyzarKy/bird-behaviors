@@ -404,8 +404,8 @@ export abstract class Sphyrapicus extends Picidae {
     yield* this.poseTo({ ...drill, beakOpen: 0.35 }, 0.12);
     this.take(0.5);
     // Each dip draws the bill back off the well and puts it in again, the bill opening and closing a little.
-    for (let k = Math.ceil(rand(4, 7)); k > 0; k--)
-      yield* this.tween(rand(0.22, 0.32), (t) => {
+    for (let k = Math.ceil(rand(6, 9)); k > 0; k--)
+      yield* this.tween(rand(0.15, 0.22), (t) => {
         const lift = Math.sin(Math.PI * t);
         this.pose.neck = drill.neck + 0.3 * lift;
         this.pose.head = drill.head + 0.5 * lift;
@@ -427,7 +427,12 @@ export abstract class Sphyrapicus extends Picidae {
     // its bill at one, a Hairy clings at the trunk's far edge beside them.
     const far = -side as 1 | -1;
     const from = { x: trunk.x + far * 22, y: 56 };
-    const to = hummer ? { x: trunk.x + far * (trunk.width / 2 + other.size * 0.45), y: wellY + other.size * 0.1 } : { x: trunk.x + (far * trunk.width) / 2, y: wellY - other.size * 0.3 };
+    // The hummingbird's bill tip on the outermost well of that half, hovering tilted up a little.
+    Object.assign(other.pose, { facing: side, pitch: 0.5 });
+    other.pos = { x: 0, y: 0 };
+    const tip = other.billTip();
+    const well = { x: trunk.x + far * (trunk.width / 2 - 0.35), y: wellY };
+    const to = hummer ? { x: well.x - tip.x, y: well.y - tip.y } : { x: trunk.x + (far * trunk.width) / 2, y: wellY - other.size * 0.3 };
     const speed = hummer ? 9 : 7;
     const len = Math.hypot(to.x - from.x, to.y - from.y);
     const arrive = len / speed;
