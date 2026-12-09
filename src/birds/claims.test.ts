@@ -370,9 +370,15 @@ describe('claim checks', () => {
 
 describe('Downy Woodpecker: often, over several runs', () => {
   const runs = (key: string) => SEEDS.map((seed) => traceBehavior('Downy Woodpecker', 'yard', key, seed));
-  it('stemProbe, seeds 1-3: often hanging upside down (head down for most of the time it clings at the galls)', () => {
-    const clinging = runs('stemProbe').flatMap((tr) => tr.rows.filter(clingRow));
-    expect(clinging.filter(headDown).length / clinging.length).toBeGreaterThan(0.5);
+  // "Often" per the source [AU], not "usually": head down at a gall in every run, and a good part of the time.
+  it('stemProbe, seeds 1-3: often hanging upside down (head down at a gall in every seed, at least a third of clinging time)', () => {
+    const all = runs('stemProbe');
+    for (const tr of all) {
+      const takes = tr.rows.filter((r, i) => i > 0 && r.carry === 'insect' && !tr.rows[i - 1].carry);
+      expect(takes.some(headDown), 'head down at a gall in this run').toBe(true);
+    }
+    const clinging = all.flatMap((tr) => tr.rows.filter(clingRow));
+    expect(clinging.filter(headDown).length / clinging.length).toBeGreaterThanOrEqual(0.33);
   });
   it('forage, seeds 1-3: works sideways and down the trunk, both; a Hairy only climbs up', () => {
     const hs = runs('forage').flatMap((tr) => hitches(tr.rows));

@@ -111,7 +111,7 @@ export class DownyWoodpecker extends Dryobates {
   protected override roam = 0.3;
 
   /**
-   * Lands on top of a goldenrod stalk, then goes down it to the gall, usually head first (hanging upside down),
+   * Lands on top of a goldenrod stalk, then goes down it to the gall, often head first (hanging upside down),
    * otherwise tail first, leaning on its tail, and hammers the gall open for the larva; then the next stalk.
    * research/birds/picidae.md (AAB, Audubon).
    */
@@ -121,7 +121,7 @@ export class DownyWoodpecker extends Dryobates {
       const stem = { x: gall.x, width: 0.2 };
       yield* this.flyOver({ x: gall.x, y: gall.y + GALL_TOP });
       yield* this.wait(rand(0.3, 0.6));
-      yield* this.swingOnto(stem, Math.random() < 0.2, gall);
+      yield* this.swingOnto(stem, Math.random() < 0.35, gall);
       this.pose.tailAngle = -0.5;
       for (let bout = 0; bout < 2; bout++) {
         yield* this.peck(Math.ceil(rand(3, 5)), 1, bout === 0, true);
