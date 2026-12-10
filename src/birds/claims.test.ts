@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { Bird } from './core/Bird';
 import { Flock } from './core/Flock';
 import { behaviorsOf } from './core/reflect';
 import { seededRandom, withRandom } from './core/seed';
 import { runTraced, type BirdTrace } from './core/trace';
 import type { HabitatId } from './core/traits';
-import { HABITATS, World } from './core/World';
+import { HABITATS, World, type Trunk } from './core/World';
 import { SPECIES } from './taxonomy';
 
 /**
@@ -283,6 +284,88 @@ describe('claim checks', () => {
       it(`${c.species} (${c.scene}) ${c.behavior}, seed ${seed}: ${c.claim}`, () => {
         c.check(traceBehavior(c.species, c.scene, c.behavior, seed));
       });
+});
+
+/**
+ * Every tree climbable (ENGINE.md S1, PLAN decision 5). The bird's feet stay on the bark of the trunk it climbs:
+ * at the trunk's edge, inside the trunk's climb range. Rows where it clings (turned onto its side) are the climb.
+ */
+function onBark(rows: Trace['rows'], trunks: Trunk[]) {
+  const clinging = rows.filter((r) => Math.abs(Math.abs(r.rotation) - Math.PI / 2) < 0.05);
+  expect(clinging.length, 'clings to a trunk').toBeGreaterThan(0);
+  for (const r of clinging) {
+    const t = trunks.find((k) => Math.abs(Math.abs(r.x - k.x) - k.width / 2) < 0.05);
+    expect(t, `at ${r.t}s, x ${r.x}: on a trunk's edge`).toBeTruthy();
+    expect(r.y, `at ${r.t}s: up the bark, not below it`).toBeGreaterThanOrEqual(t!.climb![0]);
+    expect(r.y, `at ${r.t}s: no higher than the bark goes`).toBeLessThanOrEqual(t!.climb![1]);
+  }
+  return new Set(clinging.map((r) => trunks.find((k) => Math.abs(Math.abs(r.x - k.x) - k.width / 2) < 0.05)));
+}
+
+/** Runs with `findTrunk` always answering `trunk`: what the behavior does on that tree. */
+function onTrunk<T>(trunk: Trunk, run: () => T): T {
+  const proto = Bird.prototype as unknown as { findTrunk: () => Trunk | null };
+  const own = proto.findTrunk;
+  proto.findTrunk = () => trunk;
+  try {
+    return run();
+  } finally {
+    proto.findTrunk = own;
+  }
+}
+
+const climbable = (scene: HabitatId) => HABITATS[scene].trunks.filter((t) => t.climb);
+/** The trunk-climbers that go after insects in the bark, all in the yard. */
+const BARK_FORAGERS = ['Downy Woodpecker', 'Hairy Woodpecker', 'Pileated Woodpecker', 'Brown Creeper', 'Red-breasted Nuthatch'];
+/** Every woodpecker drum, in every scene the bird lives in. */
+const DRUMS: [string, HabitatId][] = [
+  ['Downy Woodpecker', 'yard'], ['Hairy Woodpecker', 'yard'], ['Pileated Woodpecker', 'yard'], ['Red-breasted Sapsucker', 'yard'],
+  ['Northern Flicker', 'yard'], ['Northern Flicker', 'beach'],
+];
+
+describe('every tree climbable', () => {
+  it('every tree in both scenes has bark to climb', () => {
+    for (const scene of ['yard', 'beach'] as HabitatId[]) expect(climbable(scene)).toEqual(HABITATS[scene].trunks);
+  });
+
+  it('insects in the bark are on every climbable tree, so a bark forager picks any of them', () => {
+    const cls = SPECIES.find((c) => c.taxon.common === 'Downy Woodpecker')!;
+    withRandom(seededRandom(1), () => {
+      const world = new World(HABITATS.yard);
+      const bird = new cls(world);
+      world.stock(['barkBugs']);
+      (bird as unknown as { meal: unknown }).meal = { kind: 'barkBugs', site: world.site('barkBugs') };
+      const find = () => (bird as unknown as { findTrunk: () => Trunk }).findTrunk();
+      const picked = new Set(Array.from({ length: 60 }, find));
+      expect([...picked].sort((a, b) => a.x - b.x)).toEqual(climbable('yard'));
+      const units = world.food.find((f) => f.kind === 'barkBugs')!.units;
+      for (const t of climbable('yard')) expect(units.some((u) => u.x === t.x), `places in the bark at x ${t.x}`).toBe(true);
+    });
+  });
+
+  for (const species of BARK_FORAGERS)
+    for (const trunk of climbable('yard'))
+      for (const seed of SEEDS)
+        it(`${species} (yard) forage on the trunk at x ${trunk.x}, seed ${seed}: climbs it, feet on the bark, and pecks there`, () => {
+          const tr = onTrunk(trunk, () => traceBehavior(species, 'yard', 'forage', seed));
+          // After spawning on any tree, it works the one it picked.
+          expect(onBark(tr.rows, climbable('yard')).has(trunk), 'climbs the tree it picked').toBe(true);
+          // The Pileated's blows aren't pecks; its take is checked in birds.test.ts.
+          if (species !== 'Pileated Woodpecker')
+            expect(tr.pecks.some((k) => Math.abs(Math.abs(k.x - trunk.x) - trunk.width / 2) < 0.05), 'pecks on this tree').toBe(true);
+        });
+
+  for (const [species, scene] of DRUMS)
+    for (const seed of SEEDS)
+      it(`${species} (${scene}) drum, seed ${seed}: on the tallest bare trunk, feet on the bark`, () => {
+        const tallest = [...climbable(scene)].sort((a, b) => b.climb![1] - a.climb![1])[0];
+        expect(onBark(traceBehavior(species, scene, 'drum', seed).rows, climbable(scene)).has(tallest)).toBe(true);
+      });
+
+  for (const seed of SEEDS)
+    it(`Red-breasted Sapsucker (yard) forage, seed ${seed}: at its sap wells, feet on the bark`, () => {
+      onBark(traceBehavior('Red-breasted Sapsucker', 'yard', 'forage', seed).rows, climbable('yard'));
+    });
 });
 
 describe('trace', () => {

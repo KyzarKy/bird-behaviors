@@ -65,13 +65,16 @@ export abstract class Picidae extends Piciformes {
     yield* this.flyToTrunk(trunk, bottom + 1, true);
     for (let step = 0; this.pos.y < top - 2; step++) {
       const y0 = this.pos.y;
+      // The last hitch stops at the end of the climb, not past it (into the fir's crown).
+      const y1 = Math.min(y0 + this.size * 0.4, top - 2);
       this.pose.tailAngle = -0.5;
       yield* this.tween(0.1, (t) => {
-        this.pos.y = y0 + this.size * 0.4 * t;
+        this.pos.y = y0 + (y1 - y0) * t;
         this.pose.crouch = 0.4 * Math.sin(Math.PI * t);
       });
       yield* this.wait(0.16);
-      if (step % 3 === 2) {
+      // Every third hitch, and the last one, so a short climb (under the fir's crown) feeds too.
+      if (step % 3 === 2 || this.pos.y >= top - 2) {
         yield* this.wait(rand(0.2, 0.5));
         yield* this.peck(Math.ceil(rand(2, 4)), 0.8);
         this.world.burst('chip', this.pos.x, this.pos.y + this.size * 0.5, 2, this.pose.rotation < 0 ? 1 : -1);

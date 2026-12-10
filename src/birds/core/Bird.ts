@@ -1754,16 +1754,22 @@ export abstract class Bird {
     return side;
   }
 
-  /** A climbable trunk, preferring one the bird is not already on. */
-  /** A trunk to climb: the one with the food on it, or with `next`, any other than the one it is on. */
+  /**
+   * A climbable trunk to work: the one the animal it saw is on, else one with the food on it (any of them, for
+   * insects in the bark), and with `next`, not the one it is on.
+   */
   protected findTrunk(next = false): Trunk | null {
     const trunks = this.world.habitat.trunks.filter((t) => t.climb);
     const m = this.mealRange();
-    const fed = !next && m && trunks.find((t) => t.x >= m[0] - 3 && t.x <= m[1] + 3);
-    if (fed) return fed;
-    const others = trunks.filter((t) => Math.abs(t.x - this.pos.x) > 3);
-    const pool = others.length ? others : trunks;
-    return pool[Math.floor(Math.random() * pool.length)] ?? null;
+    const fed = m ? trunks.filter((t) => t.x >= m[0] - 3 && t.x <= m[1] + 3) : [];
+    const pick = (ts: Trunk[]) => ts[Math.floor(Math.random() * ts.length)];
+    const away = (ts: Trunk[]) => ts.filter((t) => Math.abs(t.x - this.pos.x) > 3);
+    const lead = this.takeLead();
+    const seen = lead && fed.find((t) => Math.abs(t.x - lead.x) < 3);
+    if (seen) return seen;
+    if (!next && fed.length) return pick(fed);
+    const pool = [away(fed), away(trunks), trunks].find((ts) => ts.length) ?? [];
+    return pick(pool) ?? null;
   }
 
   protected findPerch(kinds: PerchKind[] = this.ecology.perches, pick: PerchPick = 'any'): Vec | null {

@@ -646,12 +646,14 @@ export abstract class Sittidae extends Passeriformes {
     yield* this.flyToTrunk(trunk, top - 1, false);
     for (let step = 0; this.pos.y > bottom + 2; step++) {
       const y0 = this.pos.y;
+      const y1 = Math.max(y0 - this.size * 0.4, bottom + 2);
       yield* this.tween(0.1, (t) => {
-        this.pos.y = y0 - this.size * 0.4 * t;
+        this.pos.y = y0 + (y1 - y0) * t;
         this.pose.crouch = 0.4 * Math.sin(Math.PI * t);
       });
       yield* this.wait(0.1);
-      if (step % 4 === 3) {
+      // Every fourth step, and the last one, so a short climb (under the fir's crown) feeds too.
+      if (step % 4 === 3 || this.pos.y <= bottom + 2) {
         // The signature pose: body flat to the bark, head craned out level.
         yield* this.poseTo({ neck: 1.5, head: 1.1 }, 0.12);
         if (step === 3) this.say(this.ecology.call, 1.6);
