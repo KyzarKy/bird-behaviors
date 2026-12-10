@@ -569,6 +569,8 @@ export abstract class Larus extends Laridae {
     yield* this.travelTo(this.mealRange(true) ? this.foodSpot(4) : { x: water ? water.from - 2 : this.pos.x, y: 0 });
     for (let bout = 0; bout < bouts; bout++) {
       // Marches in place, feet stamping hard enough to spatter the wet sand.
+      // Facing the food (or the animal it saw), so what comes up is where it will strike.
+      this.turnToFood(() => this.pos.x + this.pose.facing * this.groundReach);
       const front = { x: this.pos.x + this.pose.facing * this.groundReach, y: 0 };
       let shown = stepBack;
       for (let t = 0, steps = 0; t < seconds; ) {
@@ -583,7 +585,7 @@ export abstract class Larus extends Laridae {
         // Halfway through, what the stamping stirred up shows in front of its feet.
         if (!shown && t > seconds / 2) {
           shown = true;
-          this.aimAt(front);
+          this.reveal(front);
         }
       }
       this.pose.stride = 0;

@@ -1586,7 +1586,7 @@ export abstract class Bird {
    * Not while clinging to bark: turning round there would turn it head-down. The animal it saw, wherever in the
    * food it is, decides it instead.
    */
-  private turnToFood(billX: () => number) {
+  protected turnToFood(billX: () => number) {
     const site = this.meal?.site;
     const off = (x: number) => (site ? Math.max(0, site.x[0] - x, x - site.x[1]) : 0);
     if (!this.faceLead() && site && !this.pose.carry && this.pose.rotation === 0 && off(billX()) > 0) {
@@ -2541,6 +2541,16 @@ export abstract class Bird {
     const seen = this.lead && Math.hypot(at.x - this.lead.x, at.y - this.lead.y) < 0.01;
     this.world.prey = show || seen ? { kind: this.meal.kind, x: at.x, y: at.y, by: this } : null;
     return at;
+  }
+
+  /**
+   * Something the bird stirred up shows at `at` before it strikes (a gull's foot-paddling): it becomes the animal the
+   * bird goes for, so the strike turns to it and lands there instead of turning away to the patch.
+   */
+  protected reveal(at: Vec) {
+    if (!this.meal) return;
+    this.lead = { x: at.x, y: at.y };
+    this.aimAt(at);
   }
 
   /** Drop onto prey on the ground, mantle over it with wings spread, then tear at it. Hawks, owls and the harrier. */
