@@ -512,6 +512,119 @@ const CLAIMS: Claim[] = [
       expect(file.some((fr) => fr[0].flap === 0.12) && file.some((fr) => fr[0].flap !== 0.12), 'flapping and gliding').toBe(true);
     },
   },
+  // Pigeon Guillemot (research/birds/alcidae.md).
+  {
+    species: 'Pigeon Guillemot', scene: 'beach', behavior: 'forage',
+    claim: 'Flies with its wings, steering and paddling with its red feet too',
+    check({ rows }) {
+      const under = rows.filter((r) => r.state === 'under');
+      expect(under.length / 30, 'under water a while').toBeGreaterThan(3);
+      const open = under.filter((r) => r.wings === 'open');
+      expect(open.length / under.length, 'wings open under water').toBeGreaterThan(0.8);
+      expect(Math.max(...open.map((r) => r.flap)) - Math.min(...open.map((r) => r.flap)), 'wings beating').toBeGreaterThan(1.5);
+      expect(Math.max(...under.map((r) => r.stride)) - Math.min(...under.map((r) => r.stride)), 'feet paddling').toBeGreaterThan(1.5);
+      expect(rows.at(-1)!.wings, 'folded again on top').toBe('folded');
+    },
+  },
+  {
+    species: 'Pigeon Guillemot', scene: 'beach', behavior: 'forage',
+    claim: 'Swims with its head under to look, then slips under',
+    check({ rows, events }) {
+      const dives = events.filter((e) => e.to === 'under');
+      expect(dives.length, 'dives').toBeGreaterThanOrEqual(2);
+      for (const d of dives) {
+        // In the 2 s before it goes under: afloat, moving, with the bill below the surface.
+        const before = rows.filter((r) => r.t > d.t - 2.5 && r.t < d.t - 0.3 && r.state === 'afloat');
+        const peer = before.filter((r) => r.bill[1] < 0);
+        expect(peer.length / 30, 'head under, looking').toBeGreaterThan(0.6);
+        expect(Math.max(...peer.map((r) => r.x)) - Math.min(...peer.map((r) => r.x)), 'swimming as it looks').toBeGreaterThan(1);
+      }
+    },
+  },
+  {
+    species: 'Pigeon Guillemot', scene: 'beach', behavior: 'forage',
+    claim: 'Stays down long and comes up well away from where it went under',
+    check({ rows, events, size }) {
+      const downs = events.filter((e) => e.to === 'under');
+      const ups = events.filter((e) => e.from === 'under');
+      expect(ups.length, 'every dive comes up').toBe(downs.length);
+      const away = downs.map((d, i) => Math.abs(ups[i].x - d.x) / size);
+      downs.forEach((d, i) => {
+        // Means of 67 and 87 s in the field; the app shortens every dive (loons, grebes 1.6-3.5 s), the guillemot's least.
+        expect(ups[i].t - d.t, 'down long').toBeGreaterThanOrEqual(5);
+        // Up to an estimated 75 m in the field; here a body length or more every time (less near the edge of the
+        // water), a body length and a half on average.
+        expect(away[i], 'away, in body lengths').toBeGreaterThanOrEqual(1);
+      });
+      expect(away.reduce((a, b) => a + b, 0) / away.length, 'well away on average').toBeGreaterThanOrEqual(1.5);
+      expect(rows.filter((r) => r.state === 'under').every((r) => r.y >= -12), 'within the water').toBe(true);
+    },
+  },
+  {
+    species: 'Pigeon Guillemot', scene: 'beach', behavior: 'fly',
+    claim: 'Low and direct over the water; it lands on the water',
+    check({ rows, size }) {
+      const air = rows.filter((r) => r.state === 'air');
+      expect(Math.max(...air.map((r) => r.alt)) / size, 'low, under a body length and a half up').toBeLessThanOrEqual(1.5);
+      expect(Math.abs(rows.at(-1)!.x - rows[0].x) / size, 'to a new spot').toBeGreaterThanOrEqual(1.5);
+      expect(rows.at(-1)!.state, 'lands on the water').toBe('afloat');
+    },
+  },
+  {
+    species: 'Pigeon Guillemot', scene: 'beach', behavior: 'raftTogether',
+    claim: 'Spaced apart except for mates, which sit close together',
+    check({ birds }) {
+      // Once settled: every bird in its place, then the gaps along the row alternate, mates closer than pairs.
+      const t = birds[0].rows.length - 60;
+      const xs = birds.map((b) => b.rows[t]).filter((r) => r.state === 'afloat').map((r) => r.x).sort((a, b) => a - b);
+      expect(xs.length, 'the flock on the water').toBe(birds.length);
+      const gaps = xs.slice(1).map((x, i) => x - xs[i]);
+      const mates = gaps.filter((_, i) => i % 2 === 0);
+      const pairs = gaps.filter((_, i) => i % 2 === 1);
+      expect(Math.max(...mates), 'mates closer than the next pair').toBeLessThan(Math.min(...pairs));
+    },
+  },
+  {
+    species: 'Pigeon Guillemot', scene: 'beach', behavior: 'raftTogether',
+    claim: 'Birds doze on the water',
+    check({ birds }) {
+      // Every bird has a doze of 2 s or more: head sunk (neck drawn in) and the bill drooping, afloat and still.
+      for (const b of birds) {
+        let run = 0, best = 0;
+        for (const r of b.rows) {
+          run = r.state === 'afloat' && r.head <= -0.3 && r.neck <= 0.5 ? run + 1 : 0;
+          best = Math.max(best, run);
+        }
+        expect(best / 30, 'a doze').toBeGreaterThanOrEqual(2);
+      }
+    },
+  },
+  {
+    species: 'Pigeon Guillemot', scene: 'beach', behavior: 'whistleDisplay',
+    claim: 'Hunches with the tail a little raised, throws the head back and whistles with the bill open',
+    check({ rows }) {
+      const hunch = rows.filter((r) => r.state === 'afloat' && r.beakOpen > 0.9 && r.head >= 0.8 && r.tailAngle >= 0.3 && r.wings === 'open');
+      expect(hunch.length / 30, 'in the hunch-whistle').toBeGreaterThan(1);
+      const whistles = hunch.filter((r, i) => i === 0 || r.t - hunch[i - 1].t > 0.1);
+      expect(whistles.length, 'whistles again and again').toBeGreaterThanOrEqual(3);
+    },
+  },
+  {
+    species: 'Pigeon Guillemot', scene: 'beach', behavior: 'whistleDisplay',
+    claim: 'Mates whistle in duets, and a male chases his mate on the water',
+    check({ rows, size }) {
+      // From the moment she is there (it may first have to get onto the water) to the end.
+      const withMate = rows.slice(rows.findIndex((r) => r.others.length === 1), -1);
+      expect(withMate.length / 30, 'its mate is there throughout').toBeGreaterThan(5);
+      expect(withMate.every((r) => r.others.length === 1 && r.others[0][1] === 0), 'she is on the water').toBe(true);
+      // The chase: both move off the same way, he within two body lengths behind her.
+      const end = withMate.at(-1)!;
+      const start = withMate[0];
+      expect(Math.abs(end.others[0][0] - start.others[0][0]) / size, 'she makes off').toBeGreaterThanOrEqual(2);
+      expect(Math.sign(end.others[0][0] - start.others[0][0]), 'he goes the same way').toBe(Math.sign(end.x - start.x));
+      expect(Math.abs(end.x - end.others[0][0]) / size, 'close behind').toBeLessThanOrEqual(2);
+    },
+  },
 ];
 
 describe('claim checks', () => {
@@ -520,6 +633,30 @@ describe('claim checks', () => {
       it(`${c.species} (${c.scene}) ${c.behavior}, seed ${seed}: ${c.claim}`, () => {
         c.check(traceBehavior(c.species, c.scene, c.behavior, seed));
       });
+});
+
+describe('Pigeon Guillemot: wide turns, over several runs', () => {
+  // "Like other auks it swings wide when it turns" (alcids "slide sideways for a while" in a turn, UPS). Only a flight
+  // back the way it faces turns, so check every run of seeds 1-8 that does.
+  it('fly, seeds 1-8: a turn is level and banked, never a loop up, and it flies on direct after it', () => {
+    let turns = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const { rows, size } = traceBehavior('Pigeon Guillemot', 'beach', 'fly', seed);
+      const air = rows.filter((r) => r.state === 'air');
+      const turn = air.findIndex((r, i) => i > 0 && r.facing !== air[i - 1].facing);
+      if (turn < 0) continue;
+      turns++;
+      // The turn: the banked rows either side of the moment it comes round.
+      let a = turn, b = turn;
+      while (a > 0 && Math.abs(air[a - 1].roll) > 0.05) a--;
+      while (b < air.length - 1 && Math.abs(air[b + 1].roll) > 0.05) b++;
+      const swing = air.slice(a, b + 1);
+      expect(Math.max(...swing.map((r) => r.alt)) - Math.min(...swing.map((r) => r.alt)), 'level through the turn').toBeLessThan(0.3 * size);
+      expect(Math.max(...swing.map((r) => Math.abs(r.roll))), 'banked edge-on').toBeGreaterThan(0.8);
+      expect(air.slice(turn).every((r) => r.facing === air[turn].facing), 'direct after the turn').toBe(true);
+    }
+    expect(turns, 'some runs turn').toBeGreaterThanOrEqual(2);
+  });
 });
 
 describe('Pileated Woodpecker: often low, over several runs', () => {

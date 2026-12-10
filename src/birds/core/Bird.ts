@@ -399,14 +399,20 @@ export abstract class Bird {
    * This bird's place in a row of its group, in the same order along x, `spacing` body lengths apart (closer if
    * that is what it takes to fit between `lo` and `hi`), centered as near the middle of the group as fits.
    */
-  protected rowSpot(lo: number, hi: number, spacing: number): { x: number; center: number } {
+  protected rowSpot(lo: number, hi: number, spacing: number, mates?: number): { x: number; center: number } {
     const birds = this.group;
     const n = birds.length;
-    const step = Math.min(this.size * spacing, (hi - lo) / Math.max(1, n - 1));
-    const half = (step * (n - 1)) / 2;
+    // With `mates`, the row is pairs: two birds `mates` body lengths apart, each pair `spacing` from the next. Short
+    // of room, the gaps between pairs close up first, to twice the mates' gap, so mates still sit closer together.
+    const room = (hi - lo) / this.size;
+    if (mates !== undefined && n > 2) spacing = clamp((room - (n % 2 ? 0 : mates)) / Math.ceil(n / 2 - 1), Math.min(spacing, 3 * mates), spacing);
+    const at = (i: number) => (mates === undefined ? i * spacing : Math.floor(i / 2) * spacing + (i % 2) * mates);
+    const width = at(n - 1) * this.size;
+    const k = width > hi - lo ? (hi - lo) / width : 1;
+    const half = (width * k) / 2;
     const center = clamp(this.flock?.center().x ?? this.pos.x, lo + half, hi - half);
     const i = [...birds].sort((p, q) => p.pos.x - q.pos.x).indexOf(this);
-    return { x: center + (i - (n - 1) / 2) * step, center };
+    return { x: center - half + at(i) * this.size * k, center };
   }
 
   /**
@@ -615,20 +621,41 @@ export abstract class Bird {
 
   /**
    * A raft: the flock swims into a tight cluster on the water and rests, hunched. With `splash`, each bird beats
-   * the water as it bunches up. Listed by swimming birds.
+   * the water as it bunches up. Listed by swimming birds. `opts` loosen it: `spacing` and `mates` (body lengths
+   * between birds, and between the two of a pair; see rowSpot), `inshore` (units out from the waterline it rests
+   * within) and `doze` (rests in bouts of dozing, head sunk and bill drooping, between short looks round).
    */
-  *raftTogether(splash = false): Script {
+  *raftTogether(splash = false, opts: { spacing?: number; mates?: number; inshore?: number; doze?: boolean } = {}): Script {
     const water = this.world.habitat.water;
     if (!water || !this.ecology.swims) return yield* this.relax();
+    // Its place in the row, taken before anyone moves: every bird sorts the same positions, so no two take one spot.
+    // Within the flock's box too, where it can swim to.
+    const box = this.box?.x ?? [0, 100];
+    const lo = Math.max(water.from + 5, box[0]);
+    const hi = Math.min(opts.inshore ? water.from + opts.inshore : 95, box[1]);
+    const spot = this.rowSpot(lo, Math.max(lo, hi), opts.spacing ?? 0.6, opts.mates).x;
     yield* this.toWater();
-    yield* this.moveOnGround(this.rowSpot(water.from + 5, 95, 0.6).x);
+    yield* this.moveOnGround(spot, 1, opts.mates !== undefined);
     for (let k = 0; splash && k < 3; k++) {
       this.world.burst('splash', this.pos.x, 0, 4, this.pose.facing);
       yield* this.wait(rand(0.2, 0.5));
     }
     const rest = this.restingPose();
-    yield* this.poseTo({ crouch: 0.3, neck: rest.neck - 0.25, head: 0.1 }, 0.5);
-    yield* this.wait(rand(8, 12));
+    if (!opts.doze) {
+      yield* this.poseTo({ crouch: 0.3, neck: rest.neck - 0.25, head: 0.1 }, 0.5);
+      yield* this.wait(rand(8, 12));
+      return yield* this.relax();
+    }
+    // Each bird on its own clock: long dozes, a short look round between them.
+    const end = this.world.time + rand(9, 13);
+    yield* this.wait(rand(0, 1.5));
+    while (this.world.time < end) {
+      yield* this.poseTo({ crouch: 0.4, neck: rest.neck - 0.55, head: -0.35 }, 0.6);
+      yield* this.wait(Math.min(rand(3, 5), Math.max(0, end - this.world.time)));
+      if (this.world.time >= end) break;
+      yield* this.poseTo({ crouch: 0.2, neck: rest.neck, head: 0.15 }, 0.3);
+      yield* this.wait(rand(0.6, 1.2));
+    }
     yield* this.relax();
   }
 
@@ -1266,6 +1293,16 @@ export abstract class Bird {
     const best = food ? (tries.find((t) => t.miss < 0.5) ?? tries.reduce((a, b) => (b.miss < a.miss ? b : a))) : tries[0];
     const { reach, off, bodyX, bodyY } = best;
 
+    // Under water it paddles with its feet, flies with its wings, or both (underwaterStroke).
+    const wings = this.underwaterStroke !== 'feet';
+    const feet = this.underwaterStroke !== 'wings';
+    const stroke = (kick: number, s: number) => {
+      if (feet) p.stride = Math.sin(kick * 12);
+      if (wings) {
+        p.wings = 'open';
+        p.flap = Math.sin(s * TAU * this.underwaterFlapHz);
+      }
+    };
     // Over and under in a forward roll.
     yield* this.tween(0.3, (t) => {
       p.pitch = -0.9 * t;
@@ -1286,7 +1323,7 @@ export abstract class Bird {
       p.pitch = -0.9 + (0.9 + (reach.pitch ?? 0)) * t;
       p.neck = 0.15 + ((reach.neck ?? 0) - 0.15) * t;
       p.head = (reach.head ?? 0) * t;
-      p.stride = Math.sin(t * seconds * 12);
+      stroke(t * seconds, t * seconds * 0.6);
     });
     // The fish or mussel is right at the bill as it takes it.
     if (food) {
@@ -1294,17 +1331,24 @@ export abstract class Bird {
       this.take(Infinity);
     }
     // Back up to the surface with it.
-    const up = clamp(bodyX + p.facing * 1.5, lo, hi);
+    // Where it comes up: on ahead, or back past where it went under if the shore or the edge is too near ahead.
+    let up = clamp(bodyX + p.facing * this.surfaceReach, lo, hi);
+    const back = clamp(bodyX - p.facing * this.surfaceReach, lo, hi);
+    if (Math.abs(back - from.x) > 2 * Math.abs(up - from.x)) {
+      up = back;
+      p.facing = p.facing === 1 ? -1 : 1;
+    }
     yield* this.tween(seconds * 0.4, (t) => {
       this.pos.x = bodyX + (up - bodyX) * t;
       this.pos.y = bodyY * (1 - t);
       p.pitch = (reach.pitch ?? 0) + (0.6 - (reach.pitch ?? 0)) * Math.sin(Math.PI * t * 0.9);
       p.neck = 0.6;
       p.head = 0;
-      p.stride = Math.sin(t * seconds * 12);
+      stroke(t * seconds, seconds * (0.6 + 0.4 * t));
     });
     this.pos = { x: up, y: 0 };
     p.stride = 0;
+    if (wings) Object.assign(p, { wings: 'folded', flap: 0 });
     this.world.burst('splash', up, 0, 3);
     // Shown at the surface for a moment, then swallowed.
     if (food && this.pose.carry) this.holdTimer = 1.2;
@@ -1313,6 +1357,13 @@ export abstract class Bird {
 
   /** How deep it dives. It works the water from half this down to this, so a deep diver is seen going deep. */
   protected diveDepth = DEEP;
+
+  /** How it swims under water: paddling with its feet (grebes, loons), flying with its wings, or both (guillemots). */
+  protected underwaterStroke: 'feet' | 'wings' | 'both' = 'feet';
+  /** Wingbeats a second under water, for a bird that flies there. */
+  protected underwaterFlapHz = 2;
+  /** How far past its catch it swims before it comes up, in units: far for a bird that surfaces well away. */
+  protected surfaceReach = 1.5;
 
   /** Where a dive near x ends with the bill on the food: a piece of it, or the water it swims in. Null when not feeding. */
   protected catchPoint(x: number, from = x, ahead = 0): Vec | null {
@@ -1375,11 +1426,11 @@ export abstract class Bird {
   }
 
   /** Walk, run or hop to x, as the species' gait dictates. Birds that cannot walk fly. */
-  protected *moveOnGround(x: number, speedMul = 1): Script {
+  protected *moveOnGround(x: number, speedMul = 1, exact = false): Script {
     x = Math.min(this.inBoxX(x), this.wadeMax());
     // Not right on top of a flockmate standing there (a crowd at the water's edge would read as one bird): a step
-    // or two short, back the way it came.
-    const mates = this.flock?.birds.filter((b) => b !== this && b.onGround) ?? [];
+    // or two short, back the way it came. Not with `exact`, for a spot already kept clear of the others' (rowSpot).
+    const mates = exact ? [] : (this.flock?.birds.filter((b) => b !== this && b.onGround) ?? []);
     const back = x > this.pos.x ? -1 : x < this.pos.x ? 1 : this.inward;
     for (let k = 0; k < 4 && mates.some((b) => Math.abs(b.pos.x - x) < this.size * 0.2); k++) x = Math.min(this.inBoxX(x + back * rand(0.25, 0.5) * this.size), this.wadeMax());
     const gait = this.ecology.gait;
@@ -2300,9 +2351,9 @@ export abstract class Bird {
    * berry to a neighbor). They sit still, a body and a half apart, for the behavior to place and move.
    * Birds that feed in flocks feed alone until the scene has a flock setting.
    */
-  protected company(n: number): Bird[] {
+  protected company(n: number, range: [number, number] = this.world.habitat.land): Bird[] {
     const Kind = this.constructor as new (world: World, stock: boolean) => Bird;
-    const [lo, hi] = this.world.habitat.land;
+    const [lo, hi] = range;
     const gap = this.size * 1.6;
     const flock: Bird[] = [];
     // Alternate sides outward from the bird, skipping spots off the land or too close to another.
@@ -2405,6 +2456,28 @@ export abstract class Bird {
     yield* this.poseTo({ neck: 1.2, head: 0.5 }, 0.15);
     yield* this.wait(0.5);
     this.hold(null);
+  }
+
+  /**
+   * A level U-turn seen from the side: the turn swings out toward the viewer or away, so it shows as the bird running
+   * on `width` units, rolled edge-on as it turns, and coming back the other way at the same height. For a bird whose
+   * turns are wide (auks), and for skims and low patrols that must not loop up to turn (ENGINE.md M3).
+   */
+  protected *swingRound(width: number): Script {
+    const dir = this.pose.facing;
+    const x0 = this.pos.x;
+    const y0 = this.pos.y;
+    const v = Math.max(Math.hypot(this.vel.x, this.vel.y), this.cruise * 0.5);
+    let last = this.world.time;
+    yield* this.tween((Math.PI * width) / v, (t) => {
+      this.airTime += this.world.time - last;
+      last = this.world.time;
+      this.pos = { x: x0 + dir * width * Math.sin(Math.PI * t), y: y0 };
+      this.vel = { x: dir * v * Math.cos(Math.PI * t), y: 0 };
+      this.flightPose(true);
+      this.pose.roll = 1.3 * Math.sin(Math.PI * t);
+    });
+    this.pose.roll = 0;
   }
 
   /**
