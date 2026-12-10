@@ -29,6 +29,11 @@ export const drawnFlapRate = (real: number) =>
 export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 export const rand = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
 const ease = (t: number) => t * t * (3 - 2 * t);
+/**
+ * How far a clinging bird is turned toward us (`roll`) at `k` of the way across the bark in front, from one edge of the
+ * trunk (0) to the other (1): side-on to us half way, foreshortened to its narrowest.
+ */
+const faceRoll = (k: number) => (Math.PI / 2) * 0.85 * Math.sin(Math.PI * clamp(k, 0, 1));
 const angleDiff = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
 /** Small birds are drawn larger than life so their movements stay readable. */
@@ -76,7 +81,7 @@ export interface Pose {
   speech: string | null;
 }
 
-type NumericPose = { [K in keyof Pose as Pose[K] extends number ? (number extends Pose[K] ? K : never) : never]: number };
+export type NumericPose = { [K in keyof Pose as Pose[K] extends number ? (number extends Pose[K] ? K : never) : never]: number };
 
 export interface FlyOpts {
   /** Multiple of cruise speed. */
@@ -1000,9 +1005,14 @@ export abstract class Bird {
     return 1 + 9 * this.flight.agility;
   }
 
+  /** Its cruising speed in flight, in world units a second. */
+  get cruise(): number {
+    return this.flight.cruiseSpeed * SPEED;
+  }
+
   /** How wide it turns at cruising speed: a point closer than this beside or behind it it can only reach by looping. */
   protected get turnRadius(): number {
-    return (this.flight.cruiseSpeed * SPEED) / this.turnRate;
+    return this.cruise / this.turnRate;
   }
 
   /** The highest it flies on its own: low enough that its body stays in the scene. */
@@ -1634,8 +1644,9 @@ export abstract class Bird {
 
   /** How low a peck goes: to the food on or under the ground or water, to the ground, or to the feet on a perch. Null: food up in a plant, peck as usual. */
   protected peckHeight(): number | null {
-    // Hanging head down on bark or a stem, the bill is already below the food: it jabs sideways into it.
-    if (this.clinging && this.pose.facing === (this.pose.rotation < 0 ? 1 : -1)) return null;
+    // Clinging to bark or a stem, head up or down, it strikes the bark in front of it, never down to a height: a
+    // reach down would stop at once with the bill already level with the grub, taking it without a peck.
+    if (this.clinging) return null;
     const site = this.meal?.site;
     const b = this.billTip();
     if (site) {
@@ -1820,7 +1831,7 @@ export abstract class Bird {
       this.pos.x = x0 + (x1 - x0) * k;
       this.pos.y = y0 + dy * k;
       this.pose.crouch = 0.4 * (1 - k);
-      if (around) this.pose.roll = (Math.PI / 2) * 0.85 * Math.sin(Math.PI * k);
+      if (around) this.pose.roll = faceRoll(k);
       if (around && !turned && k >= 0.5) {
         this.cling(side === 1 ? -1 : 1, headUp);
         turned = true;
@@ -1828,6 +1839,30 @@ export abstract class Bird {
     }
     this.pose.roll = 0;
     return around ? (side === 1 ? -1 : 1) : side;
+  }
+
+  /** While clinging, hitch up or down to height `y` in springs no longer than `step`, pausing between them. */
+  protected *hitchTo(y: number, step = this.size * 0.4, pause = 0.12): Script {
+    for (let d = y - this.pos.y; Math.abs(d) > 0.02; d = y - this.pos.y) {
+      yield* this.hitch(clamp(d, -step, step));
+      if (Math.abs(y - this.pos.y) > 0.02) yield* this.wait(pause);
+    }
+  }
+
+  /**
+   * While clinging, shift `dx` across the bark in front of the trunk and back (to reach a well further along a row) over
+   * `secs`, the body turning toward us as it leaves the trunk's edge (half as far as on a hitch round the trunk: it reaches
+   * across, it doesn't go round). Never off the bark.
+   */
+  protected *sidle(trunk: Pick<Trunk, 'x' | 'width'>, dx: number, secs = 0.25): Script {
+    const side: 1 | -1 = this.pose.rotation < 0 ? 1 : -1;
+    const edge = trunk.x + (side * trunk.width) / 2;
+    const x0 = this.pos.x;
+    const x1 = clamp(x0 + dx, trunk.x - trunk.width / 2, trunk.x + trunk.width / 2);
+    yield* this.tween(secs, (t) => {
+      this.pos.x = x0 + (x1 - x0) * t;
+      this.pose.roll = 0.5 * faceRoll(Math.abs(this.pos.x - edge) / trunk.width);
+    });
   }
 
   /**
@@ -2331,9 +2366,10 @@ export abstract class Bird {
 
   /**
    * Another bird in this behavior's story flying `path` (seconds since it appeared to position) until the
-   * behavior ends: a jaeger's victim, the crow a kingbird chases off. Returns the seconds it has flown.
+   * behavior ends: a jaeger's victim, the crow a kingbird chases off. Returns the seconds it has flown. `pose(t)`, if
+   * given, runs after each frame's flying pose, to set another (hovering at a flower, clinging to a trunk).
    */
-  protected flyOther(other: Bird, path: (t: number) => Vec, flapHz = 4): () => number {
+  protected flyOther(other: Bird, path: (t: number) => Vec, flapHz = 4, pose?: (t: number) => void): () => number {
     const v = other.pose;
     other.airborne = true;
     other.pos = path(0);
@@ -2348,6 +2384,7 @@ export abstract class Bird {
       v.facing = b.x >= a.x ? 1 : -1;
       v.pitch = clamp(Math.atan2(b.y - a.y, Math.abs(b.x - a.x)) * 0.7, -0.8, 0.8);
       v.flap = Math.sin(clock * TAU * flapHz);
+      pose?.(clock);
     };
     return () => clock;
   }

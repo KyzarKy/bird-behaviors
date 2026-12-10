@@ -1,4 +1,4 @@
-import { Bird, rand } from '../core/Bird';
+import { Bird, rand, type NumericPose } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon } from '../core/traits';
 
 export abstract class Piciformes extends Bird {
@@ -98,6 +98,17 @@ export abstract class Picidae extends Piciformes {
         this.world.burst('chip', this.pos.x, this.pos.y + this.size * 0.5, 2, this.pose.rotation < 0 ? 1 : -1);
       }
     }
+  }
+
+  /**
+   * One blow at the bark while clinging: the neck pulls back from the trunk (`back` 1 is a Pileated's full pull, its
+   * long neck "far back from the tree"), the body staying upright, then the bill is driven in to `strike`, the body
+   * rocking in behind it as the feet pull (research/birds/picidae.md: AAB Pileated life history, ML 547384101).
+   */
+  protected *blow(strike: Partial<NumericPose>, back = 1, windup = 0.25, hit = 0.07): Script {
+    const rest = this.restingPose();
+    yield* this.poseTo({ neck: rest.neck + 0.55 * back, neckExt: 1 + 0.45 * back, head: rest.head + 1.1 * back, pitch: rest.pitch }, windup);
+    yield* this.poseTo({ neckExt: 1, pitch: rest.pitch, ...strike }, hit);
   }
 
   *drum(): Script {

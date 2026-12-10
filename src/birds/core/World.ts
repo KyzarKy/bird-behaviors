@@ -119,6 +119,16 @@ export interface Prey extends Vec {
   by?: Bird;
 }
 
+/**
+ * A hole a bird has cut in a trunk's bark (ENGINE.md S5): a Pileated's excavation, a sapsucker's fresh well. `x`, `y`
+ * is its centre, `w` by `h` its size; it can grow while the bird works. Gone when that bird's behavior ends.
+ */
+export interface Hole extends Vec {
+  w: number;
+  h: number;
+  by?: Bird;
+}
+
 /** How far from the bill a piece of food can be and still be taken. */
 const REACH = 4;
 
@@ -127,6 +137,7 @@ export class World {
   food: FoodPatch[] = [];
   peek: Peek | null = null;
   prey: Prey | null = null;
+  holes: Hole[] = [];
   /** Birds feeding right now. While any is, no peeks start, so none shows beside the animal one is after. */
   feeders = new Set<Bird>();
   get feeding(): boolean {
@@ -151,12 +162,12 @@ export class World {
     });
   }
 
-  /** Food in the bark goes on every climbable trunk: places every 2 up its bark, and the x range across them. */
+  /** Food in the bark goes on every climbable trunk: places every 2 up its bark, to the top (a bill clinging at the top of the climb reaches there), and the x range across them. */
   private place(site: FoodSite): FoodSite {
     const trunks = this.habitat.trunks.filter((t) => t.climb);
     if (!site.onBark || !trunks.length) return site;
     const units: Vec[] = [];
-    for (const { x, climb } of trunks) for (let y = climb![0] + 1; y <= climb![1] - 1.5; y += 2) units.push({ x, y });
+    for (const { x, climb } of trunks) for (let y = climb![0] + 1; y <= climb![1]; y += 2) units.push({ x, y });
     const xs = trunks.map((t) => t.x);
     const ys = units.map((u) => u.y);
     const [y0, y1] = [Math.min(...ys), Math.max(...ys)];
@@ -191,8 +202,9 @@ export class World {
       for (const u of f.units) if (mine(u.by)) u.gone = false;
     }
     if (mine(this.prey?.by)) this.prey = null;
-    // A shell, fish or grasshopper the behavior put down goes with it; dust and splashes play out.
-    this.particles = this.particles.filter((p) => isDebris(p.kind) || !mine(p.by));
+    this.holes = this.holes.filter((h) => !mine(h.by));
+    // A shell, fish or grasshopper the behavior put down goes with it, and chips it left lying; dust and splashes play out.
+    this.particles = this.particles.filter((p) => (isDebris(p.kind) && !p.by) || !mine(p.by));
     if (this.peek?.held && !this.feeding) this.peek = null;
   }
 
@@ -241,16 +253,29 @@ export class World {
     return p;
   }
 
-  /** A puff of debris. `dirX` biases which way it flies. */
-  burst(kind: ParticleKind, x: number, y: number, count: number, dirX = 0) {
+  /**
+   * A puff of debris. `dirX` biases which way it flies. Options: `speed` scales how fast it is thrown, `r` its drawn
+   * size, and `stay` (the bird whose behavior threw it) leaves it lying where it falls until that behavior ends.
+   */
+  burst(kind: ParticleKind, x: number, y: number, count: number, dirX = 0, opts: { speed?: number; r?: number; stay?: Bird } = {}) {
+    const { speed = 1, r, stay } = opts;
     for (let i = 0; i < count; i++) {
       this.emit(kind, x, y, {
-        vx: dirX * (2 + Math.random() * 5) + (Math.random() - 0.5) * 4,
-        vy: 2 + Math.random() * 6,
+        vx: speed * (dirX * (2 + Math.random() * 5) + (Math.random() - 0.5) * 4),
+        vy: speed * (2 + Math.random() * 6),
         gravity: 25,
-        life: 0.5 + Math.random() * 0.5,
+        life: stay ? Infinity : 0.5 + Math.random() * 0.5,
+        ...(r ? { r } : {}),
+        ...(stay ? { by: stay } : {}),
       });
     }
+  }
+
+  /** Cut a hole in the bark at x, y, `w` by `h`; it lasts until `by`'s behavior ends. Grow it by changing its size. */
+  cut(x: number, y: number, w: number, h: number, by?: Bird): Hole {
+    const hole = { x, y, w, h, by };
+    this.holes.push(hole);
+    return hole;
   }
 
   /**

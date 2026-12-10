@@ -25,6 +25,12 @@ export interface TraceRow {
   sweep: number; throat: number;
   /** Top of the spray from any splash in the scene, above the water surface; 0 with none in the air. */
   splash: number;
+  /** Holes cut in the bark (`World.holes`): centre x, y and size w, h of each. */
+  holes: [number, number, number, number][];
+  /** Chips lying on the ground (thrown with `stay`, they don't fade) and the size they are drawn. */
+  chipsDown: number; chipR: number;
+  /** Where the other birds in the behavior's story are (`Bird.party`): an intruder chased off, a robber's victim. Each is x, y and its cruising speed (`Bird.cruise`). */
+  others: [number, number, number][];
 }
 
 export interface TraceEvent extends Pick<TraceRow, 't' | 'x' | 'pitch' | 'rotation' | 'neck' | 'head' | 'crouch' | 'wings' | 'flap' | 'facing'> {
@@ -40,6 +46,11 @@ export interface TracePeck { t: number; n: number; depth: number; x: number }
 export interface BirdTrace { rows: TraceRow[]; events: TraceEvent[]; pecks: TracePeck[] }
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
+
+function chips(bird: Bird) {
+  const down = bird.world.particles.filter((q) => q.kind === 'chip' && q.gravity === 0 && q.y <= q.floor + 0.01);
+  return { chipsDown: down.length, chipR: r2(Math.max(0, ...down.map((q) => q.r ?? 0.18))) };
+}
 
 /**
  * Where the bird is, by its position as well as its flags: a plunge-diver stays `airborne` through the splash, and a
@@ -104,6 +115,9 @@ export class Tracer implements BirdTrace {
       tongue: r2(p.tongue * (bird.look.tongueReach ?? 0) * (bird.size / bird.look.length)), tongueSide: r2(p.tongueSide),
       sweep: r2(p.sweep), throat: r2(p.throat),
       splash: r2(Math.max(0, ...bird.world.particles.filter((q) => q.kind === 'splash').map((q) => q.y))),
+      holes: bird.world.holes.map((h) => [r2(h.x), r2(h.y), r2(h.w), r2(h.h)]),
+      ...chips(bird),
+      others: bird.party.map((o) => [r2(o.pos.x), r2(o.pos.y), r2(o.cruise)]),
     });
     this.last = { x, y: bird.pos.y };
   }

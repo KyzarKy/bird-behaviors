@@ -51,6 +51,14 @@ export function drawBackdrop(ctx: Ctx, world: World) {
     ctx.lineTo(t.x + t.width / 2, t.top - 0.7);
     ctx.fill();
   }
+  // Holes cut in the bark: fresh pale wood round a dark opening.
+  for (const o of world.holes) {
+    const rim = Math.min(0.12, o.w * 0.2, o.h * 0.2);
+    ctx.fillStyle = '#c9a46a';
+    ctx.fillRect(o.x - o.w / 2, o.y - o.h / 2, o.w, o.h);
+    ctx.fillStyle = '#21160f';
+    ctx.fillRect(o.x - o.w / 2 + rim, o.y - o.h / 2 + rim, o.w - 2 * rim, o.h - 2 * rim);
+  }
   ctx.strokeStyle = '#5f4a3a';
   for (const [x1, y1, x2, y2, w] of h.limbs) {
     ctx.lineWidth = w;
@@ -144,7 +152,7 @@ export function drawForeground(ctx: Ctx, world: World) {
         dot(ctx, '#eaf6fb', p.r ?? 0.25);
         break;
       case 'chip':
-        dot(ctx, '#a08060', 0.18);
+        dot(ctx, '#a08060', p.r ?? 0.18);
         break;
       case 'leaf':
         ctx.fillStyle = '#a8763e';
