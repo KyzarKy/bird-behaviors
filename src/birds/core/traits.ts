@@ -127,6 +127,8 @@ export interface Look {
   tongueReach?: number;
   /** Colour of the inside of the mouth, shown in the gape when the bill opens (a guillemot's scarlet). Unset: not drawn. */
   mouth?: string;
+  /** Outline of the open wing: unset is the broad default; 'pointed' is long and tapering to a point swept back (a large gull's). */
+  wingShape?: 'pointed';
   /** Color of a throat pouch under the bill, for a pelican. */
   pouch?: string;
   beakShape: 'cone' | 'stout' | 'thin' | 'needle' | 'dagger' | 'hook' | 'chisel';

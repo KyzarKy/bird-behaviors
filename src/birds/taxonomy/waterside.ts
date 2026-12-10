@@ -474,6 +474,12 @@ export abstract class Laridae extends Charadriiformes {
   }
 
   /**
+   * Over a school of fish: the fish show, leaping at the surface; the flock comes in from both sides; each drop comes up
+   * with a fish, swallowed out at the edge of the crowd. Off for the gulls whose research doesn't cover it yet.
+   */
+  protected schoolShows = false;
+
+  /**
    * The crowd over a school of fish: everyone heads for the same patch of water, then hovers, drops to the surface
    * and climbs again a few times. The patch comes from the flock's plan, so every bird goes to the same one.
    */
@@ -483,7 +489,22 @@ export abstract class Laridae extends Charadriiformes {
     const u = (((this.flock?.course.to ?? rand(0, 100)) * 7.31) % 1 + 1) % 1;
     const x0 = water.from + 8 + u * Math.max(0, 88 - water.from - 8);
     this.flock?.moveTo(x0);
+    const rank = this.flock?.station(this).rank ?? 0;
+    if (this.schoolShows && rank === 0) {
+      // Small fish flicking up out of the water over the school, the whole time the crowd is there.
+      let next = 0;
+      this.others = (dt) => {
+        if ((next -= dt) > 0) return;
+        next = rand(0.15, 0.4);
+        this.world.emit('fish', clamp(x0 + rand(-4, 4), water.from + 2, 97), 0.1, { vx: rand(-1.5, 1.5), vy: rand(3, 5), gravity: 14, floor: 0, life: 0.7 });
+      };
+    }
     yield* this.wait(this.stagger * 1.5);
+    // From all sides: every other bird swings round to come in over the school from the far side.
+    if (this.schoolShows && rank % 2) {
+      const far = this.pos.x < x0 ? 1 : -1;
+      yield* this.flyTo({ x: clamp(x0 + far * 14, water.from + 2, 97), y: rand(9, 13) }, { land: false });
+    }
     yield* this.flyTo({ x: clamp(x0 + rand(-6, 6), water.from + 2, 97), y: rand(4, 11) }, { land: false });
     for (let i = 0; i < 4; i++) {
       // It hangs where it is before each drop (as long as it can hover), so the drop starts from there, not from a
@@ -495,7 +516,10 @@ export abstract class Laridae extends Charadriiformes {
       const dir = Math.abs(x0 - x) > 1.5 ? Math.sign(x0 - x) : this.pose.facing;
       const drop = x + dir * rand(0.5, 1.5);
       yield* this.flyTo({ x: clamp(drop, water.from + 2, 97), y: 0.5 }, { land: false, speed: 1.2 });
+      // Up with a fish, swallowed out at the edge of the crowd.
+      if (this.schoolShows) this.hold('fish');
       yield* this.flyTo({ x: clamp(drop + dir * (this.turnRadius + rand(0, 2)), water.from + 2, 97), y: rand(4, 9) }, { land: false });
+      if (this.schoolShows) this.hold(null);
     }
     yield* this.settle();
     yield* this.relax();
@@ -535,22 +559,40 @@ export abstract class Larus extends Laridae {
     return this.dropOnRocks();
   }
 
+  /** Foot-paddling: stamps per foot a second, seconds a bout, bouts, and whether it steps back before it picks. */
+  protected paddle = { hz: 14 / (2 * Math.PI), seconds: 1.6, bouts: 3, stepBack: true };
+
   *footPaddle(): Script {
     const water = this.world.habitat.water;
+    const { hz, seconds, bouts, stepBack } = this.paddle;
+    const w = 2 * Math.PI * hz;
     yield* this.travelTo(this.mealRange(true) ? this.foodSpot(4) : { x: water ? water.from - 2 : this.pos.x, y: 0 });
-    for (let bout = 0; bout < 3; bout++) {
+    for (let bout = 0; bout < bouts; bout++) {
       // Marches in place, feet stamping hard enough to spatter the wet sand.
-      for (let t = 0, steps = 0; t < 1.6; ) {
+      const front = { x: this.pos.x + this.pose.facing * this.groundReach, y: 0 };
+      let shown = stepBack;
+      for (let t = 0, steps = 0; t < seconds; ) {
         t += yield;
-        this.pose.stride = Math.sin(t * 14);
-        this.pose.crouch = 0.15 + 0.1 * Math.abs(Math.sin(t * 14));
+        this.pose.stride = Math.sin(t * w);
+        this.pose.crouch = 0.15 + 0.1 * Math.abs(Math.sin(t * w));
         this.pose.head = -0.4;
-        if (Math.floor(t * 14 / Math.PI) > steps) {
+        if (Math.floor((t * w) / Math.PI) > steps) {
           steps++;
           this.world.burst('dust', this.pos.x + (steps % 2 ? 0.4 : -0.4), 0.1, 2);
         }
+        // Halfway through, what the stamping stirred up shows in front of its feet.
+        if (!shown && t > seconds / 2) {
+          shown = true;
+          this.aimAt(front);
+        }
       }
       this.pose.stride = 0;
+      if (!stepBack) {
+        // A pause, then it strikes at what came up in front of it.
+        yield* this.wait(0.2);
+        yield* this.peck(Math.ceil(rand(1, 3)));
+        continue;
+      }
       const x0 = this.pos.x;
       yield* this.tween(0.25, (t) => (this.pos.x = x0 - this.pose.facing * this.size * 0.2 * t));
       yield* this.peck(Math.ceil(rand(1, 3)));
@@ -583,6 +625,40 @@ export class GlaucousWingedGull extends Larus {
 
   static override ecology: Partial<Ecology> = { scenes: { yard: 1 }, call: 'keow… keow… kyow-kyow-kyow-kyow!', presence: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3] };
 
+  // research/birds/laridae.md (BirdWeb, Audubon, All About Birds, O'Donnell 2008, Porter 1980, Phillips et al. 2005).
+  static override behaviors: BehaviorTable<GlaucousWingedGull> = {
+    soar: {
+      label: 'Soar',
+      cue: 'Soars and glides on long, pointed wings, then flies on with slow wingbeats. The pointed, tapering wing looks quite unlike an eagle\'s broad, flat plank.',
+    },
+    roostTogether: {
+      label: 'Loaf together',
+      cue: 'Away from low tide, flocks gather on a beach, spit or rock above the wash. They sit and sleep or stand and preen.',
+    },
+    gatherOverFish: {
+      label: 'Gather over a school of fish',
+      cue: 'When a school of small fish comes to the surface, gulls fly in from all sides and gather over it in a noisy crowd. Each drops to snatch a fish from the surface, then flies to the edge of the crowd to swallow it.',
+    },
+    footPaddle: {
+      label: 'Foot-paddle',
+      cue: 'Stands on wet sand at the tideline, or on a soaked lawn, and treads rapidly in place, both feet stamping in turn, for several seconds at a time. The treading brings buried animals or worms up; then it pauses and strikes at what has come up in front of it.',
+    },
+  };
+
+  // About 3.2 stamps per foot a second, in bouts of 4 s or more, no step back (O'Donnell 2008).
+  protected override paddle = { hz: 3.2, seconds: 4, bouts: 2, stepBack: false };
+  protected override schoolShows = true;
+
+  override *roostTogether(): Script {
+    yield* super.roostTogether({ spacing: 1, loaf: true });
+  }
+
+  // After the circles it flies on, flapping slowly, to somewhere new.
+  override *soar(): Script {
+    yield* super.soar();
+    yield* this.fly();
+  }
+
   static override look: Partial<Look> = {
     length: 0.6,
     body: '#f5f5f2',
@@ -593,6 +669,8 @@ export class GlaucousWingedGull extends Larus {
     beak: '#e8c020',
     legs: '#e59aa0',
     eye: '#222222',
+    // Long, pointed, tapering wings (Audubon "Pointed, Tapered").
+    wingShape: 'pointed',
   };
   static override variants: Variants = {
     // First year: plain gray-brown all over with a black bill.

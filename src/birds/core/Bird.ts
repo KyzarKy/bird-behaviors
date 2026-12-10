@@ -245,8 +245,8 @@ export abstract class Bird {
   taken = 0;
   /** Seconds left before the bird lets go of what it holds. */
   private holdTimer = 0;
-  /** Moves the other birds in the running behavior's story (party), every frame until it ends. */
-  private others: ((dt: number) => void) | null = null;
+  /** Runs every frame until the behavior ends: moves the other birds in its story (party), or keeps something going (fish leaping over a school). */
+  protected others: ((dt: number) => void) | null = null;
   /** Other birds in the story of the running behavior, such as the tern a jaeger robs. Drawn, and moved by this bird. */
   party: Bird[] = [];
   /** The flock this bird is in when the Flock setting is on, else null. */
@@ -663,17 +663,42 @@ export abstract class Bird {
    * High-tide roost: the flock packs into a tight row on the upper beach, all facing the same way, hunched. Listed
    * by the shorebirds.
    */
-  *roostTogether(): Script {
+  *roostTogether(opts: { spacing?: number; loaf?: boolean } = {}): Script {
     const { land, water } = this.world.habitat;
-    // Shoulder to shoulder, closer still if that is what it takes to fit.
-    const spot = this.rowSpot(land[0] + 3, (water ? water.from : land[1]) - 3, 0.6);
+    // Shoulder to shoulder, closer still if that is what it takes to fit (`spacing`, body lengths, loosens it). A
+    // loafing flock takes its places before anyone moves, inside the flock's box, and goes to them exactly (as a raft
+    // does), so the birds keep their space.
+    const box = opts.loaf ? (this.box?.x ?? [0, 100]) : [0, 100];
+    const lo = Math.max(land[0] + 3, box[0]);
+    const spot = this.rowSpot(lo, Math.max(lo, Math.min((water ? water.from : land[1]) - 3, box[1])), opts.spacing ?? 0.6);
     yield* this.wait(this.stagger * 2);
     yield* this.travelTo({ x: spot.x, y: 0 });
+    if (opts.loaf && this.onGround) yield* this.moveOnGround(spot.x, 1, true);
     // Into the wind: the same way for everyone.
     this.pose.facing = water && water.from > spot.center ? 1 : -1;
     const rest = this.restingPose();
-    yield* this.poseTo({ crouch: 0.4, neck: rest.neck - 0.25, head: 0.2 }, 0.5);
-    yield* this.wait(rand(8, 12));
+    if (!opts.loaf) {
+      yield* this.poseTo({ crouch: 0.4, neck: rest.neck - 0.25, head: 0.2 }, 0.5);
+      yield* this.wait(rand(8, 12));
+      return yield* this.relax();
+    }
+    // Loafing: some birds sit down and sleep, the rest stand and preen now and then.
+    const end = this.world.time + rand(9, 13);
+    if (Math.random() < 0.5) {
+      yield* this.poseTo({ crouch: 1, neck: rest.neck - 0.6, head: -0.3 }, 0.6);
+      yield* this.wait(Math.max(0, end - this.world.time));
+    } else {
+      yield* this.wait(rand(0, 2));
+      while (this.world.time < end - 1.5) {
+        yield* this.poseTo({ neck: 0.1, head: -1.9, pitch: rest.pitch + 0.1 }, 0.25);
+        for (let i = 0; i < 4; i++) {
+          yield* this.poseTo({ head: -2.2 }, 0.08);
+          yield* this.poseTo({ head: -1.8 }, 0.08);
+        }
+        yield* this.poseTo({ neck: rest.neck, head: 0, pitch: rest.pitch }, 0.25);
+        yield* this.wait(Math.min(rand(1, 2.5), Math.max(0, end - this.world.time)));
+      }
+    }
     yield* this.relax();
   }
 

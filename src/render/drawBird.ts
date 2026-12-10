@@ -136,16 +136,19 @@ export function drawItem(ctx: Ctx, kind: Item | string, s: number) {
   ctx.restore();
 }
 
-function drawWing(ctx: Ctx, color: string, a: number, b: number, span: number, flap: number, sweep = 0) {
+function drawWing(ctx: Ctx, color: string, a: number, b: number, span: number, flap: number, sweep = 0, pointed = false) {
   // Swept back (a plunge-diver's dive), the tip reaches toward the tail and the wing stands less far off the body.
   let lift = span * Math.sin(flap * 1.2) * (1 - 0.4 * sweep);
-  const tipX = -a * 0.25 - span * (0.14 + 0.55 * sweep);
+  // A pointed wing reaches farther, its tip swept back, and narrows all the way to it: the trailing edge runs close
+  // under the leading edge instead of bowing out toward the tail.
+  const tipX = -a * 0.25 - span * ((pointed ? 0.32 : 0.14) + 0.55 * sweep);
   // Edge-on, a set wing still has some visible thickness.
   if (Math.abs(lift) < span * 0.1) lift = span * 0.1 * (lift < 0 ? -1 : 1);
   shape(ctx, color, () => {
     ctx.moveTo(a * 0.5, b * 0.25);
     ctx.quadraticCurveTo(a * 0.35, lift * 0.9 + b * 0.25, tipX, lift + b * 0.25);
-    ctx.quadraticCurveTo(-a * 0.75, lift * 0.4 + b * 0.25, -a * 0.65, b * 0.25);
+    if (pointed) ctx.quadraticCurveTo(-a * 0.15, lift * 0.62 + b * 0.25, -a * 0.45, b * 0.25);
+    else ctx.quadraticCurveTo(-a * 0.75, lift * 0.4 + b * 0.25, -a * 0.65, b * 0.25);
     ctx.closePath();
   });
 }
@@ -383,7 +386,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.save();
     ctx.translate(a * 0.12, 0);
     ctx.globalAlpha = 0.8;
-    drawWing(ctx, k.underwing ?? k.wing, a, b, span, p.flap, p.sweep);
+    drawWing(ctx, k.underwing ?? k.wing, a, b, span, p.flap, p.sweep, k.wingShape === 'pointed');
     ctx.restore();
   }
 
@@ -432,7 +435,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   ctx.restore();
 
   if (open) {
-    drawWing(ctx, k.wing, a, b, span, p.flap, p.sweep);
+    drawWing(ctx, k.wing, a, b, span, p.flap, p.sweep, k.wingShape === 'pointed');
   } else {
     shape(ctx, k.wing, () => ctx.ellipse(-a * 0.12, b * 0.12, a * 0.72, b * 0.55, -0.12, 0, TAU));
     if (k.wingBar) {
