@@ -908,6 +908,7 @@ describe('food in the scene', () => {
     grassBugs: /grasshopper|insect|bug|beetle|cricket/i,
     litterBugs: /insect|bug|beetle|grub|spider|millipede/i,
     barkBugs: /insect|bug|beetle|grub|larva|ants?\b|spider/i,
+    galls: /gall|larva/i,
     leafBugs: /insect|caterpillar|bug|spider|aphid/i,
     swarm: /insect|gnat|midge|fl(y|ies)|moth|bug/i,
     sandCritters: /crab|amphipod|worm|crustacean|invertebrate|sand flea|hopper/i,

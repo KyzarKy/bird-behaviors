@@ -72,11 +72,11 @@ export class Tracer implements BirdTrace {
     this.state = traceState(bird);
     this.last = { x: bird.pos.x, y: bird.pos.y };
     // `peck` is protected; the trace wraps it from outside, the way a spy would.
-    const b = bird as unknown as { peck: (times?: number, depth?: number, eat?: boolean) => Generator };
+    const b = bird as unknown as { peck: (times?: number, depth?: number, eat?: boolean, jab?: boolean) => Generator };
     const peck = b.peck.bind(bird);
-    b.peck = function* (times = 1, depth = 1, eat = true) {
+    b.peck = function* (times = 1, depth = 1, eat = true, jab = false) {
       self.pecks.push({ t: r2(self.t), n: times, depth, x: r2(bird.pos.x) });
-      return yield* peck(times, depth, eat);
+      return yield* peck(times, depth, eat, jab);
     };
   }
 

@@ -20,6 +20,7 @@ Tags: none
 Fix: none
 Shares fix with: Hairy Woodpecker (same method, 21 per second), Picidae.drum
 Sheets: DownyWoodpecker-yard-drum.png (+ .trace.json)
+Update (2026-12-08, branch downy-climb): shared `Picidae.drum` cue now "A loud roll on whatever rings loudest ..."; "fast, even" and "far faster than feeding taps" removed (no source). Animation unchanged.
 
 ## Downy Woodpecker · Probe weed stems · `Dryobates pubescens.stemProbe` (stemProbe)
 Cue: Small enough to work thin stalks and shrub twigs that would bend under a Hairy. Hangs on a weed stem, taps lightly to get at the seed and the grubs inside, and moves on. A Hairy is almost always on a trunk or a big limb.
@@ -37,6 +38,7 @@ Tags: stance, scene-object, ground-gait
 Fix: (a) Where `DownyWoodpecker.stemProbe`, yardbirds.ts:101. What: cling to the stalk instead of sitting on it: a variant of `Bird.flyToTrunk` (Bird.ts:1616, `flyToTrunk(trunk: Trunk, y, headUp, side)`) that takes a stalk x and y, rotation about -1.57 or hanging +/-1.57 and `tailAngle -0.5`. Blast radius: none if added as a new helper (`clingTo`); flyToTrunk callers (all Picidae, nuthatches, creepers) unchanged. Drawing: nothing new (rotation already draws clinging). Effort M. (b) Moves on: loop over two or three `preySpot()` stems with a short flight between them (`flyOver`), S. (c) Stalk bending: `drawFood.ts:30` `seedHeads` draws `line(ctx, u.x+0.3, 0, u.x, u.y)`; add a sway from the bird's weight when it is within 1 unit of a unit (read `world.feeders`/bird pos) so the head dips 0.3-0.5 units. Blast radius: seedHeads food is also eaten by finches and sparrows, they would bend it too, wanted. Effort M.
 Shares fix with: Picidae.hitchUp (cling helper), seed-eating finches (stalk sway)
 Sheets: DownyWoodpecker-yard-stemProbe.png, DownyWoodpecker-yard-stemProbe-close.png
+Update (2026-12-08, branch downy-climb): description replaced by the research wording; food is goldenrod galls. Lands on a stalk's top, swings onto the stem head down (65%) or head up (`Bird.swingOnto`), hammers the gall in full jabs (larva taken, hole left), then a second stalk. Stalk bending not done (claim removed, no source).
 
 ## Pileated Woodpecker · Excavate a hole · `Dryocopus.excavate` (forage)
 Cue: Braces its tail, throws its whole body back, and hits the trunk with single heavy blows to reach the carpenter ants inside. Chips fly several feet. No other woodpecker here leaves holes this big or this squared off.

@@ -39,6 +39,7 @@ Description now: "A fast, even roll on the most resonant dead wood available. Dr
 - Woodpeckers "drum loudly against pieces of wood or metal" in place of song; "feeding birds make surprisingly little noise even when they're digging vigorously into wood" [AAB-DOWO-OV].
 - Verdict: incomplete. Song/territory right [AAB-NOFL-OV, AAB-DOWO-OV]. "Most resonant ... available" right in spirit (loudest object, wood or metal) [AAB-NOFL-OV]. "Fast, even roll": no source found. "Far faster than feeding taps": no source found; sources contrast loudness, not speed [AAB-DOWO-OV].
 - Proposed wording (if no rate source turns up): "A loud roll on whatever rings loudest: a dead limb, sometimes metal. Drumming is the woodpecker's song: it claims territory, and it is far louder than the quiet taps of feeding."
+- Applied 2026-12-08 (branch downy-climb) to the shared `Picidae.drum` cue. Roll speeds are unchanged; the Pileated's own cue ("a Hairy or Downy is much faster") was left for the Pileated PR.
 
 ## Downy Woodpecker (Dryobates pubescens)
 ### Flight
@@ -52,6 +53,7 @@ Description now: "Lands low and works upward in jerks, tail pressed to the bark 
 - Food: beetle larvae in wood or bark, ants, caterpillars [AAB-DOWO-LH].
 - Verdict: incomplete. Tail prop, upward jerks, beetle grubs and ants: right [AAB-DOWO-LH, AAB-HAWO-LH]. "Lands low", "reaches the top, drops to the base of the next tree": no source found. A Downy also moves sideways and down readily [AAB-DOWO-LH].
 - Proposed wording: "Hitches up the trunk in jerks, springing with both feet at once, tail pressed to the bark as a prop, stopping to tap and probe for beetle grubs and ants. A Downy also works sideways and down the trunk more readily than most woodpeckers." (Drop the next-tree loop unless a source turns up.)
+- Applied 2026-12-08 (branch downy-climb): the shared `Picidae.forage` cue takes the first sentence (the Hairy keeps it too); the Downy's own cue adds the sideways-and-down sentence. The next-tree loop is dropped (no source). The family note's "never head-down" is dropped too: Downies hang upside down on stems [AU] and move down trunks readily [AAB-DOWO-LH].
 ### Probe weed stems (`stemProbe`)
 Description now: "Small enough to work thin stalks and shrub twigs that would bend under a Hairy. Hangs on a weed stem, taps lightly to get at the seed and the grubs inside, and moves on. A Hairy is almost always on a trunk or a big limb."
 - "Perched atop tall weeds such as goldenrod in late summer, hammering away at a plant gall to get at the larva inside" [AAB-DOWO-LH]; "balancing on slender plant galls, sycamore seed balls" [AAB-DOWO-OV]; eats "insects living on or in the stems of weeds", "hammering at goldenrod galls to extract the fly larvae" [AAB-DOWO-OV].
@@ -59,6 +61,7 @@ Description now: "Small enough to work thin stalks and shrub twigs that would be
 - Hairy: "never feed on weed stalks, cattails, or reeds" [AAB-HAWO-LH]; forages along trunks and main branches [AAB-HAWO-OV].
 - Verdict: incomplete. Weed stems, a Hairy on trunks: right [AAB-DOWO-LH, AAB-HAWO-LH]. "Taps lightly": sources say "hammering" at galls [AAB-DOWO-LH]. "Seed": sources name larvae in galls and stems [AAB-DOWO-OV]; acorns and grains are in the diet generally [AAB-DOWO-LH] but not from stems. "Would bend under a Hairy": no source found. "Almost always": the source says "never" for weed stalks [AAB-HAWO-LH].
 - Proposed wording: "Small enough to forage on weed stems and slender twigs. Perches on top of a tall weed such as goldenrod and hammers at a gall to get the larva inside, often hanging upside down, then moves on. A Hairy never feeds on weed stalks; it works trunks and big limbs."
+- Applied 2026-12-08 (branch downy-climb): food is now goldenrod ball galls (`galls`, larva inside), drawn only for the Downy in the yard weed patch; stalk height is a scene choice, not from a source.
 ### Drum (`Dryobates.drum`)
 - Same description and verdict as the shared `Picidae.drum` above. Downy drums "loudly on dead limbs" [AU-DOWO].
 

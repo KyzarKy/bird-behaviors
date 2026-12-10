@@ -99,6 +99,7 @@ Verdict: gaps (1)
 Fix: `Picidae.hitchUp`: after the loop, `findTrunk(next)` (exists in `Bird`) and `flyToTrunk(next, bottom + 1, true)`, repeat once; with one climbable trunk (yard) drop to the base of the same trunk. Needs a second climbable tree in the yard for the real case.
 Shares fix with: creeper/nuthatch climbing behaviors (same "next tree" step), sapsucker.
 Sheets: DownyWoodpecker-yard-forage.png, close/DownyWoodpecker-yard-forage.png
+Update (2026-12-08, branch downy-climb): description replaced by the research wording (research/birds/picidae.md); "lands low" and the next-tree loop removed (no source). Each hitch is now a crouch then a spring (`Bird.hitch`); the Downy also hitches down tail first and round the trunk (`roam` 0.3), and its bill tips toward the bark while clinging. Claim checks in claims.test.ts; sheets in notes/impl/downy/.
 
 ## Brown Pelican · Plunge-dive · `Pelecanus occidentalis.plungeDive` (forage)
 Cue: Circles 30 feet or more above the water, then folds the wings and drops headfirst with a huge splash onto a school of fish. It comes up with the pouch full, tips the bill down to drain the water, then swallows. No other large waterbird here dives from this height.
