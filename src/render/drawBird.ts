@@ -172,6 +172,14 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
         ctx.closePath();
       });
     }
+  } else if (k.crest === 'peak' && p.crest > 0) {
+    // Crown feathers raised into a small peak at the back of the head; flat (not drawn) at rest.
+    shape(ctx, crestColor, () => {
+      ctx.moveTo(hr * 0.3, hr * 0.92);
+      ctx.lineTo(-hr * (0.5 + 0.2 * p.crest), hr * (0.95 + 0.3 * p.crest));
+      ctx.lineTo(-hr * 0.75, hr * 0.55);
+      ctx.closePath();
+    });
   } else if (k.crest === 'comb') {
     for (const [x, y] of [[-0.25, 0.95], [0.2, 1.1], [0.62, 0.9]]) shape(ctx, '#c8202a', () => ctx.arc(x * hr, y * hr, hr * 0.36, 0, TAU));
     shape(ctx, '#c8202a', () => ctx.ellipse(hr * 0.75, -hr * 0.85, hr * 0.3, hr * 0.48, 0, 0, TAU));

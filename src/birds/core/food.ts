@@ -147,7 +147,8 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     // the bird's body size (research/birds/picidae.md: BirdWeb, Audubon, ML 417418551).
     sap: { x: [85, 87], y: 8, units: [6.6, 7.2, 7.8, 8.4, 9, 9.6].flatMap((y) => SAP_ROW.map((x) => ({ x, y }))) },
     seedHeads: { x: [37, 42], y: 6, units: along(6, 37.6, 41.8).map((p, i) => ({ x: p.x, y: 4.6 + ((i * 5) % 3) * 0.9 })) },
-    fallenSeed: { x: [33, 43], y: 0, units: along(14, 33, 43, 0.12) },
+    // On the open grass, and on into the litter under the shrub (fixed spots, so the layout of everything after is kept).
+    fallenSeed: { x: [33, 56], y: 0, units: [...along(14, 33, 43, 0.12), ...[44.4, 45.9, 47.1, 48.6, 50.2, 51.5, 52.9, 54.6, 55.7].map((x) => ({ x, y: 0.12 }))] },
     nectar: { x: [43, 57], y: 8.5, spread: 2.5 },
     grass: { x: [16, 44], y: 0 },
     worms: { x: [14, 44], y: 0 },

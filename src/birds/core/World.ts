@@ -37,6 +37,8 @@ export interface Habitat {
   water?: { from: number };
   /** x range of leaf litter. */
   litter?: [number, number];
+  /** Low brush under a shrub, x range and height: a tangle of stems drawn over the birds (drawForeground), so a bird under it shows only between the stems. */
+  brush?: { x: [number, number]; h: number };
   trunks: Trunk[];
   /** x1, y1, x2, y2, thickness */
   limbs: [number, number, number, number, number][];
@@ -364,6 +366,8 @@ export const HABITATS: Record<HabitatId, Habitat> = {
     ground: 'grass',
     land: [4, 96],
     litter: [60, 73],
+    // Under the shrub (x 42-58), where a skulker scratches.
+    brush: { x: [43, 57], h: 2.2 },
     trunks: [
       // The fir's crown is drawn in front of birds, so its bark is climbable only below the crown.
       { x: 12, top: 44, width: 2.2, climb: [2, 10], color: '#5b4636' },

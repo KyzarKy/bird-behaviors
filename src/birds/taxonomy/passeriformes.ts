@@ -730,25 +730,30 @@ export abstract class Passerellidae extends Passeriformes {
 
   *doubleScratch(): Script {
     yield* this.travelTo(this.foodSpot(4));
-    const hop = this.size * 0.3;
     for (let i = 0; i < 6; i++) {
-      const f = this.pose.facing;
-      const x0 = this.pos.x;
-      yield* this.tween(0.08, (t) => {
-        this.pos.x = x0 + f * hop * t;
-        this.pos.y = this.size * 0.08 * Math.sin(Math.PI * t);
-      });
-      yield* this.tween(0.12, (t) => {
-        this.pos.x = x0 + f * hop * (1 - t);
-        this.pos.y = this.size * 0.15 * Math.sin(Math.PI * t);
-        this.pose.kickNear = this.pose.kickFar = Math.sin(Math.PI * t);
-      });
-      this.pos.y = 0;
-      this.world.burst('leaf', this.pos.x - f * this.size * 0.4, 0.2, 3, -f);
+      yield* this.scratchHop();
       if (i % 2) yield* this.peck(Math.ceil(rand(1, 3)));
       else yield* this.wait(0.1);
     }
     yield* this.relax();
+  }
+
+  /** One scratch: a little hop forward, then back with both feet raking the litter behind it, leaves flying. */
+  protected *scratchHop(): Script {
+    const hop = this.size * 0.3;
+    const f = this.pose.facing;
+    const x0 = this.pos.x;
+    yield* this.tween(0.08, (t) => {
+      this.pos.x = x0 + f * hop * t;
+      this.pos.y = this.size * 0.08 * Math.sin(Math.PI * t);
+    });
+    yield* this.tween(0.12, (t) => {
+      this.pos.x = x0 + f * hop * (1 - t);
+      this.pos.y = this.size * 0.15 * Math.sin(Math.PI * t);
+      this.pose.kickNear = this.pose.kickFar = Math.sin(Math.PI * t);
+    });
+    this.pos.y = 0;
+    this.world.burst('leaf', this.pos.x - f * this.size * 0.4, 0.2, 3, -f);
   }
 }
 

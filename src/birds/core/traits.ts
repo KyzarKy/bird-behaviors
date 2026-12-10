@@ -133,7 +133,7 @@ export interface Look {
   tailShape: 'square' | 'fan' | 'pointed' | 'forked';
   /** Resting tail angle above horizontal, radians. */
   tailCock: number;
-  crest: 'none' | 'pointed' | 'plume' | 'comb' | 'shaggy';
+  crest: 'none' | 'pointed' | 'plume' | 'comb' | 'shaggy' | 'peak';
   /** Legs trail behind in flight instead of tucking. */
   legsTrail: boolean;
   body: string;
