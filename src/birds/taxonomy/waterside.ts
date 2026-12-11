@@ -639,6 +639,7 @@ export class GlaucousWingedGull extends Larus {
     },
     gatherOverFish: {
       label: 'Gather over a school of fish',
+      needs: 'water',
       cue: 'When a school of small fish comes to the surface, gulls fly in from all sides and gather over it in a noisy crowd. Each drops to snatch a fish from the surface, then flies to the edge of the crowd to swallow it.',
     },
     footPaddle: {

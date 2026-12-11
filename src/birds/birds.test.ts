@@ -44,6 +44,25 @@ const make = (cls: (typeof SPECIES)[number], scene?: HabitatId) => {
   return new cls(new World(HABITATS[scene ?? (proto.habitat as HabitatId)]));
 };
 
+describe('scene needs', () => {
+  // A species that relabels a behavior drops the parent's `needs` (reflect.ts), so a relabel that keeps the parent's
+  // script must restate it, or the behavior is offered where its script can't run (a gull over fish in the yard).
+  it('a behavior run by a script that needs water, rocks or bark is not offered in a scene without them', () => {
+    for (const cls of SPECIES)
+      for (const scene of (Object.keys(HABITATS) as HabitatId[]).filter((h) => inScene(cls, h))) {
+        const bird = make(cls, scene);
+        for (const b of behaviorsOf(cls)) {
+          const at = lineage(cls).findIndex((c) => Object.hasOwn(c, 'behaviors') && (c.behaviors as Record<string, { needs?: string } | null>)[b.key]?.needs);
+          if (at < 0 || lineage(cls).slice(at + 1).some((c) => Object.hasOwn(c.prototype, b.key))) continue;
+          const need = (lineage(cls)[at].behaviors as Record<string, { needs?: 'water' | 'rocks' | 'bark' }>)[b.key].needs;
+          const w = bird.world.habitat;
+          const has = need === 'water' ? !!w.water : need === 'rocks' ? w.perches.some((p) => p.kind === 'rock') : w.trunks.some((t) => t.climb);
+          if (!has) expect(bird.missing(b.key), `${cls.taxon.common} ${b.key} in ${scene}`).not.toBeNull();
+        }
+      }
+  });
+});
+
 describe('hierarchy', () => {
   it('walks class > order > family > genus > species', () => {
     expect(names(lineage(Chicken))).toEqual(['Aves', 'Galliformes', 'Phasianidae', 'Gallus', 'Gallus gallus domesticus']);
