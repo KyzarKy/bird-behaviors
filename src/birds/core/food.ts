@@ -71,7 +71,7 @@ export const FOODS: Record<FoodKind, FoodSpec> = {
   swarm: { item: 'insect', onWing: true },
   sandCritters: { item: 'crab', hidden: true },
   clams: { item: 'clam' },
-  mussels: { item: 'mussel' },
+  mussels: { item: 'meat' },
   shellfish: { item: 'mussel' },
   wrack: { item: 'insect', hidden: true },
   plankton: { item: null },

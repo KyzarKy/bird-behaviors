@@ -100,7 +100,23 @@ const BACK: Record<FoodKind, Draw> = {
     }
   },
   clams: (ctx, f) => units(ctx, f, (r) => oval(ctx, '#7d6c4c', 0.16 * r, 0.07 * r)),
-  mussels: (ctx, f) => units(ctx, f, (r) => oval(ctx, '#27303d', 0.42 * r, 0.24 * r)),
+  mussels(ctx, f) {
+    // One a bird has opened lies where it was, empty: the two valves splayed apart, pale inside (research/birds/haematopodidae.md).
+    for (const u of f.units) {
+      ctx.save();
+      ctx.translate(u.x, u.y);
+      if (!u.gone) oval(ctx, '#27303d', 0.42, 0.24);
+      else
+        for (const side of [-1, 1]) {
+          ctx.save();
+          ctx.rotate(side * 0.5);
+          oval(ctx, '#27303d', 0.42, 0.13, side * 0.3, 0.08);
+          oval(ctx, '#c9d2dc', 0.32, 0.07, side * 0.3, 0.1);
+          ctx.restore();
+        }
+      ctx.restore();
+    }
+  },
   // The mussel bed on the bottom of the shallows, for the diving ducks.
   shellfish: (ctx, f) =>
     units(ctx, f, (r) => {

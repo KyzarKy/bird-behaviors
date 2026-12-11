@@ -39,6 +39,9 @@ const ITEMS: Record<Item, (ctx: Ctx, s: number) => void> = {
       ctx.closePath();
     });
   },
+  meat(ctx, s) {
+    shape(ctx, '#e3a26b', () => ctx.ellipse(0, -s * 0.02, s * 0.035, s * 0.025, 0, 0, TAU));
+  },
   clam(ctx, s) {
     shape(ctx, '#d8d2c4', () => ctx.ellipse(0, 0, s * 0.07, s * 0.05, 0, 0, TAU));
   },
