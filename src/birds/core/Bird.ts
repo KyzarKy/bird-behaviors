@@ -567,6 +567,18 @@ export abstract class Bird {
     yield* this.feedInFlock();
   }
 
+  /**
+   * For a flock that feeds up in a tree: the first bird moves the flock's room (see Flock.moveTo) to the middle of the
+   * food left, the crown with most of it, not the ground under the tree that a feeding flock's room otherwise goes to.
+   */
+  protected feedUp() {
+    const f = this.flock;
+    const units = this.meal && this.world.food.find((k) => k.kind === this.meal!.kind)?.units.filter((u) => !u.gone);
+    if (!f || f.birds[0] !== this || !units?.length) return;
+    const mid = (v: number[]) => v.sort((a, b) => a - b)[v.length >> 1];
+    f.moveTo(mid(units.map((u) => u.x)), mid(units.map((u) => u.y)));
+  }
+
   /** How this bird feeds when the whole flock feeds together (see feedTogether): its own forage, unless that needs a partner. */
   protected feedInFlock(): Script {
     return this.forage();
@@ -574,11 +586,16 @@ export abstract class Bird {
 
   /**
    * Pick `count` berries or other fruit from a plant, one at a time: reach out in pose `reach`, pluck one, and
-   * swallow it whole with a toss of the head. Tanagers, and waxwings stripping a tree together.
+   * swallow it whole with a toss of the head. Tanagers, and waxwings stripping a tree together. With `hang`, that
+   * share of the pieces it tips over for and picks hanging upside down by its feet, holding `hangPose` (wings and tail
+   * half open for balance), and the next piece after a hang is a lower one where there is one: it drops down the tree.
    */
-  protected *swallowFruit(reach: Partial<NumericPose>, count: number): Script {
+  protected *swallowFruit(reach: Partial<NumericPose>, count: number, { hang = 0, hangPose = {} }: { hang?: number; hangPose?: Partial<NumericPose> } = {}): Script {
+    let below = Infinity;
     for (let i = 0, waits = 0; i < count; i++) {
-      const berry = this.pieceInReach(reach);
+      let upside = Math.random() < hang;
+      let berry = this.pieceInReach(reach, upside, below);
+      if (!berry && upside) berry = this.pieceInReach(reach, (upside = false), below);
       if (!berry) {
         // In a crowded flock every berry within reach may have a bird at it: it waits its turn a moment.
         if (!this.flock?.on || ++waits > 3) return;
@@ -586,12 +603,15 @@ export abstract class Bird {
         i--;
         continue;
       }
-      yield* this.reachFor(berry, reach, { hold: Infinity });
+      yield* this.reachFor(berry, { ...reach, ...(upside ? hangPose : {}) }, { hold: Infinity, hang: upside });
       yield* this.poseTo({ neck: 0.95, head: 0, pitch: this.restingPose().pitch }, 0.2);
       yield* this.wait(0.3);
       yield* this.poseTo({ head: 0.8, neck: 1.2 }, 0.15);
       this.hold(null);
+      // Back up onto the twig it hung from.
+      if (upside) yield* this.poseTo({ rotation: 0 }, 0.18);
       yield* this.relax(0.2);
+      below = upside ? this.pos.y - 1 : Infinity;
       yield* this.wait(0.3);
     }
   }
@@ -2202,17 +2222,24 @@ export abstract class Bird {
     return { x: at.x - (tip.x - at.x), y: at.y - (tip.y - at.y) };
   }
 
-  /** A piece of the food the bird can reach from above the ground and inside the scene, for reachFor(). Null if none is left. */
-  protected pieceInReach(reach: Partial<NumericPose>, hang = false): Vec | null {
+  /** A piece of the food the bird can reach from above the ground and inside the scene, for reachFor(). Null if none is left. With `below`, one lower than that where there is one. */
+  protected pieceInReach(reach: Partial<NumericPose>, hang = false, below = Infinity): Vec | null {
     const patch = this.meal && this.world.food.find((f) => f.kind === this.meal!.kind);
     const box = this.box;
-    const ok = patch?.units.filter((u) => {
+    const all = patch?.units.filter((u) => {
       if (u.gone) return false;
       // In a flock, only pieces in the room it keeps to (see boxSite).
       if (box && (u.x < box.x[0] || u.x > box.x[1] || u.y > box.y[1])) return false;
       const feet = this.feetFor(u, reach, hang);
+      // Nor one it would have to stand above or below the room for: flyTo would set it down on the ground instead.
+      if (box && (feet.y < box.y[0] - 0.5 || feet.y > box.y[1] + 0.5)) return false;
+      // Hanging, the head is below the feet: not for a piece lying on the ground.
+      if (hang && u.y < this.restY(u.x) + this.size * 0.5) return false;
       return feet.x > 2 && feet.x < 98 && feet.y >= this.restY(feet.x) + 0.3;
     });
+    // One it stands lower than `below` for, where there is such a piece: a branch or two down, not all the way to the ground.
+    const lower = below === Infinity ? all : all?.filter((u) => ((y) => y < below && y > below - this.size * 2)(this.feetFor(u, reach, hang).y));
+    const ok = lower?.length ? lower : all;
     if (!ok?.length) return null;
     const lead = this.takeLead();
     const led = lead && ok.find((u) => Math.hypot(u.x - lead.x, u.y - lead.y) < 0.5);
@@ -2252,7 +2279,11 @@ export abstract class Bird {
       });
     }
     p.facing = f;
-    if (hang) yield* this.poseTo({ rotation: Math.PI * f }, 0.18);
+    // A reach that sets the wings (half open for balance, hanging) opens them, whatever landing folded them.
+    if (reach.flap !== undefined) p.wings = 'open';
+    // Wings and tail go to the reach's setting as it tips over, steadying it on the way round.
+    const steady = Object.fromEntries((['flap', 'tailFan'] as const).filter((k) => reach[k] !== undefined).map((k) => [k, reach[k]]));
+    if (hang) yield* this.poseTo({ rotation: Math.PI * f, ...steady }, 0.18);
     // A hidden animal shows on its leaf as the bird spots it.
     if (this.meal && FOODS[this.meal.kind].hidden) {
       this.aimAt(at);
@@ -2438,12 +2469,17 @@ export abstract class Bird {
     return this.inBoxX(this.pos.x + dx) - this.pos.x || rand(-1, 1);
   }
 
-  /** Run `main` to the end, calling `side` every frame alongside it. */
-  protected *alongside(main: Script<unknown>, side: (dt: number) => void): Script {
+  /**
+   * Run `main` to the end, calling `side` every frame alongside it. With `after`, `side` runs once `main` has set the
+   * frame's pose, so it can hold something flyTo would set (a display's stretched neck, quivering wingtips).
+   */
+  protected *alongside(main: Script<unknown>, side: (dt: number) => void, { after = false } = {}): Script {
     for (;;) {
       const dt = yield;
-      side(dt);
-      if (main.next(dt).done) return;
+      if (!after) side(dt);
+      const done = main.next(dt).done;
+      if (after) side(dt);
+      if (done) return;
     }
   }
 
@@ -2563,13 +2599,14 @@ export abstract class Bird {
    * A level U-turn seen from the side: the turn swings out toward the viewer or away, so it shows as the bird running
    * on `width` units, rolled edge-on as it turns, and coming back the other way at the same height. For a bird whose
    * turns are wide (auks), and for skims and low patrols that must not loop up to turn (ENGINE.md M3). With `glide`
-   * it turns on set wings.
+   * it turns on set wings; `speed` (a multiple of cruise speed) paces it.
    */
-  protected *swingRound(width: number, glide = false): Script {
+  protected *swingRound(width: number, glide = false, speed?: number): Script {
     const dir = this.pose.facing;
     const x0 = this.pos.x;
     const y0 = this.pos.y;
-    const v = Math.max(Math.hypot(this.vel.x, this.vel.y), this.cruise * 0.5);
+    // `speed`, a multiple of cruise speed, sets the pace of the turn: a display flight slowing as it ends.
+    const v = speed ? this.cruise * speed : Math.max(Math.hypot(this.vel.x, this.vel.y), this.cruise * 0.5);
     let last = this.world.time;
     yield* this.tween((Math.PI * width) / v, (t) => {
       this.airTime += this.world.time - last;

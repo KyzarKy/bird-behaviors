@@ -153,6 +153,8 @@ export interface Look {
   head: string;
   wing: string;
   tail: string;
+  /** A pale band across the end of the tail (a Band-tailed Pigeon's), widest when the tail is spread. Unset: none. */
+  tailBand?: string;
   beak: string;
   legs: string;
   eye: string;
