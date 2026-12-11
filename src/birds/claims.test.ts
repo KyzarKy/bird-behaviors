@@ -659,6 +659,104 @@ const CLAIMS: Claim[] = [
       expect(last.crest, 'crown down again').toBe(0);
     },
   },
+  // Glaucous-winged Gull (research/birds/laridae.md).
+  {
+    species: 'Glaucous-winged Gull', scene: 'beach', behavior: 'soar',
+    claim: 'Soars and glides on long, pointed wings, then flies on with slow wingbeats',
+    check({ rows }) {
+      // The soar: a long stretch aloft without a full wingbeat (the bank shifts the wing a little, never a stroke).
+      const air = rows.filter((r) => r.state === 'air');
+      let run = 0, best = 0, end = 0;
+      air.forEach((r, i) => {
+        run = r.flap > -0.5 ? run + 1 : 0;
+        if (run > best) [best, end] = [run, i];
+      });
+      expect(best / 30, 'gliding on set wings').toBeGreaterThanOrEqual(6);
+      // Then on, flapping: downstrokes no more than 4 a second.
+      const after = air.slice(end + 1);
+      const strokes = after.filter((r, i) => i > 0 && r.flap <= -0.5 && after[i - 1].flap > -0.5).length;
+      expect(strokes, 'flies on, flapping').toBeGreaterThanOrEqual(2);
+      const secs = (after.at(-1)!.t - after[0].t) || 1;
+      expect(strokes / secs, 'slow wingbeats').toBeLessThanOrEqual(4);
+      // The wing is drawn pointed and tapering (Look.wingShape); an eagle's isn't.
+      const look = (name: string) => new (SPECIES.find((c) => c.taxon.common === name)!)(new World(HABITATS.beach)).look;
+      expect(look('Glaucous-winged Gull').wingShape, 'pointed wing').toBe('pointed');
+      expect(look('Bald Eagle').wingShape, "an eagle's is the broad one").toBeUndefined();
+    },
+  },
+  {
+    species: 'Glaucous-winged Gull', scene: 'beach', behavior: 'roostTogether',
+    claim: 'Flocks gather on a beach above the wash; they sit and sleep or stand and preen',
+    check({ birds }) {
+      const settled = birds.map((b) => b.rows[Math.floor(b.rows.length * 0.6)]);
+      expect(settled.every((r) => r.state === 'ground' && r.x < HABITATS.beach.water!.from), 'the flock on the beach').toBe(true);
+      let sleepers = 0, preeners = 0;
+      for (const b of birds) {
+        let sit = 0, bestSit = 0;
+        for (const r of b.rows) bestSit = Math.max(bestSit, (sit = r.crouch >= 0.9 && r.neck < 0.5 ? sit + 1 : 0));
+        const nibbles = b.rows.filter((r, i) => i > 0 && r.head <= -2.1 && b.rows[i - 1].head > -2.1).length;
+        if (bestSit / 30 >= 4) sleepers++;
+        else if (nibbles >= 4) preeners++;
+      }
+      expect(sleepers + preeners, 'every bird sleeps or preens').toBe(birds.length);
+      expect(sleepers > 0 && preeners > 0, 'some of each').toBe(true);
+    },
+  },
+  {
+    species: 'Glaucous-winged Gull', scene: 'beach', behavior: 'gatherOverFish',
+    claim: 'A school of small fish at the surface; gulls fly in from all sides, drop to snatch a fish, and swallow it at the edge',
+    check({ birds, rows }) {
+      expect(rows.filter((r) => r.leaping > 0).length / rows.length, 'fish leaping at the surface').toBeGreaterThan(0.5);
+      // Where the school is: the middle of the drops.
+      const drops = birds.flatMap((b) => b.rows.filter((r, i) => r.state === 'air' && r.alt < 1 && i > 0 && b.rows[i - 1].alt >= 1));
+      const x0 = drops.reduce((a, r) => a + r.x, 0) / drops.length;
+      // From all sides: birds come in over it from beyond it as well as from the shore side.
+      const beyond = birds.filter((b) => b.rows.some((r) => r.state === 'air' && r.x > x0 + 8));
+      expect(beyond.length, 'some come in from the far side').toBeGreaterThanOrEqual(2);
+      for (const b of birds) {
+        const caught = b.rows.filter((r, i) => r.carry === 'fish' && i > 0 && b.rows[i - 1].carry !== 'fish');
+        expect(caught.length, 'each comes up with fish').toBeGreaterThanOrEqual(3);
+        // Each fish is gone (swallowed) by the time it is back up out of the drop, off the middle of the crowd.
+        for (const c of caught) {
+          const k = b.rows.indexOf(c);
+          const done = b.rows.find((r, i) => i > k && r.carry !== 'fish')!;
+          expect(done.alt, 'swallowed up off the water').toBeGreaterThan(2);
+        }
+      }
+    },
+  },
+  {
+    species: 'Glaucous-winged Gull', scene: 'beach', behavior: 'footPaddle',
+    claim: 'Treads rapidly in place, both feet in turn, for several seconds; then strikes at what came up in front of it',
+    check({ rows, pecks }) {
+      // Bouts: runs of rows treading (stride swinging) in one place.
+      // (A frame where the stride passes zero belongs to the bout: a bout ends after 0.2 s with the feet still.)
+      const bouts: Trace['rows'][] = [];
+      let cur: Trace['rows'] = [];
+      let last = -Infinity;
+      for (const r of rows) {
+        const treading = Math.abs(r.stride) > 0.05 && (r.state === 'ground' || r.state === 'wading');
+        if (!treading && cur.length && r.t - last > 0.2) bouts.push(cur), (cur = []);
+        if (treading) last = r.t;
+        if (treading || (cur.length && r.t - last <= 0.2)) cur.push(r);
+      }
+      if (cur.length) bouts.push(cur);
+      const long = bouts.filter((b) => b.at(-1)!.t - b[0].t >= 3.5);
+      expect(long.length, 'bouts of several seconds').toBeGreaterThanOrEqual(2);
+      for (const b of long) {
+        expect(Math.max(...b.map((r) => r.x)) - Math.min(...b.map((r) => r.x)), 'in place').toBeLessThan(0.05);
+        // Each foot stamps about 3.2 times a second (O'Donnell 2008): stride crosses zero twice per stamp of one foot.
+        const crossings = b.filter((r, i) => i > 0 && Math.sign(r.stride) !== Math.sign(b[i - 1].stride)).length;
+        const rate = crossings / 2 / (b.at(-1)!.t - b[0].t);
+        expect(rate, 'stamps per foot a second').toBeGreaterThan(2.7);
+        expect(rate, 'stamps per foot a second').toBeLessThan(3.7);
+        // Then, without stepping back, it pecks where it stood.
+        const next = pecks.find((p) => p.t >= b.at(-1)!.t - 0.25);
+        expect(next, 'strikes after the bout').toBeTruthy();
+        expect(Math.abs(next!.x - b.at(-1)!.x), 'no step back').toBeLessThan(0.05);
+      }
+    },
+  },
 ];
 
 describe('claim checks', () => {
