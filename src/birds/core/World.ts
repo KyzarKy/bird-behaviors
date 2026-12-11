@@ -431,7 +431,8 @@ export const HABITATS: Record<HabitatId, Habitat> = {
     water: { from: 58 },
     // A bare snag above the beach: bark from the foot to just under the top.
     trunks: [{ x: 8, top: 42, width: 2.2, climb: [2, 38], color: '#8d8478' }],
-    limbs: [[8, 30, 16, 33, 0.6]],
+    // Two bare, broken-off limbs (`snag` perches): a roost snag that seats a small group of vultures sunning together.
+    limbs: [[8, 30, 16, 33, 0.6], [8, 35, 1.5, 37.5, 0.5], [8, 25, 17, 27.5, 0.5]],
     foliage: [
       { x: 1, y: 7, r: 9, color: '#3a6b45' },
       { x: 15, y: 3, r: 4.5, color: '#4f8a4a' },
@@ -446,6 +447,8 @@ export const HABITATS: Record<HabitatId, Habitat> = {
     perches: [
       { kind: 'treetop', x: 8, y: 42 },
       { kind: 'branch', x: 16, y: 33.3 },
+      { kind: 'snag', x: 1.5, y: 37.8 },
+      { kind: 'snag', x: 17, y: 27.8 },
       { kind: 'log', x: 26, y: 1.6 },
       { kind: 'rock', x: 44, y: 3 },
       { kind: 'post', x: 66, y: 9 },

@@ -16,7 +16,8 @@ export interface Vec {
 }
 
 export type HabitatId = 'yard' | 'beach';
-export type PerchKind = 'treetop' | 'branch' | 'twig' | 'shrub' | 'post' | 'rock' | 'log' | 'flower';
+/** `snag`: a bare, broken-off limb of a dead tree, where vultures roost and sun. */
+export type PerchKind = 'treetop' | 'branch' | 'snag' | 'twig' | 'shrub' | 'post' | 'rock' | 'log' | 'flower';
 /** Something a bird holds in its bill or feet. */
 export type Item =
   | 'worm'
@@ -66,6 +67,13 @@ export interface FlightProfile {
   endurance: number;
   /** Highest it will fly, in stage units. */
   ceiling: number;
+  /**
+   * How high set wings are held when gliding and soaring, as a `flap` value: unset is a level wing (0.12), and
+   * soarCircles shows the banking cycle; about 0.55 is a raised V (a vulture's dihedral).
+   */
+  setWing?: number;
+  /** How far it tips from side to side on set wings, as `wingTilt` (0 steady). The rocking is irregular, as if unsteady. */
+  teeter?: number;
 }
 
 /** How the bird lives when it is not flying. */
@@ -156,6 +164,8 @@ export interface Look {
   eyeRing?: string;
   wingBar?: string;
   underwing?: string;
+  /** Underside of the flight feathers, when paler than the wing linings: drawn as the open wing's trailing half (two-toned underwing). */
+  flightFeathers?: string;
 }
 
 /**

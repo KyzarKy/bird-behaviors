@@ -460,24 +460,27 @@ export abstract class Cathartidae extends Cathartiformes {
     flapDuty: 0.15,
     cyclePeriod: 6,
     ceiling: 50,
+    // Soars with the wings raised in a shallow V and rocks from side to side on them (BirdWeb, Audubon, All About Birds).
+    setWing: 0.22,
+    teeter: 0.3,
   };
 
-  static override ecology: Partial<Ecology> = { flockSize: 4, perches: ['treetop', 'post'], gait: 'walk', groundSpeed: 2.5, posture: 0.5 };
+  static override ecology: Partial<Ecology> = { flockSize: 4, perches: ['treetop', 'snag', 'post'], gait: 'walk', groundSpeed: 2.5, posture: 0.5 };
   static override look: Partial<Look> = { build: 0.55, headSize: 0.45, tailLength: 0.4, wingSpan: 2.6, legLength: 0.2 };
 
   static override behaviors: BehaviorTable<Cathartidae> = {
     forage: {
       label: 'Find carrion',
-      cue: 'Low, slow passes back and forth, then it drops a short way off and walks the last few steps. It finds food by smell, which few birds can do.',
+      cue: 'Flies low over open ground or just above the trees on wings raised in a V, rocking as it goes, working back and forth over one spot, then comes down a short way off and hops the last few steps. It finds carrion by smell, which few birds can do, even when the carrion is hidden under cover.',
       eats: 'carrion',
     },
     teeterSoar: {
       label: 'Teeter-soar',
-      cue: 'Circles low on wings held up in a V, rocking from side to side as if unsteady and almost never flapping. Two-toned underwings: dark wing linings, silvery flight feathers. An eagle holds its wings flat.',
+      cue: 'Sails low over open ground and along the edges of trees on wings held up in a shallow V, tipping from side to side as if unsteady and almost never flapping. Two-toned underwings: dark wing linings, silvery flight feathers. An eagle usually holds its wings flat and steady.',
     },
     sunWings: {
       label: 'Spread wings in the sun',
-      cue: 'Perched with both wings held wide open and the back to the sun, motionless for many minutes, usually on a bright morning after rain or fog. No hawk or eagle does this.',
+      cue: 'Perched upright with both wings held wide open and its back square to the sun, still for minutes at a time (up to about 20), usually on a cold or wet morning once direct sun reaches it.',
     },
     kettle: {
       label: 'Kettle on a thermal',
@@ -491,71 +494,82 @@ export abstract class Cathartidae extends Cathartiformes {
     },
   };
 
+  /** Seconds it holds its wings open to the sun (the real bird: minutes, up to about 20). */
+  protected sunTime = 6;
+
   override forage(): Script {
     return this.carrionSearch();
   }
 
+  /** Low over the ground, back and forth on raised, rocking wings, turning level at each end. */
   *teeterSoar(): Script {
-    yield* this.soarCircles(14, { x: 46, y: 22 }, 20);
+    const x0 = clamp(this.pos.x, 25, 75);
+    yield* this.quarterOver(clamp(x0 - 22, 8, 92), clamp(x0 + 22, 8, 92), rand(11, 15), 3, 0.6, { glide: true, swing: 5 });
   }
 
   *sunWings(): Script {
     yield* this.toPerch();
-    yield* this.openWings();
+    yield* this.holdWingsOut(this.sunTime);
   }
 
-  private *openWings(): Script {
-    yield* this.poseTo({ neck: 0.6, head: -0.2 }, 0.3);
-    this.pose.wings = 'open';
-    yield* this.poseTo({ flap: 0.2, tailFan: 0.8, pitch: 0.7 }, 0.6);
-    yield* this.wait(5);
-    yield* this.poseTo({ flap: -0.5 }, 0.3);
-    this.pose.wings = 'folded';
-    yield* this.relax(0.4);
-  }
-
-  /** Search low and slowly, then come down and walk up to what it found. */
+  /** Search low and slowly, then come down short of what it found and hop up to it. */
   *carrionSearch(): Script {
     const x0 = this.pos.x;
     const m = this.mealRange(true);
     const at = m && (m[0] + m[1]) / 2;
-    if (at) yield* this.quarterOver(this.world.clampLand(at - 12), this.world.clampLand(at + 12), 7, 2, 0.6);
-    else yield* this.flyTo({ x: clamp(x0 + (x0 < 50 ? 24 : -24), 8, 92), y: 7 }, { land: false, speed: 0.6 });
-    // It comes down on its own side of the carrion, short of it.
+    if (at) yield* this.quarterOver(this.world.clampLand(at - 14), this.world.clampLand(at + 14), 7, 2, 0.6, { glide: true, swing: 4 });
+    else yield* this.flyTo({ x: clamp(x0 + (x0 < 50 ? 24 : -24), 8, 92), y: 7 }, { land: false, speed: 0.6, glide: true });
+    // Heading away from the carrion at the end of the last pass, it swings round level first.
+    if (at && (at - this.pos.x) * this.pose.facing < 0) yield* this.swingRound(4, true);
+    // Down two or three hops short of the carrion, then hop up to it: on this side if there is room to glide down
+    // ahead of it, else just past it (it can't brake in a few units, and would loop back round).
+    const to = at ? this.foodSpot(8).x : undefined;
+    const off = rand(2, 2.8) * this.size * 0.45;
     const dir = (at ?? this.pos.x) >= this.pos.x ? 1 : -1;
-    // Down short of the carrion, then walk up to it.
-    const spot = at ? { x: this.world.clampLand(at - dir * 4), y: 0 } : this.groundSpot(this.pos.x, 3);
-    yield* this.flyTo(spot);
-    yield* this.moveOnGround(at ? this.foodSpot(8).x : this.world.clampLand(spot.x + dir * 4));
+    const side = to !== undefined && (to - off * dir - this.pos.x) * dir < 12 ? -dir : dir;
+    const spot = to !== undefined ? { x: this.world.clampLand(to - side * off), y: 0 } : this.groundSpot(this.pos.x, 3);
+    yield* this.flyTo(spot, { glide: true });
+    yield* this.moveOnGround(to ?? this.world.clampLand(spot.x + dir * 4));
     yield* this.peck(3, 1.2);
     yield* this.relax();
   }
 
-  /** Wings stay raised and the bird rocks on them, whatever it is doing in the air. */
-  protected override adjustFlightPose() {
-    const p = this.pose;
-    // flightPose parks set wings at exactly 0.12; raise them to the V.
-    if (p.flap === 0.12) p.flap = 0.55;
-    p.roll = 0.3 * Math.sin(this.airTime * 1.7);
-  }
-
-  /** Each bird circles the same thermal at its own height and radius, then glides off. */
+  /**
+   * Each bird circles the same thermal at its own height, all turning the same way and climbing, then they glide off
+   * one by one from the top. The flock's room is a band of sky (the fixed flock frame), so the heights spread through it.
+   */
   *kettle(): Script {
     const f = this.flock;
-    const rank = f ? f.station(this).rank : 0;
+    // The first bird moves the room up off the ground into the sky over the middle of the scene.
+    if (f && f.birds[0] === this) f.moveTo(48, 30);
+    const box = this.box;
+    const n = f?.birds.length ?? 1;
+    const i = f ? f.birds.indexOf(this) : 0;
+    const k = n > 1 ? i / (n - 1) : 0;
+    const room = box ? box.y[1] - box.y[0] : 24;
+    const rise = room * 0.35;
+    const y = (box ? box.y[0] : 18) + 1 + k * (room - rise - 1);
     yield* this.wait(this.stagger * 2);
-    yield* this.soarCircles(12, { x: 48, y: 18 + rank * 4 }, 10 + rand(0, 8));
-    yield* this.toPerch(undefined, 'far');
-    yield* this.relax();
+    yield* this.soarCircles(12, { x: 48, y }, 10 + rand(0, 6), { rise });
+    // One by one from the top, gliding out the way it faces.
+    yield* this.wait((1 - k) * 2);
+    const edge = this.pose.facing > 0 ? (box?.x[1] ?? 95) : (box?.x[0] ?? 5);
+    yield* this.flyTo({ x: edge, y: this.pos.y - 3 }, { land: false, glide: true });
   }
 
-  /** A few to a perch, then wings out. One with no room left to sit circles over the others, then finds a perch if it can. */
+  /**
+   * A few to a perch, then wings out, and when they have sunned, one at a time they leave to soar. One with no room
+   * left to sit circles over the others on set wings until they go (the flock's room is up at the perches, so it
+   * can't wait on the ground far below them).
+   */
   *sunTogether(): Script {
-    if (!(yield* this.perchInRows(['treetop', 'branch', 'post'], 3, 1))) {
-      yield* this.soarCircles(6, { x: 48, y: 40 }, 10 + rand(0, 8));
-      return yield* this.toPerch();
+    if (!(yield* this.perchInRows(['treetop', 'snag', 'branch', 'post'], 3, 1))) {
+      const top = this.box?.y[1] ?? this.pos.y + 8;
+      return yield* this.soarCircles(this.sunTime + 4, { x: this.mid, y: top - 5 }, 12, { rise: 0 });
     }
-    yield* this.openWings();
+    yield* this.holdWingsOut(this.sunTime);
+    yield* this.wait(rand(0.3, 2.5));
+    yield* this.soarCircles(4, { x: this.mid, y: this.pos.y + 6 }, 12);
   }
 }
 
@@ -581,6 +595,8 @@ export class TurkeyVulture extends Cathartes {
     flockSize: 400, scenes: { beach: 2 },
     call: 'hsss (a hiss; it has no true voice)',
     presence: [0, 0, 1, 2, 2, 2, 2, 2, 2, 1, 0, 0],
+    // "On the ground they move with ungainly hops" (All About Birds).
+    gait: 'hop',
   };
 
   static override look: Partial<Look> = {
@@ -590,7 +606,8 @@ export class TurkeyVulture extends Cathartes {
     head: '#c8412f',
     wing: '#3b332e',
     tail: '#3b332e',
-    underwing: '#a9a49d',
+    // Two-toned underwing: blackish linings, silvery gray flight feathers (Univ. Arizona Extension, All About Birds).
+    flightFeathers: '#a9a49d',
     beak: '#e8e2d0',
     legs: '#d9a89a',
     eye: '#2a2018',

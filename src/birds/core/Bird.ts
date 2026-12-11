@@ -76,6 +76,12 @@ export interface Pose {
   wings: 'folded' | 'open';
   /** -1 downstroke .. 1 upstroke. */
   flap: number;
+  /**
+   * The two wings held at different heights, in `flap` units: the near wing at flap - wingTilt, the far wing at
+   * flap + wingTilt. A soaring bird tipping from side to side (a vulture's teeter), or, on an upright bird, both
+   * wings held out to either side (spread to the sun).
+   */
+  wingTilt: number;
   carry: Item | null;
   carryInFeet: boolean;
   speech: string | null;
@@ -298,7 +304,7 @@ export abstract class Bird {
     const method = (this as unknown as Record<string, unknown>)[key];
     if (typeof method !== 'function') throw new Error(`${this.constructor.name} has no behavior "${key}"`);
     const p = this.pose;
-    p.kickNear = p.kickFar = p.stride = p.headThrust = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = 0;
+    p.kickNear = p.kickFar = p.stride = p.headThrust = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = 0;
     this.hold(null);
     this.world.feeders.delete(this);
     this.world.restore(this);
@@ -831,6 +837,21 @@ export abstract class Bird {
     yield* this.relax();
   }
 
+  /**
+   * Sit upright with both wings held wide open to either side, still, for `seconds` (a vulture warming in the sun, a
+   * cormorant drying). Seen from the side, the near wing stands out behind the back and the far wing in front of the
+   * breast, tips drooping. `spread` is how far each wing is held out (Pose.wingTilt), `pitch` how upright it sits.
+   */
+  protected *holdWingsOut(seconds: number, { spread = 1.3, pitch = 1.45 }: { spread?: number; pitch?: number } = {}): Script {
+    yield* this.poseTo({ pitch, neck: 0.9, head: -0.1 }, 0.4);
+    this.pose.wings = 'open';
+    yield* this.poseTo({ flap: 0, wingTilt: -spread }, 0.6);
+    yield* this.wait(seconds);
+    yield* this.poseTo({ wingTilt: 0, flap: -0.3 }, 0.4);
+    this.pose.wings = 'folded';
+    yield* this.relax(0.4);
+  }
+
   *call(): Script {
     yield* this.settle();
     this.say(this.ecology.call, 2.4);
@@ -897,6 +918,7 @@ export abstract class Bird {
       kickNear: 0,
       kickFar: 0,
       flap: 0,
+      wingTilt: 0,
     };
   }
 
@@ -1120,8 +1142,11 @@ export abstract class Bird {
     p.tailAngle = this.look.tailCock;
   }
 
-  /** Circle on set wings. Poor gliders have to keep adding flaps. */
-  protected *soarCircles(seconds: number, center: Vec, radius: number): Script {
+  /**
+   * Circle on set wings. Poor gliders have to keep adding flaps. `rise` caps how far it climbs above where it starts
+   * circling (unset: as high as the scene, or the top of the flock's box, allows).
+   */
+  protected *soarCircles(seconds: number, center: Vec, radius: number, { rise = Infinity }: { rise?: number } = {}): Script {
     const box = this.box;
     if (box) {
       radius = Math.min(radius, (box.x[1] - box.x[0]) / 2);
@@ -1141,16 +1166,20 @@ export abstract class Bird {
       this.vel = { x: radius * w * Math.sin(angle), y: 0 };
       this.pos.x = clamp(center.x - radius * Math.cos(angle), 1, 99);
       // Climbing in the thermal, as high as the scene allows, or the top of the box in a flock.
-      this.pos.y = Math.min(Math.max(y0, box ? box.y[1] : this.sky), y0 + t * 0.9 * f.glide);
+      this.pos.y = Math.min(Math.max(y0, Math.min(box ? box.y[1] : this.sky, y0 + rise)), y0 + t * 0.9 * f.glide);
       // Round the far and near sides of the circle it is flying toward or away from us: it keeps its facing there
       // (see flightPose), so leaving the circle there it doesn't flip one way and straight back.
       if (Math.abs(this.vel.x) > Math.max(1, 0.5 * radius * w)) p.facing = this.vel.x > 0 ? 1 : -1;
       p.wings = 'open';
       p.pitch = 0.05;
       p.neck = 0.25;
-      // Banking through the turn shows first the top of the wings, then the underside.
       const flapNow = f.glide < 0.7 && t % 3 < 0.7;
-      p.flap = flapNow ? Math.sin(this.airTime * TAU * drawnFlapRate(f.flapRate)) : 0.25 + 0.45 * Math.cos(angle);
+      if (flapNow) {
+        p.flap = Math.sin(this.airTime * TAU * drawnFlapRate(f.flapRate));
+        p.wingTilt = 0;
+      } else if (f.setWing !== undefined) this.setWings();
+      // Banking through the turn shows first the top of the wings, then the underside.
+      else p.flap = 0.25 + 0.45 * Math.cos(angle);
       this.adjustFlightPose();
     }
     // It leaves the circle at full speed the way it faces. Only the part of its speed across the scene was kept
@@ -1184,6 +1213,7 @@ export abstract class Bird {
     p.neckExt = 1;
     p.head = 0;
     p.stride = p.crouch = p.sweep = 0;
+    p.wingTilt = 0;
     if (flapping) {
       p.wings = 'open';
       p.flap = Math.sin(this.flightClock * TAU * drawnFlapRate(f.flapRate));
@@ -1191,9 +1221,25 @@ export abstract class Bird {
       p.wings = 'folded';
     } else {
       p.wings = 'open';
-      p.flap = 0.12;
+      if (f.setWing !== undefined) this.setWings();
+      else p.flap = 0.12;
     }
     this.adjustFlightPose();
+  }
+
+  /**
+   * Set wings at the species' `setWing` height, tipping by `teeter`: an unsteady rock, two swings out of step so no
+   * two tips are alike, about one a second.
+   */
+  private setWings() {
+    const f = this.flight;
+    const t = this.airTime;
+    this.pose.wings = 'open';
+    this.pose.flap = f.setWing ?? 0.12;
+    const tilt = (f.teeter ?? 0) * (0.65 * Math.sin(t * 3.1) + 0.35 * Math.sin(t * 7.3 + 1));
+    this.pose.wingTilt = tilt;
+    // The body rolls with the wings (drawn edge-on a little, see drawBird).
+    if (f.teeter) this.pose.roll = 0.6 * tilt;
   }
 
   private touchDown() {
@@ -2486,9 +2532,10 @@ export abstract class Bird {
   /**
    * A level U-turn seen from the side: the turn swings out toward the viewer or away, so it shows as the bird running
    * on `width` units, rolled edge-on as it turns, and coming back the other way at the same height. For a bird whose
-   * turns are wide (auks), and for skims and low patrols that must not loop up to turn (ENGINE.md M3).
+   * turns are wide (auks), and for skims and low patrols that must not loop up to turn (ENGINE.md M3). With `glide`
+   * it turns on set wings.
    */
-  protected *swingRound(width: number): Script {
+  protected *swingRound(width: number, glide = false): Script {
     const dir = this.pose.facing;
     const x0 = this.pos.x;
     const y0 = this.pos.y;
@@ -2499,7 +2546,7 @@ export abstract class Bird {
       last = this.world.time;
       this.pos = { x: x0 + dir * width * Math.sin(Math.PI * t), y: y0 };
       this.vel = { x: dir * v * Math.cos(Math.PI * t), y: 0 };
-      this.flightPose(true);
+      this.flightPose(!glide);
       this.pose.roll = 1.3 * Math.sin(Math.PI * t);
     });
     this.pose.roll = 0;
@@ -2508,13 +2555,19 @@ export abstract class Bird {
   /**
    * Low passes back and forth over the stretch from a to b, starting from the nearer end, the way a
    * harrier, a barn owl or a vulture searches open ground. Ends over whichever end the last pass reaches.
+   * `glide` flies the passes on set wings. `swing` turns at each end in a level swing of that many units
+   * (swingRound) instead of looping up and round, so the passes stay at one height.
    */
-  protected *quarterOver(a: number, b: number, height: number, passes = 2, speed = 0.6): Script {
+  protected *quarterOver(a: number, b: number, height: number, passes = 2, speed = 0.6, { glide = false, swing = 0 }: { glide?: boolean; swing?: number } = {}): Script {
     let [from, to] = Math.abs(this.pos.x - a) < Math.abs(this.pos.x - b) ? [a, b] : [b, a];
     yield* this.flyTo({ x: from, y: height }, { land: false });
+    if (swing && (to - from) * this.pose.facing < 0) yield* this.swingRound(swing, glide);
     for (let i = 0; i < passes; i++) {
-      yield* this.flyTo({ x: (from + to) / 2, y: height + 0.8 }, { land: false, speed });
-      yield* this.flyTo({ x: to, y: height }, { land: false, speed });
+      // The swing carries it `swing` past where it starts turning, so it starts that much short of the end.
+      const end = swing ? to - Math.sign(to - from) * swing : to;
+      yield* this.flyTo({ x: (from + end) / 2, y: height + 0.8 }, { land: false, speed, glide });
+      yield* this.flyTo({ x: end, y: height }, { land: false, speed, glide });
+      if (swing && i < passes - 1) yield* this.swingRound(swing, glide);
       [from, to] = [to, from];
     }
   }
