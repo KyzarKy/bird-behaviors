@@ -625,6 +625,40 @@ const CLAIMS: Claim[] = [
       expect(Math.abs(end.x - end.others[0][0]) / size, 'close behind').toBeLessThanOrEqual(2);
     },
   },
+  // Lincoln's Sparrow (research/birds/passerellidae.md).
+  {
+    species: 'Lincoln’s Sparrow', scene: 'yard', behavior: 'forage',
+    claim: 'Hops on the ground under dense brush, scratching in the litter and picking up seeds, and rarely strays from cover',
+    check({ rows, pecks }) {
+      const brush = HABITATS.yard.brush!;
+      const under = (x: number) => x >= brush.x[0] - 0.5 && x <= brush.x[1] + 0.5;
+      expect(pecks.length, 'picks things up').toBeGreaterThanOrEqual(3);
+      expect(pecks.every((p) => under(p.x)), 'every peck under the brush').toBe(true);
+      // From its first peck to its last, on the ground it never leaves the brush.
+      const span = rows.filter((r) => r.t >= pecks[0].t && r.t <= pecks.at(-1)!.t);
+      expect(span.every((r) => under(r.x)), 'stays under cover').toBe(true);
+      // Scratching: the feet rake back, again and again, under the brush.
+      const rakes = span.filter((r, i) => r.kick > 0.8 && !(i > 0 && span[i - 1].kick > 0.8));
+      expect(rakes.length, 'scratches').toBeGreaterThanOrEqual(4);
+      // Hops: short lifts off the ground between stops, not a walk.
+      const lifts = span.filter((r, i) => r.alt > 0.15 && !(i > 0 && span[i - 1].alt > 0.15));
+      expect(lifts.length, 'hops').toBeGreaterThanOrEqual(4);
+    },
+  },
+  {
+    species: 'Lincoln’s Sparrow', scene: 'yard', behavior: 'forage',
+    claim: 'Peeks out on a low twig with the back of its head raised in a small peak, then slips back into the brush',
+    check({ rows }) {
+      const brush = HABITATS.yard.brush!;
+      const peek = rows.filter((r) => r.state === 'perch' && Math.abs(r.alt - brush.h) < 0.05 && r.crest > 0.8);
+      expect(peek.length / 30, 'a moment on the stem, crown raised').toBeGreaterThanOrEqual(0.6);
+      expect(peek.length / 30, 'only a moment').toBeLessThanOrEqual(2);
+      expect(peek.every((r) => Math.min(Math.abs(r.x - brush.x[0]), Math.abs(r.x - brush.x[1])) < 1), 'at the edge of the brush').toBe(true);
+      const last = rows.at(-1)!;
+      expect(last.state === 'ground' && last.x > brush.x[0] && last.x < brush.x[1], 'back under the brush').toBe(true);
+      expect(last.crest, 'crown down again').toBe(0);
+    },
+  },
 ];
 
 describe('claim checks', () => {

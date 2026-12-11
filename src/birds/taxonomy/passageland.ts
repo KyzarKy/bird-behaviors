@@ -183,13 +183,15 @@ export class LincolnsSparrow extends Melospiza {
     tail: '#6a523a',
     beak: '#6b5b4c',
     legs: '#c8a58a',
+    // Raises the crown feathers into a small peak when disturbed (AAB ID; MDC).
+    crest: 'peak',
   };
 
   static override behaviors: BehaviorTable<LincolnsSparrow> = {
     forage: {
       eats: 'fallenSeed',
       label: 'Skulk through cover',
-      cue: 'Creeps with the body low and the head drawn in, picking up fallen seed, stopping often, and stays under the brush. It pops up for a moment on a low stem, raises the crown and drops back out of sight. Song Sparrows sit up on top of the bush.',
+      cue: 'Hops on the ground under or close to dense brush, scratching in the litter and picking up insects and small seeds, and rarely strays from cover. Now and then it peeks out on a low twig with the back of its head raised in a small peak, then slips back into the brush. A Song Sparrow often perches on top of the bush and flies about in the open.',
     },
   };
 
@@ -197,18 +199,52 @@ export class LincolnsSparrow extends Melospiza {
     return this.skulk();
   }
 
+  /**
+   * Under the brush: hop from seed to seed, scratching and picking; then out to the brush's edge, up onto a low stem
+   * with the crown raised in a peak for a moment, and back down in (research/birds/passerellidae.md).
+   */
   *skulk(): Script {
-    yield* this.travelTo(this.foodSpot(4));
+    const brush = this.world.habitat.brush;
+    const units = this.world.food.find((f) => f.kind === 'fallenSeed')?.units.filter((u) => brush && u.x > brush.x[0] + 1 && u.x < brush.x[1] - 1);
+    if (!brush || !units?.length) return yield* this.doubleScratch();
+    const reach = this.groundReach;
+    const under = (x: number) => clamp(x, brush.x[0] + 1, brush.x[1] - 1);
+    const seed = () => units[Math.floor(Math.random() * units.length)].x;
+    let at = seed();
+    yield* this.travelTo({ x: under(at - this.pose.facing * reach), y: 0 });
     for (let i = 0; i < 4; i++) {
-      yield* this.moveOnGround(this.foodSpot(3).x, 0.6);
-      yield* this.poseTo({ crouch: 0.55, neck: 0.5, pitch: -0.05 }, 0.12);
-      yield* this.wait(rand(0.3, 0.7));
+      const x = under(at + (at > this.pos.x ? -reach : reach));
+      yield* this.moveOnGround(x, 1, true);
+      this.pose.facing = at >= this.pos.x ? 1 : -1;
+      for (let k = 0, n = Math.ceil(rand(1, 3)); k < n; k++) yield* this.scratchHop();
       yield* this.peck(1, 0.8);
+      yield* this.wait(rand(0.2, 0.5));
+      at = seed();
     }
-    yield* this.toPerch(['shrub']);
-    yield* this.poseTo({ pitch: this.restingPose().pitch + 0.3, neck: 1.2 }, 0.1);
-    this.say(this.ecology.call, 1.4);
-    yield* this.wait(0.8);
+    // A peek out from the nearer edge, on a stem at the top of the brush.
+    const edge = this.pos.x - brush.x[0] < brush.x[1] - this.pos.x ? brush.x[0] + 0.4 : brush.x[1] - 0.4;
+    yield* this.moveOnGround(edge, 1, true);
+    this.pose.facing = edge < (brush.x[0] + brush.x[1]) / 2 ? -1 : 1;
+    const x0 = this.pos.x;
+    yield* this.tween(0.25, (t) => {
+      this.pos.y = brush.h * t + this.size * 0.3 * Math.sin(Math.PI * t);
+      this.pose.crouch = 0.3 * Math.sin(Math.PI * t);
+    });
+    this.pos = { x: x0, y: brush.h };
+    yield* this.poseTo({ crest: 1, neck: 1.15, pitch: this.restingPose().pitch + 0.15 }, 0.12);
+    this.say(this.ecology.call, 1);
+    yield* this.wait(rand(0.8, 1.2));
+    yield* this.poseTo({ crest: 0 }, 0.15);
+    // Back down into the brush, and a couple of hops on in under it.
+    this.pose.facing = x0 > (brush.x[0] + brush.x[1]) / 2 ? -1 : 1;
+    const down = x0 + this.pose.facing * this.size * 0.4;
+    yield* this.tween(0.2, (t) => {
+      this.pos.x = x0 + (down - x0) * t;
+      this.pos.y = brush.h * (1 - t) + this.size * 0.15 * Math.sin(Math.PI * t);
+    });
+    this.pos.y = 0;
+    yield* this.moveOnGround(under(down + this.pose.facing * this.size * 1.2), 1, true);
+    yield* this.wait(0.6);
     yield* this.relax();
   }
 }
