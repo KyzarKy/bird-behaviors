@@ -183,6 +183,15 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
   const gape = p.beakOpen * 0.3;
   ctx.save();
   ctx.translate(hr * 0.75, 0);
+  if (k.mouth && gape > 0.03) {
+    // The mouth lining in the wedge between the open bill halves.
+    shape(ctx, k.mouth, () => {
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(gape) * len * 0.85, Math.sin(gape) * len * 0.85);
+      ctx.lineTo(Math.cos(gape) * len * 0.85, -Math.sin(gape) * len * 0.85);
+      ctx.closePath();
+    }, false);
+  }
   ctx.save();
   ctx.rotate(gape);
   shape(ctx, k.beak, () => {

@@ -125,6 +125,8 @@ export interface Look {
   beakLength: number;
   /** How far the tongue reaches past the bill tip, in meters, from a source (`Pose.tongue` 1 is this far). */
   tongueReach?: number;
+  /** Colour of the inside of the mouth, shown in the gape when the bill opens (a guillemot's scarlet). Unset: not drawn. */
+  mouth?: string;
   /** Color of a throat pouch under the bill, for a pelican. */
   pouch?: string;
   beakShape: 'cone' | 'stout' | 'thin' | 'needle' | 'dagger' | 'hook' | 'chisel';

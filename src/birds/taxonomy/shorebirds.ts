@@ -3,7 +3,7 @@
  * sandpipers, more gulls and terns, and the auks. Charadriiformes, Laridae and
  * Larus are defined in waterside.ts and extended here.
  */
-import { clamp, rand } from '../core/Bird';
+import { clamp, rand, type Bird } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
 import { Charadriiformes, Laridae, Larus } from './waterside';
 
@@ -1200,18 +1200,38 @@ export abstract class Alcidae extends Charadriiformes {
     yield* this.relax();
   }
 
+  /** Before each dive it swims a little way with its head under, looking, instead of peering from where it sits. */
+  protected peerSwim = false;
+
   *dive(): Script {
     if (!this.world.habitat.water) return;
     yield* this.toWater();
     for (let i = 0; i < this.dives; i++) {
-      yield* this.poseTo({ head: -0.8, neck: 0.7 }, 0.2);
-      yield* this.wait(rand(0.3, 0.8));
       const m = this.mealRange();
       const dir = (m ? (m[0] + m[1]) / 2 > this.pos.x : this.pos.x <= 78) ? 1 : -1;
+      if (this.peerSwim) yield* this.swimPeering(dir);
+      else {
+        yield* this.poseTo({ head: -0.8, neck: 0.7 }, 0.2);
+        yield* this.wait(rand(0.3, 0.8));
+      }
       yield* this.diveUnder(this.diveTime, dir * this.diveReach, this.diveLeap);
       if (this.pose.carry) yield* this.wait(0.9);
     }
     yield* this.relax();
+  }
+
+  /** Paddling slowly along the surface toward `dir` with the head dipped under the water, looking down. */
+  protected *swimPeering(dir: 1 | -1): Script {
+    const [lo, hi] = this.world.swimRange()!;
+    this.pose.facing = dir;
+    yield* this.poseTo({ neck: -0.35, head: -1.1, pitch: -0.1 }, 0.3);
+    const from = this.pos.x;
+    const to = clamp(from + dir * rand(1.5, 3), lo, hi);
+    yield* this.tween(rand(1, 1.6), (t) => {
+      this.pos.x = from + (to - from) * t;
+      this.pose.stride = Math.sin(t * 14);
+    });
+    this.pose.stride = 0;
   }
 }
 
@@ -1224,27 +1244,107 @@ export abstract class Cepphus extends Alcidae {
     note: 'Black alcids with white wing patches and bright red feet. They hunt close to the bottom near shore and nest in crevices and burrows.',
   };
 
-  // Shallow bottom feeders: short dives close to where they went under.
-  protected override diveTime = 2;
-  protected override diveReach = 5;
-  protected override dives = 4;
+  // Bottom feeders that fly under water with their wings and paddle with their feet too, stay down long (means of
+  // 67 and 87 s in the field, here shortened like every dive in the app) and come up well away (research/birds/alcidae.md).
+  protected override diveTime = 6;
+  protected override diveReach = 12;
+  protected override dives = 2;
+  protected override underwaterStroke = 'both' as const;
+  protected override surfaceReach = 10;
+  protected override peerSwim = true;
 
   static override behaviors: BehaviorTable<Cepphus> = {
+    forage: {
+      label: 'Dive for fish',
+      cue: 'Swims with its head under to look, then slips under and flies with its wings, steering and paddling with its red feet too. It hunts along the bottom, stays down about a minute, and comes up well away from where it went under. Loons and grebes dive with their feet alone.',
+    },
+    fly: {
+      label: 'Fly to a new spot',
+      cue: 'Fast, low and direct over the water on short wings that beat very rapidly, its red feet trailing behind. Like other auks it swings wide when it turns. It lands on the water, or on a rock near the shore.',
+    },
+    raftTogether: {
+      label: 'Raft together',
+      cue: 'Rests in loose groups on sheltered water near shore, spaced apart except for mates, which sit close together. Birds doze on the water.',
+    },
     whistleDisplay: {
       label: 'Whistle display',
-      cue: 'Rises up on the water, stretches the neck and whistles with the bill open, showing the red mouth lining. Pairs do this together in spring near the nest cliffs.',
+      cue: 'On the water near the nest cliffs in spring, hunches with the tail a little raised and the wings slightly out, throws the head back and whistles with the bill open, showing the scarlet mouth. Mates whistle in duets, and a male chases or circles his mate on the water, sometimes after her underwater.',
     },
   };
 
+  // Low and direct over the water to the new spot, toward the side with more water. Going back the way it faces, it
+  // first swings round wide and level (as wide as the water ahead allows).
+  override *fly(): Script {
+    const spot = this.waterSpot();
+    const range = this.world.swimRange();
+    if (!spot || !range) return yield* super.fly();
+    const f = this.pose.facing;
+    const room = (d: number) => (d === 1 ? range[1] - this.pos.x : this.pos.x - range[0]);
+    const dir: 1 | -1 = room(1) >= room(-1) ? 1 : -1;
+    const far = dir === 1 ? range[1] - 1 : range[0] + 1;
+    const near = this.pos.x + dir * this.size * 3;
+    spot.x = dir === 1 ? clamp(spot.x, Math.min(near, far), far) : clamp(spot.x, far, Math.max(near, far));
+    if (dir !== f) {
+      const ahead = room(f);
+      const out = Math.min(this.size, ahead / 3);
+      yield* this.flyTo({ x: this.pos.x + f * out, y: this.size * 0.8 }, { land: false });
+      const width = Math.min(ahead - out - 1, this.size * 1.8);
+      if (width > 0.3) yield* this.swingRound(width);
+    }
+    yield* this.flyTo(spot);
+    yield* this.relax();
+  }
+
+  override *raftTogether(): Script {
+    yield* super.raftTogether(false, { spacing: 1.6, mates: 0.3, doze: true });
+  }
+
+  /**
+   * The hunch-whistle with its mate: both on the water, each hunched with the tail cocked and the wings a little
+   * out, head thrown back and bill open on the scarlet mouth, in turn; then he chases her across the water.
+   */
   *whistleDisplay(): Script {
     if (!this.world.habitat.water) return;
     yield* this.toWater();
+    const range = this.world.swimRange()!;
+    const [mate] = this.company(1, [range[0] + 2, range[1] - 2]);
+    const HUNCH = { neck: 1.5, neckExt: 0.55, head: 1.2, pitch: 0.05, tailAngle: 0.55, beakOpen: 1, flap: -0.35 };
+    const rest = this.restingPose();
+    const whistle = function* (this: Cepphus, bird: Bird): Script {
+      const from = { ...bird.pose };
+      bird.pose.wings = 'open';
+      yield* this.tween(0.2, (t) => {
+        for (const [k, v] of Object.entries(HUNCH) as [keyof typeof HUNCH, number][]) bird.pose[k] = from[k] + (v - from[k]) * t;
+      });
+      yield* this.wait(0.6);
+      yield* this.tween(0.2, (t) => {
+        for (const k of Object.keys(HUNCH) as (keyof typeof HUNCH)[]) bird.pose[k] = HUNCH[k] + ((k === 'flap' ? 0 : rest[k]) - HUNCH[k]) * t;
+      });
+      bird.pose.wings = 'folded';
+    }.bind(this);
+    if (mate) {
+      mate.pose.facing = mate.pos.x > this.pos.x ? -1 : 1;
+      this.pose.facing = mate.pos.x > this.pos.x ? 1 : -1;
+    }
     this.say(this.ecology.call, 3);
     for (let i = 0; i < 3; i++) {
-      yield* this.poseTo({ neck: 1.3, head: 0.4, pitch: 0.6, beakOpen: 1 }, 0.2);
-      yield* this.wait(0.5);
-      yield* this.poseTo({ neck: 0.95, head: -0.2, pitch: 0.2, beakOpen: 0 }, 0.2);
+      yield* whistle(this);
+      if (mate) yield* whistle(mate);
     }
+    if (!mate) return yield* this.relax();
+    // The chase: she makes off across the water and he follows close behind.
+    const away: 1 | -1 = mate.pos.x - range[0] > range[1] - mate.pos.x ? -1 : 1;
+    const m0 = mate.pos.x;
+    const b0 = this.pos.x;
+    const run = this.size * 4;
+    mate.pose.facing = away;
+    this.pose.facing = away;
+    yield* this.tween(2.4, (t) => {
+      mate.pos.x = clamp(m0 + away * run * t, range[0], range[1]);
+      this.pos.x = clamp(b0 + (mate.pos.x - away * this.size * 1.2 - b0) * Math.min(1, t * 1.6), range[0], range[1]);
+      mate.pose.stride = this.pose.stride = Math.sin(t * 40);
+    });
+    mate.pose.stride = this.pose.stride = 0;
     yield* this.relax();
   }
 }
@@ -1260,8 +1360,10 @@ export class PigeonGuillemot extends Cepphus {
   static override flight: Partial<FlightProfile> = { flapRate: 9 };
 
   static override ecology: Partial<Ecology> = {
-    // Up to 100 together on the water (Race Rocks Ecological Reserve).
+    // Up to 100 together on the water (Race Rocks Ecological Reserve), resting spaced apart (research/birds/alcidae.md):
+    // wide spacing, so the flock that fits the camera's frame is a few loose pairs, not a packed raft.
     flockSize: 100,
+    flockSpacing: 3,
     call: 'a thin, high seeeee whistle',
     presence: [1, 1, 1, 2, 3, 3, 3, 3, 2, 1, 1, 1],
   };
@@ -1277,6 +1379,7 @@ export class PigeonGuillemot extends Cepphus {
     tail: '#1e1b1a',
     beak: '#161616',
     legs: '#e8402a',
+    mouth: '#e8402a',
     eye: '#111111',
   };
 }
