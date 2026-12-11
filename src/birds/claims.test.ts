@@ -1152,7 +1152,89 @@ const CLAIMS: Claim[] = [
       expect(gaps[k - 1], 'then the rest a while after').toBeGreaterThan(0.8);
     },
   },
+  // Double-crested Cormorant: research/birds/phalacrocoracidae.md (AU, BW, BOW, EDW88, NPS, CPW, AAB).
+  {
+    species: 'Double-crested Cormorant', scene: 'beach', behavior: 'dryWings',
+    claim: 'stands upright on a post, rock or snag with both wings held half-spread and slightly drooping',
+    check({ rows }) {
+      const out = rows.filter((r) => r.state === 'perch' && r.alt > 1 && r.wings === 'open' && isHalfSpread(r));
+      expect(out.length / 30, 'wings held out on the perch, seconds').toBeGreaterThanOrEqual(5);
+      expect(out.every((r) => r.pitch >= 1), 'upright').toBe(true);
+    },
+  },
+  {
+    species: 'Double-crested Cormorant', scene: 'beach', behavior: 'dryTogether',
+    claim: 'birds gather on pilings, rocks or sandbars near the fishing spot, and many stand with their wings half-spread to dry',
+    check({ birds, size }) {
+      // When the most wings are out, every bird is down on the shore or up on a rock, none on top of another.
+      const out = birds[0].rows.map((_, i) => birds.filter((b) => b.rows[i].wings === 'open' && isHalfSpread(b.rows[i])).length);
+      const k = out.indexOf(Math.max(...out));
+      expect(out[k], 'a third or more with wings out at once').toBeGreaterThanOrEqual(birds.length / 3);
+      const now = birds.map((b) => b.rows[k]);
+      expect(now.every((r) => r.state === 'perch' || r.state === 'ground'), 'all standing on the shore').toBe(true);
+      expect(now.filter((r) => r.state === 'perch' && r.alt > 1).length, 'some up on the rocks').toBeGreaterThanOrEqual(2);
+      const xs = now.map((r) => r.x).sort((a, b) => a - b);
+      expect(Math.min(...xs.slice(1).map((x, i) => x - xs[i])), 'side by side, not on top of each other').toBeGreaterThan(0.25 * size);
+      // Many, not every one.
+      const spread = birds.filter((b) => b.rows.some((r) => r.wings === 'open' && isHalfSpread(r) && r.state !== 'air')).length;
+      expect(spread / birds.length, 'many hold their wings out').toBeGreaterThanOrEqual(0.4);
+      expect(spread, 'not every one').toBeLessThan(birds.length);
+    },
+  },
+  {
+    species: 'Double-crested Cormorant', scene: 'beach', behavior: 'forage',
+    claim: 'After a bout of fishing it often goes to a perch to dry its wings (after the bout, not after each dive)',
+    check({ rows }) {
+      // No wings out before the last dive is over.
+      const lastDive = rows.map((r) => r.state).lastIndexOf('under');
+      expect(lastDive, 'dives').toBeGreaterThan(0);
+      expect(rows.slice(0, lastDive).some((r) => isHalfSpread(r) && r.wings === 'open' && r.state === 'perch'), 'not dried between dives').toBe(false);
+    },
+  },
+  {
+    species: 'Double-crested Cormorant', scene: 'beach', behavior: 'vFlight',
+    claim: 'Flocks cross the bay in long lines or loose V’s',
+    check({ birds, size }) {
+      // Crossing: all in the air at once, over the water, at height; a V seen from the side: a lead out in front and
+      // the rest strung back behind it in two arms, one stepping up, one stepping down.
+      // The way they cross: the way the lead faces as it comes down.
+      const last = birds[0].rows.map((r) => r.state).lastIndexOf('air');
+      const dir = birds[0].rows[last].facing;
+      const across = birds[0].rows.map((_, i) => i).filter((i) => birds.every((b) => b.rows[i].state === 'air' && b.rows[i].facing === dir && b.rows[i].x > 0 && b.rows[i].x < 100));
+      expect(across.length / 30, 'all in the air over the scene at once, seconds').toBeGreaterThanOrEqual(1);
+      const now = birds.map((b) => b.rows[across[across.length >> 1]]);
+      expect(now.every((r) => r.facing === dir), 'all one way').toBe(true);
+      const lead = now.reduce((a, r) => (r.x * dir > a.x * dir ? r : a));
+      const rest = now.filter((r) => r !== lead);
+      expect(rest.filter((r) => r.alt > lead.alt + 0.5).length, 'an arm stepping up').toBeGreaterThanOrEqual(2);
+      expect(rest.filter((r) => r.alt < lead.alt - 0.5).length, 'an arm stepping down').toBeGreaterThanOrEqual(2);
+      const xs = now.map((r) => r.x);
+      expect(Math.max(...xs) - Math.min(...xs), 'strung out back from the lead').toBeGreaterThan(2 * size);
+      // Across: the flock passes over the bay and comes down on it.
+      for (const b of birds) {
+        expect(b.rows.some((r) => r.state === 'air' && r.x > 62 && r.alt > 2), 'over the bay').toBe(true);
+        expect(b.rows.at(-1)!.state, 'down on the water').toBe('afloat');
+      }
+    },
+  },
+  {
+    species: 'Double-crested Cormorant', scene: 'beach', behavior: 'vFlight',
+    claim: 'each bird’s neck showing a slight crook just behind the head',
+    check({ birds }) {
+      for (const b of birds) {
+        const air = b.rows.filter((r) => r.state === 'air');
+        // Neck up from the body, the head bent down from it where they meet: a slight bend, not a fold.
+        const crook = air.filter((r) => r.neck > 0.2 && r.neck - r.head > 0.3 && r.neck - r.head < 0.9);
+        expect(crook.length / air.length, 'crooked in flight').toBeGreaterThan(0.95);
+      }
+    },
+  },
 ];
+
+/** Wings held half-spread and drooping, as a cormorant dries them: out to either side less than a vulture's wide open spread, and hanging a little. */
+function isHalfSpread(r: Row) {
+  return Math.abs(r.wingTilt) >= 0.5 && Math.abs(r.wingTilt) < 1.1 && r.flap < -0.1;
+}
 
 describe('Black Oystercatcher: both ways of opening a mussel, over several runs', () => {
   // "Some individuals specialize in one or the other technique" (BirdWeb); each stab is levered by twisting or walking round.
@@ -1163,6 +1245,19 @@ describe('Black Oystercatcher: both ways of opening a mussel, over several runs'
     expect(hammer.length, 'most stab').toBeLessThanOrEqual(3);
     const levers = runs.filter((rows) => !mussel(rows).hammer).map((rows) => rows.slice(0, mussel(rows).open).some((r) => Math.abs(r.stride) > 0.3 && r.head < -0.95));
     expect(new Set(levers).size, 'twists and walks round').toBe(2);
+  });
+});
+
+describe('Double-crested Cormorant: drying after fishing, over several runs', () => {
+  // "After a bout of foraging, they may be seen on exposed perches with their wings spread" (BW): often, not always.
+  it('forage, seeds 1-6: often up on a perch with its wings out after the last dive', () => {
+    const dried = [1, 2, 3, 4, 5, 6].filter((seed) => {
+      const { rows } = traceBehavior('Double-crested Cormorant', 'beach', 'forage', seed);
+      const last = rows.map((r) => r.state).lastIndexOf('under');
+      return rows.slice(last).filter((r) => r.state === 'perch' && r.alt > 1 && r.wings === 'open' && isHalfSpread(r)).length / 30 >= 5;
+    });
+    expect(dried.length, 'often').toBeGreaterThanOrEqual(2);
+    expect(dried.length, 'not every time').toBeLessThan(6);
   });
 });
 

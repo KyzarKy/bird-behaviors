@@ -775,22 +775,77 @@ export abstract class Bird {
    * along the way it goes, so none cross; as far apart as one frame holds the whole line; all at `height`, however
    * low, flapping and gliding together on the world's clock (see `unison`). With `overWater` the line heads out over
    * the water and, going out, the birds come down on it in a row.
+   *
+   * A V that leaves the scene (a flock behavior with `leaves`, see Flock.away) crosses the whole of it: see crossInV.
    */
   protected *formationFlight(shape: 'V' | 'line', height: number, { unison = false, overWater = false } = {}): Script {
     const f = this.flock;
     if (!f) return yield* this.fly();
     if (unison && shape === 'line') return yield* this.lineInUnison(f, height, overWater);
     const { rank, side } = f.station(this);
-    const dir = f.heading;
     const step = Math.min(this.size * 1.1, (shape === 'V' ? 90 : 60) / f.birds.length);
     const back = shape === 'V' ? rank * step : (2 * rank - (side > 0 ? 1 : 0)) * step;
     const up = shape === 'V' ? side * rank * step * 0.45 : Math.sin(rank * 1.7) * step * 0.3;
     const y = clamp(Math.min(height, this.flight.ceiling) + up, 5, STAGE.top - 4);
     f.depart();
+    if (f.away && shape === 'V') return yield* this.crossInV(f, Math.min(height, this.flight.ceiling) + side * rank * step * 0.25, back, overWater);
+    const dir = f.heading;
     const dest = f.destination(this) ?? this.findPerch(undefined, 'far') ?? this.groundSpot(f.course.to, 6);
     yield* this.wait(this.stagger);
     yield* this.flyTo({ x: this.within(f.course.from + dir * 10 - dir * back, 2), y }, { land: false });
     yield* this.flyTo({ x: this.within(f.course.to + dir * 6 - dir * back, 2), y }, { land: false });
+    if (!(yield* this.flyTo(dest)) && dest.y <= 0.05) yield* this.moveOnGround(dest.x);
+    yield* this.relax();
+  }
+
+  /**
+   * A V that crosses the whole scene (see formationFlight): off out of sight by one edge, then back in from it
+   * already in formation, at `y` and `back` behind the lead, unhurried across to the far side, and down there, on the
+   * water in a row with `overWater` (the flock's room moves there), else where the flock was going. Its arms step up
+   * and down less than a V that stays (a quarter of a step per place), so the whole V fits the flock's frame.
+   */
+  private *crossInV(f: Flock, height: number, back: number, overWater: boolean): Script {
+    const y = clamp(height, 5, STAGE.top - 4);
+    // Out by the land side to come back over the land and on out across the water (`overWater`), else the nearer side.
+    const water = overWater ? this.world.habitat.water : undefined;
+    const left = water ? water.from > STAGE.width / 2 : f.course.from < STAGE.width / 2;
+    const edge = left ? -15 : STAGE.width + 15;
+    const dir = edge < 0 ? 1 : -1;
+    const out = (b: Bird) => b.pos.x < -10 || b.pos.x > STAGE.width + 10;
+    yield* this.wait(this.stagger);
+    yield* this.flyTo({ x: edge, y: Math.min(14, this.flight.ceiling) }, { land: false });
+    for (let t = 0; t < 10 && !f.birds.every(out); t += 0.25) yield* this.wait(0.25);
+    // Out of sight at the edge, each bird takes its height, and sets off as far behind the lead as its station.
+    const speed = 0.4;
+    this.pos = { x: edge, y };
+    this.pose.facing = dir;
+    this.airTime = 0;
+    yield* this.wait(back / (this.flight.cruiseSpeed * SPEED * speed));
+    // Already under way inward, level, so it doesn't swing round and climb as it comes in.
+    this.vel = { x: dir * this.flight.cruiseSpeed * SPEED * speed, y: 0 };
+    // Where it comes down: with `overWater`, a row on the water from its far end back, in station order, so none
+    // crosses another coming down; the flock's room goes there.
+    const wet = overWater && this.ecology.swims ? this.world.swimRange() : null;
+    let dest: Vec;
+    let room: number | null = null;
+    if (wet) {
+      const n = f.birds.length;
+      const order = (b: Bird) => 2 * f.station(b).rank + (f.station(b).side < 0 ? 1 : 0);
+      const k = [...f.birds].sort((a, b) => order(a) - order(b)).indexOf(this);
+      const gap = Math.min(f.gap, (wet[1] - wet[0]) / Math.max(1, n));
+      const end = dir > 0 ? wet[1] - 1 : wet[0] + 1;
+      dest = { x: end - dir * k * gap, y: 0 };
+      room = end - (dir * (n - 1) * gap) / 2;
+    } else dest = f.destination(this) ?? this.findPerch(undefined, 'far') ?? this.groundSpot(f.course.to, 6);
+    // Across at height, the shape held (every bird flies the same course offset by its station), each on until it is
+    // over its place, then down. The flock has no room while it is away (see box), so nothing holds the V down to the
+    // room it left; the room comes back, over where they land, as the first comes down.
+    const far = wet ? dest.x : (dir > 0 ? STAGE.width - 8 : 8) - dir * back;
+    yield* this.flyTo({ x: far, y }, { land: false, speed });
+    if (f.away) {
+      f.away = false;
+      if (room !== null) f.moveTo(room);
+    }
     if (!(yield* this.flyTo(dest)) && dest.y <= 0.05) yield* this.moveOnGround(dest.x);
     yield* this.relax();
   }
@@ -874,12 +929,13 @@ export abstract class Bird {
   /**
    * Sit upright with both wings held wide open to either side, still, for `seconds` (a vulture warming in the sun, a
    * cormorant drying). Seen from the side, the near wing stands out behind the back and the far wing in front of the
-   * breast, tips drooping. `spread` is how far each wing is held out (Pose.wingTilt), `pitch` how upright it sits.
+   * breast, tips drooping. `spread` is how far each wing is held out (Pose.wingTilt), `pitch` how upright it sits,
+   * `droop` how far both wings hang down from there (a negative flap: a cormorant's half-spread, drooping wings).
    */
-  protected *holdWingsOut(seconds: number, { spread = 1.3, pitch = 1.45 }: { spread?: number; pitch?: number } = {}): Script {
+  protected *holdWingsOut(seconds: number, { spread = 1.3, pitch = 1.45, droop = 0 }: { spread?: number; pitch?: number; droop?: number } = {}): Script {
     yield* this.poseTo({ pitch, neck: 0.9, head: -0.1 }, 0.4);
     this.pose.wings = 'open';
-    yield* this.poseTo({ flap: 0, wingTilt: -spread }, 0.6);
+    yield* this.poseTo({ flap: -droop, wingTilt: -spread }, 0.6);
     yield* this.wait(seconds);
     yield* this.poseTo({ wingTilt: 0, flap: -0.3 }, 0.4);
     this.pose.wings = 'folded';
