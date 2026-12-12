@@ -1194,7 +1194,8 @@ export abstract class Apodidae extends Apodiformes {
         const r = 10 - 6 * (from + (to - from) * u);
         const h = high * (1 - 0.7 * (from + (to - from) * u)) + 2;
         const at = phase + (k * Math.PI) / 2;
-        yield* this.flyTo({ x: rim.x + 3 + r * Math.cos(at), y: rim.y + h + 0.3 * r * Math.sin(at) }, { land: false });
+        // Under its ceiling: a point above that is taken as too high to reach, and the bird comes down (see flyTo).
+        yield* this.flyTo({ x: rim.x + 3 + r * Math.cos(at), y: Math.min(rim.y + h + 0.3 * r * Math.sin(at), this.flight.ceiling - 1) }, { land: false });
       }
     };
     yield* swirl.call(this, 1.5, 0, 0.4);
