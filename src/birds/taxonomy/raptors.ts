@@ -471,20 +471,20 @@ export abstract class Cathartidae extends Cathartiformes {
   static override behaviors: BehaviorTable<Cathartidae> = {
     forage: {
       label: 'Find carrion',
-      cue: 'Flies low over open ground or just above the trees on wings raised in a V, rocking as it goes, working back and forth over one spot, then comes down a short way off and hops the last few steps. It finds carrion by smell, which few birds can do, even when the carrion is hidden under cover.',
+      cue: 'Flies low over open ground or just above the trees on wings raised in a V, rocking as it goes, working back and forth over one spot. On the ground it moves in hops. It finds carrion by smell, which few birds can do, even when the carrion is hidden under cover.',
       eats: 'carrion',
     },
     teeterSoar: {
       label: 'Teeter-soar',
-      cue: 'Sails low over open ground and along the edges of trees on wings held up in a shallow V, tipping from side to side as if unsteady and almost never flapping. Two-toned underwings: dark wing linings, silvery flight feathers. An eagle usually holds its wings flat and steady.',
+      cue: 'Sails low over open ground and along the edges of trees on wings held up in a shallow V, tipping from side to side as if unsteady and almost never flapping. Two-toned underwings: dark wing linings, silvery flight feathers. An eagle usually holds its wings flat.',
     },
     sunWings: {
       label: 'Spread wings in the sun',
-      cue: 'Perched upright with both wings held wide open and its back square to the sun, still for minutes at a time (up to about 20), usually on a cold or wet morning once direct sun reaches it.',
+      cue: 'Perched upright with both wings held wide open and its back square to the sun, still for minutes at a time (up to about 19), usually on a cold or wet morning once direct sun reaches it.',
     },
     kettle: {
       label: 'Kettle on a thermal',
-      cue: 'A group circles together on rising warm air, birds at different heights.',
+      cue: 'A group circles together on rising warm air, climbing as it circles.',
       flock: true,
     },
     sunTogether: {
@@ -494,7 +494,7 @@ export abstract class Cathartidae extends Cathartiformes {
     },
   };
 
-  /** Seconds it holds its wings open to the sun (the real bird: minutes, up to about 20). */
+  /** Seconds it holds its wings open to the sun (the real bird: minutes, up to about 19). */
   protected sunTime = 6;
 
   override forage(): Script {
