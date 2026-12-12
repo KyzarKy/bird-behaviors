@@ -1,4 +1,4 @@
-import { eatsIn, FOODS, type FoodKind, type FoodSite, type FoodSpec } from './food';
+import { foodsIn, FOODS, type FoodKind, type FoodSite, type FoodSpec } from './food';
 import { behaviorsOf, resolveTraits, variantsOf, type BirdClass } from './reflect';
 import type { BehaviorTable, Ecology, FlightProfile, Item, Look, PerchKind, Script, Taxon, Variant, Variants, Vec } from './traits';
 import { FRAME, type Box, type Flock } from './Flock';
@@ -76,6 +76,12 @@ export interface Pose {
   wings: 'folded' | 'open';
   /** -1 downstroke .. 1 upstroke. */
   flap: number;
+  /**
+   * The two wings held at different heights, in `flap` units: the near wing at flap - wingTilt, the far wing at
+   * flap + wingTilt. A soaring bird tipping from side to side (a vulture's teeter), or, on an upright bird, both
+   * wings held out to either side (spread to the sun).
+   */
+  wingTilt: number;
   carry: Item | null;
   carryInFeet: boolean;
   speech: string | null;
@@ -231,6 +237,8 @@ export abstract class Bird {
   private last: string | null = null;
   /** The food the running behavior is after, so the bird goes where it is and takes it there. */
   private meal: { kind: FoodKind; site: FoodSite } | null = null;
+  /** Every food the running behavior lists, the first being the one it started on unless a peek showed another. */
+  private foods: FoodKind[] = [];
   /**
    * The animal the bird picked out of a peek (see aimAt): every place-picking helper goes back to it
    * until the bird takes something or misses it.
@@ -288,7 +296,7 @@ export abstract class Bird {
   diet(): FoodKind[] {
     return behaviorsOf(this.constructor as BirdClass)
       .filter((b) => !this.missing(b.key))
-      .flatMap((b) => eatsIn(b.spec, this.world.habitat.id) ?? []);
+      .flatMap((b) => foodsIn(b.spec, this.world.habitat.id));
   }
 
   // ---------------------------------------------------------------- driving
@@ -298,7 +306,7 @@ export abstract class Bird {
     const method = (this as unknown as Record<string, unknown>)[key];
     if (typeof method !== 'function') throw new Error(`${this.constructor.name} has no behavior "${key}"`);
     const p = this.pose;
-    p.kickNear = p.kickFar = p.stride = p.headThrust = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = 0;
+    p.kickNear = p.kickFar = p.stride = p.headThrust = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = 0;
     this.hold(null);
     this.world.feeders.delete(this);
     this.world.restore(this);
@@ -307,14 +315,11 @@ export abstract class Bird {
     this.current = this.last = key;
     this.aim = null;
     const spec = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec;
-    const kind = spec && eatsIn(spec, this.world.habitat.id);
-    const all = this.world.site(kind ?? null);
-    // In a flock, only the part of the food in the room it keeps to.
-    const site = all && (this.boxSite(all, FOODS[kind!]) ?? all);
-    this.meal = kind && site ? { kind, site } : null;
-    // Feeding ends any peek, and none start until it is over. An animal of the kind the bird eats that
-    // was showing holds still where it is: if the bird goes for it, it is the prey (see aimAt).
+    this.foods = spec ? foodsIn(spec, this.world.habitat.id) : [];
+    // Feeding ends any peek, and none start until it is over. An animal of a kind the bird eats that
+    // was showing holds still where it is, and the bird starts on that food: if it goes for it, it is the prey (see aimAt).
     const peek = this.world.peek;
+    this.meal = (peek && this.foods.includes(peek.kind) && this.mealOf(peek.kind)) || this.mealOf(this.foods[0]);
     this.lead = null;
     if (this.meal) this.world.feeders.add(this);
     if (peek && this.meal) {
@@ -322,6 +327,24 @@ export abstract class Bird {
       else this.world.peek = null;
     }
     this.script = (method as () => Script).call(this);
+  }
+
+  /** A food of the running behavior where it is in the scene; in a flock, only the part in the room it keeps to. */
+  private mealOf(kind: FoodKind | undefined): { kind: FoodKind; site: FoodSite } | null {
+    const all = kind ? this.world.site(kind) : null;
+    return all && { kind: kind!, site: this.boxSite(all, FOODS[kind!]) ?? all };
+  }
+
+  /** Moves the running behavior on to another of the foods it lists (see BehaviorSpec.eats), then helpers go to that one. */
+  protected feedOn(kind: FoodKind) {
+    if (!this.foods.includes(kind)) throw new Error(`${this.constructor.name}.${this.current} does not eat ${kind}`);
+    this.meal = this.mealOf(kind);
+    this.lead = this.aim = null;
+    if (this.meal) this.world.feeders.add(this);
+    // The animal it was after, if it was another food, is let go.
+    const peek = this.world.peek;
+    if (peek?.held && peek.kind !== kind) this.world.peek = null;
+    if (this.world.prey?.by === this && this.world.prey.kind !== kind) this.world.prey = null;
   }
 
   /** What this scene lacks for a behavior (open water, rocks, bark to climb), or null if it can be done here. */
@@ -343,8 +366,7 @@ export abstract class Bird {
   /** Whether `key` goes after a small animal that keeps out of sight, which the scene draws one of at a time. */
   private huntsHidden(key: string): boolean {
     const spec = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec;
-    const kind = spec && eatsIn(spec, this.world.habitat.id);
-    return !!kind && !!FOODS[kind]?.hidden;
+    return !!spec && foodsIn(spec, this.world.habitat.id).some((k) => FOODS[k].hidden);
   }
 
   /**
@@ -451,12 +473,14 @@ export abstract class Bird {
     return !!this.foodOutOfBox(key);
   }
 
-  /** The food `key` goes after, if too little of it is in the box to feed from (see boxSite). */
+  /** A food `key` goes after (the first, if it lists several) that has too little of it in the box to feed from (see boxSite). */
   foodOutOfBox(key: string): FoodSite | null {
     const spec = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec;
-    const kind = spec && eatsIn(spec, this.world.habitat.id);
-    const site = kind ? this.world.site(kind) : null;
-    return site && !this.boxSite(site, FOODS[kind!]) ? site : null;
+    for (const kind of spec ? foodsIn(spec, this.world.habitat.id) : []) {
+      const site = this.world.site(kind);
+      if (site && !this.boxSite(site, FOODS[kind])) return site;
+    }
+    return null;
   }
 
   update(dt: number) {
@@ -472,6 +496,7 @@ export abstract class Bird {
     if (this.holdTimer > 0 && (this.holdTimer -= dt) <= 0) this.hold(null);
     this.others?.(dt);
     const done = this.script.next(dt).done;
+    this.rollOver(dt);
     if (done) {
       this.world.feeders.delete(this);
       if (this.current) {
@@ -481,9 +506,51 @@ export abstract class Bird {
         this.party = [];
       }
       this.meal = this.lead = this.aim = null;
+      this.foods = [];
       this.script = null;
     }
   }
+
+  /**
+   * A flying bird never swaps sides in one frame. When its facing turns over in the air (a circle, a wheel, a flight
+   * back the way it came) while it is not already rolled edge-on, it rolls over instead: the body narrows to its
+   * edge over `TURN_SECONDS`, the facing turns over at the narrowest, and it rolls back, as in swingRound. Run after
+   * every script step, so every flight that turns gets it.
+   */
+  private rollOver(dt: number): void {
+    const p = this.pose;
+    const t = this.turn;
+    // A script that sets roll every frame (a teeter, a swing) keeps it; one that doesn't is back to level after a turn.
+    const own = t && p.roll !== t.roll ? p.roll : 0;
+    if (!this.airborne || !this.wasAirborne) {
+      if (t) p.roll = own;
+      this.turn = null;
+    } else if (t) {
+      // Once started, a turn is finished (a script that sets its facing only once can't be told from one turning back).
+      t.elapsed += dt;
+      const k = Math.min(1, t.elapsed / Bird.TURN_SECONDS);
+      p.facing = k < 0.5 ? t.from : t.from === 1 ? -1 : 1;
+      const edge = 1.45 * Math.sin(Math.PI * k);
+      p.roll = Math.abs(own) > edge ? own : edge;
+      t.roll = p.roll;
+      if (k >= 1) {
+        p.roll = own;
+        this.turn = null;
+      }
+    } else if (p.facing !== this.lastFacing && Math.cos(p.roll) > 0.5 && p.rotation === 0) {
+      this.turn = { from: this.lastFacing, elapsed: 0, roll: p.roll };
+      p.facing = this.lastFacing;
+      this.rollOver(0);
+      return;
+    }
+    this.lastFacing = p.facing;
+    this.wasAirborne = this.airborne;
+  }
+  /** How long a roll-over takes (see rollOver). */
+  static readonly TURN_SECONDS = 0.3;
+  private turn: { from: 1 | -1; elapsed: number; roll: number } | null = null;
+  private lastFacing: 1 | -1 = 1;
+  private wasAirborne = false;
 
   // -------------------------------------------------------------- behaviors
 
@@ -831,6 +898,21 @@ export abstract class Bird {
     yield* this.relax();
   }
 
+  /**
+   * Sit upright with both wings held wide open to either side, still, for `seconds` (a vulture warming in the sun, a
+   * cormorant drying). Seen from the side, the near wing stands out behind the back and the far wing in front of the
+   * breast, tips drooping. `spread` is how far each wing is held out (Pose.wingTilt), `pitch` how upright it sits.
+   */
+  protected *holdWingsOut(seconds: number, { spread = 1.3, pitch = 1.45 }: { spread?: number; pitch?: number } = {}): Script {
+    yield* this.poseTo({ pitch, neck: 0.9, head: -0.1 }, 0.4);
+    this.pose.wings = 'open';
+    yield* this.poseTo({ flap: 0, wingTilt: -spread }, 0.6);
+    yield* this.wait(seconds);
+    yield* this.poseTo({ wingTilt: 0, flap: -0.3 }, 0.4);
+    this.pose.wings = 'folded';
+    yield* this.relax(0.4);
+  }
+
   *call(): Script {
     yield* this.settle();
     this.say(this.ecology.call, 2.4);
@@ -897,6 +979,7 @@ export abstract class Bird {
       kickNear: 0,
       kickFar: 0,
       flap: 0,
+      wingTilt: 0,
     };
   }
 
@@ -1120,8 +1203,11 @@ export abstract class Bird {
     p.tailAngle = this.look.tailCock;
   }
 
-  /** Circle on set wings. Poor gliders have to keep adding flaps. */
-  protected *soarCircles(seconds: number, center: Vec, radius: number): Script {
+  /**
+   * Circle on set wings. Poor gliders have to keep adding flaps. `rise` caps how far it climbs above where it starts
+   * circling (unset: as high as the scene, or the top of the flock's box, allows).
+   */
+  protected *soarCircles(seconds: number, center: Vec, radius: number, { rise = Infinity }: { rise?: number } = {}): Script {
     const box = this.box;
     if (box) {
       radius = Math.min(radius, (box.x[1] - box.x[0]) / 2);
@@ -1141,18 +1227,30 @@ export abstract class Bird {
       this.vel = { x: radius * w * Math.sin(angle), y: 0 };
       this.pos.x = clamp(center.x - radius * Math.cos(angle), 1, 99);
       // Climbing in the thermal, as high as the scene allows, or the top of the box in a flock.
-      this.pos.y = Math.min(Math.max(y0, box ? box.y[1] : this.sky), y0 + t * 0.9 * f.glide);
-      // Round the far and near sides of the circle it is flying toward or away from us: it keeps its facing there
-      // (see flightPose), so leaving the circle there it doesn't flip one way and straight back.
-      if (Math.abs(this.vel.x) > Math.max(1, 0.5 * radius * w)) p.facing = this.vel.x > 0 ? 1 : -1;
+      this.pos.y = Math.min(Math.max(y0, Math.min(box ? box.y[1] : this.sky, y0 + rise)), y0 + t * 0.9 * f.glide);
+      // Round the far and near sides of the circle it flies toward or away from us, so it is seen edge-on there,
+      // narrowest as it heads straight at us or away, and turns to face the other way at that moment (see rollOver).
+      const across = Math.sin(angle);
+      if (across !== 0) p.facing = across > 0 ? 1 : -1;
+      // The circle starts where it heads toward or away from us: it rolls into that over a turn's length, not at once
+      // (a facing it came in with the other way turns over in rollOver).
+      const edge = 1.45 * Math.max(0, 1 - Math.abs(across) / 0.5) * Math.min(1, t / Bird.TURN_SECONDS);
+      p.roll = 0;
       p.wings = 'open';
       p.pitch = 0.05;
       p.neck = 0.25;
-      // Banking through the turn shows first the top of the wings, then the underside.
       const flapNow = f.glide < 0.7 && t % 3 < 0.7;
-      p.flap = flapNow ? Math.sin(this.airTime * TAU * drawnFlapRate(f.flapRate)) : 0.25 + 0.45 * Math.cos(angle);
+      if (flapNow) {
+        p.flap = Math.sin(this.airTime * TAU * drawnFlapRate(f.flapRate));
+        p.wingTilt = 0;
+      } else if (f.setWing !== undefined) this.setWings();
+      // Banking through the turn shows first the top of the wings, then the underside.
+      else p.flap = 0.25 + 0.45 * Math.cos(angle);
+      // A roll the wings set (a teeter) shows unless the turn rolls it further.
+      if (Math.abs(p.roll) < edge) p.roll = edge;
       this.adjustFlightPose();
     }
+    p.roll = 0;
     // It leaves the circle at full speed the way it faces. Only the part of its speed across the scene was kept
     // above, and from close to nothing the next flight would start off whichever way that happened to point.
     this.vel = { x: p.facing * radius * w, y: 0 };
@@ -1184,6 +1282,7 @@ export abstract class Bird {
     p.neckExt = 1;
     p.head = 0;
     p.stride = p.crouch = p.sweep = 0;
+    p.wingTilt = 0;
     if (flapping) {
       p.wings = 'open';
       p.flap = Math.sin(this.flightClock * TAU * drawnFlapRate(f.flapRate));
@@ -1191,9 +1290,25 @@ export abstract class Bird {
       p.wings = 'folded';
     } else {
       p.wings = 'open';
-      p.flap = 0.12;
+      if (f.setWing !== undefined) this.setWings();
+      else p.flap = 0.12;
     }
     this.adjustFlightPose();
+  }
+
+  /**
+   * Set wings at the species' `setWing` height, tipping by `teeter`: an unsteady rock, two swings out of step so no
+   * two tips are alike, about one a second.
+   */
+  private setWings() {
+    const f = this.flight;
+    const t = this.airTime;
+    this.pose.wings = 'open';
+    this.pose.flap = f.setWing ?? 0.12;
+    const tilt = (f.teeter ?? 0) * (0.65 * Math.sin(t * 3.1) + 0.35 * Math.sin(t * 7.3 + 1));
+    this.pose.wingTilt = tilt;
+    // The body rolls with the wings (drawn edge-on a little, see drawBird).
+    if (f.teeter) this.pose.roll = 0.6 * tilt;
   }
 
   private touchDown() {
@@ -2486,9 +2601,10 @@ export abstract class Bird {
   /**
    * A level U-turn seen from the side: the turn swings out toward the viewer or away, so it shows as the bird running
    * on `width` units, rolled edge-on as it turns, and coming back the other way at the same height. For a bird whose
-   * turns are wide (auks), and for skims and low patrols that must not loop up to turn (ENGINE.md M3).
+   * turns are wide (auks), and for skims and low patrols that must not loop up to turn (ENGINE.md M3). With `glide`
+   * it turns on set wings.
    */
-  protected *swingRound(width: number): Script {
+  protected *swingRound(width: number, glide = false): Script {
     const dir = this.pose.facing;
     const x0 = this.pos.x;
     const y0 = this.pos.y;
@@ -2499,7 +2615,7 @@ export abstract class Bird {
       last = this.world.time;
       this.pos = { x: x0 + dir * width * Math.sin(Math.PI * t), y: y0 };
       this.vel = { x: dir * v * Math.cos(Math.PI * t), y: 0 };
-      this.flightPose(true);
+      this.flightPose(!glide);
       this.pose.roll = 1.3 * Math.sin(Math.PI * t);
     });
     this.pose.roll = 0;
@@ -2508,13 +2624,19 @@ export abstract class Bird {
   /**
    * Low passes back and forth over the stretch from a to b, starting from the nearer end, the way a
    * harrier, a barn owl or a vulture searches open ground. Ends over whichever end the last pass reaches.
+   * `glide` flies the passes on set wings. `swing` turns at each end in a level swing of that many units
+   * (swingRound) instead of looping up and round, so the passes stay at one height.
    */
-  protected *quarterOver(a: number, b: number, height: number, passes = 2, speed = 0.6): Script {
+  protected *quarterOver(a: number, b: number, height: number, passes = 2, speed = 0.6, { glide = false, swing = 0 }: { glide?: boolean; swing?: number } = {}): Script {
     let [from, to] = Math.abs(this.pos.x - a) < Math.abs(this.pos.x - b) ? [a, b] : [b, a];
     yield* this.flyTo({ x: from, y: height }, { land: false });
+    if (swing && (to - from) * this.pose.facing < 0) yield* this.swingRound(swing, glide);
     for (let i = 0; i < passes; i++) {
-      yield* this.flyTo({ x: (from + to) / 2, y: height + 0.8 }, { land: false, speed });
-      yield* this.flyTo({ x: to, y: height }, { land: false, speed });
+      // The swing carries it `swing` past where it starts turning, so it starts that much short of the end.
+      const end = swing ? to - Math.sign(to - from) * swing : to;
+      yield* this.flyTo({ x: (from + end) / 2, y: height + 0.8 }, { land: false, speed, glide });
+      yield* this.flyTo({ x: end, y: height }, { land: false, speed, glide });
+      if (swing && i < passes - 1) yield* this.swingRound(swing, glide);
       [from, to] = [to, from];
     }
   }

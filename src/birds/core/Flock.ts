@@ -228,9 +228,12 @@ export class Flock {
     this.turn = { together: key };
   }
 
-  /** Moves the flock's room (see area) to `x`, for a flock behavior that goes to a place of its own, such as a school of fish. */
-  moveTo(x: number) {
-    this.area = this.anchor({ x, y: -Infinity }, undefined, true);
+  /**
+   * Moves the flock's room (see area) to `x`, for a flock behavior that goes to a place of its own, such as a school of
+   * fish. With `y`, the room is the band of sky around that height, perches or not: a flock that stays in the air.
+   */
+  moveTo(x: number, y = -Infinity) {
+    this.area = this.anchor({ x, y }, y === -Infinity ? undefined : 0, true);
   }
 
   /**
