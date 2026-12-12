@@ -1044,3 +1044,34 @@ describe('trace', () => {
     expect(flock.birds.every((b) => b.rows.length === flock.rows.length)).toBe(true);
   });
 });
+
+describe('Turns: foreshortened, never a flip', () => {
+  // Owner decision 2 (notes/anim-audit/HANDOFF.md): a flying bird that comes round rolls edge-on as it turns, as in a
+  // level U-turn, and swaps sides only at the narrowest. A one-frame flip from side to side mid-turn is what it replaces.
+  const TURNING: [string, HabitatId, string][] = [
+    ['Turkey Vulture', 'beach', 'teeterSoar'],
+    ['Turkey Vulture', 'beach', 'kettle'],
+    ['Turkey Vulture', 'beach', 'forage'],
+    ['Turkey Vulture', 'beach', 'sunTogether'],
+    ['Bald Eagle', 'beach', 'soar'],
+    ['Glaucous-winged Gull', 'beach', 'soar'],
+    ['Pigeon Guillemot', 'beach', 'fly'],
+    ['Band-tailed Pigeon', 'yard', 'wheelTogether'],
+    ['Dunlin', 'beach', 'wheelTogether'],
+  ];
+  for (const [species, scene, key] of TURNING)
+    // A plain flight turns only when it heads back the way it faces, so it is checked on more runs.
+    it(`${species} (${scene}) ${key}, seeds 1-${key === 'fly' ? 8 : 3}: every bird in the air turns edge-on, never flipping sides in one frame`, () => {
+      let turns = 0;
+      for (const seed of key === 'fly' ? [1, 2, 3, 4, 5, 6, 7, 8] : SEEDS)
+        for (const b of traceBehavior(species, scene, key, seed).birds ?? []) {
+          b.rows.forEach((r, i) => {
+            const prev = b.rows[i - 1];
+            if (!prev || r.state !== 'air' || prev.state !== 'air' || r.facing === prev.facing) return;
+            turns++;
+            expect(Math.abs(Math.cos(r.roll)), `turns at ${r.t.toFixed(2)} s with the body only ${Math.abs(Math.cos(r.roll)).toFixed(2)} of full height`).toBeLessThanOrEqual(0.5);
+          });
+        }
+      expect(turns, 'turns in the air at least once').toBeGreaterThan(0);
+    });
+});
