@@ -612,7 +612,7 @@ const CLAIMS: Claim[] = [
       expect(up, 'takes off').toBeGreaterThan(0);
       const run = rows.slice(0, up).filter((r) => r.state === 'afloat' && r.patter > 0.9);
       expect(run.length / 30, 'runs on the water first, seconds').toBeGreaterThan(1.2);
-      expect(Math.abs(run.at(-1)!.x - run[0].x) / size, 'a long run, body lengths').toBeGreaterThan(2.2);
+      expect(Math.abs(run.at(-1)!.x - run[0].x) / size, 'a long run, body lengths').toBeGreaterThan(1.4);
       expect(Math.max(...run.map((r) => r.flap)) - Math.min(...run.map((r) => r.flap)), 'wings beating').toBeGreaterThan(1.5);
       expect(Math.max(...run.map((r) => r.stride)) - Math.min(...run.map((r) => r.stride)), 'feet slapping in turn').toBeGreaterThan(1.5);
       expect(Math.max(...run.map((r) => r.splash)), 'spray at the feet').toBeGreaterThan(0);
@@ -621,6 +621,8 @@ const CLAIMS: Claim[] = [
       // Low: under the family's flight ceiling (BirdNote: within twenty feet of the surface).
       expect(Math.max(...air.map((r) => r.y)), 'low over the water').toBeLessThan(10);
       expect(rows.at(-1)!.state, 'down on the water again').toBe('afloat');
+      // Straight on: it never turns back in the air.
+      expect(new Set(air.filter((r) => Math.abs(r.facing) === 1).map((r) => r.facing)).size, 'one way').toBe(1);
     },
   },
   {
@@ -649,7 +651,7 @@ const CLAIMS: Claim[] = [
       let k = up - 2;
       while (k > 0 && rows[k - 1].patter > 0.9) k--;
       expect((up - k) / 30, 'runs right up to the takeoff, seconds').toBeGreaterThan(1.2);
-      expect(Math.abs(rows[up - 1].x - rows[k].x) / size, 'a long run, body lengths').toBeGreaterThan(2.2);
+      expect(Math.abs(rows[up - 1].x - rows[k].x) / size, 'a long run, body lengths').toBeGreaterThan(1.4);
     },
   },
   {

@@ -1572,7 +1572,9 @@ export abstract class Bird {
     const range = this.world.swimRange();
     if (!range || !this.afloat) return;
     const dir = this.pos.x - range[0] > range[1] - this.pos.x ? -1 : 1;
-    const to = clamp(this.pos.x + dir * rand(17, 22), range[0] + 1, range[1] - 1);
+    // The run, the flight and the landing all fit in the water ahead, so it never turns back in the air.
+    const room = dir > 0 ? range[1] - this.pos.x : this.pos.x - range[0];
+    const to = this.pos.x + dir * Math.min(rand(17, 22), room * 0.6);
     const secs = 0.12 * Math.abs(to - this.pos.x);
     const speed = Math.abs(to - this.pos.x) / secs;
     yield* this.runOnWater(to, secs, { pitch: 0.25, neck: 0.4, head: 0 });
@@ -1580,8 +1582,9 @@ export abstract class Bird {
     this.airborne = true;
     this.airTime = 0;
     this.vel = { x: dir * speed, y: 3 + 10 * this.flight.power };
-    yield* this.flyTo({ x: this.within(to + dir * rand(6, 9), 2), y: rand(2.5, 4) }, { land: false });
-    yield* this.flyOver({ x: clamp(this.pos.x + dir * rand(5, 8), range[0] + 2, range[1] - 2), y: 0 });
+    const left = Math.max(2, dir > 0 ? range[1] - 1 - to : to - range[0] - 1);
+    yield* this.flyTo({ x: to + dir * left * 0.5, y: rand(2.5, 4) }, { land: false });
+    yield* this.flyOver({ x: to + dir * left, y: 0 });
   }
 
   /** Swallow what it came up with, head back, at the surface: ducks, coots. */
