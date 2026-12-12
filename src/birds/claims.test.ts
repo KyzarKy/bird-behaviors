@@ -789,7 +789,7 @@ const CLAIMS: Claim[] = [
   },
   {
     species: 'Turkey Vulture', scene: 'beach', behavior: 'forage',
-    claim: 'Flies low on raised, rocking wings, working back and forth over one spot, then comes down a short way off and hops the last few steps',
+    claim: 'Flies low on raised, rocking wings, working back and forth over one spot; on the ground it moves in hops',
     check({ rows, pecks, events, size }) {
       const down = events.find((e) => e.from === 'air' && (e.to === 'ground' || e.to === 'perch') && e.t > 1)!;
       expect(down, 'comes down').toBeTruthy();
@@ -848,14 +848,15 @@ const CLAIMS: Claim[] = [
   },
   {
     species: 'Turkey Vulture', scene: 'beach', behavior: 'kettle',
-    claim: 'A group circles together on rising warm air, birds at different heights',
+    claim: 'A group circles together on rising warm air, climbing as it circles',
     check({ birds, size }) {
       // Mid-kettle, every bird aloft: their heights spread over more than a body length, not one stack (they keep to
       // the fixed flock frame, so the spread is the frame's, not a real kettle's hundreds of feet).
       const k = birds[0].rows.findIndex((_, i) => birds.every((b) => b.rows[i].state === 'air' && b.rows[i].wings === 'open' && Math.abs(b.rows[i].flap - 0.22) < 0.08));
       expect(k, 'all circling on set wings at once').toBeGreaterThan(0);
       const alts = birds.map((b) => b.rows[k + 90]?.alt ?? b.rows[k].alt).sort((a, b) => a - b);
-      expect(alts.at(-1)! - alts[0], 'spread through the height').toBeGreaterThanOrEqual(size);
+      // Not a claim (no source gives kettle heights): spread through the frame so no bird is drawn on another.
+      expect(alts.at(-1)! - alts[0], 'spread through the frame').toBeGreaterThanOrEqual(size);
       expect(alts[0], 'up in the sky, the lowest too').toBeGreaterThanOrEqual(2 * size);
       // Rising: each bird higher after circling a while than when it joined.
       const rise = birds.filter((b) => b.rows[Math.min(k + 240, b.rows.length - 1)].alt > b.rows[k].alt + 0.5);
@@ -1070,6 +1071,9 @@ describe('Turns: foreshortened, never a flip', () => {
             if (!prev || r.state !== 'air' || prev.state !== 'air' || r.facing === prev.facing) return;
             turns++;
             expect(Math.abs(Math.cos(r.roll)), `turns at ${r.t.toFixed(2)} s with the body only ${Math.abs(Math.cos(r.roll)).toFixed(2)} of full height`).toBeLessThanOrEqual(0.5);
+            // Narrowing to it over several frames, not in one.
+            const before = b.rows.slice(Math.max(0, i - 3), i);
+            expect(Math.max(...before.map((q) => Math.abs(Math.cos(q.roll)))), `snaps edge-on at ${r.t.toFixed(2)} s`).toBeLessThan(0.97);
           });
         }
       expect(turns, 'turns in the air at least once').toBeGreaterThan(0);

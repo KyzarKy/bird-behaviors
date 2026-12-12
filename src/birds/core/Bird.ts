@@ -1213,7 +1213,9 @@ export abstract class Bird {
       // narrowest as it heads straight at us or away, and turns to face the other way at that moment (see rollOver).
       const across = Math.sin(angle);
       if (across !== 0) p.facing = across > 0 ? 1 : -1;
-      const edge = 1.45 * Math.max(0, 1 - Math.abs(across) / 0.5);
+      // The circle starts where it heads toward or away from us: it rolls into that over a turn's length, not at once
+      // (a facing it came in with the other way turns over in rollOver).
+      const edge = 1.45 * Math.max(0, 1 - Math.abs(across) / 0.5) * Math.min(1, t / Bird.TURN_SECONDS);
       p.roll = 0;
       p.wings = 'open';
       p.pitch = 0.05;
