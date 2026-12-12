@@ -767,8 +767,10 @@ export abstract class Patagioenas extends Columbidae {
     yield* this.swallowFruit(reach, 2, { hang: 0.4, hangPose, hangFirst: !f || f.birds[0] === this });
     this.doneInOak = true;
     for (let t = 0; f && t < 10 && f.birds.some((b) => !(b as Patagioenas).doneInOak); t += 0.5) yield* this.lookAround(0.5);
+    // Whoever goes first moves the room to the shrub (the same move for everyone), then each takes its berries there.
     this.feedOn('berries');
-    this.feedUp();
+    this.feedUp(true);
+    this.feedOn('berries');
     yield* this.swallowFruit(reach, 2, { hang: 0.4, hangPose });
   }
 
