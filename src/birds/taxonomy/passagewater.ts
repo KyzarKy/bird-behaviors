@@ -560,6 +560,8 @@ export abstract class Gruiformes extends Bird {
 
 export abstract class Rallidae extends Gruiformes {
   protected override diveDepth = 2.5;
+  // Tipping up it goes all the way, stern high, as a dabbler does [AU, NPS].
+  protected override reach = 1.4;
   static override taxon: Taxon = {
     rank: 'family',
     name: 'Rallidae',
@@ -619,12 +621,28 @@ export abstract class Rallidae extends Gruiformes {
     const range = this.world.swimRange();
     if (!range) return;
     yield* this.toWater();
+    // The neighbour that will chase it, swimming nearby from the start.
+    const [thief] = this.company(1, [range[0] + 2, range[1] - 2]) as this[];
+    // Until it comes for the weed it keeps out of the forager's way, swimming aside if the forager comes up near it.
+    let chasing = false;
+    if (thief)
+      this.others = (dt) => {
+        const gap = thief.pos.x - this.pos.x;
+        if (chasing || Math.abs(gap) > 1.3 * this.size) return;
+        const side = gap > 0 ? (this.pos.x < range[1] - 1.3 * this.size ? 1 : -1) : this.pos.x > range[0] + 1.3 * this.size ? -1 : 1;
+        thief.pose.facing = side;
+        thief.pos.x = clamp(thief.pos.x + side * 8 * dt, range[0], range[1]);
+      };
     for (let i = 0; i < 2; i++) {
       yield* this.poseTo({ pitch: -0.3, neck: 0.3, head: -0.8 }, 0.2);
       const m = this.mealRange();
       const dir = (m ? (m[0] + m[1]) / 2 > this.pos.x : this.pos.x <= 80) ? 1 : -1;
       yield* this.diveUnder(1.6, dir * rand(2, 4), 0.4);
-      if (i === 0 && this.pose.carry) yield* this.snatchedAt(range);
+      if (i === 0 && this.pose.carry && thief) {
+        chasing = true;
+        yield* this.snatchedAt(thief, range);
+        chasing = false;
+      }
       if (this.pose.carry) yield* this.swallow();
     }
     yield* this.tipUp(2, true);
@@ -636,16 +654,16 @@ export abstract class Rallidae extends Gruiformes {
   }
 
   /** Up with weed: a neighbour swims at it to snatch the weed, and it makes off a short way, the other close behind. */
-  private *snatchedAt(range: [number, number]): Script {
-    const [thief] = this.company(1, [range[0] + 2, range[1] - 2]) as this[];
-    if (!thief) return;
+  private *snatchedAt(thief: this, range: [number, number]): Script {
+    // It keeps hold of the weed, and makes off away from the neighbour, which comes at it from where it is.
+    this.hold(this.pose.carry);
     const away: 1 | -1 = thief.pos.x > this.pos.x ? -1 : 1;
-    thief.pose.facing = -away as 1 | -1;
     const t0 = thief.pos.x;
     const b0 = this.pos.x;
-    const near = this.pos.x - away * this.size * 0.9;
+    const near = clamp(this.pos.x - away * this.size * 0.9, range[0], range[1]);
+    thief.pose.facing = near >= t0 ? 1 : -1;
     // In at it, neck out for the weed.
-    yield* this.tween(0.6, (t) => {
+    yield* this.tween(Math.max(0.6, Math.abs(near - t0) / 8), (t) => {
       thief.pos.x = t0 + (near - t0) * t;
       thief.pose.neck = 0.1;
       thief.pose.neckExt = 0.4 * t;
@@ -654,10 +672,10 @@ export abstract class Rallidae extends Gruiformes {
     // A short chase, about a second.
     this.pose.facing = away;
     thief.pose.facing = away;
-    const run = this.size * 2.5;
+    const run = Math.min(this.size * 2.5, away > 0 ? range[1] - b0 : b0 - range[0]);
     yield* this.tween(1, (t) => {
-      this.pos.x = clamp(b0 + away * run * t, range[0], range[1]);
-      thief.pos.x = clamp(near + away * run * t * 0.9, range[0], range[1]);
+      this.pos.x = b0 + away * run * t;
+      thief.pos.x = near + away * run * t;
       this.pose.stride = thief.pose.stride = Math.sin(t * 40);
     });
     this.pose.stride = 0;
@@ -683,7 +701,7 @@ export abstract class Rallidae extends Gruiformes {
     const over = this.flock ? this.flock.center().x : this.pos.x;
     const stoopAt = 7;
     if (lead === this && range) {
-      const xs = [over - 40, over, over + 40];
+      const xs = [over - 70, over, over + 70];
       const path = (t: number) => {
         // Half way across, right over the raft, at the stoop.
         const u = clamp(t / (2 * stoopAt), 0, 1);
@@ -711,7 +729,11 @@ export abstract class Rallidae extends Gruiformes {
           this.world.burst('splash', this.pos.x, 0, 4, this.pose.facing);
           yield* this.wait(0.25);
         }
-        yield* this.wait(Math.max(0, start + 2 * stoopAt - this.world.time));
+        // Spray on until the eagle is gone.
+        while (this.world.time < start + 2 * stoopAt - 1.5) {
+          if (Math.random() < 0.35) this.world.burst('splash', this.pos.x, 0, 3, this.pose.facing);
+          yield* this.wait(0.25);
+        }
       }.bind(this),
     });
   }
@@ -741,30 +763,29 @@ export abstract class Fulica extends Rallidae {
     const dir: 1 | -1 = this.pos.x - range[0] > range[1] - this.pos.x ? -1 : 1;
     const [rival] = this.company(1, [range[0] + 1, range[1] - 1]) as this[];
     if (!rival) return yield* this.runAndFly();
-    rival.pos.x = clamp(this.pos.x + dir * this.size * 3, range[0] + 1, range[1] - 1);
+    rival.pos.x = clamp(this.pos.x + dir * this.size * 2.5, range[0] + 1, range[1] - 1);
     rival.pose.facing = -dir as 1 | -1;
     this.pose.facing = dir;
     this.say(this.ecology.call, 2);
     // The charge: neck out level, head low, swimming fast at it.
     const CHARGE = { neck: 0.05, neckExt: 0.5, head: -0.1, pitch: 0 };
     yield* this.poseTo(CHARGE, 0.3);
-    yield* this.moveOnGround(clamp(rival.pos.x - dir * this.size * 1.6, range[0], range[1]), 1.6);
-    // Both splatter away over the water, the rival ahead with its head up.
+    yield* this.moveOnGround(clamp(rival.pos.x - dir * this.size * 1.1, range[0], range[1]), 1.6);
+    // Both splatter away over the water, the rival ahead with its head up and the chaser closing on it.
     rival.pose.facing = dir;
     Object.assign(rival.pose, { neck: 1.3, neckExt: 0.3, head: 0.2, pitch: 0.25 });
     const r0 = rival.pos.x;
     const run = clamp(rival.pos.x + dir * 12, range[0] + 1, range[1] - 1) - r0;
-    const to = this.pos.x + run;
+    const to = r0 + run - dir * this.size * 0.8;
     yield* this.runOnWater(to, 1.6, { ...CHARGE, pitch: 0.1 }, (t, dt) => {
       rival.pos.x = r0 + run * Math.min(1, t / 1.6);
       this.patterStep(rival, t, dt);
     });
-    rival.pose.patter = rival.pose.stride = 0;
+    rival.pose.patter = rival.pose.stride = rival.pose.flap = 0;
     rival.pose.wings = 'folded';
-    // Closely pursued, it dives.
+    // Closely pursued, it dives; the chaser pulls up behind it.
     yield* rival.diveUnder(1.6, dir * rand(2, 3));
     yield* this.relax(0.3);
-    yield* this.wait(0.6);
     // Then a takeoff run, off the way it came.
     yield* this.runAndFly();
   }

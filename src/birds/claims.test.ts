@@ -635,7 +635,7 @@ const CLAIMS: Claim[] = [
         expect(r.neck, 'chaser neck low and level').toBeLessThan(0.3);
         expect(r.others[0][3], 'rival head up').toBeGreaterThan(1);
         expect(Math.sign(r.others[0][0] - r.x), 'rival ahead of it').toBe(r.facing);
-        expect(Math.abs(r.others[0][0] - r.x) / size, 'close behind').toBeLessThan(4);
+        expect(Math.abs(r.others[0][0] - r.x) / size, 'close behind').toBeLessThan(2);
       }
       const after = rows.slice(rows.indexOf(chase.at(-1)!));
       expect(after.some((r) => r.others.length === 1 && r.others[0][1] < -0.5), 'the rival dives').toBe(true);
@@ -667,6 +667,7 @@ const CLAIMS: Claim[] = [
       expect(near.length / 30, 'the neighbour at it, seconds').toBeGreaterThan(0.8);
       const moving = near.filter((r, i) => i > 0 && Math.abs(r.x - near[i - 1].x) > 0.01);
       expect(moving.length / 30, 'a short chase, seconds').toBeGreaterThan(0.5);
+      expect(Math.min(...held.map((r) => Math.abs(r.others[0][0] - r.x))) / size, 'never on top of it').toBeGreaterThan(0.6);
     },
   },
   {

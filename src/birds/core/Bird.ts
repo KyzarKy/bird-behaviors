@@ -8,6 +8,8 @@ import { DEEP, peekSpot, SHELVE, STAGE, type Perch, type Trunk, type World } fro
 /** Stage units per second for each m/s of real airspeed. */
 const SPEED = 2.2;
 const TAU = Math.PI * 2;
+/** Share of a run on the water (runOnWater) spent speeding up. */
+const RUN_EASE = 0.25;
 /** Flockmates sharing a perch sit this many body lengths apart: overlapping a little, as a tight flock does, never one on top of another. */
 const SHARE_GAP = 0.6;
 /** Wingbeats up to this rate are drawn at their real speed: at 60 frames a second each beat still gets six frames. */
@@ -1559,7 +1561,9 @@ export abstract class Bird {
     while (clock < secs) {
       const dt: number = yield;
       clock += dt;
-      this.pos.x = x0 + (to - x0) * Math.min(1, clock / secs);
+      // Speeding up over the first quarter, then on at a steady run (see RUN_EASE).
+      const u = Math.min(1, clock / secs);
+      this.pos.x = x0 + (to - x0) * (u < RUN_EASE ? (u * u) / (2 * RUN_EASE) : u - RUN_EASE / 2) / (1 - RUN_EASE / 2);
       this.patterStep(this, clock, dt);
       each?.(clock, dt);
     }
@@ -1576,7 +1580,7 @@ export abstract class Bird {
     const room = dir > 0 ? range[1] - this.pos.x : this.pos.x - range[0];
     const to = this.pos.x + dir * Math.min(rand(17, 22), room * 0.6);
     const secs = 0.12 * Math.abs(to - this.pos.x);
-    const speed = Math.abs(to - this.pos.x) / secs;
+    const speed = Math.abs(to - this.pos.x) / secs / (1 - RUN_EASE / 2);
     yield* this.runOnWater(to, secs, { pitch: 0.25, neck: 0.4, head: 0 });
     // Off the water at running speed, with no stop to wind up.
     this.airborne = true;
