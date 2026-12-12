@@ -909,6 +909,8 @@ describe('food in the scene', () => {
           expect(x, `wanders to x=${x.toFixed(1)} between bites, away from the ${kinds.join(' and ')}`).toBeLessThanOrEqual(hi + margin);
         for (const p of at) expect(p.x, `takes it at x=${p.x.toFixed(1)}, away from the ${p.k}`).toBeGreaterThanOrEqual(siteOf(p.k).x[0] - 3);
         for (const p of at) expect(p.x, `takes it at x=${p.x.toFixed(1)}, away from the ${p.k}`).toBeLessThanOrEqual(siteOf(p.k).x[1] + 3);
+        // Each run shows every food it lists (no "sometimes": HANDOFF decision 10).
+        expect([...new Set(at.map((p) => p.k))].sort(), 'takes every food it lists').toEqual([...kinds].sort());
         if (kinds.some((k) => FOODS[k].item)) expect(held, `never holds a ${kinds.map((k) => FOODS[k].item).filter(Boolean).join(' or ')}`).toBe(true);
       }
       return taken;

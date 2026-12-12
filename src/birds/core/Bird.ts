@@ -1,4 +1,4 @@
-import { eatsIn, foodsIn, FOODS, type FoodKind, type FoodSite, type FoodSpec } from './food';
+import { foodsIn, FOODS, type FoodKind, type FoodSite, type FoodSpec } from './food';
 import { behaviorsOf, resolveTraits, variantsOf, type BirdClass } from './reflect';
 import type { BehaviorTable, Ecology, FlightProfile, Item, Look, PerchKind, Script, Taxon, Variant, Variants, Vec } from './traits';
 import { FRAME, type Box, type Flock } from './Flock';
@@ -313,7 +313,7 @@ export abstract class Bird {
     // Feeding ends any peek, and none start until it is over. An animal of a kind the bird eats that
     // was showing holds still where it is, and the bird starts on that food: if it goes for it, it is the prey (see aimAt).
     const peek = this.world.peek;
-    this.meal = this.mealOf(peek && this.foods.includes(peek.kind) ? peek.kind : this.foods[0]);
+    this.meal = (peek && this.foods.includes(peek.kind) && this.mealOf(peek.kind)) || this.mealOf(this.foods[0]);
     this.lead = null;
     if (this.meal) this.world.feeders.add(this);
     if (peek && this.meal) {
@@ -334,6 +334,11 @@ export abstract class Bird {
     if (!this.foods.includes(kind)) throw new Error(`${this.constructor.name}.${this.current} does not eat ${kind}`);
     this.meal = this.mealOf(kind);
     this.lead = this.aim = null;
+    if (this.meal) this.world.feeders.add(this);
+    // The animal it was after, if it was another food, is let go.
+    const peek = this.world.peek;
+    if (peek?.held && peek.kind !== kind) this.world.peek = null;
+    if (this.world.prey?.by === this && this.world.prey.kind !== kind) this.world.prey = null;
   }
 
   /** What this scene lacks for a behavior (open water, rocks, bark to climb), or null if it can be done here. */
@@ -462,12 +467,14 @@ export abstract class Bird {
     return !!this.foodOutOfBox(key);
   }
 
-  /** The food `key` goes after, if too little of it is in the box to feed from (see boxSite). */
+  /** A food `key` goes after (the first, if it lists several) that has too little of it in the box to feed from (see boxSite). */
   foodOutOfBox(key: string): FoodSite | null {
     const spec = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec;
-    const kind = spec && eatsIn(spec, this.world.habitat.id);
-    const site = kind ? this.world.site(kind) : null;
-    return site && !this.boxSite(site, FOODS[kind!]) ? site : null;
+    for (const kind of spec ? foodsIn(spec, this.world.habitat.id) : []) {
+      const site = this.world.site(kind);
+      if (site && !this.boxSite(site, FOODS[kind])) return site;
+    }
+    return null;
   }
 
   update(dt: number) {
