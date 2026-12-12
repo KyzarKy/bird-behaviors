@@ -248,7 +248,10 @@ export abstract class Haematopodidae extends Charadriiformes {
     // Down beside the bed (the mussels sit on the rocks, so the bed is not at ground level: no mealRange(true)).
     if (!this.mealRange()) return yield* this.relax();
     yield* this.travelTo(this.foodSpot(6));
-    for (let n = 0; n < 2; n++) yield* this.openMussel(n);
+    // In a flock, where many forage at once, one each, every other bird levering the other way, so the flock shows it all.
+    const f = this.flock?.on ? this.flock : null;
+    if (f) yield* this.openMussel(f.birds.indexOf(this) % 2);
+    else for (let n = 0; n < 2; n++) yield* this.openMussel(n);
     yield* this.relax();
   }
 
