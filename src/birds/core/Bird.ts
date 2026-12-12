@@ -632,10 +632,13 @@ export abstract class Bird {
    * For a flock that feeds up in a tree: the first bird moves the flock's room (see Flock.moveTo) to the middle of the
    * food left, the crown with most of it, not the ground under the tree that a feeding flock's room otherwise goes to.
    */
-  protected feedUp() {
+  protected feedUp(anyBird = false) {
     const f = this.flock;
     const units = this.meal && this.world.food.find((k) => k.kind === this.meal!.kind)?.units.filter((u) => !u.gone);
-    if (!f || f.birds[0] !== this || !units?.length) return;
+    if (!f || (!anyBird && f.birds[0] !== this) || !units?.length) return;
+    // With `anyBird`, only the first bird to get here moves it: once the food is in the room it stays put.
+    const site = this.world.site(this.meal!.kind);
+    if (anyBird && site && this.boxSite(site, FOODS[this.meal!.kind])) return;
     const mid = (v: number[]) => v.sort((a, b) => a - b)[v.length >> 1];
     f.moveTo(mid(units.map((u) => u.x)), mid(units.map((u) => u.y)));
   }
