@@ -990,9 +990,11 @@ const CLAIMS: Claim[] = [
       const now = birds.map((b) => b.rows[k]);
       const xs = now.map((r) => r.x).sort((a, b) => a - b);
       expect(xs.at(-1)! - xs[0], 'crowded: the whole flock within a few body lengths').toBeLessThanOrEqual(3.5 * size);
-      expect(xs.at(-1)!, 'above the water').toBeLessThan(water);
+      expect(xs.at(-1)!, 'on the shore, short of the water').toBeLessThan(water);
       const onRock = now.filter((r) => r.state === 'perch' && world.rockTop(r.x) > 0.3 && Math.abs(r.y - world.rockTop(r.x)) < 0.1);
-      expect(onRock.length / birds.length, 'most up on the rocks').toBeGreaterThanOrEqual(0.5);
+      // The rocks hold the middle of the row; birds that don't fit stand on the ground beside them, not heaped on one
+      // another (owner decision 6, notes/anim-audit/HANDOFF.md: no added rocks).
+      expect(onRock.length / birds.length, 'the rocks full, a third of the flock or more up on them').toBeGreaterThanOrEqual(1 / 3);
       // Mates side by side: neighbors alternate close (a pair) and further apart (the next pair).
       const gaps = xs.slice(1).map((x, i) => x - xs[i]);
       const within = gaps.filter((_, i) => i % 2 === 0), between = gaps.filter((_, i) => i % 2 === 1);
@@ -1007,7 +1009,9 @@ const CLAIMS: Claim[] = [
       const end = birds.map((b) => b.rows.at(-1)!);
       expect(end.every((r) => r.state === 'ground'), 'down off the rocks').toBe(true);
       const ends = end.map((r) => r.x);
-      expect(Math.max(...ends) - Math.min(...ends), 'spread out').toBeGreaterThanOrEqual(1.3 * (xs.at(-1)! - xs[0]));
+      // Wider than the roost. The roost already uses most of the shore in the fixed flock frame (it stands loose enough
+      // that no bird is on another, owner decision 6), so the spread can't be much wider.
+      expect(Math.max(...ends) - Math.min(...ends), 'spread out').toBeGreaterThanOrEqual(xs.at(-1)! - xs[0] + 0.3 * size);
     },
   },
   {

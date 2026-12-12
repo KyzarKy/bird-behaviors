@@ -224,7 +224,9 @@ export abstract class Haematopodidae extends Charadriiformes {
 
   // Crowded onto the rocks in pairs, some asleep and some preening, then out over the shore (research/birds/haematopodidae.md).
   override *roostTogether(): Script {
-    yield* super.roostTogether({ spacing: 0.45, mates: 0.15, loaf: true, onRocks: true, spread: true });
+    // Loose enough that no bird stands on another: the rocks hold the middle of the row, the rest stand on the ground
+    // either side (owner decision 6: no added rocks).
+    yield* super.roostTogether({ spacing: 0.62, mates: 0.22, loaf: true, onRocks: true, spread: true });
   }
 
   /**
@@ -322,9 +324,13 @@ export abstract class Haematopodidae extends Charadriiformes {
       }
     }
     this.hold(null);
-    // Off, leaving the empty shell where it lay.
+    // Off, leaving the empty shell where it lay. After the first mussel it stays at the food to look for the next: if
+    // stepping back would take it off the bed, it walks on past the shell instead.
     yield* this.relax(0.2);
-    yield* this.moveOnGround(this.world.clampLand(this.pos.x - p.facing * this.size * 0.8), 0.6);
+    const bed = this.mealRange();
+    const back = this.pos.x - p.facing * this.size * 0.8;
+    const offBed = n === 0 && !!bed && (back < bed[0] - 3 || back > bed[1] + 3);
+    yield* this.moveOnGround(this.world.clampLand(offBed ? this.pos.x + p.facing * this.size * 1.6 : back), 0.6);
     yield* this.wait(0.8);
   }
 }
