@@ -686,7 +686,7 @@ export abstract class Patagioenas extends Columbidae {
     // Storer 1924, BirdWeb, Audubon, All About Birds). The other pigeons and doves keep the family's cues.
     displayFlight: {
       label: 'Display flight',
-      cue: 'A male glides out from a treetop on fully spread wings and tail, head stretched forward, and sails a wide circle with a creaking call. Near the end the wingtips quiver in fast, shallow beats and he slows before landing. It marks his nesting grove; several males often fly it at once.',
+      cue: 'A male glides out from a high perch on fully spread wings and tail, head stretched forward, and sails a wide circle with a chirping call. Near the end the wingtips quiver in fast, shallow beats and he slows as he finishes the circle. It marks his nesting grove; several males often fly it at once.',
     },
     feedTogether: {
       // The yard's fruiting tree is the oak: Band-tailed Pigeons hang upside down for acorns too (All About Birds; Willard 1916 in Peeters 1962).
@@ -696,7 +696,7 @@ export abstract class Patagioenas extends Columbidae {
     },
     wheelTogether: {
       label: 'Wheel around together',
-      cue: 'Startled, often by a hawk, the flock bursts up together with clapping wings, spread tails showing their pale bands, and circles wide over the trees several times. Then a few birds settle back, and the rest follow.',
+      cue: 'Startled, often by a hawk, the flock bursts up together with clapping wings, spread tails showing white, and circles wide over the trees several times. Then a few birds settle back, and the rest follow.',
     },
   };
 
@@ -717,7 +717,7 @@ export abstract class Patagioenas extends Columbidae {
       p.neckExt = 1.4;
       p.head = 0;
     };
-    this.say('creaking call', 7);
+    this.say('chirping call', 7);
     yield* this.alongside(this.flyTo({ x: out, y: this.pos.y - 2 }, { land: false, glide: true, speed: 0.8 }), spread, { after: true });
     yield* this.alongside(this.swingRound(width, true), spread, { after: true });
     // Fast, shallow beats of the outer wing, about twice its flying wingbeat (Peeters: "rapid, shallow, almost
@@ -747,8 +747,9 @@ export abstract class Patagioenas extends Columbidae {
 
   protected override feedInFlock(): Script {
     const reach = { neck: 1.5, head: 0.3, pitch: this.restingPose().pitch - 0.2 };
-    // Hanging, wings and tail half spread to steady it (Peeters 1962).
-    return this.swallowFruit(reach, 4, { hang: 0.4, hangPose: { flap: -0.35, tailFan: 0.5 } });
+    // Hanging, wings and tail half spread to steady it (Peeters 1962). The flock's first bird hangs for its first piece,
+    // so every run shows some hanging (owner decision 10).
+    return this.swallowFruit(reach, 4, { hang: 0.4, hangPose: { flap: -0.35, tailFan: 0.5 }, hangFirst: !this.flock || this.flock.birds[0] === this });
   }
 
   /**

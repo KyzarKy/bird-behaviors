@@ -1052,7 +1052,7 @@ const CLAIMS: Claim[] = [
   // Band-tailed Pigeon (research/birds/columbidae.md: Peeters 1962, Grinnell & Storer 1924, BirdWeb, Audubon, All About Birds).
   {
     species: 'Band-tailed Pigeon', scene: 'yard', behavior: 'displayFlight',
-    claim: 'A male glides out from a treetop on fully spread wings and tail, head stretched forward',
+    claim: 'A male glides out from a high perch on fully spread wings and tail, head stretched forward',
     check({ rows }) {
       // The last perched row high in a tree before it takes off for the display, and the first second after it.
       const start = rows.findIndex((r, i) => r.state === 'perch' && r.alt >= 30 && rows[i + 1]?.state === 'air');
@@ -1088,7 +1088,7 @@ const CLAIMS: Claim[] = [
   },
   {
     species: 'Band-tailed Pigeon', scene: 'yard', behavior: 'displayFlight',
-    claim: 'Near the end the wingtips quiver in fast, shallow beats and he slows before landing',
+    claim: 'Near the end the wingtips quiver in fast, shallow beats and he slows as he finishes the circle',
     check({ rows }) {
       const air = rows.filter((r) => r.state === 'air' && r.neckExt > 1.3);
       // The quivering stretch: wings beating off their set height, but within a fifth of it either way.

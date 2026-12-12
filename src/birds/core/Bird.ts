@@ -632,10 +632,11 @@ export abstract class Bird {
    * share of the pieces it tips over for and picks hanging upside down by its feet, holding `hangPose` (wings and tail
    * half open for balance), and the next piece after a hang is a lower one where there is one: it drops down the tree.
    */
-  protected *swallowFruit(reach: Partial<NumericPose>, count: number, { hang = 0, hangPose = {} }: { hang?: number; hangPose?: Partial<NumericPose> } = {}): Script {
+  protected *swallowFruit(reach: Partial<NumericPose>, count: number, { hang = 0, hangPose = {}, hangFirst = false }: { hang?: number; hangPose?: Partial<NumericPose>; hangFirst?: boolean } = {}): Script {
     let below = Infinity;
     for (let i = 0, waits = 0; i < count; i++) {
-      let upside = Math.random() < hang;
+      // `hangFirst`: its first piece is taken hanging, if one can be, so a run always shows it.
+      let upside = (hangFirst && i === 0) || Math.random() < hang;
       let berry = this.pieceInReach(reach, upside, below);
       if (!berry && upside) berry = this.pieceInReach(reach, (upside = false), below);
       if (!berry) {
