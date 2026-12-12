@@ -690,6 +690,25 @@ const CLAIMS: Claim[] = [
   },
   // Vaux's Swift (research/birds/apodidae.md).
   {
+    species: "Vaux's Swift", scene: 'yard', behavior: 'preen',
+    claim: 'Wings set, coasting a moment between bursts of rapid wingbeats: its glides are short',
+    check({ rows }) {
+      // The glide: the longest run of frames with the wings held still (set). Short pauses in flapping flight don't count.
+      const air = rows.filter((r) => r.state === 'air');
+      let best = [0, 0];
+      for (let i = 1, start = 0; i < air.length; i++) {
+        if (air[i].flap !== air[i - 1].flap) start = i;
+        else if (i - start > best[1] - best[0]) best = [start, i];
+      }
+      const beats = (rs: typeof air) => rs.filter((r, i) => i > 0 && r.flap !== rs[i - 1].flap).length;
+      expect(beats(air.slice(0, best[0])), 'wingbeats before the glide').toBeGreaterThan(5);
+      expect(beats(air.slice(best[1] + 1)), 'wingbeats after the glide').toBeGreaterThan(5);
+      const glide = (best[1] - best[0]) / 30;
+      expect(glide, 'a glide, seconds').toBeGreaterThan(0.3);
+      expect(glide, 'a short glide, seconds').toBeLessThan(3);
+    },
+  },
+  {
     species: "Vaux's Swift", scene: 'yard', behavior: 'roostDrop',
     claim: 'The flock swirls above a hollow tree, swooping in as if to enter; the first few drop in and the rest pour after them, feet first with wings held high, and out of sight',
     check({ birds }) {

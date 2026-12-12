@@ -1102,7 +1102,7 @@ export abstract class Apodidae extends Apodiformes {
     },
     preen: {
       label: 'Glide',
-      cue: 'Wings set, held in a shallow V, coasting. Swifts do not preen or call from a perch because they have none, so the only pause in the flicker is the glide.',
+      cue: 'Wings set, coasting a moment between bursts of rapid wingbeats: its glides are short.',
     },
     call: {
       label: 'Call',
@@ -1152,8 +1152,12 @@ export abstract class Apodidae extends Apodiformes {
     yield* this.flyTo(this.airSpot(), { land: false });
   }
 
+  /** A short coast on set wings between bursts of flapping [SIB: Vaux's glides less, and for shorter periods]. */
   override *preen(): Script {
-    yield* this.flyTo(this.airSpot(), { land: false, glide: true });
+    const a = this.airSpot();
+    yield* this.flyTo({ x: this.pos.x + (a.x - this.pos.x) * 0.3, y: a.y }, { land: false });
+    yield* this.flyTo(a, { land: false, glide: true });
+    yield* this.flyTo(this.airSpot(), { land: false });
   }
 
   /** Already in the air, the flock closes up as it crosses the scene, then swings round together where it has got to. */
