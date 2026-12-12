@@ -587,7 +587,7 @@ export abstract class Rallidae extends Gruiformes {
     forage: {
       eats: ['eelgrass', 'grass'],
       label: 'Dive and graze',
-      cue: 'Dives from the surface and comes up with a strand of green in the bill, and a neighbour chases it to snatch it. It also tips up in the shallows like a dabbling duck, and comes ashore to graze on the grass.',
+      cue: 'Dives from the surface and comes up with a strand of green in the bill, and a neighbour chases it, trying to snatch it. It also tips up in the shallows like a dabbling duck, and comes ashore to graze on the grass.',
     },
     bunchUp: {
       label: 'Bunch up against an eagle',
@@ -672,8 +672,11 @@ export abstract class Rallidae extends Gruiformes {
     // A short chase, about a second [TR13], both running over the surface, the neighbour close behind.
     thief.pose.facing = away;
     const run = Math.min(8, away > 0 ? range[1] - b0 : b0 - range[0]);
-    yield* this.runOnWater(b0 + away * run, 1, { pitch: 0.2, neck: 0.3 }, (clock, dt) => {
+    // It flees head up; the neighbour charges head low and level [GU52].
+    yield* this.runOnWater(b0 + away * run, 1, { pitch: 0.2, neck: 0.8 }, (clock, dt) => {
       thief.pos.x = near + (this.pos.x - b0);
+      thief.pose.neck = 0.05;
+      thief.pose.pitch = 0;
       this.patterStep(thief, clock, dt);
     });
     thief.pose.patter = thief.pose.stride = thief.pose.flap = 0;

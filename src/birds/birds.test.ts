@@ -838,7 +838,7 @@ describe('food in the scene', () => {
   // A bird feeds alone unless the behavior cannot happen without another bird: a waxwing hands its berry to a
   // neighbor, a robber chases the bird carrying the fish. Flock feeders feed alone until the scene has a flock setting.
   // The sapsucker guards its wells: another bird comes in and is chased off (research/birds/picidae.md, AAB life history).
-  // A coot comes up with weed and a neighbour chases it to snatch it (research/birds/rallidae.md, TR13).
+  // A coot comes up with weed and a neighbour chases it, trying to snatch it (research/birds/rallidae.md, TR13).
   const NEEDS_OTHERS = new Set(['Cedar Waxwing:forage', 'American Coot:forage', 'Parasitic Jaeger:forage', 'Heermann’s Gull:pirate', 'Red-breasted Sapsucker:forage']);
 
   // Every feeding behavior ends with the bird eating: it takes its food at least once, always where that food is,

@@ -656,7 +656,7 @@ const CLAIMS: Claim[] = [
   },
   {
     species: 'American Coot', scene: 'beach', behavior: 'forage',
-    claim: 'Dives and comes up with a strand of green in the bill, and a neighbour chases it to snatch it',
+    claim: 'Dives and comes up with a strand of green in the bill, and a neighbour chases it, trying to snatch it',
     check({ rows, size }) {
       const surfaced = rows.findIndex((r, i) => i > 0 && rows[i - 1].state === 'under' && r.state === 'afloat');
       expect(surfaced, 'dives and comes up').toBeGreaterThan(0);
@@ -667,6 +667,8 @@ const CLAIMS: Claim[] = [
       expect(near.length / 30, 'the neighbour at it, seconds').toBeGreaterThan(0.8);
       const moving = near.filter((r, i) => i > 0 && Math.abs(r.x - near[i - 1].x) > 0.01);
       expect(moving.length / 30, 'a short chase, seconds').toBeGreaterThan(0.5);
+      // The chase is a run over the surface, both birds pattering [TR13, GU52].
+      expect(near.filter((r) => r.patter > 0.5 && r.others[0][4] > 0.5).length / 30, 'both running on the water, seconds').toBeGreaterThan(0.5);
       expect(Math.min(...held.map((r) => Math.abs(r.others[0][0] - r.x))) / size, 'never on top of it').toBeGreaterThan(0.6);
     },
   },
