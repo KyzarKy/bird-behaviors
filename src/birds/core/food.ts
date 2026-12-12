@@ -147,7 +147,7 @@ const FIR: [number, number, number][] = [[12, 32.5, 5.4], [11.5, 26, 7], [12.5, 
 export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> = {
   yard: {
     berries: { x: [45, 56], y: 6, units: inCrowns(16, SHRUB).map((p) => ({ x: p.x, y: Math.max(1.2, p.y + 1.2) })) },
-    acorns: { x: [80, 92], y: 0, units: [...inCrowns(12, OAK), ...along(3, 82, 91)] },
+    acorns: { x: [75, 92], y: 0, units: [...inCrowns(12, OAK), ...along(3, 82, 91)] },
     cones: { x: [5, 21], y: 22, units: inCrowns(9, FIR) },
     // A sapsucker's wells on the oak: horizontal rows across the trunk, stacked tightly, row above row, in a patch about
     // the bird's body size (research/birds/picidae.md: BirdWeb, Audubon, ML 417418551).
