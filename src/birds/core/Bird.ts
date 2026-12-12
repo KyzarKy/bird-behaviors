@@ -717,8 +717,9 @@ export abstract class Bird {
     const { land, water, props } = this.world.habitat;
     const rocks = opts.onRocks ? props.filter((o) => o.kind === 'rock') : [];
     const around = rocks.length ? (Math.min(...rocks.map((o) => o.x - o.w / 2)) + Math.max(...rocks.map((o) => o.x + o.w / 2))) / 2 : undefined;
-    // The flock's room over the rocks, so the whole roost is in it.
-    if (around !== undefined) this.flock?.moveTo(around);
+    // The flock's room takes in the rocks and runs up to the water's edge, the rocks at that end and open shore behind
+    // them, so birds that don't fit on the rocks stand on the sand beside them instead of on one another.
+    if (around !== undefined) this.flock?.moveTo(water ? Math.min(around, water.from - FRAME.width / 2) : around);
     // Shoulder to shoulder, closer still if that is what it takes to fit (`spacing`, body lengths, loosens it). A
     // loafing flock takes its places before anyone moves, inside the flock's box, and goes to them exactly (as a raft
     // does), so the birds keep their space.
