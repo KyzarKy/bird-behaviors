@@ -478,6 +478,7 @@ export abstract class Bird {
     if (this.holdTimer > 0 && (this.holdTimer -= dt) <= 0) this.hold(null);
     this.others?.(dt);
     const done = this.script.next(dt).done;
+    this.rollOver(dt);
     if (done) {
       this.world.feeders.delete(this);
       if (this.current) {
@@ -490,6 +491,47 @@ export abstract class Bird {
       this.script = null;
     }
   }
+
+  /**
+   * A flying bird never swaps sides in one frame. When its facing turns over in the air (a circle, a wheel, a flight
+   * back the way it came) while it is not already rolled edge-on, it rolls over instead: the body narrows to its
+   * edge over `TURN_SECONDS`, the facing turns over at the narrowest, and it rolls back, as in swingRound. Run after
+   * every script step, so every flight that turns gets it.
+   */
+  private rollOver(dt: number): void {
+    const p = this.pose;
+    const t = this.turn;
+    // A script that sets roll every frame (a teeter, a swing) keeps it; one that doesn't is back to level after a turn.
+    const own = t && p.roll !== t.roll ? p.roll : 0;
+    if (!this.airborne || !this.wasAirborne) {
+      if (t) p.roll = own;
+      this.turn = null;
+    } else if (t) {
+      // Once started, a turn is finished (a script that sets its facing only once can't be told from one turning back).
+      t.elapsed += dt;
+      const k = Math.min(1, t.elapsed / Bird.TURN_SECONDS);
+      p.facing = k < 0.5 ? t.from : t.from === 1 ? -1 : 1;
+      const edge = 1.45 * Math.sin(Math.PI * k);
+      p.roll = Math.abs(own) > edge ? own : edge;
+      t.roll = p.roll;
+      if (k >= 1) {
+        p.roll = own;
+        this.turn = null;
+      }
+    } else if (p.facing !== this.lastFacing && Math.cos(p.roll) > 0.5 && p.rotation === 0) {
+      this.turn = { from: this.lastFacing, elapsed: 0, roll: p.roll };
+      p.facing = this.lastFacing;
+      this.rollOver(0);
+      return;
+    }
+    this.lastFacing = p.facing;
+    this.wasAirborne = this.airborne;
+  }
+  /** How long a roll-over takes (see rollOver). */
+  static readonly TURN_SECONDS = 0.3;
+  private turn: { from: 1 | -1; elapsed: number; roll: number } | null = null;
+  private lastFacing: 1 | -1 = 1;
+  private wasAirborne = false;
 
   // -------------------------------------------------------------- behaviors
 
@@ -590,10 +632,11 @@ export abstract class Bird {
    * share of the pieces it tips over for and picks hanging upside down by its feet, holding `hangPose` (wings and tail
    * half open for balance), and the next piece after a hang is a lower one where there is one: it drops down the tree.
    */
-  protected *swallowFruit(reach: Partial<NumericPose>, count: number, { hang = 0, hangPose = {} }: { hang?: number; hangPose?: Partial<NumericPose> } = {}): Script {
+  protected *swallowFruit(reach: Partial<NumericPose>, count: number, { hang = 0, hangPose = {}, hangFirst = false }: { hang?: number; hangPose?: Partial<NumericPose>; hangFirst?: boolean } = {}): Script {
     let below = Infinity;
     for (let i = 0, waits = 0; i < count; i++) {
-      let upside = Math.random() < hang;
+      // `hangFirst`: its first piece is taken hanging, if one can be, so a run always shows it.
+      let upside = (hangFirst && i === 0) || Math.random() < hang;
       let berry = this.pieceInReach(reach, upside, below);
       if (!berry && upside) berry = this.pieceInReach(reach, (upside = false), below);
       if (!berry) {
@@ -695,8 +738,9 @@ export abstract class Bird {
     const { land, water, props } = this.world.habitat;
     const rocks = opts.onRocks ? props.filter((o) => o.kind === 'rock') : [];
     const around = rocks.length ? (Math.min(...rocks.map((o) => o.x - o.w / 2)) + Math.max(...rocks.map((o) => o.x + o.w / 2))) / 2 : undefined;
-    // The flock's room over the rocks, so the whole roost is in it.
-    if (around !== undefined) this.flock?.moveTo(around);
+    // The flock's room takes in the rocks and runs up to the water's edge, the rocks at that end and open shore behind
+    // them, so birds that don't fit on the rocks stand on the sand beside them instead of on one another.
+    if (around !== undefined) this.flock?.moveTo(water ? Math.min(around, water.from - FRAME.width / 2) : around);
     // Shoulder to shoulder, closer still if that is what it takes to fit (`spacing`, body lengths, loosens it). A
     // loafing flock takes its places before anyone moves, inside the flock's box, and goes to them exactly (as a raft
     // does), so the birds keep their space.
@@ -1257,9 +1301,14 @@ export abstract class Bird {
       this.pos.x = clamp(center.x - radius * Math.cos(angle), 1, 99);
       // Climbing in the thermal, as high as the scene allows, or the top of the box in a flock.
       this.pos.y = Math.min(Math.max(y0, Math.min(box ? box.y[1] : this.sky, y0 + rise)), y0 + t * 0.9 * f.glide);
-      // Round the far and near sides of the circle it is flying toward or away from us: it keeps its facing there
-      // (see flightPose), so leaving the circle there it doesn't flip one way and straight back.
-      if (Math.abs(this.vel.x) > Math.max(1, 0.5 * radius * w)) p.facing = this.vel.x > 0 ? 1 : -1;
+      // Round the far and near sides of the circle it flies toward or away from us, so it is seen edge-on there,
+      // narrowest as it heads straight at us or away, and turns to face the other way at that moment (see rollOver).
+      const across = Math.sin(angle);
+      if (across !== 0) p.facing = across > 0 ? 1 : -1;
+      // The circle starts where it heads toward or away from us: it rolls into that over a turn's length, not at once
+      // (a facing it came in with the other way turns over in rollOver).
+      const edge = 1.45 * Math.max(0, 1 - Math.abs(across) / 0.5) * Math.min(1, t / Bird.TURN_SECONDS);
+      p.roll = 0;
       p.wings = 'open';
       p.pitch = 0.05;
       p.neck = 0.25;
@@ -1270,8 +1319,11 @@ export abstract class Bird {
       } else if (f.setWing !== undefined) this.setWings();
       // Banking through the turn shows first the top of the wings, then the underside.
       else p.flap = 0.25 + 0.45 * Math.cos(angle);
+      // A roll the wings set (a teeter) shows unless the turn rolls it further.
+      if (Math.abs(p.roll) < edge) p.roll = edge;
       this.adjustFlightPose();
     }
+    p.roll = 0;
     // It leaves the circle at full speed the way it faces. Only the part of its speed across the scene was kept
     // above, and from close to nothing the next flight would start off whichever way that happened to point.
     this.vel = { x: p.facing * radius * w, y: 0 };
