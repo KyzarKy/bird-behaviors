@@ -2,7 +2,7 @@
  * Yard birds from three orders: woodpeckers (extending Picidae), pigeons and
  * doves, swifts (extending Apodiformes) and nighthawks.
  */
-import { Bird, clamp, drawnFlapRate, rand, type Pose } from '../core/Bird';
+import { Bird, clamp, drawnFlapRate, rand, type NumericPose, type Pose } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Vec } from '../core/traits';
 import type { Trunk, World } from '../core/World';
 import { GALL_TOP, WELL } from '../core/food';
@@ -689,8 +689,9 @@ export abstract class Patagioenas extends Columbidae {
       cue: 'A male glides out from a high perch on fully spread wings and tail, head stretched forward, and sails a wide circle with a chirping call. Near the end the wingtips quiver in fast, shallow beats and he slows as he finishes the circle. It marks his nesting grove; several males often fly it at once.',
     },
     feedTogether: {
-      // The yard's fruiting tree is the oak: Band-tailed Pigeons hang upside down for acorns too (All About Birds; Willard 1916 in Peeters 1962).
-      eats: 'acorns',
+      // Acorns in the oak and berries in the yard shrub, both sourced ("acorns or berries": All About Birds; Willard 1916
+      // in Peeters 1962). The yard has no other fruiting tree (owner decision 7).
+      eats: ['acorns', 'berries'],
       label: 'Feed together in a fruiting tree',
       cue: 'The flock settles into a fruiting tree and spreads through the crown, climbing out along thin branches. Some tip forward and hang upside down by their feet, wings and tail half open, to pick acorns or berries, then drop to a lower branch.',
     },
@@ -749,7 +750,26 @@ export abstract class Patagioenas extends Columbidae {
     const reach = { neck: 1.5, head: 0.3, pitch: this.restingPose().pitch - 0.2 };
     // Hanging, wings and tail half spread to steady it (Peeters 1962). The flock's first bird hangs for its first piece,
     // so every run shows some hanging (owner decision 10).
-    return this.swallowFruit(reach, 4, { hang: 0.4, hangPose: { flap: -0.35, tailFan: 0.5 }, hangFirst: !this.flock || this.flock.birds[0] === this });
+    return this.acornsThenBerries(reach);
+  }
+
+  /** Done in the oak and ready for the shrub (see acornsThenBerries). */
+  private doneInOak = false;
+
+  /**
+   * Two acorns in the oak, then on to the berries in the shrub for two more. The flock waits until every bird is done
+   * in the oak, so its room moves to the shrub once, for all of them.
+   */
+  private *acornsThenBerries(reach: Partial<NumericPose>): Script {
+    const hangPose = { flap: -0.35, tailFan: 0.5 };
+    const f = this.flock;
+    this.doneInOak = false;
+    yield* this.swallowFruit(reach, 2, { hang: 0.4, hangPose, hangFirst: !f || f.birds[0] === this });
+    this.doneInOak = true;
+    for (let t = 0; f && t < 10 && f.birds.some((b) => !(b as Patagioenas).doneInOak); t += 0.5) yield* this.lookAround(0.5);
+    this.feedOn('berries');
+    this.feedUp();
+    yield* this.swallowFruit(reach, 2, { hang: 0.4, hangPose });
   }
 
   /**

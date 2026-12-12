@@ -1119,7 +1119,10 @@ const CLAIMS: Claim[] = [
       // At some moment most of the flock is up in the oak's crown, not flying.
       const up = (i: number) => birds.filter((b) => b.rows[i].state !== 'air' && b.rows[i].alt > 15).length;
       expect(Math.max(...Array.from({ length: rows }, (_, i) => up(i))), 'most of the flock in the crown at once').toBeGreaterThanOrEqual(Math.ceil(n * 0.75));
-      for (const b of birds) for (const r of b.rows) if (r.carry) expect(r.alt, `${r.t}: feeds up in the tree, not on the ground`).toBeGreaterThan(10);
+      // Acorns up in the oak; the berries after them up in the yard shrub, off the ground (owner decision 7).
+      for (const b of birds) for (const r of b.rows) if (r.carry === 'acorn') expect(r.alt, `${r.t}: acorns up in the tree, not on the ground`).toBeGreaterThan(10);
+      for (const b of birds) for (const r of b.rows) if (r.carry === 'berry') expect(r.state, `${r.t}: berries up in the shrub, not on the ground`).not.toBe('ground');
+      for (const item of ['acorn', 'berry']) expect(birds.some((b) => b.rows.some((r) => r.carry === item)), `picks ${item === 'acorn' ? 'acorns' : 'berries'}`).toBe(true);
       // Moves from twig to twig on its feet, without flying.
       const climbers = birds.filter((b) => b.rows.some((r, i) => i > 0 && r.state === 'perch' && b.rows[i - 1].state === 'perch' && r.alt > 15 && Math.hypot(r.x - b.rows[i - 1].x, r.y - b.rows[i - 1].y) > 0.15));
       expect(climbers.length, 'climbing about').toBeGreaterThanOrEqual(Math.ceil(n / 3));
