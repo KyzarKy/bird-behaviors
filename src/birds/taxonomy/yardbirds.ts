@@ -1183,14 +1183,27 @@ export abstract class Apodidae extends Apodiformes {
     this.flock?.moveTo(40);
     const birds = this.flock?.birds ?? [this];
     const i = Math.max(0, birds.indexOf(this));
-    // Each on its own circle, so the flock swirls over the top rather than flying as one.
-    yield* this.soarCircles(6, { x: rim.x + rand(4, 12), y: rim.y + rand(7, 14) }, rand(5, 10));
-    // Swooping in at the top as if to enter, and up again.
-    yield* this.flyTo({ x: rim.x + rand(-2, 2), y: rim.y + rand(3, 5) }, { land: false, speed: 1.5 });
-    yield* this.flyTo({ x: rim.x + rand(6, 12), y: rim.y + rand(9, 13) }, { land: false });
+    // A swirl over the top: each bird on its own height and turn, flapping, the circles tightening and dropping
+    // toward the opening like a funnel [AAB-ID, BN1].
+    const phase = rand(0, 2 * Math.PI);
+    const high = rand(6, 16);
+    const swirl = function* (this: Apodidae, laps: number, from: number, to: number): Script {
+      const steps = Math.max(1, Math.round(laps * 4));
+      for (let k = 1; k <= steps; k++) {
+        const u = k / steps;
+        const r = 10 - 6 * (from + (to - from) * u);
+        const h = high * (1 - 0.7 * (from + (to - from) * u)) + 2;
+        const at = phase + (k * Math.PI) / 2;
+        yield* this.flyTo({ x: rim.x + 3 + r * Math.cos(at), y: rim.y + h + 0.3 * r * Math.sin(at) }, { land: false });
+      }
+    };
+    yield* swirl.call(this, 1.5, 0, 0.4);
+    // Swooping in at the top as if to enter, and up again [BOW].
+    yield* this.flyTo({ x: rim.x + rand(-1.5, 1.5), y: rim.y + rand(2.5, 4) }, { land: false, speed: 1.5 });
+    yield* this.flyTo({ x: rim.x + rand(5, 10), y: rim.y + high * 0.6 + 2 }, { land: false });
     // The first few go in, then the rest pour in after them, one close behind another.
     const first = 3;
-    yield* this.soarCircles(i < first ? 0.5 + i * 0.4 : 2.2 + (i - first) * 0.15, { x: rim.x + rand(3, 9), y: rim.y + rand(6, 11) }, rand(4, 7));
+    if (i >= first) yield* swirl.call(this, 0.5 + (i - first) * 0.05, 0.4, 0.9);
     yield* this.flyTo({ x: rim.x, y: rim.y + 2.5 }, { land: false, speed: 1.4 });
     yield* this.dropInto(rim);
     // Hanging inside until the whole flock is in, and a little longer.
