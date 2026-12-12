@@ -71,6 +71,97 @@ function bouts(rows: Trace['rows']) {
   }, []);
 }
 
+type Row = Trace['rows'][number];
+
+/**
+ * An oystercatcher's mussel, from its trace: where the shell it opened lies (the first piece gone), when it opened,
+ * the blows before that (each a drop of the bill tip onto the shell from at least `rise` higher, within 0.15 s), and
+ * whether it hammered (eight blows or more) or stabbed.
+ */
+function mussel(rows: Row[], rise = 1) {
+  // The shell opened in these rows: the first piece gone that wasn't gone at their start.
+  const was = new Set(rows[0].gone.map(([x, y]) => `${x},${y}`));
+  const open = rows.findIndex((r) => r.gone.some(([x, y]) => !was.has(`${x},${y}`)));
+  expect(open, 'opens a mussel').toBeGreaterThan(0);
+  const [sx, sy] = rows[open].gone.find(([x, y]) => !was.has(`${x},${y}`))!;
+  const at = (r: Row) => Math.hypot(r.bill[0] - sx, r.bill[1] - sy) < 0.8;
+  const blows: number[] = [];
+  for (let i = 5; i < open; i++)
+    if (at(rows[i]) && !at(rows[i - 1]) && rows.slice(i - 5, i).some((q) => q.bill[1] - rows[i].bill[1] >= rise)) blows.push(i);
+  return { open, sx, sy, at, blows, hammer: blows.length >= 8 };
+}
+
+/**
+ * An oystercatcher's run split into its two mussels (owner decision 10: two a run): the second starts when, after the
+ * first is open and eaten, it is back on the bed looking (walking, head forward and bill angled down).
+ */
+function twoMussels(rows: Row[]): Row[][] {
+  const first = mussel(rows).open;
+  const next = rows.findIndex((r, i) => i > first + 60 && r.state === 'ground' && r.speed > 0.3 && r.head <= -0.5 && r.head >= -1.1);
+  expect(next, 'goes on to a second mussel').toBeGreaterThan(0);
+  return [rows.slice(0, next), rows.slice(next - 1)];
+}
+
+/** One mussel of the Black Oystercatcher forage claim, on that mussel's rows. */
+function checkMussel(rows: Row[], size: number) {
+    const { open, sx, at, blows, hammer } = mussel(rows);
+    expect(blows.length, 'a blow onto the shell').toBeGreaterThanOrEqual(1);
+    const first = blows[0];
+    // Looking: on foot over the bed before the first blow, head forward and bill angled down, ready.
+    const search = rows.slice(0, first).filter((r) => r.state === 'ground' && r.speed > 0.3 && r.head <= -0.5 && r.head >= -1.1);
+    expect(search.length / 30, 'walks the bed, bill ready, seconds').toBeGreaterThanOrEqual(0.5);
+    // The blow is sharp: from well above the shell down onto it in no more than 0.15 s.
+    expect(rows.slice(first - 5, first).some((q) => q.bill[1] - rows[first].bill[1] >= 1), 'a sharp blow').toBe(true);
+    if (hammer) {
+      // Blow after blow, the bill drawn back by at least a fifth of a body length each time, chips flying.
+      expect(blows.length, 'hammers').toBeGreaterThanOrEqual(8);
+      const lifts = blows.map((i) => Math.max(...rows.slice(i - 5, i).map((q) => q.bill[1])) - rows[i].bill[1]);
+      expect(Math.min(...lifts), 'hard blows, the bill drawn well back').toBeGreaterThanOrEqual(size / 5);
+      expect(rows.slice(first, open + 1).some((r) => r.chipsDown > 0), 'shell chips').toBe(true);
+    } else {
+      // A few fast jabs: the bill jerked up and driven in again, three times or more within a second, ending deeper.
+      const after = rows.slice(first, first + 30);
+      const jabs = peaks(after, (r) => r.bill[1], 0.2);
+      expect(jabs.length, 'a few fast jabs').toBeGreaterThanOrEqual(3);
+      const lastJab = first + jabs.at(-1)!;
+      const settled = rows.slice(lastJab).find((r) => Math.abs(r.bill[1] - Math.min(...rows.slice(lastJab, lastJab + 8).map((q) => q.bill[1]))) < 0.01)!;
+      expect(settled.bill[1], 'deeper in than the first blow').toBeLessThan(rows[first].bill[1] - 0.15);
+      // The lever: the bill tip held in the shell while the head rocks to and fro, or while it steps round it.
+      const lever = rows.slice(rows.indexOf(settled), open);
+      expect(lever.length / 30, 'levers, seconds').toBeGreaterThanOrEqual(0.8);
+      const still = Math.max(...lever.map((r) => Math.hypot(r.bill[0] - settled.bill[0], r.bill[1] - settled.bill[1])));
+      expect(still, 'bill held in the shell').toBeLessThan(0.15);
+      const rocks = peaks(lever, (r) => r.head, 0.15).length;
+      const walked = Math.abs(lever.at(-1)!.x - lever[0].x) >= 0.5 && lever.some((r) => Math.abs(r.stride) > 0.3);
+      expect(rocks >= 3 || walked, 'twists its head or walks round the shell').toBe(true);
+    }
+    // Snips: the bill opening and closing at the open shell, three times or more.
+    const eat = rows.slice(open, open + 60);
+    expect(peaks(eat.filter(at), (r) => r.beakOpen, 0.15).length, 'snips out the meat').toBeGreaterThanOrEqual(3);
+    // The empty shell stays where it was, and the bird walks off from it.
+    expect(rows.slice(open, -1).every((r) => r.gone.some(([x]) => x === sx)), 'shell left lying, until the behavior ends').toBe(true);
+    expect(Math.abs(rows.at(-1)!.x - sx), 'walks away from the shell').toBeGreaterThan(Math.abs(rows[open].x - sx) + 0.5 * size);
+}
+
+/** Indexes of the local peaks of `v` over `rows` that stand at least `by` above the dips on either side. */
+function peaks(rows: Row[], v: (r: Row) => number, by: number): number[] {
+  const out: number[] = [];
+  let low = Infinity, best = -1;
+  rows.forEach((r, i) => {
+    const x = v(r);
+    if (best < 0) {
+      low = Math.min(low, x);
+      if (x - low >= by) best = i;
+    } else if (x > v(rows[best])) best = i;
+    else if (v(rows[best]) - x >= by) {
+      out.push(best);
+      best = -1;
+      low = x;
+    }
+  });
+  return out;
+}
+
 /** Rows where the bird clings to bark or a stem (turned onto its side). */
 const clingRow = (r: Trace['rows'][number]) => Math.abs(Math.abs(r.rotation) - Math.PI / 2) < 0.05;
 /** Which side of what it clings to the bird is on (1: right of it), and whether its head is down. */
@@ -863,7 +954,114 @@ const CLAIMS: Claim[] = [
       expect(rise.length / birds.length, 'climbing on the rising air').toBeGreaterThanOrEqual(0.8);
     },
   },
+  // Black Oystercatcher (research/birds/haematopodidae.md).
+  {
+    species: 'Black Oystercatcher', scene: 'beach', behavior: 'forage',
+    claim: 'Walks over the mussel bed looking, stabs the bill in with one sharp blow and a run of fast jabs (or hammers until the shell breaks), levers it open by twisting the head or walking round the shell, snips out the meat, and leaves the shell behind, for each of its two mussels',
+    check({ rows, size }) {
+      for (const part of twoMussels(rows)) checkMussel(part, size);
+    },
+  },
+  {
+    species: 'Black Oystercatcher', scene: 'beach', behavior: 'forage',
+    claim: 'Every run shows each part: a stabber stabs a shell that stays shut, then levers one open by twisting its head and the other by walking round it',
+    check({ rows }) {
+      const [a, b] = twoMussels(rows);
+      if (mussel(a).hammer) return void expect(mussel(b).hammer, 'a hammerer keeps to hammering').toBe(true);
+      expect(mussel(b).hammer, 'a stabber keeps to stabbing').toBe(false);
+      // A failed stab: a sharp drop of the bill before the shell it opens, away from that shell.
+      const { open, sx } = mussel(a);
+      const tries = a.slice(5, open).filter((r, i) => r.bill[1] < a[i].bill[1] - 1 && Math.abs(r.bill[0] - sx) > 0.8);
+      expect(tries.length, 'a stab at a shell that stays shut').toBeGreaterThan(0);
+      const walked = (part: Row[]) => part.slice(0, mussel(part).open).some((r) => Math.abs(r.stride) > 0.3 && r.head < -0.95);
+      expect([walked(a), walked(b)], 'twists one open, walks round the other').toEqual([false, true]);
+    },
+  },
+  {
+    species: 'Black Oystercatcher', scene: 'beach', behavior: 'roostTogether',
+    claim: 'The flock crowds together on a rock or point, the pairs keeping together, to sleep and preen, then spreads out',
+    check({ birds, size }) {
+      const world = new World(HABITATS.beach);
+      const water = HABITATS.beach.water!.from;
+      // Mid-roost: when every bird has settled (none moving), the latest any of them arrives.
+      const settled = (b: BirdTrace, i: number) => b.rows[i].speed < 0.05 && b.rows[i].state !== 'air';
+      const k = birds[0].rows.findIndex((_, i) => i > 30 && birds.every((b) => b.rows.slice(i, i + 15).every((_, j) => settled(b, i + j))));
+      expect(k, 'all settle').toBeGreaterThan(0);
+      const now = birds.map((b) => b.rows[k]);
+      const xs = now.map((r) => r.x).sort((a, b) => a - b);
+      // Crowded, but no bird on another (owner decision 6): a dozen stand within about five and a half body lengths.
+      expect(xs.at(-1)! - xs[0], 'crowded: the whole flock within a few body lengths').toBeLessThanOrEqual(5.5 * size);
+      expect(xs.at(-1)!, 'on the shore, short of the water').toBeLessThan(water);
+      const onRock = now.filter((r) => r.state === 'perch' && world.rockTop(r.x) > 0.3 && Math.abs(r.y - world.rockTop(r.x)) < 0.1);
+      // The rocks hold the middle of the row; birds that don't fit stand on the ground beside them, not heaped on one
+      // another (owner decision 6, notes/anim-audit/HANDOFF.md: no added rocks).
+      expect(onRock.length / birds.length, 'the rocks full, a third of the flock or more up on them').toBeGreaterThanOrEqual(1 / 3);
+      // Mates side by side: neighbors alternate close (a pair) and further apart (the next pair).
+      const gaps = xs.slice(1).map((x, i) => x - xs[i]);
+      const within = gaps.filter((_, i) => i % 2 === 0), between = gaps.filter((_, i) => i % 2 === 1);
+      const mean = (v: number[]) => v.reduce((s, g) => s + g, 0) / v.length;
+      expect(mean(within), 'mates closer together than pair to pair').toBeLessThan(0.7 * mean(between));
+      // Asleep (sitting down, head sunk) and preening (bill into the feathers), both, and for seconds.
+      const sleepers = birds.filter((b) => b.rows.filter((r) => r.crouch >= 0.9 && r.neck < 0.5).length / 30 >= 4);
+      const preeners = birds.filter((b) => peaks(b.rows, (r) => -r.head, 1.2).length >= 2);
+      expect(sleepers.length, 'some sleep').toBeGreaterThanOrEqual(2);
+      expect(preeners.length, 'some preen').toBeGreaterThanOrEqual(2);
+      // Then they spread out over the shore, all down on the sand.
+      const end = birds.map((b) => b.rows.at(-1)!);
+      expect(end.every((r) => r.state === 'ground'), 'down off the rocks').toBe(true);
+      const ends = end.map((r) => r.x);
+      // Over the shore as wide as the roost. The roost stands loose enough that no bird is on another (owner decision 6),
+      // which fills the fixed flock frame, so the spread is the step down off the rocks onto the sand across that width.
+      expect(Math.max(...ends) - Math.min(...ends), 'spread out').toBeGreaterThanOrEqual(xs.at(-1)! - xs[0] - 0.3 * size);
+    },
+  },
+  {
+    species: 'Black Oystercatcher', scene: 'beach', behavior: 'piping',
+    claim: 'Two or more birds walk slowly and stiffly side by side, necks stretched, shoulders hunched and bills pointed straight down, bobbing as they call: notes that come faster and faster and run into a trill that fades away',
+    check({ rows, size }) {
+      const show = rows.filter((r) => r.head <= -1.35 && r.neckExt >= 1.3);
+      expect(show.length / 30, 'in the display, seconds').toBeGreaterThanOrEqual(4);
+      // Two or more, beside each other the whole time, walking the same way at the same pace.
+      expect(show.every((r) => r.others.length >= 1), 'two or more').toBe(true);
+      expect(show.every((r) => r.others.every(([x]) => Math.abs(x - r.x) <= 1.6 * size)), 'side by side').toBe(true);
+      const [a, b] = [show[0], show.at(-1)!];
+      const moved = b.x - a.x;
+      expect(Math.abs(moved), 'walks').toBeGreaterThan(0.5 * size);
+      a.others.forEach(([x], i) => expect(Math.abs(b.others[i][0] - x - moved), 'together').toBeLessThan(0.05));
+      // Slowly and stiffly: under half a body length a second, with short strides.
+      expect(Math.abs(moved) / (b.t - a.t) / size, 'slowly').toBeLessThan(0.5);
+      expect(Math.max(...show.map((r) => Math.abs(r.stride))), 'stiff, short strides').toBeLessThanOrEqual(0.5);
+      // Bills straight down (the bill's angle is the head's), shoulders hunched forward of the standing bird.
+      expect(show.every((r) => r.pitch < rows[0].pitch - 0.1 || r.pitch < 0.2), 'shoulders hunched').toBe(true);
+      // Bobbing: the whole body down and up, again and again.
+      expect(peaks(show, (r) => -r.crouch, 0.2).length, 'bobs').toBeGreaterThanOrEqual(5);
+      // The call: notes with shrinking gaps, then a trill (fast flutter) that fades.
+      const notes = peaks(show, (r) => (r.beakOpen >= 0.45 ? 1 : 0), 0.5).map((i) => show[i].t);
+      const gaps = notes.slice(1).map((t, i) => t - notes[i]);
+      const run = gaps.findIndex((g, i) => i > 0 && g > gaps[i - 1] + 0.05);
+      const first = gaps.slice(0, run < 0 ? undefined : run);
+      expect(first.length, 'a run of notes').toBeGreaterThanOrEqual(4);
+      expect(first.at(-1)!, 'faster and faster').toBeLessThan(first[0] - 0.1);
+      const after = show.filter((r) => r.t > notes[first.length] + 0.1 && r.t < notes[first.length] + 1.1);
+      const half = after.length >> 1;
+      const flutter = (v: Row[]) => peaks(v, (r) => r.beakOpen, 0.05).length;
+      expect(flutter(after), 'a trill').toBeGreaterThanOrEqual(5);
+      const amp = (v: Row[]) => Math.max(...v.map((r) => r.beakOpen)) - Math.min(...v.map((r) => r.beakOpen));
+      expect(amp(after.slice(half)), 'fading').toBeLessThan(amp(after.slice(0, half)));
+    },
+  },
 ];
+
+describe('Black Oystercatcher: both ways of opening a mussel, over several runs', () => {
+  // "Some individuals specialize in one or the other technique" (BirdWeb); each stab is levered by twisting or walking round.
+  // No source gives the share, so half and half (owner decision 5).
+  it('forage, seeds 1-6: some birds hammer, some stab', () => {
+    const runs = [1, 2, 3, 4, 5, 6].map((seed) => traceBehavior('Black Oystercatcher', 'beach', 'forage', seed).rows);
+    const hammer = runs.filter((rows) => mussel(rows).hammer).length;
+    expect(hammer, 'some hammer').toBeGreaterThanOrEqual(1);
+    expect(hammer, 'some stab').toBeLessThanOrEqual(5);
+  });
+});
 
 describe('claim checks', () => {
   for (const c of CLAIMS)

@@ -35,6 +35,8 @@ export interface TraceRow {
   holes: [number, number, number, number][];
   /** Chips lying on the ground (thrown with `stay`, they don't fade) and the size they are drawn. */
   chipsDown: number; chipR: number;
+  /** Food pieces taken and not yet back (`World.eat`), each x, y: a mussel opened and left lying as an empty shell. */
+  gone: [number, number][];
   /** Where the other birds in the behavior's story are (`Bird.party`): an intruder chased off, a robber's victim. Each is x, y and its cruising speed (`Bird.cruise`). */
   others: [number, number, number][];
 }
@@ -125,6 +127,7 @@ export class Tracer implements BirdTrace {
       leaping: bird.world.particles.filter((q) => q.kind === 'fish').length,
       holes: bird.world.holes.map((h) => [r2(h.x), r2(h.y), r2(h.w), r2(h.h)]),
       ...chips(bird),
+      gone: bird.world.food.flatMap((f) => f.units.filter((u) => u.gone).map((u): [number, number] => [r2(u.x), r2(u.y)])),
       others: bird.party.map((o) => [r2(o.pos.x), r2(o.pos.y), r2(o.cruise)]),
     });
     this.last = { x, y: bird.pos.y };

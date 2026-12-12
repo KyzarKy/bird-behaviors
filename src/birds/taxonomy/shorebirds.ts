@@ -209,11 +209,11 @@ export abstract class Haematopodidae extends Charadriiformes {
     forage: {
       eats: 'mussels',
       label: 'Open a mussel',
-      cue: 'Stands at the foot of a rock and hammers with short, hard blows, then twists the bill in and levers the shell open. A gull drops the same shellfish from the air instead.',
+      cue: 'Walks over the mussel bed at low tide looking for a shell that gapes, stabs the bill in with one sharp blow and a run of fast jabs, then levers the valves apart by twisting its head or walking round the shell, and snips out the meat, leaving the shell behind. Some birds hammer a shell until it breaks instead. A gull drops the same shellfish from the air instead.',
     },
     roostTogether: {
       label: 'Roost together at high tide',
-      cue: 'When the tide covers the feeding flats, the flock packs close together on the upper beach, every bird facing the same way into the wind, many hunched with the bill tucked into the back feathers, until the water drops again.',
+      cue: 'When the tide covers the feeding rocks, the flock crowds together on a rock or point, the pairs keeping together, to sleep and preen, then spreads out to feed again as the tide falls.',
       flock: true,
     },
   };
@@ -222,26 +222,116 @@ export abstract class Haematopodidae extends Charadriiformes {
     return this.pryShellfish();
   }
 
+  // Crowded onto the rocks in pairs, some asleep and some preening, then out over the shore (research/birds/haematopodidae.md).
+  override *roostTogether(): Script {
+    // Loose enough that no bird stands on another: the rocks hold the middle of the row, the rest stand on the ground
+    // either side (owner decision 6: no added rocks).
+    yield* super.roostTogether({ spacing: 1, mates: 0.35, loaf: true, onRocks: true, spread: true });
+  }
+
+  /**
+   * How this bird opens a mussel. Most find one that gapes and stab it; some hammer a shell until it breaks instead,
+   * and each keeps to its own way ("Some individuals specialize in one or the other technique", research/birds/haematopodidae.md).
+   * No source gives the share of hammerers, so it is half and half (owner decision 5, notes/anim-audit/HANDOFF.md).
+   */
+  protected opener: 'stab' | 'hammer' = Math.random() < 0.5 ? 'hammer' : 'stab';
+
+  /**
+   * Over the mussel bed with the head forward and the bill ready, looking at each shell; then one sharp blow into a
+   * gaping one, the bill driven in by quick hard jerks, and the valves levered apart by twisting the head or by
+   * stepping round the shell with the bill in it (Webster 1941). A stab often fails and the bird walks on to another.
+   * A hammerer strikes the shell again and again until it breaks. The meat is snipped out and the empty shell is left
+   * lying where it was. Two mussels a run, so everything the cue says shows every time (owner decision 10): a stabber's
+   * first stab is at a shell that stays shut, and it levers one open by twisting its head and the other by walking round it.
+   */
   *pryShellfish(): Script {
-    const rock = this.findPerch(['rock'], 'near');
-    yield* this.travelTo(this.mealRange(true) ? this.foodSpot(6) : { x: this.world.clampLand((rock?.x ?? this.pos.x) - 5), y: 0 });
-    // Bill down on a mussel, then hammer and pry at it until it opens.
-    yield* this.peck(1, 0, false);
-    yield* this.reachDown({ pitch: this.restingPose().pitch - 0.9, neck: -1.4, head: -1.5, crouch: 0.45 }, 0.2, this.peckHeight() ?? 0);
-    for (let i = 0; i < 3; i++) {
-      for (let k = 0; k < 5; k++) {
-        yield* this.poseTo({ headThrust: 0.15 }, 0.05);
-        yield* this.poseTo({ headThrust: 0 }, 0.05);
-      }
-      this.world.burst('chip', this.billTip().x, this.billTip().y, 2);
-      yield* this.wait(0.3);
-    }
-    if (this.atFood()) this.take(Infinity);
-    yield* this.relax(0.15);
-    yield* this.poseTo({ head: 0.7, neck: 1.2 }, 0.2);
-    yield* this.wait(0.3);
-    this.hold(null);
+    // Down beside the bed (the mussels sit on the rocks, so the bed is not at ground level: no mealRange(true)).
+    if (!this.mealRange()) return yield* this.relax();
+    yield* this.travelTo(this.foodSpot(6));
+    for (let n = 0; n < 2; n++) yield* this.openMussel(n);
     yield* this.relax();
+  }
+
+  /** The `n`th mussel of a run (see pryShellfish): the first after a failed stab and levered by twisting, the second by walking round. */
+  private *openMussel(n: number): Script {
+    const rest = this.restingPose();
+    const p = this.pose;
+    const SEARCH = { pitch: rest.pitch - 0.15, neck: 0.6, head: -0.75, crouch: 0 };
+    const strike = this.peckPose(1, 0);
+    let low = 0;
+    // A look at a shell that stays shut, and on to the next.
+    yield* this.poseTo(SEARCH, 0.2);
+    yield* this.moveOnGround(this.foodSpot(4).x, 0.45);
+    yield* this.wait(rand(0.4, 0.7));
+    for (let tries = 0; ; tries++) {
+      yield* this.poseTo(SEARCH, 0.2);
+      // Slowly up to the next shell, looking, and a moment's look at it.
+      yield* this.moveOnGround(this.foodSpot(4).x, 0.45);
+      this.turnToFood(() => this.pos.x + p.facing * this.groundReach);
+      yield* this.wait(rand(0.4, 0.7));
+      low = this.peckHeight() ?? 0;
+      // One sharp blow at the edge of the shell.
+      yield* this.reachDown(strike, 0.06, low);
+      if (this.opener === 'hammer' || tries > 0 || n > 0) break;
+      // Shut tight: it gives up on this one.
+      yield* this.wait(0.15);
+    }
+    const down = { pitch: p.pitch, neck: p.neck, head: p.head };
+    if (this.opener === 'hammer') {
+      // Blow after blow, the head drawn well back each time, in two rounds, until the shell breaks.
+      for (let round = 0; round < 2; round++) {
+        for (let k = 0; k < 5; k++) {
+          yield* this.poseTo({ neck: down.neck + 0.8, head: down.head + 0.7, pitch: down.pitch + 0.2 }, 0.1);
+          yield* this.reachDown(down, 0.05, low);
+          if (k % 2) this.world.burst('chip', this.billTip().x, this.billTip().y, 2);
+        }
+        yield* this.wait(rand(0.3, 0.5));
+      }
+    } else {
+      // The bill driven in by quick, hard jerks, a little deeper each time.
+      for (let k = 1; k <= 4; k++) {
+        yield* this.poseTo({ neck: down.neck + 0.35, head: down.head + 0.3 }, 0.05);
+        yield* this.reachDown({ neck: down.neck - 0.08 * k, head: down.head - 0.08 * k }, 0.04, low - 0.06 * k);
+      }
+      const deep = { ...this.billTip() };
+      const held = { neck: p.neck, head: p.head };
+      // Then the lever: the head twisted to and fro, or the bird steps round the shell, turning its head, bill still in.
+      if (n === 0)
+        yield* this.tween(1.1, (t) => {
+          const s = Math.sin(t * Math.PI * 8);
+          p.head = held.head + 0.15 * s;
+          p.pitch = down.pitch + 0.05 * s;
+          this.pinBill(deep);
+        });
+      else
+        yield* this.tween(1.2, (t) => {
+          p.head = held.head - 0.45 * t;
+          p.stride = 0.6 * Math.sin(t * Math.PI * 6);
+          this.pinBill(deep);
+        });
+      p.stride = 0;
+    }
+    if (this.atFood()) {
+      this.take(Infinity);
+    }
+    // The meat snipped out of the open shell, the bill working like scissors, and jerked back into reach with a toss.
+    for (let k = 0; k < 5; k++) {
+      yield* this.poseTo({ beakOpen: 0.35 }, 0.06);
+      yield* this.poseTo({ beakOpen: 0 }, 0.06);
+      if (k === 2) {
+        yield* this.poseTo({ neck: p.neck + 0.5, head: p.head + 0.4 }, 0.07);
+        yield* this.reachDown({ neck: down.neck, head: down.head }, 0.07, low);
+      }
+    }
+    this.hold(null);
+    // Off, leaving the empty shell where it lay. After the first mussel it stays at the food to look for the next: if
+    // stepping back would take it off the bed, it walks on past the shell instead.
+    yield* this.relax(0.2);
+    const bed = this.mealRange();
+    const back = this.pos.x - p.facing * this.size * 0.8;
+    const offBed = n === 0 && !!bed && (back < bed[0] - 3 || back > bed[1] + 3);
+    yield* this.moveOnGround(this.world.clampLand(offBed ? this.pos.x + p.facing * this.size * 1.6 : back), 0.6);
+    yield* this.wait(0.8);
   }
 }
 
@@ -256,21 +346,69 @@ export abstract class Haematopus extends Haematopodidae {
   static override behaviors: BehaviorTable<Haematopus> = {
     piping: {
       label: 'Piping display',
-      cue: 'Two birds walk side by side with bills pointed at the ground, stiff-legged, calling in a shrill run of notes that speeds up and slows down. A territorial argument settled without a fight.',
+      cue: 'Two or more birds walk slowly and stiffly side by side, necks stretched, shoulders hunched and bills pointed straight down, bobbing as they call: loud, sharp notes that come faster and faster and run into a trill that fades away. An intruder is more often bowed off this way than fought.',
     },
   };
 
+  /**
+   * How open the bill is `t` seconds into a piping call: a little open throughout, wider on each note, the notes
+   * coming closer together, then a trill that fades. Each run of notes lasts `RUN` seconds and then starts again.
+   */
+  private static pipeBill(t: number): number {
+    const RUN = 2.8;
+    const s = ((t % RUN) + RUN) % RUN;
+    let at = 0.15;
+    for (let gap = 0.34; gap > 0.09; gap *= 0.8) {
+      if (s >= at && s < at + 0.06) return 0.5;
+      at += gap;
+    }
+    if (s < at || s > RUN - 0.2) return 0.15;
+    const fade = 1 - (s - at) / (RUN - 0.2 - at);
+    return 0.15 + 0.3 * fade * (0.5 + 0.5 * Math.sin(s * Math.PI * 24));
+  }
+
+  /**
+   * Piping with its mate, and as often a third bird (most often a pair edging an intruder away, Webster 1941): side by
+   * side, necks stretched, shoulders hunched, bills straight down and a little open, walking slowly and stiffly,
+   * the whole body bobbing, the birds in turn, all calling together. Then they go back to what they were doing.
+   */
   *piping(): Script {
     yield* this.toGround();
-    this.say(this.ecology.call, 3.5);
-    yield* this.poseTo({ neck: 0.4, head: -1, pitch: 0.05 }, 0.2);
-    const dir = this.pos.x > 30 ? -1 : 1;
-    for (let i = 0; i < 4; i++) {
-      yield* this.poseTo({ beakOpen: 0.8 }, 0.08);
-      yield* this.moveOnGround(this.world.clampLand(this.pos.x + dir * 2.5), 0.5);
-      yield* this.poseTo({ beakOpen: 0 }, 0.08);
+    const land = this.world.habitat.land;
+    const dir: 1 | -1 = this.pos.x - land[0] > land[1] - this.pos.x ? -1 : 1;
+    const party = this.company(Math.random() < 0.5 ? 1 : 2);
+    const birds: Bird[] = [this, ...party];
+    // Side by side, so a little ahead of one another along the way they walk, as seen from the side.
+    party.forEach((b, i) => {
+      b.pos = { x: this.world.clampLand(this.pos.x + dir * (i + 1) * this.size * 0.5), y: 0 };
+    });
+    for (const b of birds) b.pose.facing = dir;
+    const rest = this.restingPose();
+    const PIPE = { pitch: rest.pitch - 0.15, neck: 0.55, neckExt: 1.4, head: -1.45, beakOpen: 0.15 };
+    const keys = Object.keys(PIPE) as (keyof typeof PIPE)[];
+    const from = birds.map((b) => ({ ...b.pose }));
+    const toward = (to: (k: keyof typeof PIPE) => number, t: number) =>
+      birds.forEach((b, i) => keys.forEach((k) => (b.pose[k] = from[i][k] + (to(k) - from[i][k]) * t)));
+    yield* this.tween(0.3, (t) => toward((k) => PIPE[k], t));
+    this.say('kewik, kewik, kwik-kwik-kwik-kwirrr', 5);
+    const speed = this.ecology.groundSpeed * 0.3;
+    for (let t = 0, dt = 0; t < 5.6; t += dt) {
+      dt = yield;
+      birds.forEach((b, i) => {
+        b.pos.x = clamp(b.pos.x + dir * speed * dt, land[0], land[1]);
+        // Stiff: short strides.
+        b.pose.stride = 0.45 * Math.sin((t * speed * Math.PI) / (this.size * 0.5) + i);
+        // The body bobbed up and down, each bird in turn.
+        b.pose.crouch = 0.16 + 0.14 * Math.sin(t * Math.PI * 2.8 + i * Math.PI);
+        b.pose.beakOpen = Haematopus.pipeBill(t - i * 0.04);
+      });
     }
-    yield* this.relax();
+    const stop = birds.map((b) => ({ ...b.pose }));
+    yield* this.tween(0.3, (t) =>
+      birds.forEach((b, i) => {
+        for (const k of [...keys, 'crouch', 'stride'] as const) b.pose[k] = stop[i][k] + ((k === 'beakOpen' || k === 'stride' ? 0 : rest[k]) - stop[i][k]) * t;
+      }),
+    );
   }
 }
 

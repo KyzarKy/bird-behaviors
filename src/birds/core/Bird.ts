@@ -419,9 +419,9 @@ export abstract class Bird {
 
   /**
    * This bird's place in a row of its group, in the same order along x, `spacing` body lengths apart (closer if
-   * that is what it takes to fit between `lo` and `hi`), centered as near the middle of the group as fits.
+   * that is what it takes to fit between `lo` and `hi`), centered as near the middle of the group (or `around`) as fits.
    */
-  protected rowSpot(lo: number, hi: number, spacing: number, mates?: number): { x: number; center: number } {
+  protected rowSpot(lo: number, hi: number, spacing: number, mates?: number, around?: number): { x: number; center: number; half: number } {
     const birds = this.group;
     const n = birds.length;
     // With `mates`, the row is pairs: two birds `mates` body lengths apart, each pair `spacing` from the next. Short
@@ -432,9 +432,9 @@ export abstract class Bird {
     const width = at(n - 1) * this.size;
     const k = width > hi - lo ? (hi - lo) / width : 1;
     const half = (width * k) / 2;
-    const center = clamp(this.flock?.center().x ?? this.pos.x, lo + half, hi - half);
+    const center = clamp(around ?? this.flock?.center().x ?? this.pos.x, lo + half, hi - half);
     const i = [...birds].sort((p, q) => p.pos.x - q.pos.x).indexOf(this);
-    return { x: center - half + at(i) * this.size * k, center };
+    return { x: center - half + at(i) * this.size * k, center, half };
   }
 
   /**
@@ -728,19 +728,27 @@ export abstract class Bird {
 
   /**
    * High-tide roost: the flock packs into a tight row on the upper beach, all facing the same way, hunched. Listed
-   * by the shorebirds.
+   * by the shorebirds. `opts`: `spacing` and `mates` (body lengths between birds and between the two of a pair, see
+   * rowSpot), `loaf` (some sleep, the rest preen), `onRocks` (the row is centred on the rocks, and the birds over them
+   * stand on top) and `spread` (at the end they spread out over the shore, away from each other, to feed again).
    */
-  *roostTogether(opts: { spacing?: number; loaf?: boolean } = {}): Script {
-    const { land, water } = this.world.habitat;
+  *roostTogether(opts: { spacing?: number; loaf?: boolean; mates?: number; onRocks?: boolean; spread?: boolean } = {}): Script {
+    const { land, water, props } = this.world.habitat;
+    const rocks = opts.onRocks ? props.filter((o) => o.kind === 'rock') : [];
+    const around = rocks.length ? (Math.min(...rocks.map((o) => o.x - o.w / 2)) + Math.max(...rocks.map((o) => o.x + o.w / 2))) / 2 : undefined;
+    // The flock's room takes in the rocks and runs up to the water's edge, the rocks at that end and open shore behind
+    // them, so birds that don't fit on the rocks stand on the sand beside them instead of on one another.
+    if (around !== undefined) this.flock?.moveTo(water ? Math.min(around, water.from - FRAME.width / 2) : around);
     // Shoulder to shoulder, closer still if that is what it takes to fit (`spacing`, body lengths, loosens it). A
     // loafing flock takes its places before anyone moves, inside the flock's box, and goes to them exactly (as a raft
     // does), so the birds keep their space.
     const box = opts.loaf ? (this.box?.x ?? [0, 100]) : [0, 100];
     const lo = Math.max(land[0] + 3, box[0]);
-    const spot = this.rowSpot(lo, Math.max(lo, Math.min((water ? water.from : land[1]) - 3, box[1])), opts.spacing ?? 0.6);
+    const spot = this.rowSpot(lo, Math.max(lo, Math.min((water ? water.from : land[1]) - 3, box[1])), opts.spacing ?? 0.6, opts.mates, around);
+    const y = rocks.length ? this.world.rockTop(spot.x) : 0;
     yield* this.wait(this.stagger * 2);
-    yield* this.travelTo({ x: spot.x, y: 0 });
-    if (opts.loaf && this.onGround) yield* this.moveOnGround(spot.x, 1, true);
+    yield* this.travelTo({ x: spot.x, y });
+    if (opts.loaf && this.onGround && y === 0) yield* this.moveOnGround(spot.x, 1, true);
     // Into the wind: the same way for everyone.
     this.pose.facing = water && water.from > spot.center ? 1 : -1;
     const rest = this.restingPose();
@@ -766,6 +774,13 @@ export abstract class Bird {
         yield* this.wait(Math.min(rand(1, 2.5), Math.max(0, end - this.world.time)));
       }
     }
+    yield* this.relax();
+    if (!opts.spread) return;
+    // Out over the shore, down off the rocks: the row stretched over all the room there is, keeping its order.
+    yield* this.wait(rand(0, 1.5));
+    const [a, b] = [Math.max(land[0] + 1, box[0] + 1), Math.min(water ? water.from - 1 : land[1], box[1] - 1)];
+    const k = spot.half > 0 ? (spot.x - spot.center) / spot.half : 0;
+    yield* this.travelTo({ x: clamp((a + b) / 2 + (k * (b - a)) / 2 + rand(-0.5, 0.5), a, b), y: 0 });
     yield* this.relax();
   }
 
@@ -1877,6 +1892,22 @@ export abstract class Bird {
       set(lo);
       last = -1;
     });
+  }
+
+  /**
+   * Keeps the bill tip on `at` while the head and neck move: the legs bend or straighten (crouch) to hold its height,
+   * and the body shifts along the ground to hold its x. For a bird working its bill inside something it can't lift: an
+   * oystercatcher rocking its head to lever a mussel open, or stepping round the shell with the bill still in it.
+   */
+  protected pinBill(at: Vec) {
+    const p = this.pose;
+    let [lo, hi] = [0, 0.9];
+    for (let i = 0; i < 12; i++) {
+      p.crouch = (lo + hi) / 2;
+      if (this.billTip().y > at.y) lo = p.crouch;
+      else hi = p.crouch;
+    }
+    this.pos.x += at.x - this.billTip().x;
   }
 
   protected *lookAround(seconds: number): Script {
