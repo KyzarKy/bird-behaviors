@@ -585,7 +585,7 @@ export abstract class Rallidae extends Gruiformes {
     forage: {
       eats: ['eelgrass', 'grass'],
       label: 'Dive and graze',
-      cue: 'Dives from the surface and comes up with a strand of green in the bill, and a neighbour chases it to snatch it. It also tips up in the shallows like a dabbling duck, and walks out to graze on the shore.',
+      cue: 'Dives from the surface and comes up with a strand of green in the bill, and a neighbour chases it to snatch it. It also tips up in the shallows like a dabbling duck, and comes ashore to graze on the grass.',
     },
     bunchUp: {
       label: 'Bunch up against an eagle',
@@ -627,7 +627,10 @@ export abstract class Rallidae extends Gruiformes {
       if (i === 0 && this.pose.carry) yield* this.snatchedAt(range);
       if (this.pose.carry) yield* this.swallow();
     }
-    yield* this.tipUp();
+    yield* this.tipUp(2, true);
+    // Ashore to the grass: a run over the water and a short, low flight in.
+    const water = this.world.habitat.water!;
+    if (this.afloat) yield* this.runOnWater(Math.max(water.from + 2, this.pos.x - 8), 1.2, { pitch: 0.25, neck: 0.4, head: 0 });
     this.feedOn('grass');
     yield* this.grazeOnLand();
   }
@@ -658,9 +661,16 @@ export abstract class Rallidae extends Gruiformes {
       this.pose.stride = thief.pose.stride = Math.sin(t * 40);
     });
     this.pose.stride = 0;
-    thief.pose.stride = 0;
     thief.pose.neckExt = 0;
-    thief.pose.facing = -away as 1 | -1;
+    // It gives up and swims off, out of the way, toward open water.
+    const off = thief.pos.x;
+    const out = clamp(Math.max(off, this.pos.x) + 12, range[0], range[1]);
+    thief.pose.facing = out >= off ? 1 : -1;
+    yield* this.tween(1.6, (t) => {
+      thief.pos.x = off + (out - off) * t;
+      thief.pose.stride = Math.sin(t * 30);
+    });
+    thief.pose.stride = 0;
   }
 
   /** The flock packs and splashes as an eagle comes over (drawn by the flock's lead); when it stoops, the birds under it dive. */
@@ -675,20 +685,19 @@ export abstract class Rallidae extends Gruiformes {
     if (lead === this && range) {
       const xs = [over - 40, over, over + 40];
       const path = (t: number) => {
-        const u = clamp(t / 12, 0, 1);
+        // Half way across, right over the raft, at the stoop.
+        const u = clamp(t / (2 * stoopAt), 0, 1);
         const x = xs[0] + (xs[2] - xs[0]) * u;
         const dip = Math.exp(-(((t - stoopAt) / 0.8) ** 2));
         return { x, y: 14 - 8 * Math.sin(Math.PI * u) + 0 - 4.5 * dip };
       };
-      this.flyOther(new BaldEagle(this.world, false), path, 1, (t) => {
-        // Sails on flat wings, folding them in the stoop.
-        const e = this.party[0].pose;
-        e.flap = 0.15 * Math.sin(t * 2);
-        e.sweep = Math.exp(-(((t - stoopAt) / 0.6) ** 2));
+      // Slow, deep beats, the wings swept back in the stoop.
+      this.flyOther(new BaldEagle(this.world, false), path, 1.5, (t) => {
+        this.party[0].pose.sweep = Math.exp(-(((t - stoopAt) / 0.6) ** 2));
       });
     }
     yield* this.raftTogether(true, {
-      spacing: 0.4,
+      spacing: 1,
       splashes: 6,
       then: function* (this: Rallidae): Script {
         // Splash on until the stoop; the birds under it go under, the rest beat the water.
@@ -702,7 +711,7 @@ export abstract class Rallidae extends Gruiformes {
           this.world.burst('splash', this.pos.x, 0, 4, this.pose.facing);
           yield* this.wait(0.25);
         }
-        yield* this.wait(Math.max(0, start + 13 - this.world.time));
+        yield* this.wait(Math.max(0, start + 2 * stoopAt - this.world.time));
       }.bind(this),
     });
   }

@@ -1490,18 +1490,20 @@ export abstract class Bird {
   }
 
   /** Head under and tail up, feet paddling to hold position: dabbling ducks, and coots in the shallows. */
-  protected *tipUp(): Script {
+  protected *tipUp(rounds = 3, full = false): Script {
     const water = this.world.habitat.water;
     if (!water) return;
     yield* this.toWater();
     const p = this.pose;
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < rounds; i++) {
       // Out over the weed bed as deep as it can reach the bottom by upending, where it has to tip all the way:
       // the bill, which comes down a head and neck ahead of the body, over the weed.
       const m = this.mealRange();
       const { depth, ahead } = this.upended;
       const deepest = m && Math.min(m[1], water.from + (depth - 0.3) / SHELVE);
-      yield* this.moveOnGround(m && deepest ? clamp(rand(Math.max(m[0], deepest - 3), deepest) - ahead, water.from + 4, 94) : this.foodSpot(6).x);
+      // `full`: always where it must tip all the way (a short-necked coot would otherwise just dip its head).
+      const at = full ? (deepest ?? 0) : rand(Math.max(m?.[0] ?? 0, (deepest ?? 0) - 3), deepest ?? 0);
+      yield* this.moveOnGround(m && deepest ? clamp(at - ahead, water.from + (full ? 2 : 4), 94) : this.foodSpot(6).x);
       // Head and neck straight down, then the neck stretches and the stern tips up until the bill is on
       // the bottom. In the shallows that is only the neck; in deeper water the bird upends as far as it can.
       p.facing = 1;
@@ -1561,7 +1563,8 @@ export abstract class Bird {
       this.patterStep(this, clock, dt);
       each?.(clock, dt);
     }
-    p.patter = p.stride = 0;
+    p.patter = p.stride = p.flap = 0;
+    p.wings = 'folded';
   }
 
   /** A running takeoff from the water (coots): a long run over the surface, then a short, low flight. */
@@ -1569,8 +1572,14 @@ export abstract class Bird {
     const range = this.world.swimRange();
     if (!range || !this.afloat) return;
     const dir = this.pos.x - range[0] > range[1] - this.pos.x ? -1 : 1;
-    const to = clamp(this.pos.x + dir * rand(9, 12), range[0] + 1, range[1] - 1);
-    yield* this.runOnWater(to, 1.8, { pitch: 0.25, neck: 0.4, head: 0 });
+    const to = clamp(this.pos.x + dir * rand(17, 22), range[0] + 1, range[1] - 1);
+    const secs = 0.12 * Math.abs(to - this.pos.x);
+    const speed = Math.abs(to - this.pos.x) / secs;
+    yield* this.runOnWater(to, secs, { pitch: 0.25, neck: 0.4, head: 0 });
+    // Off the water at running speed, with no stop to wind up.
+    this.airborne = true;
+    this.airTime = 0;
+    this.vel = { x: dir * speed, y: 3 + 10 * this.flight.power };
     yield* this.flyTo({ x: this.within(to + dir * rand(6, 9), 2), y: rand(2.5, 4) }, { land: false });
     yield* this.flyOver({ x: clamp(this.pos.x + dir * rand(5, 8), range[0] + 2, range[1] - 2), y: 0 });
   }

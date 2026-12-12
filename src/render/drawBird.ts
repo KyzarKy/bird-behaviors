@@ -369,7 +369,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   const sin = Math.sin(p.pitch);
 
   // Running on the water (a coot's patter): the body rides up out of it and the feet slap the surface below.
-  const lift = afloat ? (p.patter || 0) * b * 0.9 : 0;
+  const lift = afloat ? (p.patter || 0) * b * 1.1 : 0;
 
   ctx.save();
   ctx.translate(bird.pos.x, bird.pos.y + lift);
@@ -381,7 +381,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     const hipX = -a * 0.05 * cos + b * 0.55 * sin;
     const hipY = cy - a * 0.05 * sin - b * 0.55 * cos;
     ctx.strokeStyle = k.legs;
-    ctx.lineWidth = Math.max(0.12, L * 0.022);
+    ctx.lineWidth = Math.max(0.15, L * 0.03);
     // One foot down on the water, the other swung up behind or ahead, in turn; a lobed foot is drawn broad.
     for (const side of [-1, 1]) {
       const s = side * p.stride;
