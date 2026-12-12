@@ -202,8 +202,11 @@ export interface BehaviorSpec {
   flock?: boolean;
   /** A flock behavior that takes the flock off past the edge of the scene for a while before it comes back (see Bird.flyTogether). */
   leaves?: boolean;
-  /** The food it goes after, if it differs by scene then per scene. The scene shows that food while this bird is in it. */
-  eats?: FoodKind | Partial<Record<HabitatId, FoodKind>>;
+  /**
+   * The food it goes after, if it differs by scene then per scene. A list means it feeds on each: it starts on the
+   * first and its script moves to another with `Bird.feedOn`. The scene shows every food listed while this bird is in it.
+   */
+  eats?: FoodKind | FoodKind[] | Partial<Record<HabitatId, FoodKind | FoodKind[]>>;
 }
 
 /**
