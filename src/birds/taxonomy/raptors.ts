@@ -484,7 +484,7 @@ export abstract class Cathartidae extends Cathartiformes {
     },
     kettle: {
       label: 'Kettle on a thermal',
-      cue: 'A group circles together on rising warm air, birds at different heights all turning the same way.',
+      cue: 'A group circles together on rising warm air, birds at different heights.',
       flock: true,
     },
     sunTogether: {
@@ -535,7 +535,7 @@ export abstract class Cathartidae extends Cathartiformes {
   }
 
   /**
-   * Each bird circles the same thermal at its own height, all turning the same way and climbing, then they glide off
+   * Each bird circles the same thermal at its own height, climbing, then they glide off
    * one by one from the top. The flock's room is a band of sky (the fixed flock frame), so the heights spread through it.
    */
   *kettle(): Script {
