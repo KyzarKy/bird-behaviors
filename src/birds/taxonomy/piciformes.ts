@@ -161,7 +161,8 @@ export abstract class Colaptes extends Picidae {
    * Hops to a spot, crouches flat with its belly near the grass and hammers in bouts of rapid jabs (1-3 s, rhythm
    * changing), lifting its head level for 0.5-1 s between them; then hops on. ML 615680919 and the owner's video
    * (research/birds/picidae.md). Now and then, between spots and only while hopping, a tongue flick: the owner saw
-   * about 5 in 15 minutes, so one run of this behavior shows one.
+   * about 5 in 15 minutes. One run shows two, on the way to the second spot and to the third, so the second comes
+   * late in the run (owner, HANDOFF decision 11).
    */
   *antProbe(): Script {
     yield* this.toGround(10);
@@ -173,9 +174,9 @@ export abstract class Colaptes extends Picidae {
       // Hops on to a new spot rather than staying put, if the food has one.
       let to = this.foodSpot(5).x;
       for (let k = 0; k < 4 && i > 0 && Math.abs(to - this.pos.x) < 0.7; k++) to = this.foodSpot(5).x;
-      // On the way from the first spot to the next, a pause between hops for the flick: half way there, or a hop
+      // On the way to each spot after the first, a pause between hops for the flick: half way there, or a hop
       // back first if the next spot is right here.
-      if (i === 1) {
+      if (i > 0) {
         const near = Math.abs(to - this.pos.x) < 0.7;
         yield* this.moveOnGround(near ? this.pos.x - this.pose.facing * this.size * 0.4 : (this.pos.x + to) / 2);
         yield* this.poseTo({ pitch: rest.pitch, crouch: rest.crouch, neck: rest.neck, head: 0 }, 0.12);

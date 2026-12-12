@@ -208,7 +208,7 @@ const CLAIMS: Claim[] = [
   },
   {
     species: 'Northern Flicker', scene: 'yard', behavior: 'forage',
-    claim: 'A tongue that reaches two inches past the bill tip: now and then, between bouts while hopping, never while jabbing',
+    claim: 'A tongue that reaches two inches past the bill tip: now and then, between bouts while hopping, never while jabbing; twice a run, the second late',
     check({ rows, size }) {
       const out = rows.filter((r) => r.tongue > 0);
       expect(out.length, 'the tongue shows').toBeGreaterThan(0);
@@ -216,15 +216,19 @@ const CLAIMS: Claim[] = [
       const inBout = bouts(rows).some((b) => rows.slice(b.from, b.to + 1).some((r) => r.tongue > 0));
       expect(inBout, 'never during a bout of jabs').toBe(false);
       expect(out.every((r) => r.state === 'ground' && r.head > -0.3 && r.beakOpen > 0), 'head up, bill open').toBe(true);
-      // Blink-fast and rare: one flick (a run of frames) per run, each under a quarter second.
-      const flicks = out.filter((r, i) => i === 0 || r.t - out[i - 1].t > 0.05).length;
-      expect(flicks, 'occasional').toBeLessThanOrEqual(2);
-      expect(out.length / 30 / flicks, 'blink-fast').toBeLessThanOrEqual(0.25);
-      // Between bouts, while hopping: a hop (off the ground) within a second before the flick and after it.
-      const t = out[0].t;
+      // Blink-fast and rare: two flicks (runs of frames) per run, each under a quarter second.
+      const starts = out.filter((r, i) => i === 0 || r.t - out[i - 1].t > 0.05).map((r) => r.t);
+      expect(starts.length, 'two flicks a run').toBe(2);
+      expect(out.length / 30 / starts.length, 'blink-fast').toBeLessThanOrEqual(0.25);
+      // The second comes late: at least one bout of jabs between the two, and in the last half of the run.
+      expect(bouts(rows).some((b) => rows[b.from].t > starts[0] && rows[b.to].t < starts[1]), 'jabs between the flicks').toBe(true);
+      expect(starts[1], 'the second late in the run').toBeGreaterThan(rows[rows.length - 1].t / 2);
+      // Between bouts, while hopping: a hop (off the ground) within a second before each flick and after it.
       const hop = (r: Trace['rows'][number]) => r.alt > 0.05;
-      expect(rows.some((r) => hop(r) && r.t < t && r.t > t - 1), 'hops just before').toBe(true);
-      expect(rows.some((r) => hop(r) && r.t > t && r.t < t + 1), 'hops just after').toBe(true);
+      for (const t of starts) {
+        expect(rows.some((r) => hop(r) && r.t < t && r.t > t - 1), 'hops just before').toBe(true);
+        expect(rows.some((r) => hop(r) && r.t > t && r.t < t + 1), 'hops just after').toBe(true);
+      }
     },
   },
   {
