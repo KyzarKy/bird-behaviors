@@ -53,6 +53,7 @@ Description now: "A group circles together on rising warm air, birds at differen
 - Different heights: no source found. Same turning direction: no source found (lead: Obrecht 1988, Ibis, "Observation of directional thermal soaring preference in vultures"; title only seen).
 - Verdict on the description: incomplete (unsourced). "A group circles together on rising warm air" right [EUR, NPS-NETN, UAZ]. "Birds at different heights" and "all turning the same way": no source found; keep while the video search is open.
 - Proposed wording: none until video settles the two claims.
+- 2026-12-12 (owner decision 1, drop unsourced): cue now "A group circles together on rising warm air, climbing as it circles" ("spiraling upwards" [EUR]). "At different heights" ([NWD] is about hawks) and "all turning the same way" dropped.
 
 ### Spread wings at the roost (`sunTogether`, `Cathartidae.sunTogether`)
 Description now: "Several birds sit on the same snag or treetop in the morning, each with its wings held wide open to the sun, before any of them leaves to soar."
