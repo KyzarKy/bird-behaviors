@@ -1085,7 +1085,7 @@ export abstract class Apodidae extends Apodiformes {
     forage: {
       eats: 'swarm',
       label: 'Hawk insects',
-      cue: 'Continuous flight at all heights, in long loops with sudden turns. The wings are bowed and stiff and seem to flicker alternately, not beat together. A swallow flaps and glides on a more relaxed rhythm.',
+      cue: 'Continuous flight over the clearing, in erratic swoops with sudden turns, taking insects on the wing. The stiff wings stay out, never folding in to the body as a swallow’s do, and beat so fast they seem to twinkle; they can look as if they alternate, though they beat together.',
     },
     roostDrop: {
       label: 'Roost circle',

@@ -690,6 +690,22 @@ const CLAIMS: Claim[] = [
   },
   // Vaux's Swift (research/birds/apodidae.md).
   {
+    species: "Vaux's Swift", scene: 'yard', behavior: 'forage',
+    claim: 'Continuous flight in erratic swoops with sudden turns, taking insects on the wing; the stiff wings stay out and beat fast, together',
+    check({ rows }) {
+      expect(rows.every((r) => r.state === 'air' && r.wings === 'open'), 'on the wing the whole time, wings out').toBe(true);
+      expect(rows.some((r) => r.carry !== null), 'takes insects').toBe(true);
+      // Sudden turns: it heads the other way several times.
+      const turns = rows.filter((r, i) => i > 0 && r.facing !== rows[i - 1].facing).length;
+      expect(turns, 'sudden turns').toBeGreaterThanOrEqual(3);
+      // Fast, stiff beats: many a second, in a short stroke (one flap value: both wings beat together).
+      const flaps = rows.map((r) => r.flap);
+      expect(Math.max(...flaps) - Math.min(...flaps), 'a short, stiff stroke').toBeLessThan(0.8);
+      const beats = rows.filter((r, i) => i > 0 && Math.sign(r.flap - 0.12) !== Math.sign(rows[i - 1].flap - 0.12)).length / 2;
+      expect(beats / (rows.length / 30), 'beats a second').toBeGreaterThan(5);
+    },
+  },
+  {
     species: "Vaux's Swift", scene: 'yard', behavior: 'preen',
     claim: 'Wings set, coasting a moment between bursts of rapid wingbeats: its glides are short',
     check({ rows }) {
