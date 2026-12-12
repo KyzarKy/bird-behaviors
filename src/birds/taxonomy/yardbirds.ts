@@ -1087,7 +1087,7 @@ export abstract class Apodidae extends Apodiformes {
     },
     roostDrop: {
       label: 'Roost circle',
-      cue: 'At dusk the birds gather in circling flocks above a hollow tree or chimney and drop into it one after another, wings held up. They roost clinging to the inside wall, never on a branch.',
+      cue: 'At dusk the flock swirls above a hollow tree or chimney, swooping in as if to enter. Then the first few drop in and the rest pour after them, each bird falling feet first with its wings held high. Inside they hang from the wall by their claws, never on a branch.',
       flock: true,
     },
     flyTogether: {
@@ -1172,13 +1172,30 @@ export abstract class Apodidae extends Apodiformes {
     }
   }
 
+  /**
+   * At dusk the flock circles over the hollow snag (x 32, its broken top at y 34) and swoops at it as if to go in; then
+   * the first few drop in and the rest pour after them, each falling feet first with its wings held high, and hang
+   * inside out of sight [BOW, BN1, BN2, AAB]. They come out again over the top before the next behavior.
+   */
   *roostDrop(): Script {
+    const rim = { x: 32, y: 34 };
     // A flock moves its room over the roost and the sky beside it, where the circling and the drop happen.
     this.flock?.moveTo(40);
-    yield* this.soarCircles(8, { x: 46, y: 32 }, 10);
-    // The snag at x=32 stands in for the chimney.
-    yield* this.flyTo({ x: 32, y: 34 }, { land: false, speed: 1.6 });
-    yield* this.flyTo({ x: 44, y: 28 }, { land: false });
+    const birds = this.flock?.birds ?? [this];
+    const i = Math.max(0, birds.indexOf(this));
+    // Each on its own circle, so the flock swirls over the top rather than flying as one.
+    yield* this.soarCircles(6, { x: rim.x + rand(4, 12), y: rim.y + rand(7, 14) }, rand(5, 10));
+    // Swooping in at the top as if to enter, and up again.
+    yield* this.flyTo({ x: rim.x + rand(-2, 2), y: rim.y + rand(3, 5) }, { land: false, speed: 1.5 });
+    yield* this.flyTo({ x: rim.x + rand(6, 12), y: rim.y + rand(9, 13) }, { land: false });
+    // The first few go in, then the rest pour in after them, one close behind another.
+    const first = 3;
+    yield* this.soarCircles(i < first ? 0.5 + i * 0.4 : 2.2 + (i - first) * 0.15, { x: rim.x + rand(3, 9), y: rim.y + rand(6, 11) }, rand(4, 7));
+    yield* this.flyTo({ x: rim.x, y: rim.y + 2.5 }, { land: false, speed: 1.4 });
+    yield* this.dropInto(rim);
+    // Hanging inside until the whole flock is in, and a little longer.
+    yield* this.wait(1.5 + (birds.length - 1 - i) * 0.15);
+    yield* this.outOf(rim);
   }
 }
 

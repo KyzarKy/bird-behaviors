@@ -261,6 +261,8 @@ export abstract class Bird {
   protected others: ((dt: number) => void) | null = null;
   /** Other birds in the story of the running behavior, such as the tern a jaeger robs. Drawn, and moved by this bird. */
   party: Bird[] = [];
+  /** The rim of an opening the bird has gone into, such as a hollow tree's broken top: drawn only above it. Null outside. */
+  rim: Vec | null = null;
   /** The flock this bird is in when the Flock setting is on, else null. */
   flock: Flock | null = null;
   /** The perch this bird last picked, so flockmates pick others. */
@@ -316,6 +318,7 @@ export abstract class Bird {
     this.world.restore(this);
     this.others = null;
     this.party = [];
+    this.rim = null;
     this.current = this.last = key;
     this.aim = null;
     const spec = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec;
@@ -1569,6 +1572,37 @@ export abstract class Bird {
     }
     p.patter = p.stride = p.flap = 0;
     p.wings = 'folded';
+  }
+
+  /** Drop feet first into an opening whose rim is at `rim` (a swift into a hollow tree), wings held high, out of sight. */
+  protected *dropInto(rim: Vec, secs = 0.7): Script {
+    const p = this.pose;
+    const from = { ...this.pos };
+    this.vel = { x: 0, y: 0 };
+    this.rim = rim;
+    p.wings = 'open';
+    const deep = rim.y - this.size * 3;
+    yield* this.tween(secs, (t) => {
+      this.pos.x = from.x + (rim.x - from.x) * Math.min(1, t * 2);
+      this.pos.y = from.y + (deep - from.y) * t * t;
+      p.pitch = 1.3 * Math.min(1, t * 3);
+      p.flap = 0.9;
+      p.head = -0.6;
+    });
+  }
+
+  /** Out of an opening again, up over its rim and away on the wing. */
+  protected *outOf(rim: Vec): Script {
+    this.pos = { x: rim.x, y: rim.y - this.size * 3 };
+    this.pose.pitch = 1.2;
+    yield* this.tween(0.5, (t) => {
+      this.pos.y = rim.y - this.size * 3 * (1 - t) + 1.5 * t;
+      this.pose.flap = Math.sin(t * 40) * 0.6;
+    });
+    this.rim = null;
+    this.pose.head = 0;
+    this.vel = { x: this.pose.facing * this.flight.cruiseSpeed * 0.5, y: 4 };
+    yield* this.flyTo({ x: rim.x + rand(8, 16), y: rim.y + rand(6, 10) }, { land: false });
   }
 
   /** A running takeoff from the water (coots): a long run over the surface, then a short, low flight. */
