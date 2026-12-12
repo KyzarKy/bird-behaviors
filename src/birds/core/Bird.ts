@@ -1,4 +1,4 @@
-import { eatsIn, FOODS, type FoodKind, type FoodSite, type FoodSpec } from './food';
+import { eatsIn, foodsIn, FOODS, type FoodKind, type FoodSite, type FoodSpec } from './food';
 import { behaviorsOf, resolveTraits, variantsOf, type BirdClass } from './reflect';
 import type { BehaviorTable, Ecology, FlightProfile, Item, Look, PerchKind, Script, Taxon, Variant, Variants, Vec } from './traits';
 import { FRAME, type Box, type Flock } from './Flock';
@@ -231,6 +231,8 @@ export abstract class Bird {
   private last: string | null = null;
   /** The food the running behavior is after, so the bird goes where it is and takes it there. */
   private meal: { kind: FoodKind; site: FoodSite } | null = null;
+  /** Every food the running behavior lists, the first being the one it started on unless a peek showed another. */
+  private foods: FoodKind[] = [];
   /**
    * The animal the bird picked out of a peek (see aimAt): every place-picking helper goes back to it
    * until the bird takes something or misses it.
@@ -288,7 +290,7 @@ export abstract class Bird {
   diet(): FoodKind[] {
     return behaviorsOf(this.constructor as BirdClass)
       .filter((b) => !this.missing(b.key))
-      .flatMap((b) => eatsIn(b.spec, this.world.habitat.id) ?? []);
+      .flatMap((b) => foodsIn(b.spec, this.world.habitat.id));
   }
 
   // ---------------------------------------------------------------- driving
@@ -307,14 +309,11 @@ export abstract class Bird {
     this.current = this.last = key;
     this.aim = null;
     const spec = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec;
-    const kind = spec && eatsIn(spec, this.world.habitat.id);
-    const all = this.world.site(kind ?? null);
-    // In a flock, only the part of the food in the room it keeps to.
-    const site = all && (this.boxSite(all, FOODS[kind!]) ?? all);
-    this.meal = kind && site ? { kind, site } : null;
-    // Feeding ends any peek, and none start until it is over. An animal of the kind the bird eats that
-    // was showing holds still where it is: if the bird goes for it, it is the prey (see aimAt).
+    this.foods = spec ? foodsIn(spec, this.world.habitat.id) : [];
+    // Feeding ends any peek, and none start until it is over. An animal of a kind the bird eats that
+    // was showing holds still where it is, and the bird starts on that food: if it goes for it, it is the prey (see aimAt).
     const peek = this.world.peek;
+    this.meal = this.mealOf(peek && this.foods.includes(peek.kind) ? peek.kind : this.foods[0]);
     this.lead = null;
     if (this.meal) this.world.feeders.add(this);
     if (peek && this.meal) {
@@ -322,6 +321,19 @@ export abstract class Bird {
       else this.world.peek = null;
     }
     this.script = (method as () => Script).call(this);
+  }
+
+  /** A food of the running behavior where it is in the scene; in a flock, only the part in the room it keeps to. */
+  private mealOf(kind: FoodKind | undefined): { kind: FoodKind; site: FoodSite } | null {
+    const all = kind ? this.world.site(kind) : null;
+    return all && { kind: kind!, site: this.boxSite(all, FOODS[kind!]) ?? all };
+  }
+
+  /** Moves the running behavior on to another of the foods it lists (see BehaviorSpec.eats), then helpers go to that one. */
+  protected feedOn(kind: FoodKind) {
+    if (!this.foods.includes(kind)) throw new Error(`${this.constructor.name}.${this.current} does not eat ${kind}`);
+    this.meal = this.mealOf(kind);
+    this.lead = this.aim = null;
   }
 
   /** What this scene lacks for a behavior (open water, rocks, bark to climb), or null if it can be done here. */
@@ -343,8 +355,7 @@ export abstract class Bird {
   /** Whether `key` goes after a small animal that keeps out of sight, which the scene draws one of at a time. */
   private huntsHidden(key: string): boolean {
     const spec = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec;
-    const kind = spec && eatsIn(spec, this.world.habitat.id);
-    return !!kind && !!FOODS[kind]?.hidden;
+    return !!spec && foodsIn(spec, this.world.habitat.id).some((k) => FOODS[k].hidden);
   }
 
   /**
@@ -481,6 +492,7 @@ export abstract class Bird {
         this.party = [];
       }
       this.meal = this.lead = this.aim = null;
+      this.foods = [];
       this.script = null;
     }
   }

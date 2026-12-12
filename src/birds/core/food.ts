@@ -103,10 +103,16 @@ export interface FoodSite {
   onBottom?: boolean;
 }
 
-/** The food a behavior goes after in a scene, if any. */
-export function eatsIn(spec: BehaviorSpec, habitat: HabitatId): FoodKind | null {
+/** Every food a behavior goes after in a scene, the one it starts on first. */
+export function foodsIn(spec: BehaviorSpec, habitat: HabitatId): FoodKind[] {
   const e = spec.eats;
-  return (typeof e === 'string' ? e : e?.[habitat]) ?? null;
+  const here = typeof e === 'string' || Array.isArray(e) ? e : e?.[habitat];
+  return here === undefined ? [] : ([] as FoodKind[]).concat(here);
+}
+
+/** The food a behavior starts on in a scene, if any. */
+export function eatsIn(spec: BehaviorSpec, habitat: HabitatId): FoodKind | null {
+  return foodsIn(spec, habitat)[0] ?? null;
 }
 
 /** Shown in a scene whatever bird is in it. */
