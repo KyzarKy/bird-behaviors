@@ -669,16 +669,15 @@ export abstract class Rallidae extends Gruiformes {
       thief.pose.neckExt = 0.4 * t;
       thief.pose.stride = Math.sin(t * 30);
     });
-    // A short chase, about a second.
-    this.pose.facing = away;
+    // A short chase, about a second [TR13], both running over the surface, the neighbour close behind.
     thief.pose.facing = away;
-    const run = Math.min(this.size * 2.5, away > 0 ? range[1] - b0 : b0 - range[0]);
-    yield* this.tween(1, (t) => {
-      this.pos.x = b0 + away * run * t;
-      thief.pos.x = near + away * run * t;
-      this.pose.stride = thief.pose.stride = Math.sin(t * 40);
+    const run = Math.min(8, away > 0 ? range[1] - b0 : b0 - range[0]);
+    yield* this.runOnWater(b0 + away * run, 1, { pitch: 0.2, neck: 0.3 }, (clock, dt) => {
+      thief.pos.x = near + (this.pos.x - b0);
+      this.patterStep(thief, clock, dt);
     });
-    this.pose.stride = 0;
+    thief.pose.patter = thief.pose.stride = thief.pose.flap = 0;
+    thief.pose.wings = 'folded';
     thief.pose.neckExt = 0;
     // It gives up and swims off, out of the way, toward open water.
     const off = thief.pos.x;
