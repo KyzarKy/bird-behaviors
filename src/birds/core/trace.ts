@@ -17,6 +17,8 @@ export interface TraceRow {
   state: TraceState;
   pitch: number; rotation: number; roll: number; neck: number; neckExt: number; head: number; headThrust: number;
   crouch: number; wings: 'folded' | 'open'; flap: number; facing: number; stride: number;
+  /** Running on the water's surface, feet slapping (Pose.patter, 0..1). */
+  patter: number;
   /** The foot raked furthest back or reached furthest forward (kickNear, kickFar: -1..1): a scratch. */
   kick: number;
   crest: number; tailAngle: number; tailFan: number; beakOpen: number; carry: Pose['carry'];
@@ -117,7 +119,7 @@ export class Tracer implements BirdTrace {
     const speed = dt > 0 ? Math.hypot(x - this.last.x, bird.pos.y - this.last.y) / dt : 0;
     this.rows.push({
       t: r2(t), x: r2(x), y: r2(bird.pos.y), alt: r2(alt), speed: r2(speed), state: s, ...pose,
-      roll: r2(p.roll), neckExt: r2(p.neckExt), headThrust: r2(p.headThrust), stride: r2(p.stride),
+      roll: r2(p.roll), neckExt: r2(p.neckExt), headThrust: r2(p.headThrust), stride: r2(p.stride), patter: r2(p.patter),
       kick: r2(Math.abs(p.kickNear) > Math.abs(p.kickFar) ? p.kickNear : p.kickFar),
       crest: r2(p.crest), tailAngle: r2(p.tailAngle), tailFan: r2(p.tailFan), beakOpen: r2(p.beakOpen),
       carry: p.carry ?? null, bill: [r2(bill.x), r2(bill.y)],

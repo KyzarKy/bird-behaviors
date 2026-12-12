@@ -70,6 +70,8 @@ export interface Pose {
   throat: number;
   /** -1..1 walking leg swing. */
   stride: number;
+  /** 0 swimming .. 1 running on the water's surface: the body rides up and the feet, swinging with `stride`, slap the water. */
+  patter: number;
   /** -1 reaching forward .. 1 raked back, per foot. */
   kickNear: number;
   kickFar: number;
@@ -713,7 +715,7 @@ export abstract class Bird {
    * between birds, and between the two of a pair; see rowSpot), `inshore` (units out from the waterline it rests
    * within) and `doze` (rests in bouts of dozing, head sunk and bill drooping, between short looks round).
    */
-  *raftTogether(splash = false, opts: { spacing?: number; mates?: number; inshore?: number; doze?: boolean } = {}): Script {
+  *raftTogether(splash = false, opts: { spacing?: number; mates?: number; inshore?: number; doze?: boolean; splashes?: number; then?: () => Script } = {}): Script {
     const water = this.world.habitat.water;
     if (!water || !this.ecology.swims) return yield* this.relax();
     // Its place in the row, taken before anyone moves: every bird sorts the same positions, so no two take one spot.
@@ -724,9 +726,14 @@ export abstract class Bird {
     const spot = this.rowSpot(lo, Math.max(lo, hi), opts.spacing ?? 0.6, opts.mates).x;
     yield* this.toWater();
     yield* this.moveOnGround(spot, 1, opts.mates !== undefined);
-    for (let k = 0; splash && k < 3; k++) {
+    for (let k = 0; splash && k < (opts.splashes ?? 3); k++) {
       this.world.burst('splash', this.pos.x, 0, 4, this.pose.facing);
       yield* this.wait(rand(0.2, 0.5));
+    }
+    // What the packed raft does next, in place of sitting out the rest.
+    if (opts.then) {
+      yield* opts.then();
+      return yield* this.relax();
     }
     const rest = this.restingPose();
     if (!opts.doze) {
@@ -1068,6 +1075,7 @@ export abstract class Bird {
       sweep: 0,
       throat: 0,
       stride: 0,
+      patter: 0,
       kickNear: 0,
       kickFar: 0,
       flap: 0,
@@ -1443,6 +1451,137 @@ export abstract class Bird {
     const m = this.mealRange();
     const offFood = !!m && (this.pos.x < m[0] - 2 || this.pos.x > m[1] + 2);
     if (spot && (!this.afloat || offFood)) yield* this.flyOver(spot);
+  }
+
+  /** How far down it reaches when it upends (tipUp): 0.5 is a teal, 2 is a swan. */
+  protected reach = 1;
+  /** Bites per graze ashore (grazeOnLand). */
+  protected grazeBites = 4;
+
+  /** How far the neck stretches as it reaches down, on top of its length at rest. */
+  protected get neckStretch(): number {
+    return 0.8 + 0.4 * this.reach;
+  }
+
+  /** Neck straight down and stretched, then the stern up, stopping where the bill meets the bottom. */
+  protected *upend(): Script {
+    yield* this.reachDown({ neck: -1.45, neckExt: 0.25, head: -1.5 }, 0.2);
+    yield* this.reachDown({ neckExt: this.neckStretch }, 0.25);
+    yield* this.reachDown({ pitch: -clamp(0.5 + 0.5 * this.reach, 0.5, 1.4) }, 0.25);
+  }
+
+  private upendCache: { depth: number; ahead: number } | null = null;
+
+  /** How deep the bill goes fully upended, and how far ahead of the body, measured on the bird's own drawing in open water. */
+  protected get upended(): { depth: number; ahead: number } {
+    if (this.upendCache) return this.upendCache;
+    const saved = { pos: { ...this.pos }, pose: { ...this.pose } };
+    const floorY = this.world.floorY;
+    this.world.floorY = () => -Infinity;
+    this.pos = { x: 80, y: 0 };
+    Object.assign(this.pose, this.restingPose(), { facing: 1, rotation: 0 });
+    const down = this.upend();
+    while (!down.next(0.02).done);
+    this.upendCache = { depth: -this.billTip().y, ahead: this.billTip().x - this.pos.x };
+    this.world.floorY = floorY;
+    this.pos = saved.pos;
+    Object.assign(this.pose, saved.pose);
+    return this.upendCache;
+  }
+
+  /** Head under and tail up, feet paddling to hold position: dabbling ducks, and coots in the shallows. */
+  protected *tipUp(): Script {
+    const water = this.world.habitat.water;
+    if (!water) return;
+    yield* this.toWater();
+    const p = this.pose;
+    for (let i = 0; i < 3; i++) {
+      // Out over the weed bed as deep as it can reach the bottom by upending, where it has to tip all the way:
+      // the bill, which comes down a head and neck ahead of the body, over the weed.
+      const m = this.mealRange();
+      const { depth, ahead } = this.upended;
+      const deepest = m && Math.min(m[1], water.from + (depth - 0.3) / SHELVE);
+      yield* this.moveOnGround(m && deepest ? clamp(rand(Math.max(m[0], deepest - 3), deepest) - ahead, water.from + 4, 94) : this.foodSpot(6).x);
+      // Head and neck straight down, then the neck stretches and the stern tips up until the bill is on
+      // the bottom. In the shallows that is only the neck; in deeper water the bird upends as far as it can.
+      p.facing = 1;
+      yield* this.upend();
+      for (let t = 0; t < 0.8 + 0.6 * this.reach; ) {
+        t += yield;
+        p.stride = Math.sin(t * 10) * 0.6;
+      }
+      p.stride = 0;
+      // Up with a beakful of weed.
+      if (this.atFood()) this.take();
+      yield* this.relax(0.3);
+      yield* this.wait(rand(0.2, 0.6));
+    }
+  }
+
+  /** Walk ashore and crop low plants: geese, wigeon, coots. */
+  protected *grazeOnLand(): Script {
+    yield* this.travelTo(this.mealRange(true) ? this.foodSpot(4) : { x: this.world.clampLand(this.world.habitat.land[1] - rand(2, 18)), y: 0 });
+    for (let i = 0; i < this.grazeBites; i++) {
+      yield* this.moveOnGround(this.foodSpot(5).x);
+      yield* this.peck(Math.ceil(rand(2, 4)), 0.9);
+    }
+    yield* this.lookAround(1.2);
+    yield* this.relax();
+  }
+
+  /**
+   * One frame of a run on the water's surface for `bird` (this one or another in its story), `clock` seconds in:
+   * wings beating at the flight's flap rate, feet slapping the water in turn with a splash at each footfall.
+   */
+  protected patterStep(bird: Bird, clock: number, dt: number, flap = 1) {
+    const p = bird.pose;
+    const was = Math.sin((clock - dt) * TAU * 4);
+    p.wings = 'open';
+    p.patter = Math.min(1, clock / 0.2);
+    p.flap = flap * Math.sin(clock * TAU * drawnFlapRate(bird.flight.flapRate));
+    p.stride = Math.sin(clock * TAU * 4);
+    if (Math.sign(p.stride) !== Math.sign(was)) this.world.burst('splash', bird.pos.x, 0, 1, -p.facing);
+  }
+
+  /**
+   * Run along the surface to `to` in `secs`, wings beating and feet slapping the water: a coot's takeoff run or chase.
+   * `pose` holds the head and body while it runs (a charging coot's head low and level). Ends still afloat, feet down.
+   */
+  protected *runOnWater(to: number, secs: number, pose: Partial<NumericPose> = { pitch: 0.2 }, each?: (t: number, dt: number) => void): Script {
+    if (!this.afloat) return;
+    const p = this.pose;
+    const x0 = this.pos.x;
+    p.facing = to >= x0 ? 1 : -1;
+    Object.assign(p, pose);
+    let clock = 0;
+    while (clock < secs) {
+      const dt: number = yield;
+      clock += dt;
+      this.pos.x = x0 + (to - x0) * Math.min(1, clock / secs);
+      this.patterStep(this, clock, dt);
+      each?.(clock, dt);
+    }
+    p.patter = p.stride = 0;
+  }
+
+  /** A running takeoff from the water (coots): a long run over the surface, then a short, low flight. */
+  protected *runAndFly(): Script {
+    const range = this.world.swimRange();
+    if (!range || !this.afloat) return;
+    const dir = this.pos.x - range[0] > range[1] - this.pos.x ? -1 : 1;
+    const to = clamp(this.pos.x + dir * rand(9, 12), range[0] + 1, range[1] - 1);
+    yield* this.runOnWater(to, 1.8, { pitch: 0.25, neck: 0.4, head: 0 });
+    yield* this.flyTo({ x: this.within(to + dir * rand(6, 9), 2), y: rand(2.5, 4) }, { land: false });
+    yield* this.flyOver({ x: clamp(this.pos.x + dir * rand(5, 8), range[0] + 2, range[1] - 2), y: 0 });
+  }
+
+  /** Swallow what it came up with, head back, at the surface: ducks, coots. */
+  protected *swallow(): Script {
+    this.hold(this.pose.carry);
+    yield* this.poseTo({ neck: 1.2, head: 0.5 }, 0.15);
+    yield* this.wait(0.4);
+    this.hold(null);
+    yield* this.relax(0.15);
   }
 
   /** Swimming under the surface: no legs showing, body level with where it swims. */

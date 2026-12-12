@@ -5,7 +5,6 @@
  * numbers, so a teal and a swan upend by the same code and look nothing alike.
  */
 import { Bird, clamp, rand } from '../core/Bird';
-import { SHELVE } from '../core/World';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
 
 type Feeding = 'dabble' | 'dive' | 'graze';
@@ -122,8 +121,6 @@ export abstract class Anatidae extends Anseriformes {
 
   /** What forage() does. */
   protected feeding: Feeding = 'dabble';
-  /** How far down it reaches when it upends: 0.5 is a teal, 2 is a swan. */
-  protected reach = 1;
   protected diveTime = 2;
   protected diveSpan = 8;
   /** Forward jump into a dive, in stage units. */
@@ -134,7 +131,6 @@ export abstract class Anatidae extends Anseriformes {
   /** What it brings up, if anything. */
   /** Stage units of surface run before it leaves the water. */
   protected runUp = 8;
-  protected grazeBites = 4;
 
   override *forage(): Script {
     if (this.feeding === 'dive') yield* this.diveBout();
@@ -165,66 +161,6 @@ export abstract class Anatidae extends Anseriformes {
     yield* this.toWater();
   }
 
-  /** How far the neck stretches as it reaches down, on top of its length at rest. */
-  protected get neckStretch(): number {
-    return 0.8 + 0.4 * this.reach;
-  }
-
-  /** Neck straight down and stretched, then the stern up, stopping where the bill meets the bottom. */
-  private *upend(): Script {
-    yield* this.reachDown({ neck: -1.45, neckExt: 0.25, head: -1.5 }, 0.2);
-    yield* this.reachDown({ neckExt: this.neckStretch }, 0.25);
-    yield* this.reachDown({ pitch: -clamp(0.5 + 0.5 * this.reach, 0.5, 1.4) }, 0.25);
-  }
-
-  private upendCache: { depth: number; ahead: number } | null = null;
-
-  /** How deep the bill goes fully upended, and how far ahead of the body, measured on the bird's own drawing in open water. */
-  protected get upended(): { depth: number; ahead: number } {
-    if (this.upendCache) return this.upendCache;
-    const saved = { pos: { ...this.pos }, pose: { ...this.pose } };
-    const floorY = this.world.floorY;
-    this.world.floorY = () => -Infinity;
-    this.pos = { x: 80, y: 0 };
-    Object.assign(this.pose, this.restingPose(), { facing: 1, rotation: 0 });
-    const down = this.upend();
-    while (!down.next(0.02).done);
-    this.upendCache = { depth: -this.billTip().y, ahead: this.billTip().x - this.pos.x };
-    this.world.floorY = floorY;
-    this.pos = saved.pos;
-    Object.assign(this.pose, saved.pose);
-    return this.upendCache;
-  }
-
-  /** Head under and tail up, feet paddling to hold position. */
-  protected *tipUp(): Script {
-    const water = this.world.habitat.water;
-    if (!water) return;
-    yield* this.toWater();
-    const p = this.pose;
-    for (let i = 0; i < 3; i++) {
-      // Out over the weed bed as deep as it can reach the bottom by upending, where it has to tip all the way:
-      // the bill, which comes down a head and neck ahead of the body, over the weed.
-      const m = this.mealRange();
-      const { depth, ahead } = this.upended;
-      const deepest = m && Math.min(m[1], water.from + (depth - 0.3) / SHELVE);
-      yield* this.moveOnGround(m && deepest ? clamp(rand(Math.max(m[0], deepest - 3), deepest) - ahead, water.from + 4, 94) : this.foodSpot(6).x);
-      // Head and neck straight down, then the neck stretches and the stern tips up until the bill is on
-      // the bottom. In the shallows that is only the neck; in deeper water the bird upends as far as it can.
-      p.facing = 1;
-      yield* this.upend();
-      for (let t = 0; t < 0.8 + 0.6 * this.reach; ) {
-        t += yield;
-        p.stride = Math.sin(t * 10) * 0.6;
-      }
-      p.stride = 0;
-      // Up with a beakful of weed.
-      if (this.atFood()) this.take();
-      yield* this.relax(0.3);
-      yield* this.wait(rand(0.2, 0.6));
-    }
-  }
-
   protected *diveBout(): Script {
     if (!this.world.habitat.water) return;
     yield* this.toWater();
@@ -244,25 +180,6 @@ export abstract class Anatidae extends Anseriformes {
     yield* this.wait(this.lookFirst);
   }
 
-  /** Swallow what it came up with, head back, at the surface. */
-  protected *swallow(): Script {
-    this.hold(this.pose.carry);
-    yield* this.poseTo({ neck: 1.2, head: 0.5 }, 0.15);
-    yield* this.wait(0.4);
-    this.hold(null);
-    yield* this.relax(0.15);
-  }
-
-  /** Walk ashore and crop low plants. */
-  protected *grazeOnLand(): Script {
-    yield* this.travelTo(this.mealRange(true) ? this.foodSpot(4) : { x: this.world.clampLand(this.world.habitat.land[1] - rand(2, 18)), y: 0 });
-    for (let i = 0; i < this.grazeBites; i++) {
-      yield* this.moveOnGround(this.foodSpot(5).x);
-      yield* this.peck(Math.ceil(rand(2, 4)), 0.9);
-    }
-    yield* this.lookAround(1.2);
-    yield* this.relax();
-  }
 }
 
 // ================================================================== Dabblers
