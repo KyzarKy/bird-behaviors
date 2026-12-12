@@ -688,6 +688,35 @@ const CLAIMS: Claim[] = [
       expect(grazing.length, 'grass in the bill, ashore').toBeGreaterThan(0);
     },
   },
+  // Vaux's Swift (research/birds/apodidae.md).
+  {
+    species: "Vaux's Swift", scene: 'yard', behavior: 'roostDrop',
+    claim: 'The flock swirls above a hollow tree, swooping in as if to enter; the first few drop in and the rest pour after them, feet first with wings held high, and out of sight',
+    check({ birds }) {
+      const rim = { x: 32, y: 34 };
+      const inAt = birds.map((b) => b.rows.find((r) => r.inside > 0)?.t ?? Infinity);
+      expect(inAt.every((t) => t < Infinity), 'every bird goes in').toBe(true);
+      const first = Math.min(...inAt);
+      // A swoop low over the top before any bird goes in.
+      expect(birds.some((b) => b.rows.some((r) => r.t < first - 0.3 && r.inside === 0 && Math.abs(r.x - rim.x) < 2.5 && r.y - rim.y < 5)), 'swoops in as if to enter').toBe(true);
+      const order = [...inAt].sort((a, b) => a - b);
+      expect(order[order.length - 1] - order[2], 'the rest pour in after the first few').toBeGreaterThan(0.5);
+      for (const b of birds) {
+        // The way down: from the first frame below the rim until it is deepest.
+        const i0 = b.rows.findIndex((r) => r.inside > 0);
+        let i1 = i0;
+        while (i1 + 1 < b.rows.length && b.rows[i1 + 1].inside > b.rows[i1].inside) i1++;
+        const drop = b.rows.slice(i0, i1 + 1);
+        expect(drop.length, 'seen dropping in').toBeGreaterThan(0);
+        for (const r of drop) {
+          expect(r.flap, 'wings held high').toBeGreaterThan(0.7);
+          expect(r.pitch, 'feet first').toBeGreaterThan(0.6);
+        }
+        // Deep inside, out of sight, for a while.
+        expect(b.rows.filter((r) => r.inside > 2 * 0.11 * 10).length / 30, 'out of sight, seconds').toBeGreaterThan(1);
+      }
+    },
+  },
   {
     species: 'American Coot', scene: 'beach', behavior: 'bunchUp',
     claim: 'A Bald Eagle flies over; the flock swims together into a tight pack and splashes hard; when the eagle stoops, the birds under it dive',

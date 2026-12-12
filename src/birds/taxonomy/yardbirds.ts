@@ -1179,8 +1179,8 @@ export abstract class Apodidae extends Apodiformes {
    */
   *roostDrop(): Script {
     const rim = { x: 32, y: 34 };
-    // A flock moves its room over the roost and the sky beside it, where the circling and the drop happen.
-    this.flock?.moveTo(40);
+    // A flock moves its room to the band of sky over the roost's top, where the swirl and the drop happen.
+    this.flock?.moveTo(rim.x + 4, rim.y + 8);
     const birds = this.flock?.birds ?? [this];
     const i = Math.max(0, birds.indexOf(this));
     // A swirl over the top: each bird on its own height and turn, flapping, the circles tightening and dropping
