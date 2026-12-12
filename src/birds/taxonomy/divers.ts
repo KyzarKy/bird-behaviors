@@ -716,6 +716,12 @@ export abstract class Phalacrocoracidae extends Suliformes {
   protected dives = 3;
   /** Seconds it holds the wings out. */
   protected dryTime = 6;
+  /**
+   * How often it goes to a perch to dry its wings after a bout of fishing alone. Above 0, a run is two bouts with
+   * drying after the second (owner decision 10: a "sometimes" shows as some rounds of one animation; the drying comes
+   * last because a bird stays at its food from the first catch to the last).
+   */
+  protected dryAfter = 0;
 
   override forage(): Script {
     return this.fishDive();
@@ -723,6 +729,18 @@ export abstract class Phalacrocoracidae extends Suliformes {
 
   *fishDive(): Script {
     if (!this.world.habitat.water) return;
+    // A bird fishing with the flock stays with it.
+    const rounds = this.dryAfter > 0 && !this.flock?.on ? 2 : 1;
+    for (let round = 0; round < rounds; round++) {
+      yield* this.fishBout();
+      // A rest on the water between bouts; the drying after the last.
+      if (round < rounds - 1) yield* this.wait(rand(1.2, 2));
+    }
+    if (rounds > 1) yield* this.dryWings();
+  }
+
+  /** Out to the water and a bout of `dives` dives, swallowing each catch at the surface. */
+  private *fishBout(): Script {
     yield* this.toWater();
     for (let i = 0; i < this.dives; i++) {
       yield* this.moveOnGround(this.foodSpot(4).x, 0.8);
@@ -748,19 +766,9 @@ export abstract class Phalacrocoracidae extends Suliformes {
     yield* this.spreadWings();
   }
 
-  private *spreadWings(): Script {
-    const p = this.pose;
-    yield* this.poseTo({ pitch: 0.75, neck: 1, head: 0.1 }, 0.3);
-    p.wings = 'open';
-    yield* this.poseTo({ flap: 0.15, tailFan: 0.3 }, 0.6);
-    for (let t = 0; t < this.dryTime; ) {
-      t += yield;
-      // Now and then a shiver runs through the spread wings.
-      p.flap = 0.15 + (t % 2 < 0.4 ? 0.06 * Math.sin(t * 30) : 0);
-    }
-    yield* this.poseTo({ flap: 0, tailFan: 0 }, 0.3);
-    p.wings = 'folded';
-    yield* this.relax();
+  /** Upright, both wings held out half-spread and drooping a little (AU, EDW88 in research/birds/phalacrocoracidae.md). */
+  protected *spreadWings(): Script {
+    yield* this.holdWingsOut(this.dryTime, { spread: 0.75, droop: 0.35, pitch: 1.1 });
   }
 
   /** Cross the bay at `height`, landing back on the water. */
@@ -780,18 +788,71 @@ export abstract class Nannopterum extends Phalacrocoracidae {
     rank: 'genus',
     name: 'Nannopterum',
     common: 'Double-crested and Neotropic cormorants',
-    note: 'Cormorants of lakes, rivers and bays as well as the coast. They fly well above the water and travel in lines and Vs.',
+    note: 'Cormorants of lakes, rivers and bays as well as the coast. They travel in lines and Vs.',
   };
 
+  // Cues per research/birds/phalacrocoracidae.md (Double-crested only); Pelagic and Brandt's keep the family's.
   static override behaviors: BehaviorTable<Nannopterum> = {
+    dryWings: {
+      label: 'Spread wings to dry',
+      cue: 'After fishing, stands upright on a post, rock or snag with both wings held half-spread, drying its soaked feathers in the sun and breeze. The pose identifies a cormorant at a distance.',
+    },
+    forage: {
+      label: 'Dive for fish',
+      cue: 'Swims low with the bill tilted up, then goes under. After a bout of fishing it often goes to a perch to dry its wings.',
+    },
+    dryTogether: {
+      label: 'Dry wings side by side',
+      cue: 'After fishing, birds perch on pilings, rocks or sandbars near the fishing spot and hold their wings half-spread to dry.',
+    },
     vFlight: {
-      label: 'Fly high across the bay',
-      cue: 'Crosses the bay well above the water in a V or ragged line, steady wingbeats, neck kinked upward in the middle. Compare the Pelagic and Brandt’s Cormorants, which skim the waves.',
+      label: 'Fly across the bay in a V',
+      cue: 'Flocks cross the bay in long lines or loose V’s, each bird’s neck showing a slight crook just behind the head. Compare Brandt’s Cormorant, which flies in long lines low over the water.',
+      flock: true,
+      leaves: true,
     },
   };
 
+  protected override dryAfter = 0.6;
+
+  /**
+   * One row along the shore, from the rocks (birds over them stand on top) to the sand by the water (BW: "rocks,
+   * sandbars, or pilings"), as far apart as the flock's room allows; then every other bird along it holds its wings
+   * out, so many do and their wings have room (nine big birds don't fit a frame a wingspan apart).
+   */
+  override *dryTogether(): Script {
+    const { land, water, props } = this.world.habitat;
+    if (!this.flock || !water) return yield* super.dryTogether();
+    const rocks = props.filter((o) => o.kind === 'rock');
+    const around = rocks.length ? (Math.min(...rocks.map((o) => o.x - o.w / 2)) + Math.max(...rocks.map((o) => o.x + o.w / 2))) / 2 : undefined;
+    if (around !== undefined) this.flock.moveTo(around);
+    const box = this.box?.x ?? [0, 100];
+    const lo = Math.max(land[0] + 3, box[0]);
+    const x = this.rowSpot(lo, Math.max(lo, Math.min(water.from - 1.5, box[1])), 1.1, undefined, around).x;
+    const spreads = [...this.group].sort((p, q) => p.pos.x - q.pos.x).indexOf(this) % 2 === 0;
+    yield* this.wait(this.stagger * 2);
+    const y = this.world.rockTop(x);
+    // Flies there unless it stands a step or two away: a long, slow walk would pass birds already in their places.
+    if (!this.onGround || Math.abs(x - this.pos.x) > 3 || y > 0) yield* this.flyTo({ x, y });
+    // To its place exactly, as a roost does (see roostTogether), so the birds keep their space.
+    if (this.onGround && y === 0) yield* this.moveOnGround(x, 1, true);
+    // All one way, upright: the ones not drying stand tall and narrow between the spread wings.
+    this.pose.facing = water.from > x ? 1 : -1;
+    if (spreads) return yield* this.spreadWings();
+    yield* this.poseTo({ pitch: 1.1, neck: 0.9, head: -0.1 }, 0.4);
+    yield* this.wait(this.dryTime + 0.6);
+    yield* this.relax(0.4);
+  }
+
+  /** The neck rises a little from the body and bends at the head: a crook just behind it (AU, BW). */
+  protected override adjustFlightPose() {
+    super.adjustFlightPose();
+    this.pose.neck = 0.4;
+    this.pose.head = -0.3;
+  }
+
   *vFlight(): Script {
-    yield* this.cross(14);
+    yield* this.formationFlight('V', 16, { overWater: true });
   }
 }
 
@@ -800,7 +861,7 @@ export class DoubleCrestedCormorant extends Nannopterum {
     rank: 'species',
     name: 'Nannopterum auritum',
     common: 'Double-crested Cormorant',
-    note: 'Black with an orange-yellow patch of bare skin at the base of the bill and a kink in the neck in flight. The one that perches on pilings in the bay and flies in lines over the water. Present all year, most numerous in late summer and fall. Groups sometimes fish together, and they often dry their wings side by side on pilings.',
+    note: 'Black with an orange-yellow patch of bare skin at the base of the bill and a kink in the neck in flight. The one that perches on pilings in the bay and flies in lines over the water. Present all year, most numerous in late summer and fall. Groups sometimes fish together.',
   };
 
   static override ecology: Partial<Ecology> = { flockSize: 12,
