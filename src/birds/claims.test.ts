@@ -1194,7 +1194,7 @@ const CLAIMS: Claim[] = [
   // Double-crested Cormorant: research/birds/phalacrocoracidae.md (AU, BW, BOW, EDW88, NPS, CPW, AAB).
   {
     species: 'Double-crested Cormorant', scene: 'beach', behavior: 'dryWings',
-    claim: 'stands upright on a post, rock or snag with both wings held half-spread and slightly drooping',
+    claim: 'stands upright on a post, rock or snag with both wings held half-spread',
     check({ rows }) {
       const out = rows.filter((r) => r.state === 'perch' && r.alt > 1 && r.wings === 'open' && isHalfSpread(r));
       expect(out.length / 30, 'wings held out on the perch, seconds').toBeGreaterThanOrEqual(5);
@@ -1203,7 +1203,7 @@ const CLAIMS: Claim[] = [
   },
   {
     species: 'Double-crested Cormorant', scene: 'beach', behavior: 'dryTogether',
-    claim: 'birds gather on pilings, rocks or sandbars near the fishing spot, and many stand with their wings half-spread to dry',
+    claim: 'birds perch on pilings, rocks or sandbars near the fishing spot and hold their wings half-spread to dry',
     check({ birds, size }) {
       // When the most wings are out, every bird is down on the shore or up on a rock, none on top of another.
       const out = birds[0].rows.map((_, i) => birds.filter((b) => b.rows[i].wings === 'open' && isHalfSpread(b.rows[i])).length);
@@ -1287,15 +1287,20 @@ describe('Black Oystercatcher: both ways of opening a mussel, over several runs'
 });
 
 describe('Double-crested Cormorant: drying after fishing, over several runs', () => {
-  // "After a bout of foraging, they may be seen on exposed perches with their wings spread" (BW): often, not always.
-  it('forage, seeds 1-6: often up on a perch with its wings out after the last dive', () => {
-    const dried = [1, 2, 3, 4, 5, 6].filter((seed) => {
+  // "After a bout of foraging, they may be seen on exposed perches with their wings spread" (BW): often, not always. Every
+  // run shows it (owner decision 10) as two bouts of fishing with drying after one of them.
+  it('forage, seeds 1-6: dries on a perch after one bout of fishing, not after the other', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
       const { rows } = traceBehavior('Double-crested Cormorant', 'beach', 'forage', seed);
-      const last = rows.map((r) => r.state).lastIndexOf('under');
-      return rows.slice(last).filter((r) => r.state === 'perch' && r.alt > 1 && r.wings === 'open' && isHalfSpread(r)).length / 30 >= 5;
-    });
-    expect(dried.length, 'often').toBeGreaterThanOrEqual(2);
-    expect(dried.length, 'not every time').toBeLessThan(6);
+      const drying = (r: Row) => r.state === 'perch' && r.alt > 1 && r.wings === 'open' && isHalfSpread(r);
+      const dry = rows.filter(drying);
+      expect(dry.length / 30, `seed ${seed}: dries, seconds`).toBeGreaterThanOrEqual(5);
+      const first = rows.findIndex(drying);
+      const divesBefore = rows.slice(0, first).filter((r, i, a) => r.state === 'under' && (i === 0 || a[i - 1].state !== 'under')).length;
+      const divesAfter = rows.slice(first).filter((r, i, a) => r.state === 'under' && (i === 0 || a[i - 1].state !== 'under')).length;
+      expect(divesAfter, `seed ${seed}: dries after the last bout`).toBe(0);
+      expect(divesBefore, `seed ${seed}: two bouts, the first without drying after it`).toBeGreaterThanOrEqual(6);
+    }
   });
 });
 
