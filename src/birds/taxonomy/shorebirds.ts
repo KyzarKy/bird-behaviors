@@ -209,11 +209,11 @@ export abstract class Haematopodidae extends Charadriiformes {
     forage: {
       eats: 'mussels',
       label: 'Open a mussel',
-      cue: 'Walks over the mussel bed at low tide looking for a shell that gapes, stabs the bill in with one sharp blow and a few fast jabs, then levers the valves apart by twisting its head or walking round the shell, and snips out the meat, leaving the shell behind. Some birds hammer a shell until it breaks instead. A gull drops the same shellfish from the air instead.',
+      cue: 'Walks over the mussel bed at low tide looking for a shell that gapes, stabs the bill in with one sharp blow and a run of fast jabs, then levers the valves apart by twisting its head or walking round the shell, and snips out the meat, leaving the shell behind. Some birds hammer a shell until it breaks instead. A gull drops the same shellfish from the air instead.',
     },
     roostTogether: {
       label: 'Roost together at high tide',
-      cue: 'When the tide covers the feeding rocks, the flock crowds together on a rock or point above the water, mates side by side, to sleep and preen, then spreads out to feed again as the tide falls.',
+      cue: 'When the tide covers the feeding rocks, the flock crowds together on a rock or point, the pairs keeping together, to sleep and preen, then spreads out to feed again as the tide falls.',
       flock: true,
     },
   };
@@ -224,27 +224,36 @@ export abstract class Haematopodidae extends Charadriiformes {
 
   // Crowded onto the rocks in pairs, some asleep and some preening, then out over the shore (research/birds/haematopodidae.md).
   override *roostTogether(): Script {
-    yield* super.roostTogether({ spacing: 0.45, mates: 0.15, loaf: true, onRocks: true, spread: true });
+    // Loose enough that no bird stands on another: the rocks hold the middle of the row, the rest stand on the ground
+    // either side (owner decision 6: no added rocks).
+    yield* super.roostTogether({ spacing: 0.62, mates: 0.22, loaf: true, onRocks: true, spread: true });
   }
 
   /**
    * How this bird opens a mussel. Most find one that gapes and stab it; some hammer a shell until it breaks instead,
    * and each keeps to its own way ("Some individuals specialize in one or the other technique", research/birds/haematopodidae.md).
-   * No source gives the share of hammerers.
+   * No source gives the share of hammerers, so it is half and half (owner decision 5, notes/anim-audit/HANDOFF.md).
    */
-  protected opener: 'stab' | 'hammer' = Math.random() < 1 / 3 ? 'hammer' : 'stab';
+  protected opener: 'stab' | 'hammer' = Math.random() < 0.5 ? 'hammer' : 'stab';
 
   /**
    * Over the mussel bed with the head forward and the bill ready, looking at each shell; then one sharp blow into a
    * gaping one, the bill driven in by quick hard jerks, and the valves levered apart by twisting the head or by
    * stepping round the shell with the bill in it (Webster 1941). A stab often fails and the bird walks on to another.
    * A hammerer strikes the shell again and again until it breaks. The meat is snipped out and the empty shell is left
-   * lying where it was.
+   * lying where it was. Two mussels a run, so everything the cue says shows every time (owner decision 10): a stabber's
+   * first stab is at a shell that stays shut, and it levers one open by twisting its head and the other by walking round it.
    */
   *pryShellfish(): Script {
     // Down beside the bed (the mussels sit on the rocks, so the bed is not at ground level: no mealRange(true)).
     if (!this.mealRange()) return yield* this.relax();
     yield* this.travelTo(this.foodSpot(6));
+    for (let n = 0; n < 2; n++) yield* this.openMussel(n);
+    yield* this.relax();
+  }
+
+  /** The `n`th mussel of a run (see pryShellfish): the first after a failed stab and levered by twisting, the second by walking round. */
+  private *openMussel(n: number): Script {
     const rest = this.restingPose();
     const p = this.pose;
     const SEARCH = { pitch: rest.pitch - 0.15, neck: 0.6, head: -0.75, crouch: 0 };
@@ -263,7 +272,7 @@ export abstract class Haematopodidae extends Charadriiformes {
       low = this.peckHeight() ?? 0;
       // One sharp blow at the edge of the shell.
       yield* this.reachDown(strike, 0.06, low);
-      if (this.opener === 'hammer' || tries > 0 || Math.random() < 0.5) break;
+      if (this.opener === 'hammer' || tries > 0 || n > 0) break;
       // Shut tight: it gives up on this one.
       yield* this.wait(0.15);
     }
@@ -287,7 +296,7 @@ export abstract class Haematopodidae extends Charadriiformes {
       const deep = { ...this.billTip() };
       const held = { neck: p.neck, head: p.head };
       // Then the lever: the head twisted to and fro, or the bird steps round the shell, turning its head, bill still in.
-      if (Math.random() < 0.5)
+      if (n === 0)
         yield* this.tween(1.1, (t) => {
           const s = Math.sin(t * Math.PI * 8);
           p.head = held.head + 0.15 * s;
@@ -315,11 +324,14 @@ export abstract class Haematopodidae extends Charadriiformes {
       }
     }
     this.hold(null);
-    // Off, leaving the empty shell where it lay.
+    // Off, leaving the empty shell where it lay. After the first mussel it stays at the food to look for the next: if
+    // stepping back would take it off the bed, it walks on past the shell instead.
     yield* this.relax(0.2);
-    yield* this.moveOnGround(this.world.clampLand(this.pos.x - p.facing * this.size * 0.8), 0.6);
+    const bed = this.mealRange();
+    const back = this.pos.x - p.facing * this.size * 0.8;
+    const offBed = n === 0 && !!bed && (back < bed[0] - 3 || back > bed[1] + 3);
+    yield* this.moveOnGround(this.world.clampLand(offBed ? this.pos.x + p.facing * this.size * 1.6 : back), 0.6);
     yield* this.wait(0.8);
-    yield* this.relax();
   }
 }
 
@@ -334,7 +346,7 @@ export abstract class Haematopus extends Haematopodidae {
   static override behaviors: BehaviorTable<Haematopus> = {
     piping: {
       label: 'Piping display',
-      cue: 'Two or more birds walk slowly and stiffly side by side, necks stretched, shoulders hunched and bills pointed straight down, bobbing as they call: loud, sharp notes that come faster and faster and run into a trill that fades away. An intruder is usually bowed off this way rather than fought.',
+      cue: 'Two or more birds walk slowly and stiffly side by side, necks stretched, shoulders hunched and bills pointed straight down, bobbing as they call: loud, sharp notes that come faster and faster and run into a trill that fades away. An intruder is more often bowed off this way than fought.',
     },
   };
 
