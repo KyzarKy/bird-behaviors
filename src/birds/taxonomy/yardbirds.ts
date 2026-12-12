@@ -1085,7 +1085,7 @@ export abstract class Apodidae extends Apodiformes {
     forage: {
       eats: 'swarm',
       label: 'Hawk insects',
-      cue: 'Continuous flight over the clearing, in erratic swoops with sudden turns, taking insects on the wing. The stiff wings stay out, never folding in to the body as a swallow’s do, and beat so fast they seem to twinkle; they can look as if they alternate, though they beat together.',
+      cue: 'Continuous flight over the clearing, in erratic swoops with sudden turns, taking insects on the wing. The stiff wings stay out, never folding in to the body as a swallow’s do, and beat together, so fast they seem to twinkle.',
     },
     roostDrop: {
       label: 'Roost circle',
