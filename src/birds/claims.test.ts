@@ -1050,6 +1050,150 @@ const CLAIMS: Claim[] = [
       expect(amp(after.slice(half)), 'fading').toBeLessThan(amp(after.slice(0, half)));
     },
   },
+  // Band-tailed Pigeon (research/birds/columbidae.md: Peeters 1962, Grinnell & Storer 1924, BirdWeb, Audubon, All About Birds).
+  {
+    species: 'Band-tailed Pigeon', scene: 'yard', behavior: 'displayFlight',
+    claim: 'A male glides out from a high perch on fully spread wings and tail, head stretched forward',
+    check({ rows }) {
+      // The last perched row high in a tree before it takes off for the display, and the first second after it.
+      const start = rows.findIndex((r, i) => r.state === 'perch' && r.alt >= 30 && rows[i + 1]?.state === 'air');
+      expect(start, 'leaves from a treetop').toBeGreaterThanOrEqual(0);
+      const glide = rows.slice(start + 4, start + 30).filter((r) => r.state === 'air');
+      expect(glide.length).toBeGreaterThan(20);
+      expect(Math.max(...glide.map((r) => r.alt)) - rows[start].alt, 'out level, not climbing').toBeLessThan(1.5);
+      for (const r of glide) {
+        expect(r.wings, `${r.t}: wings spread`).toBe('open');
+        expect(Math.abs(r.flap - 0.12), `${r.t}: set, not flapping`).toBeLessThan(0.05);
+        expect(r.tailFan, `${r.t}: tail fully spread`).toBeGreaterThan(0.95);
+        expect(r.neckExt, `${r.t}: head stretched forward`).toBeGreaterThan(1.3);
+      }
+    },
+  },
+  {
+    species: 'Band-tailed Pigeon', scene: 'yard', behavior: 'displayFlight',
+    claim: 'and sails a wide circle',
+    check({ rows, size }) {
+      // Seen from the side: out one way and back, then out the other way and back, at one height, turning edge-on.
+      // The display itself: in the air with the head stretched forward (a plain flight carries it in).
+      const air = rows.filter((r) => r.state === 'air' && r.neckExt > 1.3);
+      const flips = air.filter((r, i) => i > 0 && r.facing !== air[i - 1].facing).length;
+      expect(flips, 'turns round twice').toBeGreaterThanOrEqual(2);
+      expect(Math.max(...air.map((r) => r.roll)), 'banks edge-on through the turns').toBeGreaterThan(1);
+      const xs = air.map((r) => r.x);
+      expect(Math.max(...xs) - Math.min(...xs), 'wide: several body lengths across').toBeGreaterThan(3 * size);
+      // From the glide out to the last turn: after it, it comes in to land.
+      const last = Math.max(...air.map((r, i) => (i > 0 && r.facing !== air[i - 1].facing ? i : 0)));
+      const alts = air.slice(15, last).map((r) => r.alt);
+      expect(Math.max(...alts) - Math.min(...alts), 'level, not climbing or diving').toBeLessThan(4);
+    },
+  },
+  {
+    species: 'Band-tailed Pigeon', scene: 'yard', behavior: 'displayFlight',
+    claim: 'Near the end the wingtips quiver in fast, shallow beats and he slows as he finishes the circle',
+    check({ rows }) {
+      const air = rows.filter((r) => r.state === 'air' && r.neckExt > 1.3);
+      // The quivering stretch: wings beating off their set height, but within a fifth of it either way.
+      const quiver = air.filter((r) => r.t > air[0].t + 0.1 && Math.abs(r.flap - 0.12) > 0.01); // past the takeoff frame
+      for (const r of quiver) expect(Math.abs(r.flap - 0.12), `${r.t}: shallow`).toBeLessThanOrEqual(0.21);
+      expect(quiver.length, 'a second or more of quivering').toBeGreaterThan(30);
+      const from = quiver[0].t;
+      const to = quiver[quiver.length - 1].t;
+      // Not before the first half of the circle is flown: past its first turn (Peeters: after half or three-quarters of it).
+      const turned = air.find((r, i) => i > 0 && r.facing !== air[i - 1].facing)!;
+      expect(from, 'near the end, not at the start').toBeGreaterThan(turned.t);
+      expect(to, 'on until it lands').toBeGreaterThan(air[air.length - 1].t - 0.3);
+      const run = air.filter((r) => r.t >= from && r.t <= to);
+      const crossings = run.filter((r, i) => i > 0 && Math.sign(r.flap - 0.12) !== Math.sign(run[i - 1].flap - 0.12)).length;
+      expect(crossings / (to - from), 'fast beats').toBeGreaterThan(6);
+      const median = (v: number[]) => v.sort((a, b) => a - b)[v.length >> 1];
+      const before = median(air.filter((r) => r.t < from - 0.3 && r.t > air[0].t + 0.5).map((r) => r.speed));
+      expect(median(run.map((r) => r.speed)), 'slows').toBeLessThan(before * 0.75);
+    },
+  },
+  {
+    species: 'Band-tailed Pigeon', scene: 'yard', behavior: 'feedTogether',
+    claim: 'The flock settles into a fruiting tree and spreads through the crown, climbing out along thin branches',
+    check({ birds }) {
+      const n = birds.length;
+      const rows = birds[0].rows.length;
+      // At some moment most of the flock is up in the oak's crown, not flying.
+      const up = (i: number) => birds.filter((b) => b.rows[i].state !== 'air' && b.rows[i].alt > 15).length;
+      expect(Math.max(...Array.from({ length: rows }, (_, i) => up(i))), 'most of the flock in the crown at once').toBeGreaterThanOrEqual(Math.ceil(n * 0.75));
+      // Acorns up in the oak; the berries after them up in the yard shrub, off the ground (owner decision 7).
+      for (const b of birds) for (const r of b.rows) if (r.carry === 'acorn') expect(r.alt, `${r.t}: acorns up in the tree, not on the ground`).toBeGreaterThan(10);
+      for (const b of birds) for (const r of b.rows) if (r.carry === 'berry') expect(r.state, `${r.t}: berries up in the shrub, not on the ground`).not.toBe('ground');
+      for (const item of ['acorn', 'berry']) expect(birds.some((b) => b.rows.some((r) => r.carry === item)), `picks ${item === 'acorn' ? 'acorns' : 'berries'}`).toBe(true);
+      // Moves from twig to twig on its feet, without flying.
+      const climbers = birds.filter((b) => b.rows.some((r, i) => i > 0 && r.state === 'perch' && b.rows[i - 1].state === 'perch' && r.alt > 15 && Math.hypot(r.x - b.rows[i - 1].x, r.y - b.rows[i - 1].y) > 0.15));
+      expect(climbers.length, 'climbing about').toBeGreaterThanOrEqual(Math.ceil(n / 3));
+    },
+  },
+  {
+    species: 'Band-tailed Pigeon', scene: 'yard', behavior: 'feedTogether',
+    claim: 'Some tip forward and hang upside down by their feet, wings and tail half open, then drop to a lower branch',
+    check({ birds }) {
+      const hanging = (r: Row) => Math.abs(Math.abs(r.rotation) - Math.PI) < 0.1;
+      const hangers = birds.filter((b) => b.rows.some(hanging));
+      expect(hangers.length, 'some, not all').toBeGreaterThanOrEqual(2);
+      expect(hangers.length).toBeLessThan(birds.length);
+      for (const b of hangers)
+        for (const r of b.rows.filter(hanging)) {
+          expect(r.wings, `${r.t}: wings open`).toBe('open');
+          expect(r.tailFan, `${r.t}: tail half open`).toBeGreaterThan(0.4);
+        }
+      // After a hang, the next twig it feeds from is lower, reached without flying.
+      const drops = hangers.filter((b) => {
+        const i = b.rows.findIndex(hanging);
+        const at = b.rows[i].alt;
+        const after = b.rows.slice(i).findIndex((r) => !hanging(r) && r.carry && r.state === 'perch');
+        return after > 0 && b.rows[i + after].alt < at - 1 && b.rows.slice(i, i + after).every((r) => r.state !== 'air');
+      });
+      expect(drops.length, 'drops to a lower branch').toBeGreaterThanOrEqual(1);
+    },
+  },
+  {
+    species: 'Band-tailed Pigeon', scene: 'yard', behavior: 'wheelTogether',
+    claim: 'The flock bursts up together, spread tails showing',
+    check({ birds }) {
+      const off = birds.map((b) => b.rows.find((r) => r.state === 'air')!.t);
+      expect(Math.max(...off) - Math.min(...off), 'all up within half a second').toBeLessThan(0.5);
+      for (const b of birds) {
+        const air = b.rows.filter((r) => r.state === 'air');
+        expect(air.filter((r) => r.tailFan > 0.95).length / air.length, 'tail spread in the air').toBeGreaterThan(0.9);
+      }
+    },
+  },
+  {
+    species: 'Band-tailed Pigeon', scene: 'yard', behavior: 'wheelTogether',
+    claim: 'and circles wide over the trees several times',
+    check({ birds }) {
+      for (const b of birds) {
+        const high = b.rows.filter((r) => r.state === 'air' && r.alt > 22);
+        const flips = high.filter((r, i) => i > 0 && r.facing !== high[i - 1].facing).length;
+        expect(flips, 'three circles: five turns or more').toBeGreaterThanOrEqual(5);
+        const xs = high.map((r) => r.x);
+        expect(Math.max(...xs) - Math.min(...xs), 'wide').toBeGreaterThan(20);
+        expect(high.filter((r) => r.roll > 1).length, 'turns banked edge-on').toBeGreaterThan(0);
+      }
+    },
+  },
+  {
+    species: 'Band-tailed Pigeon', scene: 'yard', behavior: 'wheelTogether',
+    claim: 'Then a few birds settle back, and the rest follow',
+    check({ birds }) {
+      const down = birds.map((b) => {
+        const last = b.rows.map((r) => r.state).lastIndexOf('air');
+        return b.rows[last + 1]?.t ?? Infinity;
+      }).sort((a, b) => a - b);
+      expect(down[down.length - 1], 'all land').toBeLessThan(Infinity);
+      // The biggest gap between landings comes after the first few.
+      const gaps = down.slice(1).map((t, i) => t - down[i]);
+      const k = gaps.indexOf(Math.max(...gaps)) + 1;
+      expect(k, 'a few first').toBeGreaterThanOrEqual(2);
+      expect(k).toBeLessThanOrEqual(4);
+      expect(gaps[k - 1], 'then the rest a while after').toBeGreaterThan(0.8);
+    },
+  },
 ];
 
 describe('Black Oystercatcher: both ways of opening a mussel, over several runs', () => {
