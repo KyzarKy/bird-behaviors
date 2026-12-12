@@ -1390,7 +1390,9 @@ export abstract class Bird {
     p.wingTilt = 0;
     if (flapping) {
       p.wings = 'open';
-      p.flap = Math.sin(this.flightClock * TAU * drawnFlapRate(f.flapRate));
+      // A shallow beat swings about a level wing (0.12), not about the full stroke's middle.
+      const depth = f.flapDepth ?? 1;
+      p.flap = depth * Math.sin(this.flightClock * TAU * drawnFlapRate(f.flapRate)) + (1 - depth) * 0.12;
     } else if (f.restPose === 'folded') {
       p.wings = 'folded';
     } else {

@@ -1062,6 +1062,8 @@ export abstract class Apodidae extends Apodiformes {
     braking: 0.3,
     glide: 0.65,
     flapRate: 10,
+    // Stiff wings that stay out and beat from the hand [AU, NPS]: a short, shallow beat (no source gives an angle).
+    flapDepth: 0.4,
     flapDuty: 0.7,
     cyclePeriod: 0.5,
     ceiling: 48,

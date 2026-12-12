@@ -59,6 +59,8 @@ export interface FlightProfile {
   glide: number;
   /** Wingbeats per second. */
   flapRate: number;
+  /** How far the wings swing in a beat, as a share of a full beat (unset: 1). A swift's stiff wings flap from the hand, in a short, shallow beat. */
+  flapDepth?: number;
   /** Fraction of each flap/rest cycle spent flapping. 1 is continuous flapping. */
   flapDuty: number;
   /** Seconds per flap/rest cycle. */
