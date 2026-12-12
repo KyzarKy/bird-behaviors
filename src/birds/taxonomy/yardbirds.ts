@@ -1089,7 +1089,7 @@ export abstract class Apodidae extends Apodiformes {
     },
     roostDrop: {
       label: 'Roost circle',
-      cue: 'At dusk the flock swirls above a hollow tree or chimney, swooping in as if to enter. Then the first few drop in and the rest pour after them, each bird falling feet first with its wings held high. Inside they hang from the wall by their claws, never on a branch.',
+      cue: 'At dusk the flock swirls above a hollow tree or chimney, swooping in as if to enter. Then the first few drop in and the rest pour after them, each bird falling feet first with its wings held high, and vanish into it: inside, out of sight, they hang from the wall by their claws, never on a branch.',
       flock: true,
     },
     flyTogether: {
@@ -1155,8 +1155,13 @@ export abstract class Apodidae extends Apodiformes {
   /** A short coast on set wings between bursts of flapping [SIB: Vaux's glides less, and for shorter periods]. */
   override *preen(): Script {
     const a = this.airSpot();
-    yield* this.flyTo({ x: this.pos.x + (a.x - this.pos.x) * 0.3, y: a.y }, { land: false });
-    yield* this.flyTo(a, { land: false, glide: true });
+    // A glide of about 25 units, some 0.6 s at a swift’s speed, after a quarter of the way flapping.
+    const x0 = this.pos.x;
+    const dir = Math.sign(a.x - x0) || 1;
+    const x1 = x0 + (a.x - x0) * 0.25;
+    yield* this.flyTo({ x: x1, y: a.y }, { land: false });
+    yield* this.flyTo({ x: x1 + dir * Math.min(25, Math.abs(a.x - x0) * 0.7), y: a.y }, { land: false, glide: true });
+    yield* this.flyTo(a, { land: false });
     yield* this.flyTo(this.airSpot(), { land: false });
   }
 
