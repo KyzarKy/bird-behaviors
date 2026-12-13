@@ -374,7 +374,7 @@ export class Flock {
     // Still at the stop it moved to, the room stays over that food, even off the shore for a bird that doesn't swim.
     const c = this.center();
     const atStop = !!this.stop && Math.abs(c.x - this.stop.x) < FRAME.width / 2;
-    this.area = this.anchor(atStop ? { x: c.x, y: this.stop!.y } : undefined, atStop ? 0 : undefined, atStop);
+    this.area = this.anchor(atStop ? { x: this.stop!.x, y: this.stop!.y } : undefined, atStop ? 0 : undefined, atStop);
     this.turn = { own: new Map(this.birds.map((b) => [b, { left: 1 + Math.floor(Math.random() * 2), wait: this.strays(b) ? 0 : rand(0, 4) }])) };
   }
 
@@ -403,13 +403,15 @@ export class Flock {
     if (wet && lead.crossesShore) options.push(afloat ? land : wet);
     const far = (r: [number, number]) => Math.max(Math.abs(r[0] - c), Math.abs(r[1] - c));
     // A perched flock finds its food up there without (see perchArea); a flock that never perches (swifts) does use them.
-    // Only one it is not at already: at least half a frame off, as any move goes.
-    const stops = perched && lead.ecology.perches.length ? [] : this.stops().filter((s) => Math.abs(s.x - c) > FRAME.width / 2);
+    // Only one it is not at already: food outside the room it is in, across or (for birds in the air) up or down.
+    const room = this.area ?? this.anchor();
+    const away = (s: Stop) => s.span[1] < room.x[0] + 3 || s.span[0] > room.x[1] - 3 || s.y < room.y[0] - 3 || s.y > room.y[1];
+    const stops = perched && lead.ecology.perches.length ? [] : this.stops().filter(away);
     const stop = stops.length && Math.random() < 0.5 ? stops[Math.floor(Math.random() * stops.length)] : null;
     this.nextStop = stop;
     // Going to a stop, on the land or water it is in, and as far as the food reaches past it (shore food in the shallows).
     const home = stop && this.stopRanges().find((r) => stop.x >= r[0] - STOP_SLACK && stop.x <= r[1] + STOP_SLACK);
-    const [lo, hi]: [number, number] = home && stop ? [Math.min(home[0], stop.span[0]), Math.max(home[1], stop.span[1])] : options.reduce((a, b) => (far(b) > far(a) ? b : a));
+    const [lo, hi]: [number, number] = home && stop ? [Math.min(home[0], stop.span[0]), Math.min(Math.max(home[1], stop.span[1]), lead.wadeMax())] : options.reduce((a, b) => (far(b) > far(a) ? b : a));
     const n = this.birds.length;
     const gap = Math.min(this.gap, (hi - lo) / Math.max(1, n));
     const half = Math.min((gap * (n - 1)) / 2, (hi - lo) / 2);
@@ -420,7 +422,8 @@ export class Flock {
     this.heading = to >= c ? 1 : -1;
     this.course = { from: c, to };
     this.area = this.anchor();
-    this.moveArea = stop ? this.anchor({ x: to, y: stop.y }, 0, true) : perched ? this.perchArea(to) : this.anchor({ x: to, y: 0 });
+    // The room on the food itself, wherever the birds can stand for it (no deeper than they wade).
+    this.moveArea = stop ? this.anchor({ x: stop.x, y: stop.y }, 0, true) : perched ? this.perchArea(to) : this.anchor({ x: to, y: 0 });
     this.plan.clear();
     // Fisher-Yates: a sort with a random comparator is biased, and orders differently in Node and the browser, so the
     // same seed would draw different runs in the tests and on a contact sheet.
@@ -458,7 +461,8 @@ export class Flock {
       for (const kind of foodsIn(table.find((b) => b.key === key)!.spec, id)) {
         const site = lead.world.site(kind);
         const x = site && (site.x[0] + site.x[1]) / 2;
-        const level = site && (site.y <= 0.5 || !lead.ecology.perches.length);
+        // At ground or water level (anywhere for birds that never perch), and not out past where a bird that doesn't swim can wade.
+        const level = site && (site.y <= 0.5 || !lead.ecology.perches.length) && site.x[0] <= lead.wadeMax();
         if (site && x !== null && level && ranges.some((r) => x >= r[0] - STOP_SLACK && x <= r[1] + STOP_SLACK)) out.push({ x, y: site.y, span: site.x });
       }
     }
