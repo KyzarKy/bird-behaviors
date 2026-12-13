@@ -502,6 +502,8 @@ export abstract class Bird {
     }
     if (this.holdTimer > 0 && (this.holdTimer -= dt) <= 0) this.hold(null);
     this.others?.(dt);
+    // Mid-roll the drawn facing lags (see rollOver): the script sees, and sets, the facing it asked for.
+    if (this.turn) this.pose.facing = this.turn.to;
     const done = this.script.next(dt).done;
     this.rollOver(dt);
     if (done) {
@@ -533,10 +535,14 @@ export abstract class Bird {
       if (t) p.roll = own;
       this.turn = null;
     } else if (t) {
-      // Once started, a turn is finished (a script that sets its facing only once can't be told from one turning back).
+      // Turned back mid-roll (a flight that ends rolling, then faces its food): it rolls back the way it came.
+      if (p.facing !== t.to) {
+        t.to = p.facing;
+        t.elapsed = Bird.TURN_SECONDS - t.elapsed;
+      }
       t.elapsed += dt;
       const k = Math.min(1, t.elapsed / Bird.TURN_SECONDS);
-      p.facing = k < 0.5 ? t.from : t.from === 1 ? -1 : 1;
+      p.facing = k < 0.5 ? (t.to === 1 ? -1 : 1) : t.to;
       const edge = 1.45 * Math.sin(Math.PI * k);
       p.roll = Math.abs(own) > edge ? own : edge;
       t.roll = p.roll;
@@ -545,8 +551,7 @@ export abstract class Bird {
         this.turn = null;
       }
     } else if (p.facing !== this.lastFacing && Math.cos(p.roll) > 0.5 && p.rotation === 0) {
-      this.turn = { from: this.lastFacing, elapsed: 0, roll: p.roll };
-      p.facing = this.lastFacing;
+      this.turn = { to: p.facing, elapsed: 0, roll: p.roll };
       this.rollOver(0);
       return;
     }
@@ -555,7 +560,7 @@ export abstract class Bird {
   }
   /** How long a roll-over takes (see rollOver). */
   static readonly TURN_SECONDS = 0.3;
-  private turn: { from: 1 | -1; elapsed: number; roll: number } | null = null;
+  private turn: { to: 1 | -1; elapsed: number; roll: number } | null = null;
   private lastFacing: 1 | -1 = 1;
   private wasAirborne = false;
 
