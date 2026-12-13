@@ -585,9 +585,15 @@ export abstract class Rallidae extends Gruiformes {
       weight: 2,
     },
     forage: {
-      eats: ['eelgrass', 'grass'],
-      label: 'Dive and graze',
-      cue: 'Dives from the surface and comes up with a strand of green in the bill, and a neighbour chases it, trying to snatch it. It also tips up in the shallows like a dabbling duck, and comes ashore to graze on the grass.',
+      eats: 'eelgrass',
+      label: 'Dive and tip up',
+      cue: 'Dives from the surface and comes up with a strand of green in the bill, and a neighbour chases it, trying to snatch it. It also tips up in the shallows like a dabbling duck.',
+    },
+    graze: {
+      eats: 'grass',
+      label: 'Graze ashore',
+      feeding: true,
+      cue: 'Comes out of the water and walks the shore, cropping the grass. Flocks often forage along the shore or on lawns.',
     },
     bunchUp: {
       label: 'Bunch up against an eagle',
@@ -613,9 +619,14 @@ export abstract class Rallidae extends Gruiformes {
     yield* this.relax();
   }
 
+  /** Coots come ashore to graze, alone or as a flock [AU, BW, BOW]. */
+  override get crossesShore(): boolean {
+    return true;
+  }
+
   /**
-   * Every method in one run: dives with a neighbour chasing the diver to snatch the weed it brings up (one dive),
-   * then tips up in the shallows, then walks out to graze on the shore.
+   * Both methods for the weed in one run: dives with a neighbour chasing the diver to snatch the weed it brings up
+   * (the first dive), then tips up in the shallows.
    */
   override *forage(): Script {
     const range = this.world.swimRange();
@@ -646,10 +657,12 @@ export abstract class Rallidae extends Gruiformes {
       if (this.pose.carry) yield* this.swallow();
     }
     yield* this.tipUp(2, true);
-    // Ashore to the grass: a run over the water and a short, low flight in.
-    const water = this.world.habitat.water!;
-    if (this.afloat) yield* this.runOnWater(Math.max(water.from + 2, this.pos.x - 8), 1.2, { pitch: 0.25, neck: 0.4, head: 0 });
-    this.feedOn('grass');
+  }
+
+  /** Ashore to the grass, from the water a run over it and a short, low flight in, then grazing along the shore. */
+  *graze(): Script {
+    const water = this.world.habitat.water;
+    if (water && this.afloat) yield* this.runOnWater(Math.max(water.from + 2, this.pos.x - 8), 1.2, { pitch: 0.25, neck: 0.4, head: 0 });
     yield* this.grazeOnLand();
   }
 
