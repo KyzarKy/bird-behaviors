@@ -659,10 +659,15 @@ export abstract class Rallidae extends Gruiformes {
     yield* this.tipUp(2, true);
   }
 
-  /** Ashore to the grass, from the water a run over it and a short, low flight in, then grazing along the shore. */
+  /** Out of the water onto the shore: it swims in to the edge and walks out, then grazes along the shore [AU, BW]. */
   *graze(): Script {
     const water = this.world.habitat.water;
-    if (water && this.afloat) yield* this.runOnWater(Math.max(water.from + 2, this.pos.x - 8), 1.2, { pitch: 0.25, neck: 0.4, head: 0 });
+    if (water && this.afloat) {
+      yield* this.moveOnGround(water.from + 1);
+      // On up the shore to the near end of the grass.
+      const m = this.mealRange(true);
+      yield* this.moveOnGround(this.world.clampLand(m ? m[1] + 1 : water.from - 6));
+    }
     yield* this.grazeOnLand();
   }
 
