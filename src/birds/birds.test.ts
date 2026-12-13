@@ -1311,6 +1311,7 @@ describe('flock mode reaches every behavior', () => {
     'Golden-crowned Kinglet (yard): forage',
     'Greater Yellowlegs (beach): forage',
     'Heermann’s Gull (beach): pirate',
+    'Short-billed (Mew) Gull (beach): dipFeed',
   ];
 
   // Five flocks each, started wherever the species starts: a behavior that comes up in any of them is in reach.
