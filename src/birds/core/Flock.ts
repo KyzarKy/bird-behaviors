@@ -1,4 +1,5 @@
 import { clamp, rand, type Bird } from './Bird';
+import { foodsIn } from './food';
 import { behaviorsOf, variantsOf, type SpeciesClass } from './reflect';
 import type { PerchKind, Variant, Vec } from './traits';
 import { STAGE } from './World';
@@ -20,6 +21,10 @@ export const JUVENILE_SCALE = 0.82;
 
 /** The camera's zoom on a flock. It holds this zoom and only pans, so the whole flock has to fit in one frame of this size. */
 export const FLOCK_ZOOM = 2;
+/** A place over food a flock may move to (see Flock.stops): the middle of the food's site, and the x range it covers. */
+export type Stop = Vec & { span: [number, number] };
+/** How far past the land or water a flock is on a stop may be (see stops): food in the shallows, for a bird on the shore. */
+const STOP_SLACK = 5;
 export const FRAME = { width: STAGE.width / FLOCK_ZOOM, height: (STAGE.top - STAGE.bottom) / FLOCK_ZOOM };
 
 /** A box that bird positions (the feet) keep inside. */
@@ -48,6 +53,9 @@ export class Flock {
   area: Box | null = null;
   /** The room the flock moves to if the behavior under way takes it somewhere (see destination). */
   private moveArea: Box | null = null;
+  /** The stop (see stops) the flock is heading for if it moves off, and the one it moved to last, if any. */
+  private nextStop: Vec | null = null;
+  private stop: Vec | null = null;
   /** While the flock is off past the edge of the scene (see Bird.flyTogether), no room holds the birds. */
   away = false;
   private ownTurns = 0;
@@ -209,7 +217,7 @@ export class Flock {
     this.birds = [keep];
     this.plan.clear();
     this.turn = null;
-    this.area = this.moveArea = this.seats = null;
+    this.area = this.moveArea = this.seats = this.stop = this.nextStop = null;
     this.away = false;
     // One bird is drawn at the species' size, whatever its plumage, so plumages compare side by side.
     keep.scale(1);
@@ -223,6 +231,12 @@ export class Flock {
     // A flock that feeds together does it at the food: with too little of it in the room, the room moves over it.
     const food = this.lead.foodOutOfBox(key);
     if (food) this.area = this.anchor({ x: (food.x[0] + food.x[1]) / 2, y: food.y }, undefined, true);
+    // One that takes place on the water does it there: a room mostly ashore (a flock grazing) moves out over it.
+    const wet = this.lead.world.swimRange();
+    const spec = behaviorsOf(this.lead.constructor as SpeciesClass).find((b) => b.key === key)?.spec;
+    const a = this.area;
+    if (spec?.needs === 'water' && wet && a && a.x[1] - Math.max(a.x[0], wet[0]) < (a.x[1] - a.x[0]) / 2)
+      this.area = this.anchor({ x: wet[0] + FRAME.width / 2, y: 0 }, undefined, true);
     this.away = !!behaviorsOf(this.lead.constructor as SpeciesClass).find((b) => b.key === key)?.spec.leaves;
     for (const b of this.birds) b.perform(key);
     this.turn = { together: key };
@@ -316,7 +330,7 @@ export class Flock {
    * ways a room moves are this and moveTo.
    */
   depart() {
-    if (this.moveArea) [this.area, this.moveArea] = [this.moveArea, null];
+    if (this.moveArea) [this.area, this.moveArea, this.stop] = [this.moveArea, null, this.nextStop];
   }
 
   /** Where `bird` goes when the flock moves (see depart), or null for a perch of its own. */
@@ -360,7 +374,10 @@ export class Flock {
       return;
     }
     this.ownTurns++;
-    this.area = this.anchor();
+    // Still at the stop it moved to, the room stays over that food, even off the shore for a bird that doesn't swim.
+    const c = this.center();
+    const atStop = !!this.stop && Math.abs(c.x - this.stop.x) < FRAME.width / 2;
+    this.area = this.anchor(atStop ? { x: c.x, y: this.stop!.y } : undefined, atStop ? 0 : undefined, atStop);
     this.turn = { own: new Map(this.birds.map((b) => [b, { left: 1 + Math.floor(Math.random() * 2), wait: this.strays(b) ? 0 : rand(0, 4) }])) };
   }
 
@@ -375,7 +392,8 @@ export class Flock {
    * that `crossesShore`, to whichever of the land and the water is farther. Destinations keep the birds' order
    * along x. Stations are separate: the bird that goes first, then the rest alternating sides behind it, so a
    * V gets two even arms. A perched flock picks perches, one bird to each, all in one frame's room (see area),
-   * in a stretch of trees or shrubs away from where it is now.
+   * in a stretch of trees or shrubs away from where it is now. Half the time, if it has any, it goes to one of its
+   * stops instead (see stops).
    */
   private planMove() {
     const lead = this.lead;
@@ -387,18 +405,25 @@ export class Flock {
     const options: [number, number][] = [afloat ? wet! : land];
     if (wet && lead.crossesShore) options.push(afloat ? land : wet);
     const far = (r: [number, number]) => Math.max(Math.abs(r[0] - c), Math.abs(r[1] - c));
-    const [lo, hi] = options.reduce((a, b) => (far(b) > far(a) ? b : a));
+    // A perched flock finds its food up there without (see perchArea); a flock that never perches (swifts) does use them.
+    // Only one it is not at already: at least half a frame off, as any move goes.
+    const stops = perched && lead.ecology.perches.length ? [] : this.stops().filter((s) => Math.abs(s.x - c) > FRAME.width / 2);
+    const stop = stops.length && Math.random() < 0.5 ? stops[Math.floor(Math.random() * stops.length)] : null;
+    this.nextStop = stop;
+    // Going to a stop, on the land or water it is in, and as far as the food reaches past it (shore food in the shallows).
+    const home = stop && this.stopRanges().find((r) => stop.x >= r[0] - STOP_SLACK && stop.x <= r[1] + STOP_SLACK);
+    const [lo, hi]: [number, number] = home && stop ? [Math.min(home[0], stop.span[0]), Math.max(home[1], stop.span[1])] : options.reduce((a, b) => (far(b) > far(a) ? b : a));
     const n = this.birds.length;
     const gap = Math.min(this.gap, (hi - lo) / Math.max(1, n));
     const half = Math.min((gap * (n - 1)) / 2, (hi - lo) / 2);
     const mid = (lo + hi) / 2;
     // The half of the range away from where the flock is now, and at least half a frame from it where there is room.
     const between = (a: number, b: number) => clamp(rand(Math.min(a, b), Math.max(a, b)), lo + half, hi - half);
-    const to = c > mid ? between(lo + half, Math.min(mid, c - FRAME.width / 2)) : between(Math.max(mid, c + FRAME.width / 2), hi - half);
+    const to = stop ? clamp(stop.x, lo + half, hi - half) : c > mid ? between(lo + half, Math.min(mid, c - FRAME.width / 2)) : between(Math.max(mid, c + FRAME.width / 2), hi - half);
     this.heading = to >= c ? 1 : -1;
     this.course = { from: c, to };
     this.area = this.anchor();
-    this.moveArea = perched ? this.perchArea(to) : this.anchor({ x: to, y: 0 });
+    this.moveArea = stop ? this.anchor({ x: to, y: stop.y }, 0, true) : perched ? this.perchArea(to) : this.anchor({ x: to, y: 0 });
     this.plan.clear();
     // Fisher-Yates: a sort with a random comparator is biased, and orders differently in Node and the browser, so the
     // same seed would draw different runs in the tests and on a contact sheet.
@@ -418,6 +443,39 @@ export class Flock {
           side: k === 0 ? 0 : k % 2 ? 1 : -1,
         });
       });
+  }
+
+  /**
+   * The middle of each food the birds' own behaviors go to (not the flock's) on the ground or the water (anywhere for
+   * birds that never perch: food up in the trees a perched flock finds by itself), on the land or water it is on, or
+   * the other (see stopRanges): places it may move to (see planMove), so in a flock every behavior of
+   * its own comes up now and then. A bird's own behavior only starts with its food in the room (see Bird.choose).
+   */
+  stops(): Stop[] {
+    const lead = this.lead;
+    const { id } = lead.world.habitat;
+    const ranges = this.stopRanges();
+    const table = behaviorsOf(lead.constructor as SpeciesClass);
+    const out: Stop[] = [];
+    for (const { key } of lead.autoOptions()) {
+      for (const kind of foodsIn(table.find((b) => b.key === key)!.spec, id)) {
+        const site = lead.world.site(kind);
+        const x = site && (site.x[0] + site.x[1]) / 2;
+        const level = site && (site.y <= 0.5 || !lead.ecology.perches.length);
+        if (site && x !== null && level && ranges.some((r) => x >= r[0] - STOP_SLACK && x <= r[1] + STOP_SLACK)) out.push({ x, y: site.y, span: site.x });
+      }
+    }
+    return out;
+  }
+
+  /** Where a flock's stops may be: the land or water it is on, and the other for a bird that crossesShore or, off the water, swims. */
+  private stopRanges(): [number, number][] {
+    const lead = this.lead;
+    const wet = lead.world.swimRange();
+    const afloat = lead.afloat && !!wet;
+    const ranges: [number, number][] = [afloat ? wet! : lead.world.habitat.land];
+    if (wet && (lead.crossesShore || (!afloat && lead.ecology.swims))) ranges.push(afloat ? lead.world.habitat.land : wet);
+    return ranges;
   }
 
   /**
