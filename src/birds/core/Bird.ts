@@ -1600,7 +1600,7 @@ export abstract class Bird {
   }
 
   /** How far out a bird that doesn't swim can wade: until the water is most of the way up its legs. */
-  protected wadeMax(): number {
+  wadeMax(): number {
     const water = this.world.habitat.water;
     if (!water || this.ecology.swims) return 100;
     return water.from + (this.look.legLength * this.size * 0.6) / SHELVE;
