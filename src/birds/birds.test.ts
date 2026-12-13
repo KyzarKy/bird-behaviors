@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { drawnFlapRate } from './core/Bird';
+import { drawnFlapRate, type Bird } from './core/Bird';
 import { seededRandom } from './core/seed';
 import { behaviorsOf, buildTree, lineage, resolveTraits, traitSources, variantsOf, type BirdClass } from './core/reflect';
 import { DEEP, HABITATS, STAGE, World, peekSpot } from './core/World';
@@ -1296,4 +1296,105 @@ describe('behavior tables', () => {
     expect(behaviorsOf(Chicken).some((b) => b.key === 'fly')).toBe(true);
     expect(behaviorsOf(NoFly).some((b) => b.key === 'fly')).toBe(false);
   });
+});
+
+describe('flock mode reaches every behavior', () => {
+  // Every behavior of a bird's own is possible in flock mode: a flock in auto mode, moving about the scene (to its
+  // stops among other places, see Flock.stops), gets each of them started by some bird within 20 minutes. One still
+  // out of reach is listed here, `species (scene): key`, until its bird's PR fixes it; the list must match exactly,
+  // so a fix takes its line off. A species that feeds only alone would go here too, with its source.
+  // Three kinds left (2026-12-12): a hidden food wider than a frame (caterpillars along the oak, x 44-98: the room
+  // has to hold all of a hidden animal's site), fish out on the water for a flock that never moves off the shore, and
+  // a gull's piracy, which needs a tern with a fish.
+  const EXPECTED_OUT_OF_REACH: string[] = [
+    'Black-capped Chickadee (yard): forage',
+    'Bonaparte’s Gull (beach): skimDips',
+    'Bushtit (yard): forage',
+    'Caspian Tern (beach): forage',
+    'Chestnut-backed Chickadee (yard): forage',
+    'Common Tern (beach): forage',
+    'Golden-crowned Kinglet (yard): forage',
+    'Greater Yellowlegs (beach): forage',
+    'Heermann’s Gull (beach): pirate',
+  ];
+
+  // Five flocks each, started wherever the species starts: a behavior that comes up in any of them is in reach.
+  it('every behavior of its own comes up in a flock in auto mode', () => {
+    const out: string[] = [];
+    for (const cls of SPECIES.filter((c) => Flock.sizeOf(make(c)) > 1)) {
+      for (const scene of (Object.keys(HABITATS) as HabitatId[]).filter((h) => inScene(cls, h))) {
+        const want = new Set(make(cls, scene).autoOptions().map((o) => o.key));
+        const seen = new Set<string>();
+        for (const seed of [37, 41, 43, 47, 53])
+          seeded(seed, () => {
+            const f = new Flock(make(cls, scene));
+            f.grow();
+            for (let i = 0; i < 30 * 60 * 20 && seen.size < want.size; i++) {
+              f.update(1 / 30);
+              for (const b of f.birds) if (b.current && want.has(b.current)) seen.add(b.current);
+            }
+          });
+        for (const key of want) if (!seen.has(key)) out.push(`${cls.taxon.common} (${scene}): ${key}`);
+      }
+    }
+    expect(out.sort()).toEqual([...EXPECTED_OUT_OF_REACH].sort());
+  });
+});
+
+describe('water and land', () => {
+  // A behavior on the water gets the bird into the water first, and one on land gets it ashore: no splashing or
+  // diving on dry ground, wherever the bird (or the flock) was when it started. One that still does is listed here,
+  // `species (scene): key from land|water`, until its bird's PR fixes it; the list must match exactly.
+  const EXPECTED_WRONG_SURFACE: string[] = [];
+
+  /** Whether `x` is dry ground: short of the water, and not under it. */
+  const dry = (world: World, x: number) => !world.habitat.water || (x < world.habitat.water.from - 1 && world.floorY(x) >= -0.01);
+
+  it('splashes only on the water, starting from land or from the water, alone or as a flock', () =>
+    seeded(31, () => {
+      const wrong = new Set<string>();
+      for (const cls of SPECIES.filter((c) => make(c).ecology.swims)) {
+        for (const scene of (Object.keys(HABITATS) as HabitatId[]).filter((h) => inScene(cls, h) && HABITATS[h].water)) {
+          for (const from of ['land', 'water'] as const) {
+            const place = (b: Bird) => {
+              const { land, water } = b.world.habitat;
+              b.pos = from === 'land' ? { x: (land[0] + water!.from) / 2, y: b.world.floorY((land[0] + water!.from) / 2) } : { x: water!.from + 20, y: 0 };
+              b.airborne = false;
+            };
+            const watch = (world: World, key: string, birds: () => Bird[]) => {
+              const burst = world.burst.bind(world);
+              world.burst = (kind, x, ...rest) => {
+                if (kind === 'splash' && dry(world, x)) wrong.add(`${cls.taxon.common} (${scene}): ${key} from ${from}`);
+                return burst(kind, x, ...rest);
+              };
+              return birds;
+            };
+            for (const { key, spec } of behaviorsOf(cls)) {
+              if (spec.flock) {
+                const lead = make(cls, scene);
+                if (lead.missing(key)) continue;
+                place(lead);
+                const f = new Flock(lead);
+                f.grow();
+                watch(lead.world, key, () => f.birds);
+                f.perform(key);
+                for (let i = 0; i < 30 * 60 && f.birds.some((b) => b.current === key); i++) f.update(1 / 30);
+              } else {
+                const bird = make(cls, scene);
+                if (bird.missing(key)) continue;
+                place(bird);
+                watch(bird.world, key, () => [bird]);
+                bird.update(1 / 60);
+                bird.perform(key);
+                for (let i = 0; i < 60 * 90 && bird.current !== null; i++) {
+                  bird.world.step(1 / 60);
+                  bird.update(1 / 60);
+                }
+              }
+            }
+          }
+        }
+      }
+      expect([...wrong].sort()).toEqual([...EXPECTED_WRONG_SURFACE].sort());
+    }));
 });
