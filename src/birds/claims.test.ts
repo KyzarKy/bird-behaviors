@@ -681,8 +681,8 @@ const CLAIMS: Claim[] = [
     },
   },
   {
-    species: 'American Coot', scene: 'beach', behavior: 'forage',
-    claim: 'Comes ashore to graze on the grass',
+    species: 'American Coot', scene: 'beach', behavior: 'graze',
+    claim: 'Comes out of the water and walks the shore, cropping the grass',
     check({ rows }) {
       const grazing = rows.filter((r) => r.carry === 'grass' && r.state !== 'air' && r.x < HABITATS.beach.water!.from);
       expect(grazing.length, 'grass in the bill, ashore').toBeGreaterThan(0);

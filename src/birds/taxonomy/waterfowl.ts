@@ -205,6 +205,7 @@ export abstract class Anas extends Anatidae {
     },
     courtGroup: {
       label: 'Court in a group',
+      needs: 'water',
       cue: 'From fall into winter, several drakes gather round the hens and display together: a sudden rear-up that flicks a spray of water off the bill with a sharp whistle, and a pose with head and tail raised high.',
       flock: true,
     },
@@ -475,6 +476,7 @@ export abstract class Bucephala extends Anatidae {
     },
     courtGroup: {
       label: 'Court in a group',
+      needs: 'water',
       cue: 'From midwinter, several drakes gather round a hen and throw their heads far back one after another.',
       flock: true,
     },
