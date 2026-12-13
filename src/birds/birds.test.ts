@@ -6,7 +6,7 @@ import { DEEP, HABITATS, STAGE, World, peekSpot } from './core/World';
 import { FLOCK_CAP, FRAME, Flock, JUVENILE_SCALE } from './core/Flock';
 import { EXTRAS, FOOD_SITES, FOODS, eatsIn, foodsIn, type FoodKind } from './core/food';
 import { drawFoodBack, PEEKS, PREY } from '../render/drawFood';
-import type { BehaviorSpec, Ecology, HabitatId, Script } from './core/traits';
+import type { BehaviorSpec, BehaviorTable, Ecology, HabitatId, Script } from './core/traits';
 import { inScene } from '../ui/season';
 import { FLOCK_PAN, frameFlock } from '../ui/Stage';
 import { SPECIES } from './taxonomy';
@@ -946,6 +946,31 @@ describe('food in the scene', () => {
     const bird = make(TwoFoods, 'yard');
     bird.perform('canopyFeed');
     expect(() => (bird as unknown as { feedOn(k: FoodKind): void }).feedOn('worms')).toThrow(/does not eat worms/);
+  });
+
+  // A flight that ends mid-roll (Bird.rollOver), then turns back to face its food, ends facing its food. It used to
+  // finish the roll the other way, and a kinglet hovering backwards eased its bill to the leaf off the stage.
+  class TurnBack extends GoldenCrownedKinglet {
+    static override behaviors: BehaviorTable<TurnBack> = { turnBack: { label: 'Turn back', cue: 'Test only.' } };
+    *turnBack(): Script {
+      yield* this.flyTo({ x: 60, y: 15 }, { land: false });
+      yield* this.flyTo({ x: 58, y: 15 }, { land: false });
+      this.pose.facing = 1;
+      yield* this.hoverFor(1);
+    }
+  }
+  it('a bird that turns back mid-roll ends facing the way it turned', () => {
+    const bird = make(TurnBack, 'yard');
+    bird.pos = { x: 40, y: 15 };
+    bird.update(1 / 60);
+    bird.perform('turnBack');
+    let rolled = false;
+    while (bird.current !== null) {
+      bird.update(1 / 60);
+      rolled ||= bird.pose.roll > 0.5;
+    }
+    expect(rolled).toBe(true);
+    expect(bird.pose.facing).toBe(1);
   });
 
   // Someone watching should be able to tell what the bird is after from the label or the description.
