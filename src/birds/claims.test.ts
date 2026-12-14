@@ -617,12 +617,15 @@ const CLAIMS: Claim[] = [
       expect(Math.max(...run.map((r) => r.stride)) - Math.min(...run.map((r) => r.stride)), 'feet slapping in turn').toBeGreaterThan(1.5);
       expect(Math.max(...run.map((r) => r.splash)), 'spray at the feet').toBeGreaterThan(0);
       const air = rows.filter((r) => r.state === 'air');
-      expect(air.length / 30, 'a short flight, seconds').toBeLessThan(6);
+      // A short flight lasts 1-15 s [TR13]; this one a while, out over the water and back (owner, 2026-12-13).
+      expect(air.length / 30, 'a short flight, seconds').toBeGreaterThan(3);
+      expect(air.length / 30, 'a short flight, seconds').toBeLessThan(15);
       // Low: under the family's flight ceiling (BirdNote: within twenty feet of the surface).
       expect(Math.max(...air.map((r) => r.y)), 'low over the water').toBeLessThan(10);
       expect(rows.at(-1)!.state, 'down on the water again').toBe('afloat');
-      // Straight on: it never turns back in the air.
-      expect(new Set(air.filter((r) => Math.abs(r.facing) === 1).map((r) => r.facing)).size, 'one way').toBe(1);
+      // Over the water all the way: it turns at the water's ends, never out over the land.
+      const water = HABITATS.beach.water!.from;
+      expect(Math.min(...air.map((r) => r.x)), 'over the water').toBeGreaterThan(water);
     },
   },
   {

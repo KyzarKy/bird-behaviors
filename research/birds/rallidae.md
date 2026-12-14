@@ -14,6 +14,7 @@ Not found in any source read: wingbeat rate in numbers, takeoff run length in me
 - "they often fly only a short distance" [MNDNR]. In flight shows "a white trailing edge on most of the wing" [BW].
 - Wingbeat rate in numbers: no source found. Feet trailing past the tail in flight: no source found.
 - Bearing on `Rallidae.fly` (audit: matches, 🟡 line): every source says the coot runs across the water before lifting off [BOW, AU, BW, MNDNR, BN]; the jump-from-rest takeoff is unsupported. Flights low (under 20 ft [BN]; flock hops under ~3 m [TR13]).
+- 2026-12-13: owner (question 7): the short flight after a takeoff run lasts a while, within the sourced 1-15 s [TR13]: a level loop low over the water, 4-8 s, turning edge-on at its ends (was ~0.65 s, one way).
 
 ### Dive and graze (`forage`)
 Description now: "Leans forward and goes under with a small jump, bobbing up like a cork a few yards on with a strand of green in the bill. Unlike a duck it also upends and climbs out to graze on the shore."

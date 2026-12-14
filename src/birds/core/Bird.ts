@@ -1339,20 +1339,22 @@ export abstract class Bird {
 
   /**
    * Circle on set wings. Poor gliders have to keep adding flaps. `rise` caps how far it climbs above where it starts
-   * circling (unset: as high as the scene, or the top of the flock's box, allows).
+   * circling (unset: as high as the scene, or the top of the flock's box, allows). `flapping`: a bird that doesn't
+   * glide flies the same loop with its wings beating all the way round (a coot's short flight). `from`: the end of the
+   * loop it starts at, -1 the left (heading right) or 1 the right (heading left).
    */
-  protected *soarCircles(seconds: number, center: Vec, radius: number, { rise = Infinity }: { rise?: number } = {}): Script {
+  protected *soarCircles(seconds: number, center: Vec, radius: number, { rise = Infinity, flapping = false, from = -1 }: { rise?: number; flapping?: boolean; from?: 1 | -1 } = {}): Script {
     const box = this.box;
     if (box) {
       radius = Math.min(radius, (box.x[1] - box.x[0]) / 2);
       center = { x: clamp(center.x, box.x[0] + radius, box.x[1] - radius), y: clamp(center.y, box.y[0], box.y[1]) };
     }
-    yield* this.flyTo({ x: center.x - radius, y: center.y }, { land: false });
+    yield* this.flyTo({ x: center.x + from * radius, y: center.y }, { land: false });
     const f = this.flight;
-    const w = (f.cruiseSpeed * SPEED * 0.45) / radius;
+    const w = (f.cruiseSpeed * SPEED * (flapping ? 0.8 : 0.45)) / radius;
     const y0 = this.pos.y;
     const p = this.pose;
-    let angle = 0;
+    let angle = from < 0 ? 0 : Math.PI;
     for (let t = 0; t < seconds; ) {
       const dt = yield;
       t += dt;
@@ -1373,7 +1375,7 @@ export abstract class Bird {
       p.wings = 'open';
       p.pitch = 0.05;
       p.neck = 0.25;
-      const flapNow = f.glide < 0.7 && t % 3 < 0.7;
+      const flapNow = flapping || (f.glide < 0.7 && t % 3 < 0.7);
       if (flapNow) {
         p.flap = Math.sin(this.airTime * TAU * drawnFlapRate(f.flapRate));
         p.wingTilt = 0;
@@ -1618,10 +1620,19 @@ export abstract class Bird {
     this.airborne = true;
     this.airTime = 0;
     this.vel = { x: dir * speed, y: 3 + 10 * this.flight.power };
-    const left = Math.max(2, dir > 0 ? range[1] - 1 - to : to - range[0] - 1);
-    yield* this.flyTo({ x: to + dir * left * 0.5, y: rand(2.5, 4) }, { land: false });
-    yield* this.flyOver({ x: to + dir * left, y: 0 });
+    // Then a while in the air, low over the water: on to the far side and back, turning as often as the water takes,
+    // for `airSeconds` (a short flight in a flock lasts 1-15 s, feet under about 3 m [TR13, BN]: research/birds/rallidae.md).
+    // Seen from the side, a level loop: out, round edge-on at the far end, back, round again (soarCircles).
+    // Over the whole water, from the end ahead of it: it flies straight on to that end, so its one turn back is the
+    // loop's own, edge-on (soarCircles).
+    const radius = Math.max(4, (range[1] - range[0]) / 2 - 3);
+    const center = { x: (range[0] + range[1]) / 2, y: rand(2.5, 4) };
+    yield* this.soarCircles(rand(...this.airSeconds) - 1.5, center, radius, { rise: 0, flapping: true, from: dir });
+    yield* this.flyOver({ x: clamp(this.pos.x + this.pose.facing * 6, range[0] + 1, range[1] - 1), y: 0 });
   }
+
+  /** How long a short flight off the water lasts, seconds (runAndFly). */
+  protected airSeconds: [number, number] = [4, 8];
 
   /** Swallow what it came up with, head back, at the surface: ducks, coots. */
   protected *swallow(): Script {
