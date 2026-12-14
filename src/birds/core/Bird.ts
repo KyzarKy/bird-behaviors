@@ -313,7 +313,7 @@ export abstract class Bird {
     // Feeding ends any peek, and none start until it is over. An animal of a kind the bird eats that
     // was showing holds still where it is, and the bird starts on that food: if it goes for it, it is the prey (see aimAt).
     const peek = this.world.peek;
-    this.meal = (peek && this.foods.includes(peek.kind) && this.mealOf(peek.kind)) || this.mealOf(this.foods[0]);
+    this.meal = (peek && this.foods.includes(peek.kind) && this.mealOf(peek.kind)) || this.mealOf(this.nearestFood(this.foods));
     this.lead = null;
     if (this.meal) this.world.feeders.add(this);
     if (peek && this.meal) {
@@ -467,14 +467,28 @@ export abstract class Bird {
     return !!this.foodOutOfBox(key);
   }
 
-  /** A food `key` goes after (the first, if it lists several) that has too little of it in the box to feed from (see boxSite). */
+  /**
+   * The food `key` goes after, if too little of it is in the box to feed from (see boxSite). For a behavior that
+   * lists several, only if none of them is: then the first.
+   */
   foodOutOfBox(key: string): FoodSite | null {
     const spec = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec;
-    for (const kind of spec ? foodsIn(spec, this.world.habitat.id) : []) {
-      const site = this.world.site(kind);
-      if (site && !this.boxSite(site, FOODS[kind])) return site;
-    }
-    return null;
+    const sites = (spec ? foodsIn(spec, this.world.habitat.id) : []).map((kind) => [kind, this.world.site(kind)] as const);
+    if (sites.some(([kind, site]) => !site || this.boxSite(site, FOODS[kind]))) return null;
+    return sites[0]?.[1] ?? null;
+  }
+
+  /**
+   * Of the foods a behavior lists, the one it goes to this run: one in the flock's room, the nearest to the flock
+   * (or to the bird, alone). A pigeon flock in the oak eats acorns, one by the shrub berries.
+   */
+  private nearestFood(kinds: FoodKind[]): FoodKind | undefined {
+    if (kinds.length < 2) return kinds[0];
+    const here = this.flock?.center() ?? this.pos;
+    const sites = kinds.map((kind) => ({ kind, site: this.world.site(kind) })).filter((k) => k.site);
+    const inBox = sites.filter((k) => this.boxSite(k.site!, FOODS[k.kind]));
+    const far = (k: { site: FoodSite | null }) => Math.hypot((k.site!.x[0] + k.site!.x[1]) / 2 - here.x, k.site!.y - here.y);
+    return (inBox.length ? inBox : sites).sort((a, b) => far(a) - far(b))[0]?.kind ?? kinds[0];
   }
 
   update(dt: number) {
