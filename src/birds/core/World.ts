@@ -293,6 +293,12 @@ export class World {
   }
 
   /** Height of whatever a bird's feet would rest on: 0 on land, the bottom under water. */
+  /** Height of the top of the rocks at x (each drawn as a half ellipse, w across and h high: see drawWorld), 0 off them. */
+  rockTop(x: number): number {
+    const over = this.habitat.props.filter((o) => o.kind === 'rock' && Math.abs(x - o.x) < o.w / 2);
+    return Math.max(0, ...over.map((o) => o.y + o.h * Math.sqrt(1 - ((x - o.x) / (o.w / 2)) ** 2)));
+  }
+
   floorY(x: number): number {
     const w = this.habitat.water;
     return w && x > w.from ? -Math.min(DEEP, (x - w.from) * SHELVE) : 0;

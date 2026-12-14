@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { drawnFlapRate, type Bird } from './core/Bird';
+import { MIN_GAP, drawnFlapRate, type Bird } from './core/Bird';
 import { seededRandom } from './core/seed';
 import { behaviorsOf, buildTree, lineage, resolveTraits, traitSources, variantsOf, type BirdClass } from './core/reflect';
 import { DEEP, HABITATS, STAGE, World, peekSpot } from './core/World';
@@ -487,6 +487,35 @@ describe('flock auto mode', () => {
         }
         expect(stacked / Math.max(1, seen), `share of the time a bird stands on a flockmate's spot${moments(when)}`).toBeLessThan(0.2);
       }));
+  }
+
+  // A flock that lines up in a row (roosting shorebirds, a raft, coots bunched against an eagle) keeps every bird at
+  // least MIN_GAP body lengths from the next once they have stopped: closer, two read as one. Dunlins at the end of a
+  // roost used to stand on one spot, walked back into the flock's room onto a neighbour's place.
+  for (const [name, key] of [['Black Oystercatcher', 'roostTogether'], ['Dunlin', 'roostTogether'], ['Western Sandpiper', 'roostTogether'], ['Pigeon Guillemot', 'raftTogether'], ['American Coot', 'bunchUp']] as const) {
+    const cls = SPECIES.find((c) => c.taxon.common === name)!;
+    it(`${name}: ${key} keeps every bird MIN_GAP from the next`, () => {
+      for (const seed of [1, 2, 3])
+        seeded(seed, () => {
+          const f = new Flock(make(cls));
+          f.grow();
+          for (let i = 0; i < 60; i++) f.update(1 / 30);
+          f.perform(key);
+          let last = new Map<Bird, number>();
+          for (let i = 0; i < 40 * 30 && f.current === key; i++) {
+            f.update(1 / 30);
+            // From 6 s, when every bird has had time to take its place (before, they stand where they were).
+            if (i % 10 || i < 6 * 30) continue;
+            // Stopped, at the surface or on the ground: not swimming or walking to its place, not diving.
+            const still = f.birds.filter((b) => !b.airborne && b.pos.y > -0.5 && Math.abs(b.pos.x - (last.get(b) ?? Infinity)) < 0.02);
+            last = new Map(f.birds.map((b) => [b, b.pos.x]));
+            for (const b of still) {
+              const near = still.find((o) => o !== b && Math.hypot(o.pos.x - b.pos.x, o.pos.y - b.pos.y) < (MIN_GAP - 0.01) * b.size);
+              expect(near, `a bird within MIN_GAP of another, at ${b.pos.x.toFixed(1)} and ${near?.pos.x.toFixed(1)}, ${at(i)}`).toBeUndefined();
+            }
+          }
+        });
+    });
   }
 
   // A flock with fewer perches in its room than birds shares them, side by side, so every bird feeds: kinglets used
