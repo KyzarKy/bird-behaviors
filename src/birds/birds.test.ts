@@ -929,6 +929,7 @@ describe('food in the scene', () => {
   class TwoFoods extends BandTailedPigeon {
     static override behaviors = { canopyFeed: { label: 'Berries, then acorns', cue: 'Test only.', feeding: true, eats: ['berries', 'acorns'] as FoodKind[] } };
     override *canopyFeed(): Script {
+      this.feedOn('berries');
       yield* super.canopyFeed();
       this.feedOn('acorns');
       yield* super.canopyFeed();
@@ -941,6 +942,28 @@ describe('food in the scene', () => {
     const bird = make(TwoFoods, 'yard');
     bird.perform('canopyFeed');
     expect(() => (bird as unknown as { feedOn(k: FoodKind): void }).feedOn('worms')).toThrow(/does not eat worms/);
+  });
+
+  // A list is any of them: each run goes to the food where the bird is (owner, 2026-12-13: a pigeon flock in the oak
+  // eats acorns, one by the shrub berries), and a flock takes the behavior wherever any of its foods is in its room.
+  class EitherFood extends BandTailedPigeon {
+    static override behaviors = { canopyFeed: { label: 'Berries or acorns', cue: 'Test only.', feeding: true, eats: ['berries', 'acorns'] as FoodKind[] } };
+  }
+  it('a behavior that lists two foods goes to the one where the bird is', () => {
+    for (const kind of ['berries', 'acorns'] as const) {
+      const bird = make(EitherFood, 'yard');
+      const site = bird.world.site(kind)!;
+      bird.pos = { x: (site.x[0] + site.x[1]) / 2, y: site.y };
+      bird.perform('canopyFeed');
+      expect((bird as unknown as { meal: { kind: FoodKind } }).meal.kind, `alone, at the ${kind}`).toBe(kind);
+      const f = new Flock(make(EitherFood, 'yard'));
+      f.grow();
+      f.area = (f as unknown as { anchor(c: { x: number; y: number }, n: number, food: boolean): typeof f.area }).anchor({ x: (site.x[0] + site.x[1]) / 2, y: site.y }, 0, true);
+      for (const b of f.birds) b.pos = { x: (site.x[0] + site.x[1]) / 2, y: site.y };
+      expect(f.lead.foodOutOfBox('canopyFeed'), `a flock at the ${kind}`).toBeNull();
+      f.perform('canopyFeed');
+      expect(f.birds.every((b) => (b as unknown as { meal: { kind: FoodKind } }).meal.kind === kind), `a flock at the ${kind} goes to it`).toBe(true);
+    }
   });
 
   // Someone watching should be able to tell what the bird is after from the label or the description.
