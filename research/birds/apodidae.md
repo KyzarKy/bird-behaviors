@@ -90,3 +90,4 @@ Description now: "Wings set, held in a shallow V, coasting. ..."
 - [FWP] Friends of Woodland Park, Chimney Swift, https://friendsofwoodlandpark.org/chimney-swift, accessed 2026-12-10 (secondary; names no primary study)
 - [AAB-ID] All About Birds, Vaux's Swift Identification, https://www.allaboutbirds.org/guide/Vauxs_Swift/id, accessed 2026-12-12 (browser)
 - [AAB-LH] All About Birds, Vaux's Swift Life History, https://www.allaboutbirds.org/guide/Vauxs_Swift/lifehistory, accessed 2026-12-12 (browser)
+- 2026-12-13: owner (question 8): roostDrop keeps the quick exit (the loop compresses the night), but the whole flock stays inside together for 3-5 s first (was about 1.5 s for the last bird in).

@@ -753,6 +753,12 @@ const CLAIMS: Claim[] = [
         // Deep inside, out of sight, for a while.
         expect(b.rows.filter((r) => r.inside > 2 * 0.11 * 10).length / 30, 'out of sight, seconds').toBeGreaterThan(1);
       }
+      // The whole flock in, together, for 3-5 s before the first comes out (owner, 2026-12-13: the loop compresses
+      // the night, but they stay in there a while).
+      const lastIn = Math.max(...birds.map((b) => b.rows.find((r) => r.inside > 0.99)!.t));
+      const firstOut = Math.min(...birds.map((b) => b.rows.find((r) => r.t > lastIn && r.inside < 0.99)?.t ?? Infinity));
+      expect(firstOut - lastIn, 'all inside together, seconds').toBeGreaterThanOrEqual(3);
+      expect(firstOut - lastIn, 'all inside together, seconds').toBeLessThanOrEqual(5.5);
     },
   },
   {

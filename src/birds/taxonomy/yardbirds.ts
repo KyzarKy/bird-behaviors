@@ -1188,6 +1188,9 @@ export abstract class Apodidae extends Apodiformes {
    * the first few drop in and the rest pour after them, each falling feet first with its wings held high, and hang
    * inside out of sight [BOW, BN1, BN2, AAB]. They come out again over the top before the next behavior.
    */
+  /** Seconds the flock stays in the roost once every bird is in (set by the first bird, see roostDrop). */
+  protected roostHold = 4;
+
   *roostDrop(): Script {
     const rim = { x: 32, y: 34 };
     // A flock moves its room to the band of sky over the roost's top, where the swirl and the drop happen.
@@ -1218,8 +1221,12 @@ export abstract class Apodidae extends Apodiformes {
     if (i >= first) yield* swirl.call(this, 0.5 + (i - first) * 0.05, 0.4, 0.9);
     yield* this.flyTo({ x: rim.x, y: rim.y + 2.5 }, { land: false, speed: 1.4 });
     yield* this.dropInto(rim);
-    // Hanging inside until the whole flock is in, and a little longer.
-    yield* this.wait(1.5 + (birds.length - 1 - i) * 0.15);
+    // Hanging inside until the whole flock is in, then 3-5 s more, the same for all, before they come out (owner,
+    // 2026-12-13: the loop compresses the night, but long enough to show they stay in there a while).
+    while (birds.some((b) => !b.rim || b.pos.y > b.rim.y - 1)) yield* this.wait(0.1);
+    const lead = birds[0] as this;
+    if (lead === this) this.roostHold = rand(3, 5);
+    yield* this.wait(lead.roostHold + i * 0.1);
     yield* this.outOf(rim);
   }
 }
