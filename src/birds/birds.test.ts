@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { drawnFlapRate, type Bird } from './core/Bird';
+import { MIN_GAP, drawnFlapRate, type Bird } from './core/Bird';
 import { seededRandom } from './core/seed';
 import { behaviorsOf, buildTree, lineage, resolveTraits, traitSources, variantsOf, type BirdClass } from './core/reflect';
 import { DEEP, HABITATS, STAGE, World, peekSpot } from './core/World';
@@ -494,6 +494,35 @@ describe('flock auto mode', () => {
       }));
   }
 
+  // A flock that lines up in a row (roosting shorebirds, a raft, coots bunched against an eagle) keeps every bird at
+  // least MIN_GAP body lengths from the next once they have stopped: closer, two read as one. Dunlins at the end of a
+  // roost used to stand on one spot, walked back into the flock's room onto a neighbour's place.
+  for (const [name, key] of [['Black Oystercatcher', 'roostTogether'], ['Dunlin', 'roostTogether'], ['Western Sandpiper', 'roostTogether'], ['Pigeon Guillemot', 'raftTogether'], ['American Coot', 'bunchUp']] as const) {
+    const cls = SPECIES.find((c) => c.taxon.common === name)!;
+    it(`${name}: ${key} keeps every bird MIN_GAP from the next`, () => {
+      for (const seed of [1, 2, 3])
+        seeded(seed, () => {
+          const f = new Flock(make(cls));
+          f.grow();
+          for (let i = 0; i < 60; i++) f.update(1 / 30);
+          f.perform(key);
+          let last = new Map<Bird, number>();
+          for (let i = 0; i < 40 * 30 && f.current === key; i++) {
+            f.update(1 / 30);
+            // From 6 s, when every bird has had time to take its place (before, they stand where they were).
+            if (i % 10 || i < 6 * 30) continue;
+            // Stopped, at the surface or on the ground: not swimming or walking to its place, not diving.
+            const still = f.birds.filter((b) => !b.airborne && b.pos.y > -0.5 && Math.abs(b.pos.x - (last.get(b) ?? Infinity)) < 0.02);
+            last = new Map(f.birds.map((b) => [b, b.pos.x]));
+            for (const b of still) {
+              const near = still.find((o) => o !== b && Math.hypot(o.pos.x - b.pos.x, o.pos.y - b.pos.y) < (MIN_GAP - 0.01) * b.size);
+              expect(near, `a bird within MIN_GAP of another, at ${b.pos.x.toFixed(1)} and ${near?.pos.x.toFixed(1)}, ${at(i)}`).toBeUndefined();
+            }
+          }
+        });
+    });
+  }
+
   // A flock with fewer perches in its room than birds shares them, side by side, so every bird feeds: kinglets used
   // to get one twig each and most gave up at once. Sharing must not draw one hovering kinglet on top of another.
   it('Golden-crowned Kinglet: the whole flock feeds together, never one on top of another', () =>
@@ -562,7 +591,7 @@ describe('flock auto mode', () => {
   }
 
   // One with no seat used to stay out on the water where it was, and the camera, aimed between it and the rest, cut off half the flock.
-  for (const name of ['Double-crested Cormorant', 'Brandt’s Cormorant']) {
+  for (const name of ['Brandt’s Cormorant', 'Pelagic Cormorant']) {
     it(`${name}: one with no seat to dry its wings on stays by the others, and not on top of one`, () =>
       seeded(43, () => {
         for (let run = 0; run < 15; run++) {
@@ -915,8 +944,8 @@ describe('food in the scene', () => {
           expect(x, `wanders to x=${x.toFixed(1)} between bites, away from the ${kinds.join(' and ')}`).toBeLessThanOrEqual(hi + margin);
         for (const p of at) expect(p.x, `takes it at x=${p.x.toFixed(1)}, away from the ${p.k}`).toBeGreaterThanOrEqual(siteOf(p.k).x[0] - 3);
         for (const p of at) expect(p.x, `takes it at x=${p.x.toFixed(1)}, away from the ${p.k}`).toBeLessThanOrEqual(siteOf(p.k).x[1] + 3);
-        // Each run shows every food it lists (no "sometimes": HANDOFF decision 10).
-        expect([...new Set(at.map((p) => p.k))].sort(), 'takes every food it lists').toEqual([...kinds].sort());
+        // A list is any one of its foods a run (owner, 2026-12-13): it takes one of them, whichever it is at.
+        expect(at.length, 'takes any of the foods it lists').toBeGreaterThan(0);
         if (kinds.some((k) => FOODS[k].item)) expect(held, `never holds a ${kinds.map((k) => FOODS[k].item).filter(Boolean).join(' or ')}`).toBe(true);
       }
       return taken;
@@ -935,6 +964,7 @@ describe('food in the scene', () => {
   class TwoFoods extends BandTailedPigeon {
     static override behaviors = { canopyFeed: { label: 'Berries, then acorns', cue: 'Test only.', feeding: true, eats: ['berries', 'acorns'] as FoodKind[] } };
     override *canopyFeed(): Script {
+      this.feedOn('berries');
       yield* super.canopyFeed();
       this.feedOn('acorns');
       yield* super.canopyFeed();
@@ -972,6 +1002,28 @@ describe('food in the scene', () => {
     }
     expect(rolled).toBe(true);
     expect(bird.pose.facing).toBe(1);
+  });
+
+  // A list is any of them: each run goes to the food where the bird is (owner, 2026-12-13: a pigeon flock in the oak
+  // eats acorns, one by the shrub berries), and a flock takes the behavior wherever any of its foods is in its room.
+  class EitherFood extends BandTailedPigeon {
+    static override behaviors = { canopyFeed: { label: 'Berries or acorns', cue: 'Test only.', feeding: true, eats: ['berries', 'acorns'] as FoodKind[] } };
+  }
+  it('a behavior that lists two foods goes to the one where the bird is', () => {
+    for (const kind of ['berries', 'acorns'] as const) {
+      const bird = make(EitherFood, 'yard');
+      const site = bird.world.site(kind)!;
+      bird.pos = { x: (site.x[0] + site.x[1]) / 2, y: site.y };
+      bird.perform('canopyFeed');
+      expect((bird as unknown as { meal: { kind: FoodKind } }).meal.kind, `alone, at the ${kind}`).toBe(kind);
+      const f = new Flock(make(EitherFood, 'yard'));
+      f.grow();
+      f.area = (f as unknown as { anchor(c: { x: number; y: number }, n: number, food: boolean): typeof f.area }).anchor({ x: (site.x[0] + site.x[1]) / 2, y: site.y }, 0, true);
+      for (const b of f.birds) b.pos = { x: (site.x[0] + site.x[1]) / 2, y: site.y };
+      expect(f.lead.foodOutOfBox('canopyFeed'), `a flock at the ${kind}`).toBeNull();
+      f.perform('canopyFeed');
+      expect(f.birds.every((b) => (b as unknown as { meal: { kind: FoodKind } }).meal.kind === kind), `a flock at the ${kind} goes to it`).toBe(true);
+    }
   });
 
   // Someone watching should be able to tell what the bird is after from the label or the description.

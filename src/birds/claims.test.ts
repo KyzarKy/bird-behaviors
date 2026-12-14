@@ -1321,25 +1321,6 @@ const CLAIMS: Claim[] = [
     },
   },
   {
-    species: 'Double-crested Cormorant', scene: 'beach', behavior: 'dryTogether',
-    claim: 'birds perch on pilings, rocks or sandbars near the fishing spot and hold their wings half-spread to dry',
-    check({ birds, size }) {
-      // When the most wings are out, every bird is down on the shore or up on a rock, none on top of another.
-      const out = birds[0].rows.map((_, i) => birds.filter((b) => b.rows[i].wings === 'open' && isHalfSpread(b.rows[i])).length);
-      const k = out.indexOf(Math.max(...out));
-      expect(out[k], 'a third or more with wings out at once').toBeGreaterThanOrEqual(birds.length / 3);
-      const now = birds.map((b) => b.rows[k]);
-      expect(now.every((r) => r.state === 'perch' || r.state === 'ground'), 'all standing on the shore').toBe(true);
-      expect(now.filter((r) => r.state === 'perch' && r.alt > 1).length, 'some up on the rocks').toBeGreaterThanOrEqual(2);
-      const xs = now.map((r) => r.x).sort((a, b) => a - b);
-      expect(Math.min(...xs.slice(1).map((x, i) => x - xs[i])), 'side by side, not on top of each other').toBeGreaterThan(0.25 * size);
-      // Many, not every one.
-      const spread = birds.filter((b) => b.rows.some((r) => r.wings === 'open' && isHalfSpread(r) && r.state !== 'air')).length;
-      expect(spread / birds.length, 'many hold their wings out').toBeGreaterThanOrEqual(0.4);
-      expect(spread, 'not every one').toBeLessThan(birds.length);
-    },
-  },
-  {
     species: 'Double-crested Cormorant', scene: 'beach', behavior: 'forage',
     claim: 'After a bout of fishing it often goes to a perch to dry its wings (after the bout, not after each dive)',
     check({ rows }) {

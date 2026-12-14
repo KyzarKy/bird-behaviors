@@ -744,8 +744,12 @@ export abstract class Rallidae extends Gruiformes {
           this.pose.flap = 0;
           yield* this.wait(0.25);
         }
-        if (Math.abs(this.pos.x - over) < 4) yield* this.diveUnder(1.4, (Math.random() < 0.5 ? -1 : 1) * rand(1, 2));
-        else for (let k = 0; k < 4; k++) {
+        if (Math.abs(this.pos.x - over) < 4) {
+          // Up a little way off, then back to its place in the pack, not onto a neighbour's.
+          const home = this.pos.x;
+          yield* this.diveUnder(1.4, (Math.random() < 0.5 ? -1 : 1) * rand(1, 2));
+          yield* this.moveOnGround(home, 1, true);
+        } else for (let k = 0; k < 4; k++) {
           this.world.burst('splash', this.pos.x, 0, 4, this.pose.facing);
           yield* this.wait(0.25);
         }
