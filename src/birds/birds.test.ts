@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { drawnFlapRate } from './core/Bird';
+import { drawnFlapRate, type Bird } from './core/Bird';
 import { seededRandom } from './core/seed';
 import { behaviorsOf, buildTree, lineage, resolveTraits, traitSources, variantsOf, type BirdClass } from './core/reflect';
 import { DEEP, HABITATS, STAGE, World, peekSpot } from './core/World';
 import { FLOCK_CAP, FRAME, Flock, JUVENILE_SCALE } from './core/Flock';
-import { EXTRAS, FOOD_SITES, FOODS, eatsIn, type FoodKind } from './core/food';
+import { EXTRAS, FOOD_SITES, FOODS, eatsIn, foodsIn, type FoodKind } from './core/food';
 import { drawFoodBack, PEEKS, PREY } from '../render/drawFood';
-import type { Ecology, HabitatId } from './core/traits';
+import type { BehaviorSpec, BehaviorTable, Ecology, HabitatId, Script } from './core/traits';
 import { inScene } from '../ui/season';
 import { FLOCK_PAN, frameFlock } from '../ui/Stage';
 import { SPECIES } from './taxonomy';
@@ -14,7 +14,7 @@ import { Galliformes, Chicken, CaliforniaQuail } from './taxonomy/galliformes';
 import { AnnasHummingbird, Trochilidae } from './taxonomy/apodiformes';
 import { Colaptes, NorthernFlicker, Picidae } from './taxonomy/piciformes';
 import { BaldEagle, BeltedKingfisher } from './taxonomy/waterside';
-import { RedBreastedSapsucker } from './taxonomy/yardbirds';
+import { BandTailedPigeon, RedBreastedSapsucker } from './taxonomy/yardbirds';
 import { KEEP, recorder } from './core/record';
 import { Playback } from '../ui/playback';
 import { GoldenCrownedKinglet } from './taxonomy/forestbirds';
@@ -789,9 +789,9 @@ describe('food in the scene', () => {
       it(`${cls.taxon.common} (${scene}) finds its food`, () => {
         const bird = make(cls, scene);
         for (const b of behaviorsOf(cls).filter((b) => b.spec.feeding && !bird.missing(b.key))) {
-          const kind = eatsIn(b.spec, scene);
-          expect(kind, `${b.key} names no food`).not.toBeNull();
-          expect(bird.world.site(kind), `${b.key}: no ${kind} in the ${scene}`).not.toBeNull();
+          const kinds = foodsIn(b.spec, scene);
+          expect(kinds.length, `${b.key} names no food`).toBeGreaterThan(0);
+          for (const kind of kinds) expect(bird.world.site(kind), `${b.key}: no ${kind} in the ${scene}`).not.toBeNull();
         }
       });
     }
@@ -842,75 +842,154 @@ describe('food in the scene', () => {
 
   // Every feeding behavior ends with the bird eating: it takes its food at least once, always where that food is,
   // and holds the catch in its bill or feet unless there is nothing to show (nectar, sap, plankton, carrion).
+  // A behavior that lists more than one food may take any of them, each where that food is. Returns the foods taken.
+  const takesWhereItIs = (cls: (typeof SPECIES)[number], scene: HabitatId, b: { key: string; spec: BehaviorSpec }): Set<FoodKind> => {
+      const kinds = foodsIn(b.spec, scene);
+      const taken = new Set<FoodKind>();
+      for (let run = 0; run < 3; run++) {
+        const bird = make(cls, scene);
+        if (bird.missing(b.key)) return new Set();
+        const sites = kinds.map((k) => bird.world.site(k)!);
+        const siteOf = (k: FoodKind) => sites[kinds.indexOf(k)];
+        const at: { x: number; y: number; k: FoodKind }[] = [];
+        const eat = bird.world.eat.bind(bird.world);
+        // Where the bill (or the feet, for a catch in the talons) was each frame.
+        const track: number[] = [];
+        const takes: number[] = [];
+        bird.world.eat = (k, where) => {
+          const bill = bird.billTip();
+          // Taken at the bill or the feet, not somewhere the bird isn't.
+          const gap = Math.min(Math.hypot(where.x - bill.x, where.y - bill.y), Math.hypot(where.x - bird.pos.x, where.y - bird.pos.y));
+          expect(gap, `takes it ${gap.toFixed(1)} away from its bill and feet`).toBeLessThan(2.5);
+          expect(kinds, `takes ${k}, which ${b.key} does not list`).toContain(k);
+          const site = siteOf(k);
+          takes.push(track.length);
+          at.push({ ...where, k });
+          taken.add(k);
+          // Food on top of something (ants along the drift log): it stands up there to eat, not on the ground below.
+          if (site.stand) expect(Math.abs(bird.pos.y - site.y), `feeds from the ground below the ${k} on the log`).toBeLessThan(0.3);
+          // An animal that keeps out of sight is seen before it is taken: drawn where the bird takes it.
+          if (FOODS[k].hidden) {
+            const prey = bird.world.prey;
+            expect(prey, `takes a ${k} that was never drawn`).not.toBeNull();
+            if (prey) expect(Math.hypot(prey.x - where.x, prey.y - where.y), `takes a ${k} away from where it was drawn`).toBeLessThan(4);
+          }
+          const patch = bird.world.food.find((f) => f.kind === k)!;
+          const left = patch.units.filter((u) => !u.gone).length;
+          eat(k, where);
+          // A berry, a seed, a mussel: the piece it took is gone from the scene.
+          if (left) expect(patch.units.filter((u) => !u.gone).length, `takes no ${k} from where it pecks`).toBe(left - 1);
+        };
+        let held = false;
+        bird.update(1 / 60);
+        bird.perform(b.key);
+        let under = false;
+        let others = 0;
+        for (let frames = 0; bird.current !== null && frames < 60 * 90; frames++) {
+          bird.world.step(1 / 60);
+          bird.update(1 / 60);
+          others = Math.max(others, bird.party.length);
+          held ||= kinds.some((k) => bird.pose.carry === FOODS[k].item);
+          track.push(bird.billTip().x);
+          // A diver swallows each catch before it goes under for the next.
+          if (bird.submerged && !under) expect(bird.pose.carry, 'dives again still holding its last catch').toBeNull();
+          under = bird.submerged;
+        }
+        expect(at.length, 'never takes any').toBeGreaterThan(0);
+        const needs = NEEDS_OTHERS.has(`${cls.taxon.common}:${b.key}`);
+        expect(others > 0, needs ? 'never shows the other bird it needs' : 'brings in other birds it could feed without').toBe(needs);
+        expect(bird.party, 'other birds stay after the behavior').toEqual([]);
+        // From the first bite to the last it stays at the food (at its foods, when it moves from one to another).
+        // Insects caught in the air are taken on sallies from a perch, so a flycatcher goes back to its perch between catches.
+        const margin = kinds.includes('swarm') ? Infinity : Math.max(8, bird.size);
+        const [lo, hi] = [Math.min(...sites.map((s) => s.x[0])), Math.max(...sites.map((s) => s.x[1]))];
+        for (const x of track.slice(takes[0], takes[takes.length - 1]))
+          expect(x, `wanders to x=${x.toFixed(1)} between bites, away from the ${kinds.join(' and ')}`).toBeGreaterThanOrEqual(lo - margin);
+        for (const x of track.slice(takes[0], takes[takes.length - 1]))
+          expect(x, `wanders to x=${x.toFixed(1)} between bites, away from the ${kinds.join(' and ')}`).toBeLessThanOrEqual(hi + margin);
+        for (const p of at) expect(p.x, `takes it at x=${p.x.toFixed(1)}, away from the ${p.k}`).toBeGreaterThanOrEqual(siteOf(p.k).x[0] - 3);
+        for (const p of at) expect(p.x, `takes it at x=${p.x.toFixed(1)}, away from the ${p.k}`).toBeLessThanOrEqual(siteOf(p.k).x[1] + 3);
+        // Each run shows every food it lists (no "sometimes": HANDOFF decision 10).
+        expect([...new Set(at.map((p) => p.k))].sort(), 'takes every food it lists').toEqual([...kinds].sort());
+        if (kinds.some((k) => FOODS[k].item)) expect(held, `never holds a ${kinds.map((k) => FOODS[k].item).filter(Boolean).join(' or ')}`).toBe(true);
+      }
+      return taken;
+  };
   for (const cls of SPECIES) {
     for (const scene of (Object.keys(HABITATS) as HabitatId[]).filter((h) => inScene(cls, h))) {
       for (const b of behaviorsOf(cls).filter((b) => b.spec.feeding)) {
         it(`${cls.taxon.common} (${scene}): ${b.key} takes its food where it is`, () => {
-          const kind = eatsIn(b.spec, scene)!;
-          for (let run = 0; run < 3; run++) {
-            const bird = make(cls, scene);
-            if (bird.missing(b.key)) return;
-            const site = bird.world.site(kind)!;
-            const at: { x: number; y: number }[] = [];
-            const eat = bird.world.eat.bind(bird.world);
-            // Where the bill (or the feet, for a catch in the talons) was each frame.
-            const track: number[] = [];
-            const takes: number[] = [];
-            bird.world.eat = (k, where) => {
-              const bill = bird.billTip();
-              // Taken at the bill or the feet, not somewhere the bird isn't.
-              const gap = Math.min(Math.hypot(where.x - bill.x, where.y - bill.y), Math.hypot(where.x - bird.pos.x, where.y - bird.pos.y));
-              expect(gap, `takes it ${gap.toFixed(1)} away from its bill and feet`).toBeLessThan(2.5);
-              takes.push(track.length);
-              at.push({ ...where });
-              // Food on top of something (ants along the drift log): it stands up there to eat, not on the ground below.
-              if (site.stand) expect(Math.abs(bird.pos.y - site.y), `feeds from the ground below the ${k} on the log`).toBeLessThan(0.3);
-              // An animal that keeps out of sight is seen before it is taken: drawn where the bird takes it.
-              if (FOODS[k].hidden) {
-                const prey = bird.world.prey;
-                expect(prey, `takes a ${k} that was never drawn`).not.toBeNull();
-                if (prey) expect(Math.hypot(prey.x - where.x, prey.y - where.y), `takes a ${k} away from where it was drawn`).toBeLessThan(4);
-              }
-              const patch = bird.world.food.find((f) => f.kind === k)!;
-              const left = patch.units.filter((u) => !u.gone).length;
-              eat(k, where);
-              // A berry, a seed, a mussel: the piece it took is gone from the scene.
-              if (left) expect(patch.units.filter((u) => !u.gone).length, `takes no ${k} from where it pecks`).toBe(left - 1);
-            };
-            let held = false;
-            bird.update(1 / 60);
-            bird.perform(b.key);
-            let under = false;
-            let others = 0;
-            for (let frames = 0; bird.current !== null && frames < 60 * 90; frames++) {
-              bird.world.step(1 / 60);
-              bird.update(1 / 60);
-              others = Math.max(others, bird.party.length);
-              held ||= bird.pose.carry === FOODS[kind].item;
-              track.push(bird.billTip().x);
-              // A diver swallows each catch before it goes under for the next.
-              if (bird.submerged && !under) expect(bird.pose.carry, 'dives again still holding its last catch').toBeNull();
-              under = bird.submerged;
-            }
-            expect(at.length, 'never takes any').toBeGreaterThan(0);
-            const needs = NEEDS_OTHERS.has(`${cls.taxon.common}:${b.key}`);
-            expect(others > 0, needs ? 'never shows the other bird it needs' : 'brings in other birds it could feed without').toBe(needs);
-            expect(bird.party, 'other birds stay after the behavior').toEqual([]);
-            // From the first bite to the last it stays at the food. Insects caught in the air are taken on
-            // sallies from a perch, so a flycatcher goes back to its perch between catches.
-            const margin = kind === 'swarm' ? Infinity : Math.max(8, bird.size);
-            for (const x of track.slice(takes[0], takes[takes.length - 1]))
-              expect(x, `wanders to x=${x.toFixed(1)} between bites, away from the ${kind}`).toBeGreaterThanOrEqual(site.x[0] - margin);
-            for (const x of track.slice(takes[0], takes[takes.length - 1]))
-              expect(x, `wanders to x=${x.toFixed(1)} between bites, away from the ${kind}`).toBeLessThanOrEqual(site.x[1] + margin);
-            for (const p of at) expect(p.x, `takes it at x=${p.x.toFixed(1)}, away from the ${kind}`).toBeGreaterThanOrEqual(site.x[0] - 3);
-            for (const p of at) expect(p.x, `takes it at x=${p.x.toFixed(1)}, away from the ${kind}`).toBeLessThanOrEqual(site.x[1] + 3);
-            if (FOODS[kind].item) expect(held, `never holds a ${FOODS[kind].item}`).toBe(true);
-          }
+          takesWhereItIs(cls, scene, b);
         });
       }
     }
   }
+
+  // No bird lists two foods yet, so a test bird does: berries in the yard shrub, then acorns in the oak (Bird.feedOn).
+  class TwoFoods extends BandTailedPigeon {
+    static override behaviors = { canopyFeed: { label: 'Berries, then acorns', cue: 'Test only.', feeding: true, eats: ['berries', 'acorns'] as FoodKind[] } };
+    override *canopyFeed(): Script {
+      this.feedOn('berries');
+      yield* super.canopyFeed();
+      this.feedOn('acorns');
+      yield* super.canopyFeed();
+    }
+  }
+  it('a behavior that lists two foods feeds on each, where each is', () => {
+    const b = behaviorsOf(TwoFoods).find((x) => x.key === 'canopyFeed')!;
+    expect(make(TwoFoods, 'yard').diet()).toEqual(expect.arrayContaining(['berries', 'acorns']));
+    expect([...takesWhereItIs(TwoFoods, 'yard', b)].sort()).toEqual(['acorns', 'berries']);
+    const bird = make(TwoFoods, 'yard');
+    bird.perform('canopyFeed');
+    expect(() => (bird as unknown as { feedOn(k: FoodKind): void }).feedOn('worms')).toThrow(/does not eat worms/);
+  });
+
+  // A flight that ends mid-roll (Bird.rollOver), then turns back to face its food, ends facing its food. It used to
+  // finish the roll the other way, and a kinglet hovering backwards eased its bill to the leaf off the stage.
+  class TurnBack extends GoldenCrownedKinglet {
+    static override behaviors: BehaviorTable<TurnBack> = { turnBack: { label: 'Turn back', cue: 'Test only.' } };
+    *turnBack(): Script {
+      yield* this.flyTo({ x: 60, y: 15 }, { land: false });
+      yield* this.flyTo({ x: 58, y: 15 }, { land: false });
+      this.pose.facing = 1;
+      yield* this.hoverFor(1);
+    }
+  }
+  it('a bird that turns back mid-roll ends facing the way it turned', () => {
+    const bird = make(TurnBack, 'yard');
+    bird.pos = { x: 40, y: 15 };
+    bird.update(1 / 60);
+    bird.perform('turnBack');
+    let rolled = false;
+    while (bird.current !== null) {
+      bird.update(1 / 60);
+      rolled ||= bird.pose.roll > 0.5;
+    }
+    expect(rolled).toBe(true);
+    expect(bird.pose.facing).toBe(1);
+  });
+
+  // A list is any of them: each run goes to the food where the bird is (owner, 2026-12-13: a pigeon flock in the oak
+  // eats acorns, one by the shrub berries), and a flock takes the behavior wherever any of its foods is in its room.
+  class EitherFood extends BandTailedPigeon {
+    static override behaviors = { canopyFeed: { label: 'Berries or acorns', cue: 'Test only.', feeding: true, eats: ['berries', 'acorns'] as FoodKind[] } };
+  }
+  it('a behavior that lists two foods goes to the one where the bird is', () => {
+    for (const kind of ['berries', 'acorns'] as const) {
+      const bird = make(EitherFood, 'yard');
+      const site = bird.world.site(kind)!;
+      bird.pos = { x: (site.x[0] + site.x[1]) / 2, y: site.y };
+      bird.perform('canopyFeed');
+      expect((bird as unknown as { meal: { kind: FoodKind } }).meal.kind, `alone, at the ${kind}`).toBe(kind);
+      const f = new Flock(make(EitherFood, 'yard'));
+      f.grow();
+      f.area = (f as unknown as { anchor(c: { x: number; y: number }, n: number, food: boolean): typeof f.area }).anchor({ x: (site.x[0] + site.x[1]) / 2, y: site.y }, 0, true);
+      for (const b of f.birds) b.pos = { x: (site.x[0] + site.x[1]) / 2, y: site.y };
+      expect(f.lead.foodOutOfBox('canopyFeed'), `a flock at the ${kind}`).toBeNull();
+      f.perform('canopyFeed');
+      expect(f.birds.every((b) => (b as unknown as { meal: { kind: FoodKind } }).meal.kind === kind), `a flock at the ${kind} goes to it`).toBe(true);
+    }
+  });
 
   // Someone watching should be able to tell what the bird is after from the label or the description.
   const WORDS: Record<FoodKind, RegExp> = {
@@ -946,10 +1025,11 @@ describe('food in the scene', () => {
   for (const cls of SPECIES) {
     for (const scene of (Object.keys(HABITATS) as HabitatId[]).filter((h) => inScene(cls, h))) {
       for (const b of behaviorsOf(cls).filter((b) => b.spec.feeding)) {
-        const kind = eatsIn(b.spec, scene)!;
-        it(`${cls.taxon.common} (${scene}): ${b.key} says it eats ${kind}`, () => {
-          expect(`${b.spec.label}. ${b.spec.cue}`).toMatch(WORDS[kind]);
-        });
+        for (const kind of foodsIn(b.spec, scene)) {
+          it(`${cls.taxon.common} (${scene}): ${b.key} says it eats ${kind}`, () => {
+            expect(`${b.spec.label}. ${b.spec.cue}`).toMatch(WORDS[kind]);
+          });
+        }
       }
     }
   }
@@ -1234,4 +1314,106 @@ describe('behavior tables', () => {
     expect(behaviorsOf(Chicken).some((b) => b.key === 'fly')).toBe(true);
     expect(behaviorsOf(NoFly).some((b) => b.key === 'fly')).toBe(false);
   });
+});
+
+describe('flock mode reaches every behavior', () => {
+  // Every behavior of a bird's own is possible in flock mode: a flock in auto mode, moving about the scene (to its
+  // stops among other places, see Flock.stops), gets each of them started by some bird within 20 minutes. One still
+  // out of reach is listed here, `species (scene): key`, until its bird's PR fixes it; the list must match exactly,
+  // so a fix takes its line off. A species that feeds only alone would go here too, with its source.
+  // Three kinds left (2026-12-12): a hidden food wider than a frame (caterpillars along the oak, x 44-98: the room
+  // has to hold all of a hidden animal's site), fish out on the water for a flock that never moves off the shore, and
+  // a gull's piracy, which needs a tern with a fish.
+  const EXPECTED_OUT_OF_REACH: string[] = [
+    'Black-capped Chickadee (yard): forage',
+    'Bonaparte’s Gull (beach): skimDips',
+    'Bushtit (yard): forage',
+    'Caspian Tern (beach): forage',
+    'Chestnut-backed Chickadee (yard): forage',
+    'Common Tern (beach): forage',
+    'Golden-crowned Kinglet (yard): forage',
+    'Greater Yellowlegs (beach): forage',
+    'Heermann’s Gull (beach): pirate',
+    'Short-billed (Mew) Gull (beach): dipFeed',
+  ];
+
+  // Five flocks each, started wherever the species starts: a behavior that comes up in any of them is in reach.
+  it('every behavior of its own comes up in a flock in auto mode', () => {
+    const out: string[] = [];
+    for (const cls of SPECIES.filter((c) => Flock.sizeOf(make(c)) > 1)) {
+      for (const scene of (Object.keys(HABITATS) as HabitatId[]).filter((h) => inScene(cls, h))) {
+        const want = new Set(make(cls, scene).autoOptions().map((o) => o.key));
+        const seen = new Set<string>();
+        for (const seed of [37, 41, 43, 47, 53])
+          seeded(seed, () => {
+            const f = new Flock(make(cls, scene));
+            f.grow();
+            for (let i = 0; i < 30 * 60 * 20 && seen.size < want.size; i++) {
+              f.update(1 / 30);
+              for (const b of f.birds) if (b.current && want.has(b.current)) seen.add(b.current);
+            }
+          });
+        for (const key of want) if (!seen.has(key)) out.push(`${cls.taxon.common} (${scene}): ${key}`);
+      }
+    }
+    expect(out.sort()).toEqual([...EXPECTED_OUT_OF_REACH].sort());
+  });
+});
+
+describe('water and land', () => {
+  // A behavior on the water gets the bird into the water first, and one on land gets it ashore: no splashing or
+  // diving on dry ground, wherever the bird (or the flock) was when it started. One that still does is listed here,
+  // `species (scene): key from land|water`, until its bird's PR fixes it; the list must match exactly.
+  const EXPECTED_WRONG_SURFACE: string[] = [];
+
+  /** Whether `x` is dry ground: short of the water, and not under it. */
+  const dry = (world: World, x: number) => !world.habitat.water || (x < world.habitat.water.from - 1 && world.floorY(x) >= -0.01);
+
+  it('splashes only on the water, starting from land or from the water, alone or as a flock', () =>
+    seeded(31, () => {
+      const wrong = new Set<string>();
+      for (const cls of SPECIES.filter((c) => make(c).ecology.swims)) {
+        for (const scene of (Object.keys(HABITATS) as HabitatId[]).filter((h) => inScene(cls, h) && HABITATS[h].water)) {
+          for (const from of ['land', 'water'] as const) {
+            const place = (b: Bird) => {
+              const { land, water } = b.world.habitat;
+              b.pos = from === 'land' ? { x: (land[0] + water!.from) / 2, y: b.world.floorY((land[0] + water!.from) / 2) } : { x: water!.from + 20, y: 0 };
+              b.airborne = false;
+            };
+            const watch = (world: World, key: string, birds: () => Bird[]) => {
+              const burst = world.burst.bind(world);
+              world.burst = (kind, x, ...rest) => {
+                if (kind === 'splash' && dry(world, x)) wrong.add(`${cls.taxon.common} (${scene}): ${key} from ${from}`);
+                return burst(kind, x, ...rest);
+              };
+              return birds;
+            };
+            for (const { key, spec } of behaviorsOf(cls)) {
+              if (spec.flock) {
+                const lead = make(cls, scene);
+                if (lead.missing(key)) continue;
+                place(lead);
+                const f = new Flock(lead);
+                f.grow();
+                watch(lead.world, key, () => f.birds);
+                f.perform(key);
+                for (let i = 0; i < 30 * 60 && f.birds.some((b) => b.current === key); i++) f.update(1 / 30);
+              } else {
+                const bird = make(cls, scene);
+                if (bird.missing(key)) continue;
+                place(bird);
+                watch(bird.world, key, () => [bird]);
+                bird.update(1 / 60);
+                bird.perform(key);
+                for (let i = 0; i < 60 * 90 && bird.current !== null; i++) {
+                  bird.world.step(1 / 60);
+                  bird.update(1 / 60);
+                }
+              }
+            }
+          }
+        }
+      }
+      expect([...wrong].sort()).toEqual([...EXPECTED_WRONG_SURFACE].sort());
+    }));
 });

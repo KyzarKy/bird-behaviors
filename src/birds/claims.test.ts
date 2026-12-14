@@ -757,6 +757,112 @@ const CLAIMS: Claim[] = [
       }
     },
   },
+  // Turkey Vulture (research/birds/cathartidae.md).
+  {
+    species: 'Turkey Vulture', scene: 'beach', behavior: 'teeterSoar',
+    claim: 'Sails low on wings held up in a shallow V, tipping from side to side as if unsteady and almost never flapping; two-toned underwings',
+    check({ rows, size }) {
+      const air = rows.filter((r) => r.state === 'air');
+      const set = (r: Trace['rows'][number]) => r.wings === 'open' && r.flap > 0.15 && r.flap < 0.3;
+      // The longest stretch on set wings, never a wingbeat.
+      let run = 0, best = 0, end = 0;
+      air.forEach((r, i) => {
+        run = set(r) ? run + 1 : 0;
+        if (run > best) [best, end] = [run, i];
+      });
+      expect(best / 30, 'sails on set wings').toBeGreaterThanOrEqual(8);
+      expect(air.filter(set).length / air.length, 'almost never flapping: set wings most of the time aloft').toBeGreaterThan(0.7);
+      const sail = air.slice(end - best + 1, end + 1);
+      // Raised in a V the whole way: above an eagle's level 0.12.
+      expect(Math.min(...sail.map((r) => r.flap)), 'wings held up').toBeGreaterThanOrEqual(0.2);
+      expect(Math.max(...sail.map((r) => r.alt)), 'low: within 2 body lengths of the ground').toBeLessThanOrEqual(2 * size);
+      // Tipping: the two wings take turns higher, again and again, by a visible amount.
+      const tips = sail.filter((r, i) => i > 0 && Math.sign(r.wingTilt) !== Math.sign(sail[i - 1].wingTilt)).length;
+      expect(tips, 'tips from side to side').toBeGreaterThanOrEqual(4);
+      expect(Math.max(...sail.map((r) => Math.abs(r.wingTilt))), 'a visible tip').toBeGreaterThanOrEqual(0.15);
+      // Unsteady: the tips are not all alike.
+      const peaks = sail.filter((r, i) => i > 0 && i < sail.length - 1 && Math.abs(r.wingTilt) >= Math.abs(sail[i - 1].wingTilt) && Math.abs(r.wingTilt) > Math.abs(sail[i + 1].wingTilt)).map((r) => Math.abs(r.wingTilt));
+      expect(Math.max(...peaks) - Math.min(...peaks), 'irregular').toBeGreaterThan(0.03);
+      const look = new (SPECIES.find((c) => c.taxon.common === 'Turkey Vulture')!)(new World(HABITATS.beach)).look;
+      expect(look.flightFeathers && look.flightFeathers !== look.wing, 'pale flight feathers behind dark linings').toBe(true);
+    },
+  },
+  {
+    species: 'Turkey Vulture', scene: 'beach', behavior: 'forage',
+    claim: 'Flies low on raised, rocking wings, working back and forth over one spot; on the ground it moves in hops',
+    check({ rows, pecks, events, size }) {
+      const down = events.find((e) => e.from === 'air' && (e.to === 'ground' || e.to === 'perch') && e.t > 1)!;
+      expect(down, 'comes down').toBeTruthy();
+      const take = pecks.find((p) => p.t > down.t)!;
+      expect(take, 'feeds after it lands').toBeTruthy();
+      // The search: aloft before it comes down, after the climb out.
+      const search = rows.filter((r) => r.state === 'air' && r.t > 1.2 && r.t < down.t - 1);
+      expect(search.filter((r) => r.wings === 'open' && r.flap > 0.15 && r.flap < 0.3).length / search.length, 'on raised, set wings').toBeGreaterThan(0.8);
+      expect(Math.max(...search.map((r) => Math.abs(r.wingTilt))), 'rocking').toBeGreaterThanOrEqual(0.15);
+      expect(Math.max(...search.map((r) => r.alt)), 'low').toBeLessThanOrEqual(1.5 * size);
+      // Back and forth over the spot: it passes over where it feeds going both ways.
+      const over = search.filter((r) => Math.abs(r.x - take.x) < 3);
+      expect(new Set(over.map((r) => r.facing)).size, 'passes over it both ways').toBe(2);
+      // Down a short way off, then hops (each hop a small arc off the ground) up to it.
+      const gap = Math.abs(take.x - down.x);
+      expect(gap, 'a short way off').toBeGreaterThanOrEqual(3);
+      expect(gap, 'a short way off').toBeLessThanOrEqual(1.5 * size);
+      const walk = rows.filter((r) => r.t > down.t && r.t < take.t);
+      const hops = walk.filter((r, i) => i > 0 && r.alt > 0.3 && walk[i - 1].alt <= 0.3).length;
+      expect(hops, 'hops the last few steps').toBeGreaterThanOrEqual(2);
+    },
+  },
+  {
+    species: 'Turkey Vulture', scene: 'beach', behavior: 'sunWings',
+    claim: 'Perched upright with both wings held wide open, still',
+    check({ rows }) {
+      const spread = rows.filter((r) => r.state === 'perch' && r.wings === 'open' && Math.abs(r.wingTilt) >= 1.3 - 1e-9);
+      expect(spread.length / 30, 'wings held wide open, seconds').toBeGreaterThanOrEqual(5);
+      expect(spread.every((r) => r.pitch >= 1.3), 'upright').toBe(true);
+      const still = (k: 'x' | 'y' | 'flap' | 'wingTilt' | 'pitch') => Math.max(...spread.map((r) => r[k])) - Math.min(...spread.map((r) => r[k]));
+      for (const k of ['x', 'y', 'flap', 'wingTilt', 'pitch'] as const) expect(still(k), `still: ${k}`).toBeLessThan(0.01);
+    },
+  },
+  {
+    species: 'Turkey Vulture', scene: 'beach', behavior: 'sunTogether',
+    claim: 'Several birds sit on the same snag or treetop, each with its wings held wide open, before any of them leaves',
+    check({ birds, size }) {
+      const isOpen = (r: Trace['rows'][number]) => r.wings === 'open' && Math.abs(r.wingTilt) >= 1.2 && r.state !== 'air';
+      // Each bird that sits (one with no seat left circles over them until they go).
+      const sitters = birds.filter((b) => b.rows.some((r) => r.t > 3 && r.state === 'perch' && r.alt > 3));
+      expect(sitters.length, 'several sit up').toBeGreaterThanOrEqual(3);
+      for (const b of sitters) expect(b.rows.filter(isOpen).length / 30, 'each holds its wings wide open').toBeGreaterThanOrEqual(5);
+      // Before any of them leaves: the first to fly off goes after the last has opened its wings; and they do leave.
+      const opened = Math.max(...sitters.map((b) => b.rows.find(isOpen)!.t));
+      const leaves = sitters.map((b) => b.rows.find((r) => r.t > b.rows.find(isOpen)!.t && r.state === 'air')?.t ?? Infinity);
+      expect(Math.min(...leaves), 'none leaves before all have opened').toBeGreaterThan(opened);
+      expect(leaves.filter((t) => t < Infinity).length, 'then they leave to soar').toBe(sitters.length);
+      // Several on one perch, wings open at once.
+      const k = birds[0].rows.findIndex((_, i) => sitters.every((b) => isOpen(b.rows[i])));
+      expect(k, 'all open at once').toBeGreaterThan(0);
+      const perched = birds.map((b) => b.rows[k]).filter((r) => r.state === 'perch' && isOpen(r));
+      // (Along one branch of the snag the seats step up the branch: same perch, within a body length.)
+      const together = Math.max(0, ...perched.map((r) => perched.filter((q) => Math.abs(q.x - r.x) <= size).length));
+      expect(together, 'several on the same snag or treetop').toBeGreaterThanOrEqual(2);
+    },
+  },
+  {
+    species: 'Turkey Vulture', scene: 'beach', behavior: 'kettle',
+    claim: 'A group circles together on rising warm air, climbing as it circles',
+    check({ birds, size }) {
+      // Mid-kettle, every bird aloft: their heights spread over more than a body length, not one stack (they keep to
+      // the fixed flock frame, so the spread is the frame's, not a real kettle's hundreds of feet).
+      const k = birds[0].rows.findIndex((_, i) => birds.every((b) => b.rows[i].state === 'air' && b.rows[i].wings === 'open' && Math.abs(b.rows[i].flap - 0.22) < 0.08));
+      expect(k, 'all circling on set wings at once').toBeGreaterThan(0);
+      const alts = birds.map((b) => b.rows[k + 90]?.alt ?? b.rows[k].alt).sort((a, b) => a - b);
+      // Not a claim (no source gives kettle heights): spread through the frame so no bird is drawn on another.
+      expect(alts.at(-1)! - alts[0], 'spread through the frame').toBeGreaterThanOrEqual(size);
+      expect(alts[0], 'up in the sky, the lowest too').toBeGreaterThanOrEqual(2 * size);
+      // Rising: each bird higher after circling a while than when it joined.
+      const rise = birds.filter((b) => b.rows[Math.min(k + 240, b.rows.length - 1)].alt > b.rows[k].alt + 0.5);
+      expect(rise.length / birds.length, 'climbing on the rising air').toBeGreaterThanOrEqual(0.8);
+    },
+  },
 ];
 
 describe('claim checks', () => {
@@ -938,4 +1044,38 @@ describe('trace', () => {
     expect(flock.birds.length).toBeGreaterThan(1);
     expect(flock.birds.every((b) => b.rows.length === flock.rows.length)).toBe(true);
   });
+});
+
+describe('Turns: foreshortened, never a flip', () => {
+  // Owner decision 2 (notes/anim-audit/HANDOFF.md): a flying bird that comes round rolls edge-on as it turns, as in a
+  // level U-turn, and swaps sides only at the narrowest. A one-frame flip from side to side mid-turn is what it replaces.
+  const TURNING: [string, HabitatId, string][] = [
+    ['Turkey Vulture', 'beach', 'teeterSoar'],
+    ['Turkey Vulture', 'beach', 'kettle'],
+    ['Turkey Vulture', 'beach', 'forage'],
+    ['Turkey Vulture', 'beach', 'sunTogether'],
+    ['Bald Eagle', 'beach', 'soar'],
+    ['Glaucous-winged Gull', 'beach', 'soar'],
+    ['Pigeon Guillemot', 'beach', 'fly'],
+    ['Band-tailed Pigeon', 'yard', 'wheelTogether'],
+    ['Dunlin', 'beach', 'wheelTogether'],
+  ];
+  for (const [species, scene, key] of TURNING)
+    // A plain flight turns only when it heads back the way it faces, so it is checked on more runs.
+    it(`${species} (${scene}) ${key}, seeds 1-${key === 'fly' ? 8 : 3}: every bird in the air turns edge-on, never flipping sides in one frame`, () => {
+      let turns = 0;
+      for (const seed of key === 'fly' ? [1, 2, 3, 4, 5, 6, 7, 8] : SEEDS)
+        for (const b of traceBehavior(species, scene, key, seed).birds ?? []) {
+          b.rows.forEach((r, i) => {
+            const prev = b.rows[i - 1];
+            if (!prev || r.state !== 'air' || prev.state !== 'air' || r.facing === prev.facing) return;
+            turns++;
+            expect(Math.abs(Math.cos(r.roll)), `turns at ${r.t.toFixed(2)} s with the body only ${Math.abs(Math.cos(r.roll)).toFixed(2)} of full height`).toBeLessThanOrEqual(0.5);
+            // Narrowing to it over several frames, not in one.
+            const before = b.rows.slice(Math.max(0, i - 3), i);
+            expect(Math.max(...before.map((q) => Math.abs(Math.cos(q.roll)))), `snaps edge-on at ${r.t.toFixed(2)} s`).toBeLessThan(0.97);
+          });
+        }
+      expect(turns, 'turns in the air at least once').toBeGreaterThan(0);
+    });
 });
