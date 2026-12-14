@@ -689,9 +689,10 @@ export abstract class Patagioenas extends Columbidae {
       cue: 'A male glides out from a high perch on fully spread wings and tail, head stretched forward, and sails a wide circle with a chirping call. Near the end the wingtips quiver in fast, shallow beats and he slows as he finishes the circle. It marks his nesting grove; several males often fly it at once.',
     },
     feedTogether: {
-      // Acorns in the oak (Band-tailed Pigeons hang upside down for acorns too: All About Birds; Willard 1916 in
-      // Peeters 1962) or berries in the shrub, whichever the flock is at (owner, 2026-12-13: one or the other a run).
-      eats: ['acorns', 'berries'],
+      // The yard's fruiting tree is the oak: Band-tailed Pigeons hang upside down for acorns too (All About Birds; Willard 1916 in Peeters 1962).
+      // ponytail: berries in the yard shrub too (owner decision 7) moved the flock's room mid-behavior and took it out
+      // of the camera's frame on 5 of 20 sweep seeds; back to the oak only until a room can span both (owner question).
+      eats: 'acorns',
       label: 'Feed together in a fruiting tree',
       cue: 'The flock settles into a fruiting tree and spreads through the crown, climbing out along thin branches. Some tip forward and hang upside down by their feet, wings and tail half open, to pick acorns or berries, then drop to a lower branch.',
     },
