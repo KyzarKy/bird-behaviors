@@ -37,6 +37,7 @@ Description now: "After fishing, the flock perches together on pilings or rocks,
 - Pelagic: "groups perching together on rocks near water, holding wings out to dry" [AU-PECO]. Brandt's: "Groups roost together on rocks near water" [AU-BRAC]; "They roost together and feed in offshore flocks" [BW-BRAC].
 - Spacing between birds in a drying group: no source found.
 - Verdict on the description: incomplete. Perching on pilings or rocks right [BW]; flock drying together not found for this species (found for Pelagic [AU-PECO]); "every one" no source found, and wing-spreading is described as something resting birds "often" do [BOW] and do "sparingly" [HEN88, snippet].
+- 2026-12-13: owner: not a flock behavior for Double-crested (no source for drying in groups); as an individual one it would repeat `dryWings`, so Double-crested has no `dryTogether`. Pelagic keeps it [AU-PECO].
 - Proposed wording (All About Birds read, nothing to add): "After fishing, birds gather on pilings, rocks or sandbars near the fishing spot, and many stand with their wings half-spread to dry."
 
 ### Fly high across the bay (`vFlight`)

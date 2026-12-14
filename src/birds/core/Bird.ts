@@ -12,6 +12,11 @@ const TAU = Math.PI * 2;
 const RUN_EASE = 0.25;
 /** Flockmates sharing a perch sit this many body lengths apart: overlapping a little, as a tight flock does, never one on top of another. */
 const SHARE_GAP = 0.6;
+/**
+ * The closest two flockmates ever stand, in body lengths. Overlap is fine (a 2D scene of a crowded flock
+ * has to have it), but closer than this two birds read as one. A project rule (CLAUDE.md): change it here.
+ */
+export const MIN_GAP = 0.25;
 /** Wingbeats up to this rate are drawn at their real speed: at 60 frames a second each beat still gets six frames. */
 const TRUE_TO_LIFE_FLAP = 10;
 /** The fastest beat a 60 Hz screen draws smoothly, three frames per beat. The hummingbird's 45 is drawn here. */
@@ -326,7 +331,7 @@ export abstract class Bird {
     // Feeding ends any peek, and none start until it is over. An animal of a kind the bird eats that
     // was showing holds still where it is, and the bird starts on that food: if it goes for it, it is the prey (see aimAt).
     const peek = this.world.peek;
-    this.meal = (peek && this.foods.includes(peek.kind) && this.mealOf(peek.kind)) || this.mealOf(this.foods[0]);
+    this.meal = (peek && this.foods.includes(peek.kind) && this.mealOf(peek.kind)) || this.mealOf(this.nearestFood(this.foods));
     this.lead = null;
     if (this.meal) this.world.feeders.add(this);
     if (peek && this.meal) {
@@ -437,9 +442,11 @@ export abstract class Bird {
     if (mates !== undefined && n > 2) spacing = clamp((room - (n % 2 ? 0 : mates)) / Math.ceil(n / 2 - 1), Math.min(spacing, 3 * mates), spacing);
     const at = (i: number) => (mates === undefined ? i * spacing : Math.floor(i / 2) * spacing + (i % 2) * mates);
     const width = at(n - 1) * this.size;
-    const k = width > hi - lo ? (hi - lo) / width : 1;
+    // Squeezed to fit, but never closer than MIN_GAP: a row that still doesn't fit runs past lo and hi, centered.
+    const gap = mates === undefined ? spacing : Math.min(spacing, mates);
+    const k = width > hi - lo ? Math.max((hi - lo) / width, MIN_GAP / gap) : 1;
     const half = (width * k) / 2;
-    const center = clamp(around ?? this.flock?.center().x ?? this.pos.x, lo + half, hi - half);
+    const center = half * 2 > hi - lo ? (lo + hi) / 2 : clamp(around ?? this.flock?.center().x ?? this.pos.x, lo + half, hi - half);
     const i = [...birds].sort((p, q) => p.pos.x - q.pos.x).indexOf(this);
     return { x: center - half + at(i) * this.size * k, center, half };
   }
@@ -480,14 +487,28 @@ export abstract class Bird {
     return !!this.foodOutOfBox(key);
   }
 
-  /** A food `key` goes after (the first, if it lists several) that has too little of it in the box to feed from (see boxSite). */
+  /**
+   * The food `key` goes after, if too little of it is in the box to feed from (see boxSite). For a behavior that
+   * lists several, only if none of them is: then the first.
+   */
   foodOutOfBox(key: string): FoodSite | null {
     const spec = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec;
-    for (const kind of spec ? foodsIn(spec, this.world.habitat.id) : []) {
-      const site = this.world.site(kind);
-      if (site && !this.boxSite(site, FOODS[kind])) return site;
-    }
-    return null;
+    const sites = (spec ? foodsIn(spec, this.world.habitat.id) : []).map((kind) => [kind, this.world.site(kind)] as const);
+    if (sites.some(([kind, site]) => !site || this.boxSite(site, FOODS[kind]))) return null;
+    return sites[0]?.[1] ?? null;
+  }
+
+  /**
+   * Of the foods a behavior lists, the one it goes to this run: one in the flock's room, the nearest to the flock
+   * (or to the bird, alone). A pigeon flock in the oak eats acorns, one by the shrub berries.
+   */
+  private nearestFood(kinds: FoodKind[]): FoodKind | undefined {
+    if (kinds.length < 2) return kinds[0];
+    const here = this.flock?.center() ?? this.pos;
+    const sites = kinds.map((kind) => ({ kind, site: this.world.site(kind) })).filter((k) => k.site);
+    const inBox = sites.filter((k) => this.boxSite(k.site!, FOODS[k.kind]));
+    const far = (k: { site: FoodSite | null }) => Math.hypot((k.site!.x[0] + k.site!.x[1]) / 2 - here.x, k.site!.y - here.y);
+    return (inBox.length ? inBox : sites).sort((a, b) => far(a) - far(b))[0]?.kind ?? kinds[0];
   }
 
   update(dt: number) {
@@ -735,7 +756,8 @@ export abstract class Bird {
     const hi = Math.min(opts.inshore ? water.from + opts.inshore : 95, box[1]);
     const spot = this.rowSpot(lo, Math.max(lo, hi), opts.spacing ?? 0.6, opts.mates).x;
     yield* this.toWater();
-    yield* this.moveOnGround(spot, 1, opts.mates !== undefined);
+    // Exactly there: rowSpot keeps it clear of the others, and a step aside would land on a neighbour's spot.
+    yield* this.moveOnGround(spot, 1, true);
     for (let k = 0; splash && k < (opts.splashes ?? 3); k++) {
       this.world.burst('splash', this.pos.x, 0, 4, this.pose.facing);
       yield* this.wait(rand(0.2, 0.5));
@@ -780,13 +802,14 @@ export abstract class Bird {
     // Shoulder to shoulder, closer still if that is what it takes to fit (`spacing`, body lengths, loosens it). A
     // loafing flock takes its places before anyone moves, inside the flock's box, and goes to them exactly (as a raft
     // does), so the birds keep their space.
-    const box = opts.loaf ? (this.box?.x ?? [0, 100]) : [0, 100];
+    // In the flock's room: a row past it would be walked back in by inBoxX onto a neighbour's spot.
+    const box = this.box?.x ?? [0, 100];
     const lo = Math.max(land[0] + 3, box[0]);
     const spot = this.rowSpot(lo, Math.max(lo, Math.min((water ? water.from : land[1]) - 3, box[1])), opts.spacing ?? 0.6, opts.mates, around);
     const y = rocks.length ? this.world.rockTop(spot.x) : 0;
     yield* this.wait(this.stagger * 2);
     yield* this.travelTo({ x: spot.x, y });
-    if (opts.loaf && this.onGround && y === 0) yield* this.moveOnGround(spot.x, 1, true);
+    if (this.onGround && y === 0) yield* this.moveOnGround(spot.x, 1, true);
     // Into the wind: the same way for everyone.
     this.pose.facing = water && water.from > spot.center ? 1 : -1;
     const rest = this.restingPose();
@@ -818,7 +841,11 @@ export abstract class Bird {
     yield* this.wait(rand(0, 1.5));
     const [a, b] = [Math.max(land[0] + 1, box[0] + 1), Math.min(water ? water.from - 1 : land[1], box[1] - 1)];
     const k = spot.half > 0 ? (spot.x - spot.center) / spot.half : 0;
-    yield* this.travelTo({ x: clamp((a + b) / 2 + (k * (b - a)) / 2 + rand(-0.5, 0.5), a, b), y: 0 });
+    // Exactly there, with no jitter: the stretched row keeps the roost's spacing, so no two end up as one.
+    // Never narrower than the roost was: a shore with less room than that keeps the roost's row.
+    const x = (a + b) / 2 + k * Math.max((b - a) / 2, spot.half);
+    yield* this.travelTo({ x, y: 0 });
+    if (this.onGround) yield* this.moveOnGround(x, 1, true);
     yield* this.relax();
   }
 
@@ -1315,20 +1342,22 @@ export abstract class Bird {
 
   /**
    * Circle on set wings. Poor gliders have to keep adding flaps. `rise` caps how far it climbs above where it starts
-   * circling (unset: as high as the scene, or the top of the flock's box, allows).
+   * circling (unset: as high as the scene, or the top of the flock's box, allows). `flapping`: a bird that doesn't
+   * glide flies the same loop with its wings beating all the way round (a coot's short flight). `from`: the end of the
+   * loop it starts at, -1 the left (heading right) or 1 the right (heading left).
    */
-  protected *soarCircles(seconds: number, center: Vec, radius: number, { rise = Infinity }: { rise?: number } = {}): Script {
+  protected *soarCircles(seconds: number, center: Vec, radius: number, { rise = Infinity, flapping = false, from = -1 }: { rise?: number; flapping?: boolean; from?: 1 | -1 } = {}): Script {
     const box = this.box;
     if (box) {
       radius = Math.min(radius, (box.x[1] - box.x[0]) / 2);
       center = { x: clamp(center.x, box.x[0] + radius, box.x[1] - radius), y: clamp(center.y, box.y[0], box.y[1]) };
     }
-    yield* this.flyTo({ x: center.x - radius, y: center.y }, { land: false });
+    yield* this.flyTo({ x: center.x + from * radius, y: center.y }, { land: false });
     const f = this.flight;
-    const w = (f.cruiseSpeed * SPEED * 0.45) / radius;
+    const w = (f.cruiseSpeed * SPEED * (flapping ? 0.8 : 0.45)) / radius;
     const y0 = this.pos.y;
     const p = this.pose;
-    let angle = 0;
+    let angle = from < 0 ? 0 : Math.PI;
     for (let t = 0; t < seconds; ) {
       const dt = yield;
       t += dt;
@@ -1349,7 +1378,7 @@ export abstract class Bird {
       p.wings = 'open';
       p.pitch = 0.05;
       p.neck = 0.25;
-      const flapNow = f.glide < 0.7 && t % 3 < 0.7;
+      const flapNow = flapping || (f.glide < 0.7 && t % 3 < 0.7);
       if (flapNow) {
         p.flap = Math.sin(this.airTime * TAU * drawnFlapRate(f.flapRate));
         p.wingTilt = 0;
@@ -1627,10 +1656,19 @@ export abstract class Bird {
     this.airborne = true;
     this.airTime = 0;
     this.vel = { x: dir * speed, y: 3 + 10 * this.flight.power };
-    const left = Math.max(2, dir > 0 ? range[1] - 1 - to : to - range[0] - 1);
-    yield* this.flyTo({ x: to + dir * left * 0.5, y: rand(2.5, 4) }, { land: false });
-    yield* this.flyOver({ x: to + dir * left, y: 0 });
+    // Then a while in the air, low over the water: on to the far side and back, turning as often as the water takes,
+    // for `airSeconds` (a short flight in a flock lasts 1-15 s, feet under about 3 m [TR13, BN]: research/birds/rallidae.md).
+    // Seen from the side, a level loop: out, round edge-on at the far end, back, round again (soarCircles).
+    // Over the whole water, from the end ahead of it: it flies straight on to that end, so its one turn back is the
+    // loop's own, edge-on (soarCircles).
+    const radius = Math.max(4, (range[1] - range[0]) / 2 - 3);
+    const center = { x: (range[0] + range[1]) / 2, y: rand(2.5, 4) };
+    yield* this.soarCircles(rand(...this.airSeconds) - 1.5, center, radius, { rise: 0, flapping: true, from: dir });
+    yield* this.flyOver({ x: clamp(this.pos.x + this.pose.facing * 6, range[0] + 1, range[1] - 1), y: 0 });
   }
+
+  /** How long a short flight off the water lasts, seconds (runAndFly). */
+  protected airSeconds: [number, number] = [4, 8];
 
   /** Swallow what it came up with, head back, at the surface: ducks, coots. */
   protected *swallow(): Script {
