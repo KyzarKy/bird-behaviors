@@ -591,7 +591,7 @@ describe('flock auto mode', () => {
   }
 
   // One with no seat used to stay out on the water where it was, and the camera, aimed between it and the rest, cut off half the flock.
-  for (const name of ['Double-crested Cormorant', 'Brandt’s Cormorant']) {
+  for (const name of ['Brandt’s Cormorant', 'Pelagic Cormorant']) {
     it(`${name}: one with no seat to dry its wings on stays by the others, and not on top of one`, () =>
       seeded(43, () => {
         for (let run = 0; run < 15; run++) {

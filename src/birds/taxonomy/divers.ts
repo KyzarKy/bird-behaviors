@@ -801,10 +801,9 @@ export abstract class Nannopterum extends Phalacrocoracidae {
       label: 'Dive for fish',
       cue: 'Swims low with the bill tilted up, then goes under. After a bout of fishing it often goes to a perch to dry its wings.',
     },
-    dryTogether: {
-      label: 'Dry wings side by side',
-      cue: 'After fishing, birds perch on pilings, rocks or sandbars near the fishing spot and hold their wings half-spread to dry.',
-    },
+    // No source has Double-crested Cormorants drying in groups (only Pelagic: research/birds/phalacrocoracidae.md), so
+    // it is not a flock behavior for them (owner, 2026-12-13); alone it would be dryWings again, so it goes.
+    dryTogether: null,
     vFlight: {
       label: 'Fly across the bay in a V',
       cue: 'Flocks cross the bay in long lines or loose V’s, each bird’s neck showing a slight crook just behind the head. Compare Brandt’s Cormorant, which flies in long lines low over the water.',
@@ -820,30 +819,6 @@ export abstract class Nannopterum extends Phalacrocoracidae {
    * sandbars, or pilings"), as far apart as the flock's room allows; then every other bird along it holds its wings
    * out, so many do and their wings have room (nine big birds don't fit a frame a wingspan apart).
    */
-  override *dryTogether(): Script {
-    const { land, water, props } = this.world.habitat;
-    if (!this.flock || !water) return yield* super.dryTogether();
-    const rocks = props.filter((o) => o.kind === 'rock');
-    const around = rocks.length ? (Math.min(...rocks.map((o) => o.x - o.w / 2)) + Math.max(...rocks.map((o) => o.x + o.w / 2))) / 2 : undefined;
-    if (around !== undefined) this.flock.moveTo(around);
-    const box = this.box?.x ?? [0, 100];
-    const lo = Math.max(land[0] + 3, box[0]);
-    const x = this.rowSpot(lo, Math.max(lo, Math.min(water.from - 1.5, box[1])), 1.1, undefined, around).x;
-    const spreads = [...this.group].sort((p, q) => p.pos.x - q.pos.x).indexOf(this) % 2 === 0;
-    yield* this.wait(this.stagger * 2);
-    const y = this.world.rockTop(x);
-    // Flies there unless it stands a step or two away: a long, slow walk would pass birds already in their places.
-    if (!this.onGround || Math.abs(x - this.pos.x) > 3 || y > 0) yield* this.flyTo({ x, y });
-    // To its place exactly, as a roost does (see roostTogether), so the birds keep their space.
-    if (this.onGround && y === 0) yield* this.moveOnGround(x, 1, true);
-    // All one way, upright: the ones not drying stand tall and narrow between the spread wings.
-    this.pose.facing = water.from > x ? 1 : -1;
-    if (spreads) return yield* this.spreadWings();
-    yield* this.poseTo({ pitch: 1.1, neck: 0.9, head: -0.1 }, 0.4);
-    yield* this.wait(this.dryTime + 0.6);
-    yield* this.relax(0.4);
-  }
-
   /** The neck rises a little from the body and bends at the head: a crook just behind it (AU, BW). */
   protected override adjustFlightPose() {
     super.adjustFlightPose();
