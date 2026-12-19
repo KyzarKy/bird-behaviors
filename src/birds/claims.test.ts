@@ -1745,9 +1745,10 @@ const CLAIMS: Claim[] = [
     species: 'Red-winged Blackbird', scene: 'yard', behavior: 'rollFeed',
     claim: 'Birds at the back keep flying over the rest to land in front',
     check({ birds, size }) {
-      // Over seeds 1-12: 47 leaps, 3 or 4 a run, every one clear of the birds under it and landing in front.
+      // Over seeds 1-12: 39 leaps, 3 or 4 a run, every bird leaping, each clear of the birds under it and landing in front.
       let leaps = 0, over = 0, front = 0;
       birds.forEach((b, k) => {
+        const before = leaps;
         // Leaps once it is feeding, not the flight in to join the others.
         const fed = b.pecks[0]?.t ?? Infinity;
         b.rows.forEach((r, i) => {
@@ -1755,19 +1756,23 @@ const CLAIMS: Claim[] = [
           const end = b.rows.findIndex((q, j) => j > i && q.state !== 'air');
           if (end < 0 || Math.abs(b.rows[end].x - r.x) < size * 1.5) return;
           leaps++;
-          // Over each bird on the ground it passes, its feet above that bird's back (about half a body length up): not
-          // through the line. Not counting the birds shoulder to shoulder with it where it takes off and lands.
+          // Over each bird on the ground it passes, its feet well above that bird's back (a body stands about half its
+          // length tall): not through the line. Not counting the birds shoulder to shoulder with it where it takes off and lands.
           const [x0, x1] = [r.x, b.rows[end].x];
-          const low = b.rows.slice(i, end).some((q, n) => q.alt < size * 0.5 && birds.some((o, m) => {
+          const low = b.rows.slice(i, end).some((q, n) => q.alt < size * 0.8 && birds.some((o, m) => {
             const g = o.rows[i + n];
             return m !== k && g?.state === 'ground' && Math.abs(g.x - q.x) < size * 0.3 && Math.abs(g.x - x0) > size * 0.5 && Math.abs(g.x - x1) > size * 0.5;
           }));
           if (!low) over++;
-          // Lands in front: past every bird on the ground, the way it flew.
+          // Lands in front: past every bird on the ground the way it flew, clear of the one that led.
           const dir = Math.sign(x1 - x0);
           const others = birds.filter((o, m) => m !== k && o.rows[end]?.state === 'ground').map((o) => o.rows[end].x * dir);
-          if (x1 * dir >= Math.max(...others) - size * 0.5) front++;
+          if (x1 * dir >= Math.max(...others) + size * 0.6) front++;
+          // Tipping up into the leap and level again on landing over a moment: no jump in body angle from one frame to the next.
+          for (let j = Math.max(1, i - 6); j <= Math.min(b.rows.length - 1, end + 9); j++)
+            expect(Math.abs(b.rows[j].pitch - b.rows[j - 1].pitch), `pitch at ${b.rows[j].t} s`).toBeLessThanOrEqual(0.15);
         });
+        expect(leaps - before, `bird ${k} leaps from the back`).toBeGreaterThanOrEqual(1);
       });
       expect(leaps, 'leaps from the back').toBeGreaterThanOrEqual(3);
       expect(leaps - over, 'leaps through the others, not over them').toBe(0);
@@ -1795,6 +1800,16 @@ const CLAIMS: Claim[] = [
       expect(new Set(leaps.map((l) => l.dir)).size, 'all one way').toBe(1);
       const ts = [fed, ...leaps.map((l) => l.t), birds[0].rows[birds[0].rows.length - 1].t];
       expect(Math.max(...ts.slice(1).map((t, i) => t - ts[i])), 'longest time without a leap, s').toBeLessThanOrEqual(3);
+      // Walks: between one leap and the next, birds on the ground step on along the worms, most of them some way (the
+      // one that leads waits for the next leaper to come down in front of it, and the last to land is at the far end).
+      const dir = leaps[0].dir;
+      const walk = (b: Trace['birds'][number], t0: number, t1: number) =>
+        b.rows.reduce((d, r, i) => (i && r.t > t0 && r.t <= t1 && r.state === 'ground' && b.rows[i - 1].state === 'ground' ? d + (r.x - b.rows[i - 1].x) * dir : d), 0);
+      // One stretch a run may go without: the leader is pulling up a worm while the next is packed in behind it.
+      const still = leaps.slice(1).filter((l, i) => Math.max(...birds.map((b) => walk(b, ts[i + 1], l.t))) < size * 0.1);
+      expect(still.length, `leaps with no one walking on since the last (at ${still.map((l) => l.t)} s)`).toBeLessThanOrEqual(1);
+      const walkers = birds.filter((b) => walk(b, fed, Infinity) >= size * 0.1).length;
+      expect(walkers / birds.length, 'share of the birds that walked on').toBeGreaterThanOrEqual(0.6);
       // Spread out, not one heap: no two birds on the ground less than a third of a body length apart.
       for (let i = 0; i < birds[0].rows.length; i++) {
         const g = birds.map((b) => b.rows[i]).filter((r) => r && r.t >= fed && r.state === 'ground').map((r) => r.x).sort((p, q) => p - q);
@@ -1807,7 +1822,8 @@ const CLAIMS: Claim[] = [
     claim: 'The flock stops in a tree or two, singing and calling noisily for a while',
     check({ birds, size }) {
       const trees = HABITATS.yard.trunks;
-      const inTree = (r: Row) => r.state === 'perch' && r.y >= 12 && trees.some((t) => Math.abs(t.x - r.x) < 15);
+      // The oak's limbs reach out 16 from its trunk, to the twig at x 70.
+      const inTree = (r: Row) => r.state === 'perch' && r.y >= 12 && trees.some((t) => Math.abs(t.x - r.x) <= 16.5);
       // At one moment, the whole flock (one straggler allowed) up in the trees.
       const together = birds[0].rows.some((_, i) => birds.filter((b) => b.rows[i] && inTree(b.rows[i])).length >= birds.length - 1);
       expect(together, 'the flock in the trees together').toBe(true);

@@ -889,7 +889,8 @@ export abstract class Icteridae extends Passeriformes {
 
   /** Up into a tree or two, calling and singing in bursts, then low into dense cover to roost (research/birds/icteridae.md: MU, BENT). */
   *chorus(): Script {
-    return yield* this.chorusIn(['treetop', 'branch', 'twig'], { roost: ['shrub'] });
+    // Calling hard, with little pause: "the unspeakable din" of a blackbird roost [Allen in BENT].
+    return yield* this.chorusIn(['treetop', 'branch', 'twig', 'snag'], { roost: ['shrub'], bursts: 10, pause: [0.1, 0.4] });
   }
 }
 
@@ -936,9 +937,9 @@ export abstract class Agelaius extends Icteridae {
       this.say(`♪ ${this.ecology.song ?? this.ecology.call}`, 1.4);
       for (let k = 0; k < 12; k++) yield* this.poseTo({ flap: k % 2 ? -0.37 : -0.53, beakOpen: k < 9 ? (k % 3 ? 0.5 : 1) : 0.2 }, 0.1);
       this.pose.wings = 'folded';
-      yield* this.poseTo(between, 0.3);
+      // Back to the between-song look, and after the last song he stays so on his post: some red still shows.
+      yield* this.poseTo(between, i < 2 ? 0.3 : 0.6);
     }
-    yield* this.relax(0.3);
   }
 }
 
@@ -950,8 +951,9 @@ export class RedWingedBlackbird extends Agelaius {
     note: 'The male is black with a red and yellow shoulder patch; the female is heavily streaked brown, like a large sparrow. Nests in the wet grass and cattails around Discovery Bay and visits yards in flocks; most visible from March to August. In fall and winter they gather in large flocks, often with other blackbirds and starlings, that feed across fields and gather noisily in the treetops before roosting. In fall and winter they roost with other blackbirds and starlings in flocks of thousands or millions.',
   };
 
-  // Spaced so a frame holds the flock without a heap of birds on one branch: fewer drawn than a real flock.
-  static override ecology: Partial<Ecology> = { flockSize: 30, flockSpacing: 3.5,
+  // Fewer drawn than a real flock: the yard's worm lawn holds a roll (rollFeed) of only three birds this size, each
+  // leaping over the rest in turn without landing on the one in front; more would have to stand on one another.
+  static override ecology: Partial<Ecology> = { flockSize: 30, flockSpacing: 6.5,
     call: 'chack (a hard, dry note)',
     song: 'conk-la-reeee',
     presence: [1, 1, 2, 3, 3, 3, 3, 3, 2, 2, 1, 1],
@@ -1001,7 +1003,8 @@ export class BrewersBlackbird extends Euphagus {
     note: 'The male is glossy black with a purple head and a pale yellow eye; the female is gray-brown with a dark eye. Uncommon at Gardiner and the Miller Peninsula, in parking lots and farm fields, more often in flocks from spring to fall. Flocks walk across lawns and lots together and gather noisily before roosting.',
   };
 
-  static override ecology: Partial<Ecology> = { scenes: { beach: 2 },
+  // Fewer drawn than a real flock: the beach's one tree and its snags seat about six this size before roosting (chorus).
+  static override ecology: Partial<Ecology> = { scenes: { beach: 2 }, flockSpacing: 3.5,
     call: 'tchk (a hard click)',
     song: 'a creaky, wheezy ksh-eeek',
     presence: [1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1],

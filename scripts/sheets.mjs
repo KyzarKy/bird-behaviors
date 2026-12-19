@@ -175,12 +175,14 @@ for (const [name, scene, key] of todo) {
         scene_(ctx);
         overlay(ctx, 1 / k, t);
         // A bubble over each bird calling or singing (the app draws the words; here a note for a song, the call's
-        // first word otherwise), so a flock's calling shows on the sheet.
+        // first word otherwise), so a flock's calling shows on the sheet. Only while its bill is open: the app keeps
+        // the words up a while after, and a flock's would pile up, so the birds calling at that moment can't be told.
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.font = '600 9px sans-serif';
         for (const b of birds) {
-          if (!b.pose.speech) continue;
-          const word = b.pose.speech.startsWith('\u266a') ? '\u266a' : b.pose.speech.split(/[ ,(!]/)[0];
+          if (!b.pose.speech || b.pose.beakOpen < 0.2) continue;
+          const sung = b.pose.speech.startsWith('\u266a') || b.pose.speech === b.ecology.song;
+          const word = sung ? '\u266a' : b.pose.speech.split(/[ ,(!]/)[0];
           const bw = ctx.measureText(word).width + 6;
           const sx = W / 2 + (b.pos.x - cx) * k - bw / 2, sy = H / 2 - (b.pos.y + b.size * 0.9 - cy) * k - 12;
           ctx.fillStyle = 'rgba(255,255,255,0.9)';

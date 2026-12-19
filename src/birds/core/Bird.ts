@@ -114,11 +114,14 @@ export interface FlyOpts {
   glide?: boolean;
   /** Called every frame: a factor on `speed`, for a bird keeping its place behind another. */
   pace?: () => number;
-  /** On landing, ease the body to its resting angle instead of setting it at once. */
+  /** Turn the body to its flying angle and, on landing, to its resting one over a moment instead of in one frame. */
   ease?: boolean;
 }
 
 type PerchPick = 'near' | 'far' | 'any';
+
+/** Where a bird of a rolling flock is walking to (see rollAcross). */
+const walkingTo = new WeakMap<Bird, number>();
 
 /**
  * Class Aves. Everything every bird can do lives here, written once and
@@ -632,17 +635,15 @@ export abstract class Bird {
   }
 
   /**
-   * A rolling feeding flock: packed at one end of its food (or of the land), each bird feeds a step at a time with
-   * `step`, and the bird left at the back flies up over the rest to land just in front, so the flock rolls along the
-   * food in one direction until its front reaches the far end. `spacing` is body lengths between neighbours.
+   * A rolling feeding flock: lined up at one end of its food (or of the land), each bird feeds a step at a time with
+   * `step` and walks on a little between steps, and the bird left at the back flies up over the rest to land in front,
+   * so the flock rolls along the food in one direction until its front reaches the far end. `spacing` is body lengths
+   * between neighbours walking, `landing` how far in front of the leading bird a leap comes down.
    * `step(true)` may take the one hidden animal the scene draws, so only the bird that leads gets true.
    */
-  protected *rollAcross(step: (find: boolean) => Script, spacing = 0.45): Script {
+  protected *rollAcross(step: (find: boolean) => Script, spacing = 0.55, landing = 0.8): Script {
     const f = this.flock;
     if (!f) return;
-    // Worked out before anyone moves, so every bird has the same: the stretch to roll along (the food, short of any
-    // brush under a shrub, where the birds would be hidden), the way along it (toward the end farther from the flock),
-    // and this bird's place in the packed row at the near end. Sized by the flock's largest bird, the same for all.
     const size = Math.max(...f.birds.map((o) => o.size));
     const [lo, hi] = this.world.habitat.land;
     let [a, b] = this.mealRange(true) ?? [lo + 2, hi - 2];
@@ -655,35 +656,49 @@ export abstract class Bird {
     const dir = b - c >= c - a ? 1 : -1;
     const [start, end] = dir > 0 ? [a, b] : [b, a];
     const g = size * spacing;
+    const ahead = size * landing;
     const order = [...f.birds].sort((p, q) => p.pos.x * dir - q.pos.x * dir);
     const home = start + dir * g * order.indexOf(this);
     if (this.box && (this.inBoxX(a) !== a || this.inBoxX(b) !== b)) f.moveTo((a + b) / 2);
-    yield* this.wait(this.stagger * 2);
+    yield* this.wait(this.stagger);
     // Flown to (a hop if it is near), not walked: walking, the crowd would stop it short, on top of another.
-    if (Math.abs(home - this.pos.x) > 0.5 || !this.onGround) yield* this.flyOver({ x: home, y: this.restY(home) });
+    if (Math.abs(home - this.pos.x) > 0.5 || !this.onGround) yield* this.flyOver({ x: home, y: this.restY(home) }, { ease: true });
     const finds = f.station(this).rank === 0;
-    // Where a bird lands or walks to counts as taken while it is on its way (see claim), so two never aim for one spot.
     const spots = () => f.birds.filter((o) => o.onGround || (o.claim && o.claim.y === 0)).map((o) => (o.claim && !o.onGround ? o.claim.x : o.pos.x) * dir);
+    // Feeds, then each turn leaps or walks on, and feeds again where it is.
+    yield* step(finds);
     for (let i = 0; i < 40; i++) {
-      yield* step(finds);
       const at = spots();
       const front = Math.max(...at);
-      // The roll is over once there is no room in front of the food's end for another bird.
-      if (front + g > end * dir) break;
-      if (this.pos.x * dir <= Math.min(...at) + g * 0.3) {
-        // At the back: up over the birds in front, not through them, just clear of their backs, and down in front.
-        const x = (front + g) * dir;
+      if (front + ahead > end * dir) break;
+      // One leap at a time, the next bird going once the last is down.
+      if (this.pos.x * dir <= Math.min(...at) + g * 0.3 && !f.birds.some((o) => o !== this && o.airborne)) {
+        // Up over the backs of the rest (higher than a bird stands), along, and down in front of the leader, wherever
+        // it has walked to meanwhile.
+        this.claim = { x: Math.min(front + ahead, end * dir) * dir, y: 0 };
+        const up = size * 1.3;
+        const opts = { land: false, ease: true };
+        const lead = () => Math.max(...f.birds.filter((o) => o !== this && o.onGround).map((o) => (walkingTo.get(o) ?? o.pos.x) * dir));
+        const over = (yield* this.flyTo({ x: this.pos.x + dir * size * 0.3, y: up }, opts)) && (yield* this.flyTo({ x: front * dir, y: up }, opts)) && (yield* this.flyTo({ x: lead() * dir, y: up }, opts));
+        const x = Math.min(lead() + ahead, end * dir) * dir;
         this.claim = { x, y: 0 };
-        const up = size * 0.8;
-        const over = (yield* this.flyTo({ x: this.pos.x + dir * size * 0.3, y: up }, { land: false })) && (yield* this.flyTo({ x: front * dir, y: up }, { land: false }));
-        if (!over || !(yield* this.flyTo({ x, y: 0 }))) yield* this.moveOnGround(x);
+        if (!over || !(yield* this.flyTo({ x, y: 0 }, { ease: true }))) yield* this.moveOnGround(x);
         this.claim = null;
       } else {
-        // Otherwise a short step on, never closer than the spacing to the bird ahead.
-        const ahead = Math.min(...at.filter((v) => v > this.pos.x * dir + 0.01), Infinity);
-        const x = Math.min(this.pos.x * dir + rand(0.2, 0.4) * g, ahead - g) * dir;
-        if ((x - this.pos.x) * dir > 0.2) yield* this.moveOnGround(x);
+        // On a little, as far as the bird in front leaves room, and not on under one already coming down in front
+        // (past the leader, over its landing spot): one still on its way lands in front of wherever the leader got to.
+        const next = Math.min(...f.birds.filter((o) => o.onGround && o.pos.x * dir > this.pos.x * dir + 0.01).map((o) => o.pos.x * dir), Infinity);
+        const down = f.birds.filter((o) => o.airborne && o.claim?.y === 0 && Math.abs(o.pos.x - o.claim.x) <= ahead * 1.05).map((o) => o.claim!.x * dir - ahead);
+        const x = Math.min(this.pos.x * dir + rand(0.25, 0.4) * size, next - g, end * dir - ahead, ...down) * dir;
+        if ((x - this.pos.x) * dir > 0.2) {
+          // Where it is going, for a leaper to land in front of.
+          walkingTo.set(this, x);
+          yield* this.moveOnGround(x);
+          walkingTo.delete(this);
+        }
       }
+      if (Math.max(...spots()) + ahead > end * dir) break;
+      yield* step(finds);
     }
     yield* this.relax();
   }
@@ -839,9 +854,10 @@ export abstract class Bird {
   /**
    * Up onto perches of `kinds`, the flock seated on them together (see Flock.seat: its room moves to where the perches
    * are, so it goes up into the trees even from the ground), calling and singing in `bursts`. With `roost`, the flock
-   * then flies low into perches of those kinds (a dense shrub: in among its leaves) and goes on calling there.
+   * then flies low into perches of those kinds (a dense shrub: in among its leaves) and goes on calling there. `pause`
+   * is the range of seconds between one bird's calls.
    */
-  protected *chorusIn(kinds: PerchKind[], { bursts = 8, roost }: { bursts?: number; roost?: PerchKind[] } = {}): Script {
+  protected *chorusIn(kinds: PerchKind[], { bursts = 8, roost, pause }: { bursts?: number; roost?: PerchKind[]; pause?: [number, number] } = {}): Script {
     if (!(yield* this.perchInRows(kinds, 3, 1))) {
       // With no seat left for it, a perch of its own near the others, else it calls from the ground beside them.
       yield* this.wait(this.stagger * 1.5);
@@ -849,24 +865,29 @@ export abstract class Bird {
       if (perch) yield* this.flyTo(perch);
       else if (this.box) yield* this.travelTo(this.groundSpot(this.pos.x, 0));
     }
-    yield* this.callBursts(bursts);
-    const seat = roost && (this.flock ? this.flock.seat(this, roost, 8, this.size) : this.findPerch(roost, 'near'));
+    yield* this.callBursts(bursts, pause);
+    // In among the leaves, low: at a roost every perch "not so high as to be conspicuous" fills (Allen, in
+    // research/birds/icteridae.md).
+    const seat = roost && (this.flock ? this.flock.seat(this, roost, 8, this.size * 0.8, false, true) : this.findPerch(roost, 'near'));
     if (seat) {
       // Low: down to just over the cover early on the way, then in.
-      yield* this.flyTo({ x: this.pos.x + (seat.x - this.pos.x) * 0.4, y: Math.min(this.pos.y, seat.y + 1.5) }, { land: false });
+      yield* this.flyTo({ x: this.pos.x + (seat.x - this.pos.x) * 0.3, y: Math.min(this.pos.y, seat.y + 1.5) }, { land: false });
       yield* this.flyTo(seat);
-      yield* this.callBursts(6);
+      yield* this.callBursts(6, pause);
     }
     yield* this.relax();
   }
 
-  /** Calls and songs in `n` bursts, a second or less apart, the bill open for each: a noisy flock, many calling at once. */
-  protected *callBursts(n: number): Script {
+  /** Calls and songs in `n` bursts, `pause` seconds apart, the bill open for each: a noisy flock, many calling at once. */
+  protected *callBursts(n: number, [p0, p1]: [number, number] = [0.3, 1.2]): Script {
     for (let i = 0; i < n; i++) {
-      yield* this.wait(rand(0.3, 1.2));
-      this.say((Math.random() < 0.5 ? this.ecology.song : undefined) ?? this.ecology.call, 1.5);
+      yield* this.wait(rand(p0, p1));
+      // A song holds the bill open longer than a call: a blackbird's runs about 0.8 to 1.6 s (Saunders, in
+      // research/birds/icteridae.md).
+      const song = Math.random() < 0.5 ? this.ecology.song : undefined;
+      this.say(song ?? this.ecology.call, 1.5);
       yield* this.poseTo({ beakOpen: 0.6 }, 0.1);
-      yield* this.wait(0.4);
+      yield* this.wait(song ? 0.9 : 0.4);
       yield* this.poseTo({ beakOpen: 0 }, 0.1);
     }
   }
@@ -1417,7 +1438,10 @@ export abstract class Bird {
       // A wide turn swings it up, but not out of the top of the scene.
       this.pos.y = Math.min(this.pos.y, Math.max(goal.y, this.sky));
 
+      const was = this.pose.pitch;
       this.flightPose(flapping);
+      // Eased, the body tips at most 3 radians a second (a tenth of a radian a frame), not at once.
+      if (ease) this.pose.pitch = was + clamp(this.pose.pitch - was, -3 * dt, 3 * dt);
     }
 
     this.pos = { x: goal.x, y: goal.y };
@@ -1427,7 +1451,8 @@ export abstract class Bird {
       // With `ease`, the body comes from its flying angle to its resting one over a moment, not in one frame.
       if (ease) {
         this.pose.pitch = pitch;
-        yield* this.poseTo({ pitch: this.restingPose().pitch }, 0.2);
+        const rest = this.restingPose().pitch;
+        yield* this.poseTo({ pitch: rest }, Math.max(0.2, Math.abs(rest - pitch) * 0.5));
       }
     }
     return reached;
