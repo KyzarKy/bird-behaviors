@@ -1367,12 +1367,16 @@ export abstract class Synthliboramphus extends Alcidae {
    */
   override *raftTogether(): Script {
     const start = this.world.time;
-    yield* super.raftTogether(false, { then: () => this.feedRounds(start) });
+    // A body length apart, so each bird can be told from its neighbours (no source gives the spacing).
+    yield* super.raftTogether(false, { spacing: 1, then: () => this.feedRounds(start) });
   }
 
   private *feedRounds(start: number): Script {
     const home = this.pos.x;
+    // In one of the two rounds one by one, a bird may sit it out, so the flock doesn't move in lockstep.
+    const skip = Math.random() < 0.3 ? (Math.random() < 0.5 ? 0 : 2) : -1;
     for (const [k, at] of [8, 15, 22].entries()) {
+      if (k === skip) continue;
       const when = start + at + (k === 1 ? rand(0, 0.3) : rand(-2.5, 2.5));
       yield* this.wait(Math.max(0, when - this.world.time));
       // Comes up on the side with more room, so it never surfaces on a neighbour.
