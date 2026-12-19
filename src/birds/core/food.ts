@@ -147,7 +147,20 @@ const FIR: [number, number, number][] = [[12, 32.5, 5.4], [11.5, 26, 7], [12.5, 
 export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> = {
   yard: {
     berries: { x: [45, 56], y: 6, units: inCrowns(16, SHRUB).map((p) => ({ x: p.x, y: Math.max(1.2, p.y + 1.2) })) },
-    acorns: { x: [75, 92], y: 0, units: [...inCrowns(12, OAK), ...along(3, 82, 91)] },
+    // In the crown and a few fallen. The fixed spots after the first dozen fill out the crown for a feeding pigeon
+    // flock (fixed, so the layout of everything after is kept).
+    acorns: {
+      x: [69, 96],
+      y: 0,
+      units: [
+        ...inCrowns(12, OAK),
+        ...along(3, 82, 91),
+        ...[[75, 24], [77, 30], [81, 33], [83, 26], [85, 35], [88, 40], [89, 27], [91, 33], [93, 25], [96, 30], [84, 29.5], [87, 23.5]].map(([x, y]) => ({ x, y })),
+        // In the leafy sprays at the ends of the low limbs on the left of the crown, the side nearest the shrub, low
+        // enough for a pigeon flock's room to take in both (Band-tailed Pigeon feedTogether).
+        ...[[69.3, 17.6], [70.2, 16.6], [71.5, 17.2], [72.4, 18.6], [70, 19.4], [71.4, 20], [74, 20.4], [75.4, 20.3], [68.9, 18.9], [70.9, 18.4], [72, 16.2], [73.6, 17.6], [75.1, 18.3], [76.4, 19]].map(([x, y]) => ({ x, y })),
+      ],
+    },
     cones: { x: [5, 21], y: 22, units: inCrowns(9, FIR) },
     // A sapsucker's wells on the oak: horizontal rows across the trunk, stacked tightly, row above row, in a patch about
     // the bird's body size (research/birds/picidae.md: BirdWeb, Audubon, ML 417418551).
