@@ -637,21 +637,36 @@ export abstract class Bird {
   protected *rollAcross(step: (find: boolean) => Script): Script {
     const f = this.flock;
     if (!f) return;
+    // Toward the longer stretch of land from the flock's room, so it has room to roll: worked out before anyone moves,
+    // so every bird goes the same way.
+    const [lo, hi] = this.world.habitat.land;
+    const dir = hi - this.mid >= this.mid - lo ? 1 : -1;
     yield* this.wait(this.stagger * 2);
     yield* this.travelTo(this.groundSpot(f.center().x, f.reach / 2));
-    const [lo, hi] = this.world.habitat.land;
-    const dir = f.heading;
     const finds = f.station(this).rank === 0;
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 12; i++) {
       yield* step(finds);
       const down = f.birds.filter((b) => b.onGround).map((b) => b.pos.x * dir);
       if (!down.length) break;
-      const front = Math.max(...down);
-      const x = this.pos.x * dir <= Math.min(...down) + f.gap ? (front + rand(1, 2) * f.gap) * dir : this.pos.x + dir * rand(0.3, 0.8) * f.gap;
+      // The front counts the birds still in the air on their way to land there (see claim), so two leaping at once
+      // don't both land behind the first.
+      const front = Math.max(...down, ...f.birds.filter((b) => b !== this && b.claim && b.claim.y === 0).map((b) => b.claim!.x * dir));
+      // From the back, a place in front, about the flock's spacing ahead of the first; otherwise a short step on.
+      const on = this.pos.x + dir * rand(0.3, 0.8) * f.gap;
+      let x = this.pos.x * dir <= Math.min(...down) + f.gap ? (front + rand(0.8, 1.2) * f.gap) * dir : on;
+      // The flock's room rolls along with it, kept on the birds from the back to where this one lands: a landing past its
+      // edge would fold back in among the others. Too long a flock for the room, and it steps on instead.
+      if (this.inBoxX(x) !== x) f.moveTo(((x * dir + Math.min(...down)) / 2) * dir);
+      if (this.inBoxX(x) !== x) x = this.inBoxX(on);
       if (x < lo + 2 || x > hi - 2) break;
       if (Math.abs(x - this.pos.x) > f.gap * 1.5) {
-        // Up over the birds in between, not through them.
-        if (!(yield* this.flyOver({ x, y: 0 }))) yield* this.moveOnGround(x);
+        // Up over the birds in between, not through them: just clear of their backs from the back of the flock to past
+        // its front, then down into the space in front.
+        const up = this.size;
+        this.claim = { x, y: 0 };
+        const over = (yield* this.flyTo({ x: this.pos.x + dir * this.size * 0.3, y: up }, { land: false })) && (yield* this.flyTo({ x: (front + this.size * 0.3) * dir, y: up }, { land: false }));
+        if (!over || !(yield* this.flyTo({ x, y: 0 }))) yield* this.moveOnGround(x);
+        this.claim = null;
       } else yield* this.moveOnGround(x);
     }
     yield* this.relax();
@@ -821,8 +836,8 @@ export abstract class Bird {
     yield* this.callBursts(bursts);
     const seat = roost && (this.flock ? this.flock.seat(this, roost, 8, this.size * 0.7) : this.findPerch(roost, 'near'));
     if (seat) {
-      // Low: down to just over the cover on the way, then in.
-      yield* this.flyTo({ x: (this.pos.x + seat.x) / 2, y: Math.min(this.pos.y, seat.y + 2) }, { land: false });
+      // Low: down to just over the cover early on the way, then in.
+      yield* this.flyTo({ x: this.pos.x + (seat.x - this.pos.x) * 0.4, y: Math.min(this.pos.y, seat.y + 1.5) }, { land: false });
       yield* this.flyTo(seat);
       yield* this.callBursts(3);
     }
