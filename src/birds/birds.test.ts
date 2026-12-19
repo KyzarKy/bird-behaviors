@@ -305,12 +305,17 @@ describe('flocks', () => {
           // Each flock behavior: everyone takes part, stays on stage, and is done within a minute.
           for (const { key, spec } of behaviorsOf(cls).filter((x) => x.spec.flock && !f.lead.missing(x.key))) {
             const leaves = !!spec.leaves;
+            // A bird still out past the edge from a behavior that left the scene and was cut short (a V crossing)
+            // flies back in: it has 5 seconds to be on stage, and stays on it from then.
+            const out = new Set(f.birds.filter((b) => b.pos.x < 0 || b.pos.x > 100));
             f.perform(key);
             expect(f.birds.every((b) => b.current === key), `${key}: not everyone joins in`).toBe(true);
             for (let frames = 0; frames < 30 * 60 && f.birds.some((b) => b.current === key); frames++) {
               f.update(1 / 30);
+              for (const b of out) if (b.pos.x >= 0 && b.pos.x <= 100) out.delete(b);
+              if (frames === 30 * 5) expect(out.size, `${key}: a bird left out past the edge`).toBe(0);
               // A behavior that leaves the scene goes past its edges, and is back on stage once it ends.
-              for (const b of f.birds) expect((leaves || (b.pos.x >= 0 && b.pos.x <= 100)) && b.pos.y > -DEEP - 1 && b.pos.y < STAGE.top, `${key}: off stage`).toBe(true);
+              for (const b of f.birds) expect((leaves || out.has(b) || (b.pos.x >= 0 && b.pos.x <= 100)) && b.pos.y > -DEEP - 1 && b.pos.y < STAGE.top, `${key}: off stage`).toBe(true);
             }
             expect(f.birds.filter((b) => b.current === key).length, `${key}: still going after a minute`).toBe(0);
             for (const b of f.birds) expect(b.pos.x >= 0 && b.pos.x <= 100, `${key}: not back on stage`).toBe(true);
@@ -586,7 +591,7 @@ describe('flock auto mode', () => {
   }
 
   // One with no seat used to stay out on the water where it was, and the camera, aimed between it and the rest, cut off half the flock.
-  for (const name of ['Double-crested Cormorant', 'Brandt’s Cormorant']) {
+  for (const name of ['Brandt’s Cormorant', 'Pelagic Cormorant']) {
     it(`${name}: one with no seat to dry its wings on stays by the others, and not on top of one`, () =>
       seeded(43, () => {
         for (let run = 0; run < 15; run++) {
