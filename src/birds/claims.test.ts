@@ -603,6 +603,128 @@ const CLAIMS: Claim[] = [
       expect(file.some((fr) => fr[0].flap === 0.12) && file.some((fr) => fr[0].flap !== 0.12), 'flapping and gliding').toBe(true);
     },
   },
+  // American Coot (research/birds/rallidae.md).
+  {
+    species: 'American Coot', scene: 'beach', behavior: 'fly',
+    claim: 'Runs a long way across the surface, wings flapping hard and feet slapping, before it lifts off; then a short flight, low over the water',
+    check({ rows, size }) {
+      const up = rows.findIndex((r) => r.state === 'air');
+      expect(up, 'takes off').toBeGreaterThan(0);
+      const run = rows.slice(0, up).filter((r) => r.state === 'afloat' && r.patter > 0.9);
+      expect(run.length / 30, 'runs on the water first, seconds').toBeGreaterThan(1.2);
+      expect(Math.abs(run.at(-1)!.x - run[0].x) / size, 'a long run, body lengths').toBeGreaterThan(1.4);
+      expect(Math.max(...run.map((r) => r.flap)) - Math.min(...run.map((r) => r.flap)), 'wings beating').toBeGreaterThan(1.5);
+      expect(Math.max(...run.map((r) => r.stride)) - Math.min(...run.map((r) => r.stride)), 'feet slapping in turn').toBeGreaterThan(1.5);
+      expect(Math.max(...run.map((r) => r.splash)), 'spray at the feet').toBeGreaterThan(0);
+      const air = rows.filter((r) => r.state === 'air');
+      // A short flight lasts 1-15 s [TR13]; this one a while, out over the water and back (owner, 2026-12-13).
+      expect(air.length / 30, 'a short flight, seconds').toBeGreaterThan(3);
+      expect(air.length / 30, 'a short flight, seconds').toBeLessThan(15);
+      // Low: under the family's flight ceiling (BirdNote: within twenty feet of the surface).
+      expect(Math.max(...air.map((r) => r.y)), 'low over the water').toBeLessThan(10);
+      expect(rows.at(-1)!.state, 'down on the water again').toBe('afloat');
+      // Over the water all the way: it turns at the water's ends, never out over the land.
+      const water = HABITATS.beach.water!.from;
+      expect(Math.min(...air.map((r) => r.x)), 'over the water').toBeGreaterThan(water);
+    },
+  },
+  {
+    species: 'American Coot', scene: 'beach', behavior: 'patter',
+    claim: 'Charges a rival head low and level; the rival runs off ahead of it head up, then dives to escape',
+    check({ rows, size }) {
+      const chase = rows.filter((r) => r.patter > 0.9 && r.others.length === 1 && r.others[0][4] > 0.9);
+      expect(chase.length / 30, 'both running over the water, seconds').toBeGreaterThan(1);
+      for (const r of chase) {
+        expect(r.neck, 'chaser neck low and level').toBeLessThan(0.3);
+        expect(r.others[0][3], 'rival head up').toBeGreaterThan(1);
+        expect(Math.sign(r.others[0][0] - r.x), 'rival ahead of it').toBe(r.facing);
+        expect(Math.abs(r.others[0][0] - r.x) / size, 'close behind').toBeLessThan(2);
+      }
+      const after = rows.slice(rows.indexOf(chase.at(-1)!));
+      expect(after.some((r) => r.others.length === 1 && r.others[0][1] < -0.5), 'the rival dives').toBe(true);
+    },
+  },
+  {
+    species: 'American Coot', scene: 'beach', behavior: 'patter',
+    claim: 'To fly, it runs a long way before it lifts off',
+    check({ rows, size }) {
+      const up = rows.findIndex((r) => r.state === 'air');
+      expect(up, 'takes off').toBeGreaterThan(0);
+      // (The last frame or two before the lift, the feet are up.)
+      let k = up - 2;
+      while (k > 0 && rows[k - 1].patter > 0.9) k--;
+      expect((up - k) / 30, 'runs right up to the takeoff, seconds').toBeGreaterThan(1.2);
+      expect(Math.abs(rows[up - 1].x - rows[k].x) / size, 'a long run, body lengths').toBeGreaterThan(1.4);
+    },
+  },
+  {
+    species: 'American Coot', scene: 'beach', behavior: 'forage',
+    claim: 'Dives and comes up with a strand of green in the bill, and a neighbour chases it, trying to snatch it',
+    check({ rows, size }) {
+      const surfaced = rows.findIndex((r, i) => i > 0 && rows[i - 1].state === 'under' && r.state === 'afloat');
+      expect(surfaced, 'dives and comes up').toBeGreaterThan(0);
+      expect(rows.slice(surfaced, surfaced + 10).some((r) => r.carry === 'weed'), 'weed in the bill').toBe(true);
+      // While it holds the weed, the neighbour closes on it and follows it as it makes off.
+      const held = rows.filter((r) => r.carry === 'weed' && r.others.length === 1);
+      const near = held.filter((r) => Math.abs(r.others[0][0] - r.x) < 1.5 * size);
+      expect(near.length / 30, 'the neighbour at it, seconds').toBeGreaterThan(0.8);
+      const moving = near.filter((r, i) => i > 0 && Math.abs(r.x - near[i - 1].x) > 0.01);
+      expect(moving.length / 30, 'a short chase, seconds').toBeGreaterThan(0.5);
+      // The chase is a run over the surface, both birds pattering [TR13, GU52].
+      expect(near.filter((r) => r.patter > 0.5 && r.others[0][4] > 0.5).length / 30, 'both running on the water, seconds').toBeGreaterThan(0.5);
+      expect(Math.min(...held.map((r) => Math.abs(r.others[0][0] - r.x))) / size, 'never on top of it').toBeGreaterThan(0.6);
+    },
+  },
+  {
+    species: 'American Coot', scene: 'beach', behavior: 'forage',
+    claim: 'Tips up in the shallows like a dabbling duck',
+    check({ rows }) {
+      const tipped = rows.filter((r) => r.state === 'afloat' && r.pitch < -0.7 && r.bill[1] < -0.5);
+      expect(tipped.length / 30, 'tipped up, head under, seconds').toBeGreaterThan(1.5);
+    },
+  },
+  {
+    species: 'American Coot', scene: 'beach', behavior: 'graze',
+    claim: 'Comes out of the water and walks the shore, cropping the grass',
+    check({ rows }) {
+      const grazing = rows.filter((r) => r.carry === 'grass' && r.state !== 'air' && r.x < HABITATS.beach.water!.from);
+      expect(grazing.length, 'grass in the bill, ashore').toBeGreaterThan(0);
+    },
+  },
+  {
+    species: 'American Coot', scene: 'beach', behavior: 'bunchUp',
+    claim: 'A Bald Eagle flies over; the flock swims together into a tight pack and splashes hard; when the eagle stoops, the birds under it dive',
+    check({ birds, size }) {
+      const lead = birds[0].rows;
+      const eagle = lead.filter((r) => r.others.length === 1);
+      expect(eagle.length / 30, 'an eagle in the air, seconds').toBeGreaterThan(5);
+      const low = eagle.reduce((a, b) => (b.others[0][1] < a.others[0][1] ? b : a));
+      expect(low.others[0][1], 'it stoops low over the water').toBeLessThan(3);
+      // Packed at the stoop: each bird within about a body length of the next.
+      const xs = birds.map((b) => b.rows.reduce((a, r) => (Math.abs(r.t - low.t) < Math.abs(a.t - low.t) ? r : a)).x).sort((a, b) => a - b);
+      for (let i = 1; i < xs.length; i++) expect((xs[i] - xs[i - 1]) / size, 'packed tight').toBeLessThan(1.6);
+      expect(lead.filter((r) => r.t < low.t && r.splash > 0.5).length / 30, 'splashing hard, seconds').toBeGreaterThan(2);
+      const dove = birds.filter((b) => b.rows.some((r) => r.state === 'under' && r.t > low.t - 1 && r.t < low.t + 2.5));
+      expect(dove.length, 'birds dive').toBeGreaterThan(0);
+      for (const b of dove) {
+        const at = b.rows.find((r) => r.state === 'under' && r.t > low.t - 1)!;
+        expect(Math.abs(at.x - low.others[0][0]), 'under the eagle').toBeLessThan(6);
+      }
+    },
+  },
+  {
+    species: 'American Coot', scene: 'beach', behavior: 'paddle',
+    claim: 'Swims with the head pumping forward and back',
+    check({ rows }) {
+      const swim = rows.filter((r, i) => r.state === 'afloat' && i > 0 && Math.abs(r.x - rows[i - 1].x) > 0.01);
+      expect(swim.length / 30, 'swimming, seconds').toBeGreaterThan(1);
+      const thrust = swim.map((r) => r.headThrust);
+      expect(Math.max(...thrust) - Math.min(...thrust), 'head pumping').toBeGreaterThan(0.3);
+      // Forward and back many times, not one reach.
+      const turns = thrust.filter((v, i) => i > 1 && Math.sign(v - thrust[i - 1]) !== Math.sign(thrust[i - 1] - thrust[i - 2])).length;
+      expect(turns, 'pumping back and forth').toBeGreaterThan(3);
+    },
+  },
   // Pigeon Guillemot (research/birds/alcidae.md).
   {
     species: 'Pigeon Guillemot', scene: 'beach', behavior: 'forage',

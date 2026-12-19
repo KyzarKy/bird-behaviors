@@ -17,6 +17,8 @@ export interface TraceRow {
   state: TraceState;
   pitch: number; rotation: number; roll: number; neck: number; neckExt: number; head: number; headThrust: number;
   crouch: number; wings: 'folded' | 'open'; flap: number; facing: number; stride: number;
+  /** Running on the water's surface, feet slapping (Pose.patter, 0..1). */
+  patter: number;
   /** The foot raked furthest back or reached furthest forward (kickNear, kickFar: -1..1): a scratch. */
   kick: number;
   crest: number; tailAngle: number; tailFan: number; beakOpen: number; carry: Pose['carry'];
@@ -37,8 +39,8 @@ export interface TraceRow {
   chipsDown: number; chipR: number;
   /** Food pieces taken and not yet back (`World.eat`), each x, y: a mussel opened and left lying as an empty shell. */
   gone: [number, number][];
-  /** Where the other birds in the behavior's story are (`Bird.party`): an intruder chased off, a robber's victim. Each is x, y and its cruising speed (`Bird.cruise`). */
-  others: [number, number, number][];
+  /** Where the other birds in the behavior's story are (`Bird.party`): an intruder chased off, a robber's victim. Each is x, y, its cruising speed (`Bird.cruise`), its neck angle (Pose.neck: a fleeing coot's head up) and Pose.patter. */
+  others: [number, number, number, number, number][];
 }
 
 export interface TraceEvent extends Pick<TraceRow, 't' | 'x' | 'pitch' | 'rotation' | 'neck' | 'head' | 'crouch' | 'wings' | 'flap' | 'facing'> {
@@ -117,7 +119,7 @@ export class Tracer implements BirdTrace {
     const speed = dt > 0 ? Math.hypot(x - this.last.x, bird.pos.y - this.last.y) / dt : 0;
     this.rows.push({
       t: r2(t), x: r2(x), y: r2(bird.pos.y), alt: r2(alt), speed: r2(speed), state: s, ...pose,
-      roll: r2(p.roll), neckExt: r2(p.neckExt), headThrust: r2(p.headThrust), stride: r2(p.stride),
+      roll: r2(p.roll), neckExt: r2(p.neckExt), headThrust: r2(p.headThrust), stride: r2(p.stride), patter: r2(p.patter),
       kick: r2(Math.abs(p.kickNear) > Math.abs(p.kickFar) ? p.kickNear : p.kickFar),
       crest: r2(p.crest), tailAngle: r2(p.tailAngle), tailFan: r2(p.tailFan), beakOpen: r2(p.beakOpen),
       carry: p.carry ?? null, bill: [r2(bill.x), r2(bill.y)],
@@ -128,7 +130,7 @@ export class Tracer implements BirdTrace {
       holes: bird.world.holes.map((h) => [r2(h.x), r2(h.y), r2(h.w), r2(h.h)]),
       ...chips(bird),
       gone: bird.world.food.flatMap((f) => f.units.filter((u) => u.gone).map((u): [number, number] => [r2(u.x), r2(u.y)])),
-      others: bird.party.map((o) => [r2(o.pos.x), r2(o.pos.y), r2(o.cruise)]),
+      others: bird.party.map((o) => [r2(o.pos.x), r2(o.pos.y), r2(o.cruise), r2(o.pose.neck), r2(o.pose.patter)]),
     });
     this.last = { x, y: bird.pos.y };
   }
