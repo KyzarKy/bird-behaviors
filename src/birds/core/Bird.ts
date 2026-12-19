@@ -709,14 +709,15 @@ export abstract class Bird {
       }
       return yield* this.relax();
     }
-    // Its place in a row over all the food in the flock's room (the stretches of each food laid end to end), in from
-    // each end by the reach of its bill, so it pecks at the food facing either way; the food at that place is its own.
+    // Its place in a row over all the food in the flock's room (the stretches of each food laid end to end), out to
+    // where its bill still reaches the food (a peck turns it to the food); the food at that place is its own.
     const b = this.box;
     const reach = this.groundReach;
+    const land = this.world.habitat.land;
     const parts = this.foods
       .map((kind) => ({ kind, x: this.world.site(kind)?.x }))
       .filter((p): p is { kind: FoodKind; x: [number, number] } => !!p.x)
-      .map((p) => ({ kind: p.kind, lo: Math.max(p.x[0], b?.x[0] ?? -Infinity) + reach, hi: Math.min(p.x[1], b?.x[1] ?? Infinity) - reach }))
+      .map((p) => ({ kind: p.kind, lo: Math.max(p.x[0] - reach * 0.8, b?.x[0] ?? -Infinity, land[0] + 1), hi: Math.min(p.x[1] + reach * 0.8, b?.x[1] ?? Infinity, land[1] - 1) }))
       .filter((p) => p.hi > p.lo)
       .sort((p, q) => p.lo - q.lo);
     // Overlapping foods (worms and grasshoppers in one lawn) are one stretch, the first listed food's.
@@ -739,6 +740,9 @@ export abstract class Bird {
     yield* this.moveOnGround(home, 1, true);
     for (let i = 0; i < rounds; i++) {
       yield* this.moveOnGround(clamp(home + rand(-0.8, 0.8), run.lo, run.hi), 1, true);
+      // At the edge of the food it turns to it, if it walked there facing away.
+      const site = this.meal?.site.x;
+      if (site && (this.billTip().x < site[0] || this.billTip().x > site[1])) this.pose.facing = this.pos.x < (site[0] + site[1]) / 2 ? 1 : -1;
       yield* this.peck(Math.ceil(rand(1, 3)));
     }
     yield* this.relax();
