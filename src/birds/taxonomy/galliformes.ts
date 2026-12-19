@@ -326,7 +326,7 @@ export abstract class Callipepla extends Odontophoridae {
   static override behaviors: BehaviorTable<Callipepla> = {
     flush: {
       label: 'Flush',
-      cue: 'An explosive, noisy takeoff on rapidly whirring wings, a fast, low flight, and it drops down by the brush and runs on in under it.',
+      cue: 'An explosive, noisy takeoff on rapidly whirring wings, a fast, low flight, and it drops down by the brush and runs in under it.',
     },
     sentinel: {
       label: 'Stand sentinel',

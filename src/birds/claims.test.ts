@@ -1347,7 +1347,7 @@ const CLAIMS: Claim[] = [
   // California Quail (research/birds/odontophoridae.md: Williams 1903, Grinnell & Storer 1924, Audubon, All About Birds).
   {
     species: 'California Quail', scene: 'yard', behavior: 'flush',
-    claim: 'An explosive takeoff on rapidly whirring wings, a fast, low flight, and it drops down by the brush and runs on in under it',
+    claim: 'An explosive takeoff on rapidly whirring wings, a fast, low flight, and it drops down by the brush and runs in under it',
     check({ rows }) {
       const brush = HABITATS.yard.brush!;
       const air = rows.filter((r) => r.state === 'air');
