@@ -152,3 +152,13 @@ Description now: "Small flocks sit close together on the water, diving and resur
 - [COSEWIC] COSEWIC assessment and status report on the Ancient Murrelet, chapter 8 (Biology), https://www.canada.ca/en/environment-climate-change/services/species-risk-public-registry/cosewic-assessments-status-reports/ancient-murrelet/chapter-8.html, accessed 2026-12-10
 - [NPS-GLBA] National Park Service, Glacier Bay, "I'll Fly Away: Disturbance of Kittlitz's and Marbled Murrelets by Ship-based Tourism in Glacier Bay", https://www.nps.gov/glba/blogs/ill-fly-away-disturbance-of-kittlitzs-and-marbled-murrelets-by-ship-based-tourism-in-glacier-bay.htm (seen in search results only, not fetched; lead only)
 - Wikipedia (Ancient murrelet) gives banking and fast wingbeats without a citation; not used. adfg.alaska.gov murrelet page 404.
+
+### Ancient Murrelet: All About Birds (read in the browser, 2026-12-19)
+Keys: [AAB-ANMU-LH] https://www.allaboutbirds.org/guide/Ancient_Murrelet/lifehistory , [AAB-ANMU-OV] .../overview , [AAB-ANMU-ID] .../id , all accessed 2026-12-19 (credits cite Gaston & Shoji 2020, Birds of the World).
+- Feeding: mostly small fish and krill/zooplankton; catches them swimming underwater, usually diving straight down to the prey's depth. In a flock they "sometimes dive nearly simultaneously" [AAB-ANMU-LH]. Gulls (Black-legged Kittiwakes and others) sometimes gather over feeding groups, perhaps for fish driven up or to steal them [AAB-ANMU-LH].
+- Underwater: dives and "flies" underwater with the wings [AAB-ANMU-ID].
+- Flight: "flies on stiff, narrow wings"; "stiff wingbeats, banking side to side"; bright white underwings (photo captions) [AAB-ANMU-ID]. Short, narrow, pointed wings; short tail; short neck [AAB-ANMU-ID].
+- Offshore display: in flocks waiting for dark before going to the colony, they may raise the white crown plumes and call, sometimes spring about a foot into the air and crash back into the sea with one wing out [AAB-ANMU-LH]. (Breeding season, offshore of the colony; not a flush.)
+- At sea: pairs forage with young, calling back and forth [AAB-ANMU-ID]; "sometimes in large flocks" after the young mature [AAB-ANMU-ID]. Usually far offshore; near shore only on rare upwellings [AAB-ANMU-OV].
+- Look: robin-to-crow sized, 20-24 cm, wingspan 45-46 cm; gray back, white below, black crown/face/throat, white neck collar, fine white plumes over the eye (breeding), pale bill; in flight a blackish stripe along the flanks; nonbreeding less black on head and throat, usually no plumes [AAB-ANMU-ID].
+- Still not found here: any reaction to a boat or eagle, a running takeoff, flock spacing.
