@@ -1344,6 +1344,77 @@ const CLAIMS: Claim[] = [
       expect(drops.length, 'drops to a lower branch').toBeGreaterThanOrEqual(1);
     },
   },
+  // American Crow (research/birds/corvidae.md: Audubon, BirdWeb, All About Birds, Zach 1978, Knopf & Knopf 1983, Langley 2014).
+  {
+    species: 'American Crow', scene: 'beach', behavior: 'dropShellfish',
+    claim: 'flies almost straight up over rock, dips a little and lets go, then dives after it; drops the same shell again and again, a little higher each time',
+    check({ rows }) {
+      const rock = HABITATS.beach.perches.find((q) => q.kind === 'rock')!;
+      const drops = rows.map((r, i) => (i > 0 && rows[i - 1].carry && !r.carry && r.state === 'air' ? i : -1)).filter((i) => i > 0);
+      expect(drops.length, 'drops the same shell again and again').toBeGreaterThanOrEqual(3);
+      const heights = drops.map((i) => rows[i].alt);
+      for (let k = 1; k < heights.length; k++) expect(heights[k], `drop ${k + 1} higher`).toBeGreaterThan(heights[k - 1] + 2);
+      for (const i of drops) {
+        const r = rows[i];
+        expect(Math.abs(r.x - rock.x), `${r.t}: over the rock`).toBeLessThan(3);
+        // Almost straight up: from where it last stood to the top, far more up than across.
+        const from = rows.slice(0, i).map((q) => q.state).lastIndexOf('perch');
+        const start = rows[Math.max(from, rows.slice(0, i).map((q) => q.state).lastIndexOf('ground'))];
+        const top = rows.slice(rows.indexOf(start), i).reduce((a, q) => (q.alt > a.alt ? q : a));
+        expect(Math.abs(top.x - start.x), `${r.t}: almost straight up`).toBeLessThan(0.25 * (top.alt - start.alt));
+        expect(top.alt - r.alt, `${r.t}: dips a little before it lets go`).toBeGreaterThan(0.8);
+        expect(top.alt - r.alt).toBeLessThan(3);
+        // Dives after it: within a second it is well below where it let go, nose down.
+        const after = rows.slice(i, i + 30);
+        expect(Math.min(...after.map((q) => q.alt)), `${r.t}: dives after it`).toBeLessThan(r.alt - 8);
+        expect(Math.min(...after.map((q) => q.pitch)), `${r.t}: nose down`).toBeLessThan(-0.5);
+      }
+    },
+  },
+  ...(['yard', 'beach'] as const).map((scene): Claim => ({
+    species: 'American Crow', scene, behavior: 'feedTogether',
+    claim: `A group feeds on the ground, ${scene === 'yard' ? 'picking up earthworms and insects' : 'poking under seaweed for sand hoppers'}; one or two birds keep watch as lookouts while the rest feed`,
+    check({ birds }) {
+      const sites = FOOD_SITES[scene];
+      const lookouts = birds.filter((b) => b.pecks.length === 0);
+      expect(lookouts.length, 'one or two lookouts').toBeGreaterThanOrEqual(1);
+      expect(lookouts.length).toBeLessThanOrEqual(2);
+      for (const b of lookouts) {
+        const calls = b.rows.filter((r, i) => i > 0 && r.beakOpen > 0.5 && b.rows[i - 1].beakOpen <= 0.5).length;
+        expect(calls, 'a lookout calls now and then').toBeGreaterThanOrEqual(2);
+        const watch = b.rows.filter((r) => r.state !== 'air' && r.neck > 1.05);
+        expect(watch.length / 30, 'a lookout stands heads up, watching').toBeGreaterThan(4);
+      }
+      const feeders = birds.filter((b) => b.pecks.length > 0);
+      expect(feeders.length, 'the rest feed').toBe(birds.length - lookouts.length);
+      const on = (x: number, k: 'grassBugs' | 'worms' | 'wrack') => !!sites[k] && x > sites[k]!.x[0] - 3 && x < sites[k]!.x[1] + 3;
+      const kinds = scene === 'yard' ? (['grassBugs', 'worms'] as const) : (['wrack', 'grassBugs'] as const);
+      // Where the bill is as it pecks (a peck is traced where the bird stands).
+      const bill = (b: Trace['birds'][number], t: number) => b.rows.reduce((a, r) => (Math.abs(r.t - t - 0.2) < Math.abs(a.t - t - 0.2) ? r : a)).bill[0];
+      for (const b of feeders) for (const p of b.pecks) expect(kinds.some((k) => on(bill(b, p.t), k)), `${p.t} bill x ${bill(b, p.t).toFixed(1)}: pecks at the food`).toBe(true);
+      if (scene === 'beach') expect(feeders.filter((b) => b.pecks.some((p) => on(bill(b, p.t), 'wrack'))).length, 'pokes under the seaweed').toBeGreaterThanOrEqual(1);
+      expect(feeders.every((b) => b.rows.slice(-30).every((r) => r.state === 'ground')), 'on the ground').toBe(true);
+    },
+  })),
+  ...(['yard', 'beach'] as const).map((scene): Claim => ({
+    species: 'American Crow', scene, behavior: 'flyTogether',
+    claim: 'fly in in loose, uneven streams, small groups joining from every direction until the trees fill',
+    check({ birds }) {
+      // Each bird's way back in: the first frame back on stage after it was out of sight.
+      const back = birds.map((b) => {
+        const i = b.rows.findIndex((r, k) => k > 0 && r.x >= 0 && r.x <= 100 && b.rows.slice(0, k).some((q) => q.x < -10 || q.x > 110));
+        return i > 0 ? b.rows[i] : null;
+      });
+      expect(back.every(Boolean), 'everyone flies in from out of sight').toBe(true);
+      expect(back.filter((r) => r!.x < 50).length, 'groups from one side').toBeGreaterThanOrEqual(2);
+      expect(back.filter((r) => r!.x > 50).length, 'and from the other').toBeGreaterThanOrEqual(2);
+      const ts = back.map((r) => r!.t).sort((a, b) => a - b);
+      expect(ts[ts.length - 1] - ts[0], 'uneven: groups come in seconds apart').toBeGreaterThan(4);
+      // Until the trees fill: most end up perched off the ground.
+      const up = birds.filter((b) => b.rows[b.rows.length - 1].state === 'perch' && b.rows[b.rows.length - 1].alt > 8);
+      expect(up.length, 'the trees fill').toBeGreaterThanOrEqual(Math.ceil(birds.length * 0.75));
+    },
+  })),
   // California Quail (research/birds/odontophoridae.md: Williams 1903, Grinnell & Storer 1924, Audubon, All About Birds).
   {
     species: 'California Quail', scene: 'yard', behavior: 'flush',
