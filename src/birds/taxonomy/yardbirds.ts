@@ -6,6 +6,7 @@ import { Bird, clamp, drawnFlapRate, rand, type Pose } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Vec } from '../core/traits';
 import type { Trunk, World } from '../core/World';
 import { GALL_TOP, WELL } from '../core/food';
+import { Flock, FRAME } from '../core/Flock';
 import { Picidae } from './piciformes';
 import { Apodiformes, RufousHummingbird } from './apodiformes';
 
@@ -680,7 +681,10 @@ export abstract class Patagioenas extends Columbidae {
       eats: 'berries',
       label: 'Reach for berries',
       feeding: true,
-      cue: 'A pigeon in the treetop, neck stretched out far and body tilted up, flapping to stay balanced on a thin twig. A ground-feeding dove or town pigeon almost never does this.',
+      // research/birds/columbidae.md: leans forward off balance on slender branches, wings and tail half spread to steady
+      // it, and hangs upside down for berries (Peeters 1962, Audubon); shrub fruits too (All About Birds). No source for
+      // flapping, the tilt up or the dove contrast, so they are gone (owner, 2026-12-18).
+      cue: 'A pigeon in a fruiting tree or shrub leans far out along a thin twig for one berry after another, wings and tail half open for balance, and for one of them tips right over and hangs upside down.',
     },
     // Display flight, feeding flock and wheeling flock per research/birds/columbidae.md (Peeters 1962, Grinnell &
     // Storer 1924, BirdWeb, Audubon, All About Birds). The other pigeons and doves keep the family's cues.
@@ -689,12 +693,11 @@ export abstract class Patagioenas extends Columbidae {
       cue: 'A male glides out from a high perch on fully spread wings and tail, head stretched forward, and sails a wide circle with a chirping call. Near the end the wingtips quiver in fast, shallow beats and he slows as he finishes the circle. It marks his nesting grove; several males often fly it at once.',
     },
     feedTogether: {
-      // The yard's fruiting tree is the oak: Band-tailed Pigeons hang upside down for acorns too (All About Birds; Willard 1916 in Peeters 1962).
-      // ponytail: berries in the yard shrub too (owner decision 7) moved the flock's room mid-behavior and took it out
-      // of the camera's frame on 5 of 20 sweep seeds; back to the oak only until a room can span both (owner question).
-      eats: 'acorns',
-      label: 'Feed together in a fruiting tree',
-      cue: 'The flock settles into a fruiting tree and spreads through the crown, climbing out along thin branches. Some tip forward and hang upside down by their feet, wings and tail half open, to pick acorns or berries, then drop to a lower branch.',
+      // Acorns in the oak (Band-tailed Pigeons hang upside down for acorns too: All About Birds; Willard 1916 in
+      // Peeters 1962) and berries in the shrub: the flock feeds in both at once (owner, 2026-12-18; see feedTogether).
+      eats: ['acorns', 'berries'],
+      label: 'Feed together in fruiting trees and shrubs',
+      cue: 'The flock settles into fruiting trees and shrubs and spreads through them, climbing out along thin branches. Some tip forward and hang upside down by their feet, wings and tail half open, to pick acorns or berries, then drop to a lower branch.',
     },
     wheelTogether: {
       label: 'Wheel around together',
@@ -739,10 +742,16 @@ export abstract class Patagioenas extends Columbidae {
     yield* this.relax();
   }
 
-  /** Up into the crown where the food is, then each bird picks there, a share of them hanging upside down. */
+  /**
+   * The flock spreads over both foods: the room covers the shrub and the oak's low limbs nearest it, and every other
+   * bird takes acorns, the rest berries. Each picks there, a share of them hanging upside down.
+   */
   override *feedTogether(): Script {
-    this.feedUp();
-    yield* this.wait(this.stagger * 1.5);
+    const f = this.flock;
+    const shrub = this.world.site('berries');
+    if (f && shrub && f.birds[0] === this) f.moveTo(shrub.x[0] - 1 + FRAME.width / 2 - Flock.pad(this.size).x - Flock.turn(this.size));
+    yield* this.wait(this.stagger * 1.5 + 0.05);
+    if (f) this.feedOn(f.birds.indexOf(this) % 2 ? 'acorns' : 'berries');
     yield* this.feedInFlock();
     yield* this.relax();
   }
@@ -751,7 +760,7 @@ export abstract class Patagioenas extends Columbidae {
     const reach = { neck: 1.5, head: 0.3, pitch: this.restingPose().pitch - 0.2 };
     // Hanging, wings and tail half spread to steady it (Peeters 1962). The flock's first bird hangs for its first piece,
     // so every run shows some hanging (owner decision 10).
-    return this.swallowFruit(reach, 4, { hang: 0.25, hangPose: { flap: -0.35, tailFan: 0.5 }, hangFirst: !this.flock || this.flock.birds[0] === this });
+    return this.swallowFruit(reach, 3, { hang: 0.25, hangPose: { flap: -0.35, tailFan: 0.5 }, hangFirst: !this.flock || this.flock.birds[0] === this });
   }
 
   /**
@@ -787,23 +796,13 @@ export abstract class Patagioenas extends Columbidae {
     yield* this.relax();
   }
 
+  /**
+   * Leans far out along a twig for each berry, neck long, wings and tail half open and held to steady it, and the
+   * first it hangs upside down for (Peeters 1962).
+   */
   *canopyFeed(): Script {
-    // Clambers into the shrub and stretches up for a berry, flapping to keep its balance on the thin twigs.
-    const reach = { pitch: 0.7, neckExt: 1.7, head: 0.3 };
-    for (let i = 0; i < 3; i++) {
-      const berry = this.pieceInReach(reach);
-      if (!berry) break;
-      yield* this.alongside(this.reachFor(berry, reach, { hold: 0.5 }), () => {
-        if (this.airborne) return;
-        this.pose.wings = 'open';
-        this.pose.flap = Math.sin(this.world.time * 9) * 0.5;
-      });
-      yield* this.poseTo({ flap: -0.4 }, 0.12);
-      yield* this.poseTo({ flap: 0.4 }, 0.12);
-      this.pose.wings = 'folded';
-      yield* this.poseTo({ pitch: this.restingPose().pitch, neckExt: 1, head: 0, flap: 0 }, 0.2);
-      yield* this.wait(rand(0.2, 0.4));
-    }
+    const lean = { neck: 1.5, head: 0.3, pitch: this.restingPose().pitch - 0.2, flap: -0.35, tailFan: 0.5 };
+    yield* this.swallowFruit(lean, 3, { hangFirst: true, hangPose: lean });
     yield* this.relax();
   }
 }
