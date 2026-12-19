@@ -1234,16 +1234,20 @@ const CLAIMS: Claim[] = [
   },
   {
     species: 'Band-tailed Pigeon', scene: 'yard', behavior: 'feedTogether',
-    claim: 'The flock settles into a fruiting tree and spreads through the crown, climbing out along thin branches',
+    claim: 'The flock settles into fruiting trees and shrubs and spreads through them, climbing out along thin branches',
     check({ birds }) {
       const n = birds.length;
       const rows = birds[0].rows.length;
-      // At some moment most of the flock is up in the oak's crown, not flying.
-      const up = (i: number) => birds.filter((b) => b.rows[i].state !== 'air' && b.rows[i].alt > 15).length;
-      expect(Math.max(...Array.from({ length: rows }, (_, i) => up(i))), 'most of the flock in the crown at once').toBeGreaterThanOrEqual(Math.ceil(n * 0.75));
-      for (const b of birds) for (const r of b.rows) if (r.carry) expect(r.alt, `${r.t}: feeds up in the tree, not on the ground`).toBeGreaterThan(10);
+      // At some moment most of the flock is up in the oak's crown or the shrub, not flying or on the ground.
+      const up = (i: number) => birds.filter((b) => b.rows[i].state !== 'air' && b.rows[i].alt > 1.5).length;
+      expect(Math.max(...Array.from({ length: rows }, (_, i) => up(i))), 'most of the flock up in the plants at once').toBeGreaterThanOrEqual(Math.ceil(n * 0.75));
+      for (const b of birds) for (const r of b.rows) if (r.carry) expect(r.alt, `${r.t}: feeds up in the plants, not on the ground`).toBeGreaterThan(0.5);
+      // Both: some feed up in the oak's crown, some in the shrub (owner, 2026-12-18).
+      const fed = (lo: number, hi: number) => birds.filter((b) => b.rows.some((r) => r.carry && r.alt > lo && r.alt < hi)).length;
+      expect(fed(14, 40), 'some feed in the oak').toBeGreaterThanOrEqual(2);
+      expect(fed(0.5, 11), 'some feed in the shrub').toBeGreaterThanOrEqual(2);
       // Moves from twig to twig on its feet, without flying.
-      const climbers = birds.filter((b) => b.rows.some((r, i) => i > 0 && r.state === 'perch' && b.rows[i - 1].state === 'perch' && r.alt > 15 && Math.hypot(r.x - b.rows[i - 1].x, r.y - b.rows[i - 1].y) > 0.15));
+      const climbers = birds.filter((b) => b.rows.some((r, i) => i > 0 && r.state === 'perch' && b.rows[i - 1].state === 'perch' && r.alt > 0.5 && Math.hypot(r.x - b.rows[i - 1].x, r.y - b.rows[i - 1].y) > 0.15));
       expect(climbers.length, 'climbing about').toBeGreaterThanOrEqual(Math.ceil(n / 3));
     },
   },
@@ -1268,6 +1272,30 @@ const CLAIMS: Claim[] = [
         return after > 0 && b.rows[i + after].alt < at - 1 && b.rows.slice(i, i + after).every((r) => r.state !== 'air');
       });
       expect(drops.length, 'drops to a lower branch').toBeGreaterThanOrEqual(1);
+    },
+  },
+  {
+    species: 'Band-tailed Pigeon', scene: 'yard', behavior: 'canopyFeed',
+    claim: 'leans far out along a thin twig for one berry after another, wings and tail half open for balance, and for one of them tips right over and hangs upside down',
+    check({ birds }) {
+      const rows = birds[0].rows;
+      const hanging = (r: Row) => Math.abs(Math.abs(r.rotation) - Math.PI) < 0.1;
+      // Every berry it holds, it took leaning out or hanging, wings and tail held half open, perched, not flying.
+      const takes = rows.filter((r, i) => r.carry && !rows[i - 1]?.carry);
+      expect(takes.length, 'one berry after another').toBeGreaterThanOrEqual(2);
+      for (const r of takes) {
+        expect(r.state, `${r.t}: on a twig`).toBe('perch');
+        expect(r.wings, `${r.t}: wings open`).toBe('open');
+        expect(r.tailFan, `${r.t}: tail half open`).toBeGreaterThan(0.4);
+        expect(r.neck, `${r.t}: leaning far out`).toBeGreaterThan(1.3);
+      }
+      expect(takes.filter(hanging).length, 'hangs for one').toBeGreaterThanOrEqual(1);
+      expect(takes.filter((r) => !hanging(r)).length, 'leans for the others').toBeGreaterThanOrEqual(1);
+      // Held, not flapped: half open, still, through each reach.
+      for (const r of takes) {
+        const i = rows.indexOf(r);
+        for (const q of rows.slice(i - 2, i + 1)) expect(q.flap, `${q.t}: wings held half open, not flapping`).toBeLessThan(-0.1);
+      }
     },
   },
   {
