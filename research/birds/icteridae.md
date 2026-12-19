@@ -42,6 +42,16 @@ Description now: "Stands tall on a post, tail fanned, and spreads the shoulders 
 ### Roll across the field (`rollFeed`) (🟡 only; lead)
 - A Wilson Bulletin field note (86(4):478-479) reportedly describes a mixed Red-winged and Brewer's Blackbird flock following a tractor, birds moving from the rear to the front and resettling, the flock looking like "a rolling black mass" [WB86-snippet]. Search snippet only; not read. "hops rapidly when trying to keep up with a feeding flock" [BENT] (hop, not flight). Height of the leap over the flock: no source found.
 
+### All About Birds (browser, 2026-12-19) [AAB], [AAB-RW]
+- Song spread [AAB-RW]: "The male erects his epaulets and hunches his shoulders forward and lowers and spreads his tail." Serves territory defence and attracting females.
+- Flight display [AAB-RW]: "raises his body feathers, especially on the epaulets, and spreads and lowers his tail. He beats his wings slowly and deeply to fly at minimum speed"; only over his own territory, usually when another male flies over or a female arrives.
+- Resting on territory [AAB-RW]: "When a male perches on a cattail, reed, or twig in his territory, he usually shows the red and yellow epaulets even when not displaying. Blackbirds perching outside their territory tend to show much less of the epaulet."
+- Feeding [AAB-RW]: "forage in flocks on neutral territory"; "males hide their epaulets as much as possible, usually showing little more than a thin line of yellow."
+- Chasing [AAB-RW]: drives crows and hawks off; "stays above and behind the bigger bird", matching its speed.
+- Life history [AAB]: males sit "on a high perch over their territories" singing; fall and winter: flock with other blackbirds, cowbirds and starlings, "feeding on open ground and roosting in flocks of thousands or millions"; "strong, agile fliers". Food: mainly insects in summer, seeds in winter; probes at the bases of aquatic plants.
+- So "hidden at rest" needs a qualifier: on his territory a perched male shows red and yellow; feeding in a flock (and off territory) he shows little more than the yellow line [AAB-RW]. Song-spread posture "hunches his shoulders forward" agrees with the forward lean [BENT Townsend, EDW].
+- Proposed epauletDisplay wording (replaces the one above): "Fluffed up on a post on his territory, the male hunches his shoulders forward and points his bill down, lowers and spreads his tail and half-opens his drooped wings, lifting the red epaulets as he sings. Between songs on his territory some red and yellow still shows; feeding in a flock, he hides all but a thin yellow line."
+
 ### For the browser (All About Birds, BOW, Macaulay video)
 - Song-spread posture: search snippet says AAB describes the male raising epaulets, hunching shoulders forward, lowering and spreading the tail; confirm the wording and any upright vs forward-leaning note — https://www.allaboutbirds.org/news/interpreting-red-winged-blackbird-behavior/ and https://www.allaboutbirds.org/guide/Red-winged_Blackbird/lifehistory
 - Song-spread full description (Nero 1956 Part I pp. 9-12; BOW Behavior) — https://digitalcommons.usf.edu/cgi/viewcontent.cgi?article=6014&context=wilson_bulletin and https://birdsoftheworld.org/bow/species/rewbla/cur/behavior
@@ -50,6 +60,8 @@ Description now: "Stands tall on a post, tail fanned, and spreads the shoulders 
 - Video: wing angle, head-down angle and hold time of a song-spread; epaulet at rest (yellow only vs red band); staging tree to roost descent — https://search.macaulaylibrary.org/catalog?taxonCode=rewbla&mediaType=video
 
 ## Sources
+- [AAB] All About Birds, Red-winged Blackbird Life History, https://www.allaboutbirds.org/guide/Red-winged_Blackbird/lifehistory, read in the browser 2026-12-19
+- [AAB-RW] S. Brown 2010, "Interpreting Red-winged Blackbird Behavior", All About Birds (BirdScope Spring 2010), https://www.allaboutbirds.org/news/interpreting-red-winged-blackbird-behavior/, read in the browser 2026-12-19
 - [BW] Seattle Audubon BirdWeb, Red-winged Blackbird, https://www.birdweb.org/birdweb/bird/red-winged_blackbird, accessed 2026-12-10
 - [AU] Audubon Guide to North American Birds, Red-winged Blackbird, https://www.audubon.org/field-guide/bird/red-winged-blackbird, accessed 2026-12-10
 - [BOW] Birds of the World, Red-winged Blackbird, Introduction (free part), https://birdsoftheworld.org/bow/species/rewbla/cur/introduction, accessed 2026-12-10
