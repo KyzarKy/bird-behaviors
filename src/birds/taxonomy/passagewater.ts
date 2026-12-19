@@ -1333,12 +1333,17 @@ export abstract class Synthliboramphus extends Alcidae {
   static override behaviors: BehaviorTable<Synthliboramphus> = {
     scurry: {
       label: 'Scurry and flush',
-      cue: 'When a boat or an eagle approaches, runs across the water with the wings whirring and then skims off just above the waves. A Marbled Murrelet flushes with a similar run but climbs and flies off higher.',
+      // alcidae.md (Ancient Murrelet second pass): takes off directly from the water [AU-ANMU], rapid wingbeats
+      // [AU-ANMU], flies low over the sea [HKBWS]; Marbled also flies off low when approached [AU-MAMU, BW-MAMU].
+      // No source for a boat or eagle as the trigger, a run across the water, or "whirring".
+      cue: 'When approached, it takes off straight from the water on rapidly beating wings and flies off low and direct over the sea. A Marbled Murrelet flushed by a boat also flies off low.',
     },
     raftTogether: {
       label: 'Raft together',
       needs: 'water',
-      cue: 'Small flocks sit close together on the water, diving and resurfacing as a group.',
+      // Small groups or flocks of up to 30 [HKBWS, BW-ANMU]; "sometimes dive nearly simultaneously" [AAB-ANMU-LH].
+      // No source for resurfacing together or for close spacing.
+      cue: 'Small flocks sit together on the water. When feeding they sometimes dive at almost the same moment.',
       flock: true,
     },
   };
