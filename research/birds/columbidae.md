@@ -64,11 +64,15 @@ Description now: "The flock lifts off together and circles in tight, synchronize
 - "Steady head-nod": no source found for this species. "Peck while walking": no source found either way. Robin contrast: no source found.
 - Verdict: incomplete; walk and peck right [GS24, AAB-LH]; nod, peck-in-stride and robin contrast unsourced. Missing: low, level body and side-to-side sway [GS24]; leap-frogging flock [AAB-LH]. Not a priority fix: most feeding is in trees [BW, AU].
 
+- Applied 2026-12-18 (owner: the flock may split between foods): the flock feeds in the oak's low left limbs and the berry shrub at once, half on each. Wording: "The flock settles into fruiting trees and shrubs and spreads through them, climbing out along thin branches. Some tip forward and hang upside down by their feet, wings and tail half open, to pick acorns or berries, then drop to a lower branch." Shrubs: the fruits listed [AAB-LH] include raspberries, blackberries and elderberries.
+
 ### Reach for berries (`canopyFeed`) (audit: gaps 🟡; notes)
 - Reaching forward off balance and being nearly pushed off [PE62 pp. 447-448]; hanging with wings and tail half-spread "to stabilize themselves" [PE62 p. 448]. No source found for flapping to stay balanced; the stabilizing is half-spread, held wings and tail.
 - Treetop: feeding started "at the top" of the grove and birds returned "to the top of the tree" after working down [PE62 pp. 447-448]; slender branches [PE62 citing Willard]; "small branches" [AU].
 - Verdict: incomplete. "Flapping to stay balanced": no source found; sources show half-spread, held wings and tail. "Thin twig", "treetop": supported [AU, PE62]. "Neck stretched out far, body tilted up": no source found for the tilt (PE62 describes leaning forward).
 - Proposed wording: "A pigeon in the treetop leans far out along a thin twig for a berry, wings and tail half open for balance, or tips right over and hangs upside down. A ground-feeding dove or town pigeon almost never does this." (Keep "almost never" contrast only if a source is found; none read here.)
+
+- Applied 2026-12-18 (owner: do it in #54): "A pigeon in a fruiting tree or shrub leans far out along a thin twig for one berry after another, wings and tail half open for balance, and for one of them tips right over and hangs upside down." The yard's berries are in the shrub, so "fruiting tree or shrub" (shrub fruits: raspberries, blackberries, elderberries [AAB-LH]) replaces "treetop"; the dove contrast is dropped (no source).
 
 ### Burst into flight (`clapOff`) (audit: matches)
 - Supported: loud clapping on leaving perch [GS24, PE62]; "forceful jump" [GS24]. "Crouches first": no source found for this species.
