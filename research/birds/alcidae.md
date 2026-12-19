@@ -102,3 +102,53 @@ Description now: "Small flocks sit close together on the water, diving and resur
 ## Added by the main session (browser, 2026-12-09)
 - [BRIT] Britannica, "Charadriiform: Auks (suborder Alcae)", https://www.britannica.com/animal/charadriiform/Auks-suborder-Alcae, read in the browser 2026-12-09. Pigeon Guillemot breeding behaviour: displays include "chases that may be in flight or underwater, and a 'hunch-whistle' on shore or water, with tail cocked, the head drawn back, the bill agape, accompanied by piping". "The communal water dances, which occur in the pre-egg stage, involve many birds. Pairs are not always together or both present." "Unlike some other alcids, guillemots walk quite well on land." Confirms the hunch-whistle posture that [WP→Nelson 1984] gives (head thrown back, tail raised), so the whistle-display wording no longer rests on Wikipedia alone.
 - Macaulay Library search (for landing, raft spacing, underwater wings) sits behind a bot check in the browser; not used.
+
+## Ancient Murrelet
+(Synthliboramphus antiquus. Second pass, 2026-12-10, for the animation true-up PR: flight, `scurry`, and the ❌ claims of `raftTogether`. Adds to the earlier Ancient Murrelet section above; source keys new to this pass are listed at the end of this section.)
+
+Not found in any source read: aerial wingbeat rate, flight or flush height in numbers, any account of an Ancient Murrelet reacting to a boat or an eagle, a running (pattering) takeoff, flock spacing, resurfacing together.
+
+### Flight
+- "Direct Flight, Rapid Wingbeats, Swimming" (behavior tags); wing shape "Pointed, Tapered" [AU-ANMU].
+- "More agile in flight than most auks, the Ancient Murrelet is able to take off directly from water" [AU-ANMU]; "more agile in flight than most alcids" [BW-ANMU].
+- "flocks often banking and turning in unison" [AU-ANMU].
+- "Flies low over sea showing white underbody, largely white underwing and narrow black half-collar" [HKBWS].
+- Landing/feeding entry: "will often plunge directly from the air into the water to forage" [BW-ANMU].
+- "a relatively low wing-loading" [BOW-ANMU].
+- Wingbeat rate: no source found. Height in numbers: no source found.
+
+### Scurry and flush (`scurry`)
+Description now: "When a boat or an eagle approaches, runs across the water with the wings whirring and then skims off just above the waves. A Marbled Murrelet flushes with a similar run but climbs and flies off higher."
+- Trigger (boat or eagle): no source found for Ancient Murrelet. COSEWIC covers disturbance only at nest sites [COSEWIC]. Related murrelets (Kittlitz's, Marbled) "dove or flew away" from vessels in Glacier Bay [NPS-GLBA] (other genus; lead only).
+- Takeoff: "able to take off directly from water", given as a way it differs from most auks [AU-ANMU]. No source describes it running across the water first.
+- Wingbeats: rapid [AU-ANMU]. "Whirring" (a sound): no source found.
+- Flight away: low over the sea [HKBWS] (seen in passage, not in a flush); direct [AU-ANMU].
+- Marbled contrast: Marbled pairs "flush from the water in front of approaching boats, fly away low with very rapid wingbeats" [AU-MAMU]; "will fly low over the water with quick wing-beats when approached" [BW-MAMU]. Neither says it climbs or flies higher.
+- Verdict on the description: wrong. Claim 1 (boat or eagle) no source found for this species; keep while the search is open. Claim 2 ("runs across the water") goes against [AU-ANMU], which says it takes off directly from the water; rapid wings right. Claim 3 (skims off low) supported [HKBWS, AU-ANMU]. Claim 4 (Marbled climbs and flies higher) contradicted by [AU-MAMU, BW-MAMU]: Marbled also flies off low. The label word "scurry" has no source either.
+- Proposed wording: "When approached, it takes off straight from the water on rapidly beating wings and flies off low and direct over the sea. A Marbled Murrelet flushed by a boat also flies off low." (Drop "boat or eagle" if no source turns up; the drawn flush then needs no threat object.)
+
+### Raft together (`raftTogether`), the ❌ claims
+Description now: "Small flocks sit close together on the water, diving and resurfacing as a group."
+- "Occurs singly or in small groups on the sea" [HKBWS]; "flocks of up to 30 birds a common sight in the winter" [BW-ANMU].
+- Diving (claim 2): it dives to feed, "Forages while swimming underwater" [AU-ANMU], "using its wings as flippers" [BW-ANMU]; one bird stayed in a harbour "for a week diving for prey" [HKBWS]. It also plunges in straight from the air [BW-ANMU].
+- Diving as a group: still only the unread All About Birds snippet ("sometimes dive nearly simultaneously"; see the earlier section). Resurfacing as a group (claim 3): no source found.
+- Dive duration and dive spacing in time: no source found.
+- Verdict on the description: incomplete (unchanged from the earlier section). Diving is right [AU-ANMU, BW-ANMU], so the animation should show dives; "as a group" rests on the browser check; "resurfacing as a group" no source found.
+- Proposed wording: as in the earlier section, pending the browser check: "Small flocks sit together on the water. When feeding they sometimes dive at almost the same moment."
+
+### For the browser
+- Takeoff: runs across the water or lifts straight off? Flies off low? — https://www.allaboutbirds.org/guide/Ancient_Murrelet/id ; Macaulay video https://search.macaulaylibrary.org/catalog?taxonCode=ancmur&mediaType=video
+- Reaction to boats or eagles (dive or fly): https://www.allaboutbirds.org/guide/Ancient_Murrelet/lifehistory
+- Diving "nearly simultaneously", resurfacing together, spacing: https://www.allaboutbirds.org/guide/Ancient_Murrelet/food
+- Marbled Murrelet flush (low or climbing): https://www.allaboutbirds.org/guide/Marbled_Murrelet/id
+- Birds of the World Behavior/Locomotion sections (paywalled): https://birdsoftheworld.org/bow/species/ancmur/cur/behavior
+
+### Sources (this section)
+- [BW-ANMU] and [AU-ANMU] as in the Sources list above, re-read 2026-12-10.
+- [AU-MAMU] Audubon Guide, Marbled Murrelet, https://www.audubon.org/field-guide/bird/marbled-murrelet, accessed 2026-12-10
+- [BW-MAMU] BirdWeb, Marbled Murrelet, https://www.birdweb.org/birdweb/bird/marbled_murrelet, accessed 2026-12-10
+- [HKBWS] Hong Kong Bird Watching Society, Avifauna of Hong Kong, Ancient Murrelet, https://avifauna.hkbws.org.hk/species/0130/019300, accessed 2026-12-10
+- [BOW-ANMU] Birds of the World, Ancient Murrelet, free introduction, https://birdsoftheworld.org/bow/species/ancmur/cur/introduction, accessed 2026-12-10 (rest paywalled)
+- [COSEWIC] COSEWIC assessment and status report on the Ancient Murrelet, chapter 8 (Biology), https://www.canada.ca/en/environment-climate-change/services/species-risk-public-registry/cosewic-assessments-status-reports/ancient-murrelet/chapter-8.html, accessed 2026-12-10
+- [NPS-GLBA] National Park Service, Glacier Bay, "I'll Fly Away: Disturbance of Kittlitz's and Marbled Murrelets by Ship-based Tourism in Glacier Bay", https://www.nps.gov/glba/blogs/ill-fly-away-disturbance-of-kittlitzs-and-marbled-murrelets-by-ship-based-tourism-in-glacier-bay.htm (seen in search results only, not fetched; lead only)
+- Wikipedia (Ancient murrelet) gives banking and fast wingbeats without a citation; not used. adfg.alaska.gov murrelet page 404.
