@@ -887,9 +887,10 @@ export abstract class Icteridae extends Passeriformes {
     yield* this.rollAcross((find) => this.peck(Math.ceil(rand(1, 2)), 0.8, find));
   }
 
-  /** Up into the treetops, a perch each, calling and singing in bursts. */
+  /** Up into a tree or two, calling and singing in bursts, then low into dense cover to roost (research/birds/icteridae.md: MU, BENT). */
   *chorus(): Script {
-    return yield* this.chorusIn(['treetop', 'branch']);
+    // Calling hard, with little pause: "the unspeakable din" of a blackbird roost [Allen in BENT].
+    return yield* this.chorusIn(['treetop', 'branch', 'twig', 'snag'], { roost: ['shrub'], bursts: 10, pause: [0.1, 0.4] });
   }
 }
 
@@ -909,22 +910,36 @@ export abstract class Agelaius extends Icteridae {
   static override behaviors: BehaviorTable<Agelaius> = {
     epauletDisplay: {
       label: 'Song-spread',
-      cue: 'Stands tall on a post, tail fanned, and spreads the shoulders to show the red epaulets as it sings. The epaulets are hidden when the bird is at rest, and sometimes only a yellow edge shows.',
+      cue: 'Fluffed up on a post on his territory, the male hunches his shoulders forward and points his bill down, lowers and spreads his tail and half-opens his drooped wings, lifting the red epaulets as he sings. Between songs on his territory some red and yellow still shows; feeding in a flock, he hides all but a thin yellow line.',
+    },
+    // The yard has no cattails: its dense cover is the shrub by the fence.
+    chorus: {
+      label: 'Gather and call before roosting',
+      cue: 'Late in the day the flock stops in a tree or two near the roost, singing and calling noisily for a while, then flies low into a dense shrub and settles for the night, where the din goes on.',
     },
   };
 
+  /**
+   * Song-spread (research/birds/icteridae.md: AAB-RW, AU, BENT, EDW): on a post of his territory, red and yellow showing
+   * between songs; for each song he fluffs up, hunches forward with the bill pointed down, lowers and fans the tail,
+   * and half-opens his drooped, quivering wings with the epaulets raised. A song lasts about a second [BENT Saunders].
+   */
   *epauletDisplay(): Script {
-    yield* this.toPerch(['post', 'shrub']);
-    yield* this.poseTo({ pitch: this.restingPose().pitch + 0.3, neck: 1.2, head: 0.35 }, 0.2);
-    this.say(`♪ ${this.ecology.song ?? this.ecology.call}`, 2.6);
-    this.pose.wings = 'open';
+    // Onto a post, settling from the flight into the perched angle.
+    const post = this.findPerch(['post'], 'near');
+    if (post) yield* this.flyOver(post, { ease: true });
+    const between = { ...this.restingPose(), epaulet: 0.5, puff: 0.2 };
+    yield* this.poseTo(between, 0.3);
     for (let i = 0; i < 3; i++) {
-      yield* this.poseTo({ beakOpen: 1, flap: 0.45, tailFan: 1 }, 0.12);
-      yield* this.poseTo({ beakOpen: 0.2, flap: 0.2, tailFan: 0.4 }, 0.2);
-      yield* this.wait(0.3);
+      yield* this.wait(rand(0.8, 1.4));
+      this.pose.wings = 'open';
+      yield* this.poseTo({ puff: 1, pitch: -0.15, neck: 0.3, neckExt: 0.5, head: -1.3, tailAngle: -0.9, tailFan: 1, flap: -0.45, epaulet: 1 }, 0.25);
+      this.say(`♪ ${this.ecology.song ?? this.ecology.call}`, 1.4);
+      for (let k = 0; k < 12; k++) yield* this.poseTo({ flap: k % 2 ? -0.37 : -0.53, beakOpen: k < 9 ? (k % 3 ? 0.5 : 1) : 0.2 }, 0.1);
+      this.pose.wings = 'folded';
+      // Back to the between-song look, and after the last song he stays so on his post: some red still shows.
+      yield* this.poseTo(between, i < 2 ? 0.3 : 0.6);
     }
-    this.pose.wings = 'folded';
-    yield* this.relax(0.3);
   }
 }
 
@@ -936,13 +951,15 @@ export class RedWingedBlackbird extends Agelaius {
     note: 'The male is black with a red and yellow shoulder patch; the female is heavily streaked brown, like a large sparrow. Nests in the wet grass and cattails around Discovery Bay and visits yards in flocks; most visible from March to August. In fall and winter they gather in large flocks, often with other blackbirds and starlings, that feed across fields and gather noisily in the treetops before roosting. In fall and winter they roost with other blackbirds and starlings in flocks of thousands or millions.',
   };
 
-  static override ecology: Partial<Ecology> = { flockSize: 30,
+  // Fewer drawn than a real flock: the yard's worm lawn holds a roll (rollFeed) of only three birds this size, each
+  // leaping over the rest in turn without landing on the one in front; more would have to stand on one another.
+  static override ecology: Partial<Ecology> = { flockSize: 30, flockSpacing: 6.5,
     call: 'chack (a hard, dry note)',
     song: 'conk-la-reeee',
     presence: [1, 1, 2, 3, 3, 3, 3, 3, 2, 2, 1, 1],
   };
 
-  // The epaulet cannot be drawn separately, so it is a red wing bar.
+  // The red epaulet with its pale yellow lower edge [AU, BW, BENT Townsend]; how much shows is Pose.epaulet.
   static override look: Partial<Look> = {
     length: 0.22,
     tailLength: 0.6,
@@ -951,14 +968,15 @@ export class RedWingedBlackbird extends Agelaius {
     belly: '#141416',
     head: '#141416',
     wing: '#141416',
-    wingBar: '#e03a1e',
+    epaulet: '#e03a1e',
+    epauletEdge: '#f0dc8c',
     tail: '#141416',
     beak: '#222222',
     legs: '#222222',
   };
   static override variants: Variants = {
     // Brown and heavily streaked like a large sparrow, with a pale eyebrow and a buff-tinged throat. No red shoulder.
-    female: { body: '#5a4632', belly: '#ddd0bc', head: '#5a4632', throat: '#e6d2b4', eyeLine: '#d8c8ae', spots: '#3e2e20', wing: '#4a3a2a', wingBar: undefined, tail: '#3e3024', beak: '#3a3430', legs: '#3a3430' },
+    female: { body: '#5a4632', belly: '#ddd0bc', head: '#5a4632', throat: '#e6d2b4', eyeLine: '#d8c8ae', spots: '#3e2e20', wing: '#4a3a2a', epaulet: undefined, epauletEdge: undefined, tail: '#3e3024', beak: '#3a3430', legs: '#3a3430' },
   };
 }
 
@@ -985,7 +1003,8 @@ export class BrewersBlackbird extends Euphagus {
     note: 'The male is glossy black with a purple head and a pale yellow eye; the female is gray-brown with a dark eye. Uncommon at Gardiner and the Miller Peninsula, in parking lots and farm fields, more often in flocks from spring to fall. Flocks walk across lawns and lots together and gather noisily before roosting.',
   };
 
-  static override ecology: Partial<Ecology> = { scenes: { beach: 2 },
+  // Fewer drawn than a real flock: the beach's one tree and its snags seat about six this size before roosting (chorus).
+  static override ecology: Partial<Ecology> = { scenes: { beach: 2 }, flockSpacing: 3.5,
     call: 'tchk (a hard click)',
     song: 'a creaky, wheezy ksh-eeek',
     presence: [1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1],
@@ -1023,7 +1042,7 @@ export abstract class Molothrus extends Icteridae {
   static override behaviors: BehaviorTable<Molothrus> = {
     bowDisplay: {
       label: 'Bow-spread display',
-      cue: 'The male puffs up, spreads wings and tail, and bows head down while giving a bubbling song. The bow and the glugging notes are distinctive; a Red-winged Blackbird stands tall and shows red.',
+      cue: 'The male puffs up, spreads wings and tail, and bows head down while giving a bubbling song. The bow and the glugging notes are distinctive; a displaying Red-winged Blackbird lifts red shoulder patches.',
     },
   };
 
