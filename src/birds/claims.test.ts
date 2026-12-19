@@ -1745,7 +1745,7 @@ const CLAIMS: Claim[] = [
     species: 'Red-winged Blackbird', scene: 'yard', behavior: 'rollFeed',
     claim: 'Birds at the back keep flying over the rest to land in front',
     check({ birds, size }) {
-      // Over seeds 1-12: 39 leaps, 3 or 4 a run, every bird leaping, each clear of the birds under it and landing in front.
+      // Over seeds 1-12: 37 leaps, 3 or 4 a run, every bird leaping, each clear of the birds under it and landing in front.
       let leaps = 0, over = 0, front = 0;
       birds.forEach((b, k) => {
         const before = leaps;
