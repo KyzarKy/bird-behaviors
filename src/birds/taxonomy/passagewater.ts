@@ -1399,6 +1399,8 @@ export class AncientMurrelet extends Synthliboramphus {
   static override ecology: Partial<Ecology> = {
     // Winter flocks of up to 30 are common (BirdWeb).
     flockSize: 30,
+    // Fewer drawn, so a raft a body length apart fits the beach water ("singly or in small groups", HKBWS).
+    flockSpacing: 3,
     call: 'a thin, whistled chirp, often from a flock',
     presence: [1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2],
   };
