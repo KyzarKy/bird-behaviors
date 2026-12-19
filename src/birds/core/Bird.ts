@@ -91,6 +91,13 @@ export interface Pose {
    * wings held out to either side (spread to the sun).
    */
   wingTilt: number;
+  /**
+   * How much of a shoulder patch shows (with `Look.epaulet`): 0 only the thin edge below it (`Look.epauletEdge`), about
+   * 0.5 the patch and its edge as a male perches on his territory, 1 raised in full in a display.
+   */
+  epaulet: number;
+  /** 0 sleek .. 1 fluffed out: the body and head drawn up to a fifth deeper. */
+  puff: number;
   carry: Item | null;
   carryInFeet: boolean;
   speech: string | null;
@@ -643,7 +650,8 @@ export abstract class Bird {
       const x = this.pos.x * dir <= Math.min(...down) + f.gap ? (front + rand(1, 2) * f.gap) * dir : this.pos.x + dir * rand(0.3, 0.8) * f.gap;
       if (x < lo + 2 || x > hi - 2) break;
       if (Math.abs(x - this.pos.x) > f.gap * 1.5) {
-        if (!(yield* this.flyTo({ x, y: 0 }))) yield* this.moveOnGround(x);
+        // Up over the birds in between, not through them.
+        if (!(yield* this.flyOver({ x, y: 0 }))) yield* this.moveOnGround(x);
       } else yield* this.moveOnGround(x);
     }
     yield* this.relax();
@@ -797,21 +805,39 @@ export abstract class Bird {
     return true;
   }
 
-  /** Up onto perches of `kinds`, one bird to each, calling and singing in bursts. */
-  protected *chorusIn(kinds: PerchKind[]): Script {
-    yield* this.wait(this.stagger * 1.5);
-    const perch = this.findPerch(kinds, 'any');
-    if (perch) yield* this.flyTo(perch);
-    // With no perch free near the others, it calls from the ground beside them.
-    else if (this.box) yield* this.travelTo(this.groundSpot(this.pos.x, 0));
-    for (let i = 0; i < 4; i++) {
+  /**
+   * Up onto perches of `kinds`, the flock seated on them together (see Flock.seat: its room moves to where the perches
+   * are, so it goes up into the trees even from the ground), calling and singing in `bursts`. With `roost`, the flock
+   * then flies low into perches of those kinds (a dense shrub: in among its leaves) and goes on calling there.
+   */
+  protected *chorusIn(kinds: PerchKind[], { bursts = 4, roost }: { bursts?: number; roost?: PerchKind[] } = {}): Script {
+    if (!(yield* this.perchInRows(kinds, 4, 0.9))) {
+      // With no seat left for it, a perch of its own near the others, else it calls from the ground beside them.
+      yield* this.wait(this.stagger * 1.5);
+      const perch = this.findPerch(kinds, 'any');
+      if (perch) yield* this.flyTo(perch);
+      else if (this.box) yield* this.travelTo(this.groundSpot(this.pos.x, 0));
+    }
+    yield* this.callBursts(bursts);
+    const seat = roost && (this.flock ? this.flock.seat(this, roost, 8, this.size * 0.7) : this.findPerch(roost, 'near'));
+    if (seat) {
+      // Low: down to just over the cover on the way, then in.
+      yield* this.flyTo({ x: (this.pos.x + seat.x) / 2, y: Math.min(this.pos.y, seat.y + 2) }, { land: false });
+      yield* this.flyTo(seat);
+      yield* this.callBursts(3);
+    }
+    yield* this.relax();
+  }
+
+  /** Calls and songs in `n` bursts, a second or few apart, the bill open for each. */
+  protected *callBursts(n: number): Script {
+    for (let i = 0; i < n; i++) {
       yield* this.wait(rand(1, 3));
       this.say((Math.random() < 0.5 ? this.ecology.song : undefined) ?? this.ecology.call, 1.5);
       yield* this.poseTo({ beakOpen: 0.6 }, 0.1);
       yield* this.wait(0.4);
       yield* this.poseTo({ beakOpen: 0 }, 0.1);
     }
-    yield* this.relax();
   }
 
   /**
@@ -1216,6 +1242,8 @@ export abstract class Bird {
       kickFar: 0,
       flap: 0,
       wingTilt: 0,
+      epaulet: 0,
+      puff: 0,
     };
   }
 
@@ -2629,7 +2657,7 @@ export abstract class Bird {
     const p = this.pose;
     const L = this.size;
     const a = L * 0.27;
-    const b = a * (0.5 + 0.35 * k.build);
+    const b = a * (0.5 + 0.35 * k.build) * (1 + 0.2 * p.puff);
     const hr = b * 0.62 * k.headSize;
     const legFull = k.legLength * L;
     const legLen = this.airborne || this.afloat || this.submerged ? 0 : legFull * (1 - p.crouch);

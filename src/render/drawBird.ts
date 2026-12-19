@@ -139,6 +139,16 @@ export function drawItem(ctx: Ctx, kind: Item | string, s: number) {
   ctx.restore();
 }
 
+/**
+ * A shoulder patch (Look.epaulet) with its edge (Look.epauletEdge) below it, centred on the shoulder at the origin:
+ * at `show` 0 only a thin line of the edge, growing to the full patch, the edge a strip along its bottom, at 1.
+ */
+function drawEpaulet(ctx: Ctx, k: Look, a: number, b: number, show: number) {
+  const s = Math.min(1, Math.max(0, show));
+  if (k.epauletEdge) shape(ctx, k.epauletEdge, () => ctx.ellipse(0, -b * (0.12 - 0.08 * s), a * (0.2 + 0.18 * s), b * (0.05 + 0.33 * s), -0.15, 0, TAU), false);
+  if (k.epaulet && s > 0.05) shape(ctx, k.epaulet, () => ctx.ellipse(a * 0.02, b * 0.04 * s, a * (0.12 + 0.26 * s), b * 0.34 * s, -0.15, 0, TAU), false);
+}
+
 function drawWing(ctx: Ctx, color: string, a: number, b: number, span: number, flap: number, sweep = 0, pointed = false, feathers?: string) {
   // Swept back (a plunge-diver's dive), the tip reaches toward the tail and the wing stands less far off the body.
   let lift = span * Math.sin(flap * 1.2) * (1 - 0.4 * sweep);
@@ -521,6 +531,13 @@ export function drawBird(ctx: Ctx, bird: Bird) {
       ctx.stroke();
       ctx.restore();
     }
+  }
+  // A shoulder patch at the front top of the wing, where it joins the body, open or folded.
+  if (k.epaulet || k.epauletEdge) {
+    ctx.save();
+    ctx.translate(a * 0.28, b * 0.3);
+    drawEpaulet(ctx, k, a, b, p.epaulet);
+    ctx.restore();
   }
 
   ctx.restore();

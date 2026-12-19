@@ -61,6 +61,8 @@ export class Flock {
   private ownTurns = 0;
   /** Each bird's seat in the rows the flock is perched in (see seat), or null until the behavior under way asks. */
   private seats: Map<Bird, Vec> | null = null;
+  /** The perch kinds `seats` were worked out for: a behavior that moves the flock on to other perches (a roost) seats it again. */
+  private seatKinds = '';
   private plan = new Map<Bird, { delay: number; to: Vec | null; rank: number; side: -1 | 0 | 1 }>();
   /** Which way the flock is heading when it moves, and the middle of where it starts and where it is going. */
   heading: 1 | -1 = 1;
@@ -258,10 +260,11 @@ export class Flock {
   /**
    * `bird`'s seat with the whole flock perched in rows, about `perRow` to a perch of `kinds` and `gap` apart, or null
    * if there is none left for it. With `away`, in another part of the scene, where the flock's room moves. Worked out
-   * once for everyone, so no two birds get one seat.
+   * once for everyone, so no two birds get one seat, and again when the behavior asks for other kinds of perch.
    */
   seat(bird: Bird, kinds: PerchKind[], perRow: number, gap: number, away = false): Vec | null {
-    this.seats ??= this.seatAll(kinds, perRow, gap, away);
+    const key = `${kinds.join()}${away ? ' away' : ''}`;
+    if (!this.seats || key !== this.seatKinds) [this.seats, this.seatKinds] = [this.seatAll(kinds, perRow, gap, away), key];
     return this.seats.get(bird) ?? null;
   }
 

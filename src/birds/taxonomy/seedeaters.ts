@@ -887,9 +887,9 @@ export abstract class Icteridae extends Passeriformes {
     yield* this.rollAcross((find) => this.peck(Math.ceil(rand(1, 2)), 0.8, find));
   }
 
-  /** Up into the treetops, a perch each, calling and singing in bursts. */
+  /** Up into a tree or two, calling and singing in bursts, then low into dense cover to roost (research/birds/icteridae.md: MU, BENT). */
   *chorus(): Script {
-    return yield* this.chorusIn(['treetop', 'branch']);
+    return yield* this.chorusIn(['treetop', 'branch', 'twig'], { roost: ['shrub'] });
   }
 }
 
@@ -918,17 +918,24 @@ export abstract class Agelaius extends Icteridae {
     },
   };
 
+  /**
+   * Song-spread (research/birds/icteridae.md: AAB-RW, AU, BENT, EDW): on a post of his territory, red and yellow showing
+   * between songs; for each song he fluffs up, hunches forward with the bill pointed down, lowers and fans the tail,
+   * and half-opens his drooped, quivering wings with the epaulets raised. A song lasts about a second [BENT Saunders].
+   */
   *epauletDisplay(): Script {
-    yield* this.toPerch(['post', 'shrub']);
-    yield* this.poseTo({ pitch: this.restingPose().pitch + 0.3, neck: 1.2, head: 0.35 }, 0.2);
-    this.say(`♪ ${this.ecology.song ?? this.ecology.call}`, 2.6);
-    this.pose.wings = 'open';
+    yield* this.toPerch(['post']);
+    const between = { ...this.restingPose(), epaulet: 0.5, puff: 0.2 };
+    yield* this.poseTo(between, 0.3);
     for (let i = 0; i < 3; i++) {
-      yield* this.poseTo({ beakOpen: 1, flap: 0.45, tailFan: 1 }, 0.12);
-      yield* this.poseTo({ beakOpen: 0.2, flap: 0.2, tailFan: 0.4 }, 0.2);
-      yield* this.wait(0.3);
+      yield* this.wait(rand(0.8, 1.4));
+      this.pose.wings = 'open';
+      yield* this.poseTo({ puff: 1, pitch: -0.15, neck: 0.3, neckExt: 0.5, head: -1, tailAngle: -0.9, tailFan: 1, flap: -0.45, epaulet: 1 }, 0.25);
+      this.say(`♪ ${this.ecology.song ?? this.ecology.call}`, 1.4);
+      for (let k = 0; k < 12; k++) yield* this.poseTo({ flap: k % 2 ? -0.37 : -0.53, beakOpen: k < 9 ? (k % 3 ? 0.5 : 1) : 0.2 }, 0.1);
+      this.pose.wings = 'folded';
+      yield* this.poseTo(between, 0.3);
     }
-    this.pose.wings = 'folded';
     yield* this.relax(0.3);
   }
 }
@@ -947,7 +954,7 @@ export class RedWingedBlackbird extends Agelaius {
     presence: [1, 1, 2, 3, 3, 3, 3, 3, 2, 2, 1, 1],
   };
 
-  // The epaulet cannot be drawn separately, so it is a red wing bar.
+  // The red epaulet with its pale yellow lower edge [AU, BW, BENT Townsend]; how much shows is Pose.epaulet.
   static override look: Partial<Look> = {
     length: 0.22,
     tailLength: 0.6,
@@ -956,14 +963,15 @@ export class RedWingedBlackbird extends Agelaius {
     belly: '#141416',
     head: '#141416',
     wing: '#141416',
-    wingBar: '#e03a1e',
+    epaulet: '#e03a1e',
+    epauletEdge: '#f0dc8c',
     tail: '#141416',
     beak: '#222222',
     legs: '#222222',
   };
   static override variants: Variants = {
     // Brown and heavily streaked like a large sparrow, with a pale eyebrow and a buff-tinged throat. No red shoulder.
-    female: { body: '#5a4632', belly: '#ddd0bc', head: '#5a4632', throat: '#e6d2b4', eyeLine: '#d8c8ae', spots: '#3e2e20', wing: '#4a3a2a', wingBar: undefined, tail: '#3e3024', beak: '#3a3430', legs: '#3a3430' },
+    female: { body: '#5a4632', belly: '#ddd0bc', head: '#5a4632', throat: '#e6d2b4', eyeLine: '#d8c8ae', spots: '#3e2e20', wing: '#4a3a2a', epaulet: undefined, epauletEdge: undefined, tail: '#3e3024', beak: '#3a3430', legs: '#3a3430' },
   };
 }
 
