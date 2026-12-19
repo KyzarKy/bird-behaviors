@@ -183,8 +183,9 @@ export abstract class Anatidae extends Anseriformes {
       const range = this.world.swimRange();
       const m = this.mealRange() ?? range;
       if (m && range) {
-        // Over the food, toward the side of it with more room.
-        const dir = this.pos.x - m[0] > m[1] - this.pos.x ? -1 : 1;
+        // Toward the middle of the food, so it dives on ahead the way it faces.
+        const mid = (m[0] + m[1]) / 2;
+        const dir = Math.abs(mid - this.pos.x) > 1 ? Math.sign(mid - this.pos.x) : Math.random() < 0.5 ? -1 : 1;
         yield* this.moveOnGround(clamp(this.pos.x + dir * this.lookSwim, Math.max(m[0], range[0]), Math.min(m[1], range[1])), 0.6);
       }
     }
@@ -1096,17 +1097,21 @@ export abstract class Lophodytes extends Anatidae {
     const range = this.world.swimRange()!;
     // The party in a row on the open water: a rival, this drake and the hen he faces, and another rival beyond her.
     const gap = this.size * 1.15;
-    const mid = clamp((range[0] + range[1]) / 2, range[0] + gap * 2, range[1] - gap);
+    const mid = clamp((range[0] + range[1]) / 2, range[0] + gap * 1.8, range[1] - gap * 1.8);
     const dir: 1 | -1 = this.pos.x <= mid ? 1 : -1;
-    yield* this.moveOnGround(mid - dir * gap * 0.5, 1);
+    const at = mid - dir * gap * 0.5;
+    // The hen and the other drakes are there from the start; he swims out to her.
     const [hen, ...rivals] = this.company(3, [-Infinity, Infinity], ['female']) as Lophodytes[];
-    const spots = [this.pos.x + dir * gap, this.pos.x - dir * gap, this.pos.x + dir * gap * 2];
+    // The rival on his side keeps a body length and more from where he starts, as well as from where he stops.
+    const behind = dir === 1 ? Math.max(range[0], Math.min(at - gap * 1.3, this.pos.x - gap)) : Math.min(range[1], Math.max(at + gap * 1.3, this.pos.x + gap));
+    const spots = [at + dir * gap, behind, at + dir * gap * 2];
     [hen, ...rivals].forEach((b, i) => {
       b.pos = { x: spots[i], y: this.pos.y };
-      b.pose.facing = (hen.pos.x > b.pos.x ? 1 : -1) as 1 | -1;
+      b.pose.facing = (spots[0] > b.pos.x ? 1 : -1) as 1 | -1;
     });
-    this.pose.facing = dir;
     hen.pose.facing = -dir as 1 | -1;
+    yield* this.moveOnGround(at, 1);
+    this.pose.facing = dir;
     const henRest = hen.restingPose();
     let t = 0;
     const side = (dt: number) => {

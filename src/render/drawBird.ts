@@ -279,10 +279,10 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
     // the head (raised): the white (cap) is the crest itself, edged in the head colour, and widens with it. Its front
     // edge stays behind the eye.
     const c = p.crest;
-    const cx = -hr * (1.0 - 0.45 * c), cy = hr * (0.35 + 0.35 * c);
-    const rx = hr * (1.0 + 0.35 * c), ry = hr * (0.38 + 1.0 * c);
+    const cx = -hr * (1.25 - 0.65 * c), cy = hr * (0.35 + 0.35 * c);
+    const rx = hr * (1.3 + 0.15 * c), ry = hr * (0.45 + 1.1 * c);
     shape(ctx, k.head, () => ctx.ellipse(cx, cy, rx, ry, 0, 0, TAU));
-    if (k.cap) shape(ctx, k.cap, () => ctx.ellipse(cx - hr * 0.25, cy, rx * 0.72, ry * 0.64, 0, 0, TAU), false);
+    if (k.cap) shape(ctx, k.cap, () => ctx.ellipse(cx - hr * (0.15 + 0.1 * c), cy, rx * (0.8 - 0.08 * c), ry * (0.62 + 0.02 * c), 0, 0, TAU), false);
   } else if (k.cap) {
     shape(ctx, k.cap, () => {
       ctx.arc(0, 0, hr, 0.35, Math.PI);

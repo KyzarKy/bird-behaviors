@@ -1675,9 +1675,9 @@ const CLAIMS: Claim[] = [
       const withParty = rows.slice(rows.findIndex((r) => r.others.length === 3), -1);
       expect(withParty.length / 30, 'the party is there').toBeGreaterThan(5);
       expect(withParty.every((r) => r.others.length === 3 && r.others.every((o) => o[1] === 0)), 'all on the water').toBe(true);
-      const r0 = withParty[0];
+      // Once he has swum out to her: he faces her; the other drakes are one on his side and one beyond her.
+      const r0 = withParty.at(-1)!;
       const hen = r0.others[0][0];
-      // He faces her; the other drakes are one on his side and one beyond her.
       expect(Math.sign(hen - r0.x), 'faces the hen').toBe(r0.facing);
       const sides = r0.others.slice(1).map((o) => Math.sign(o[0] - hen));
       expect(new Set(sides).size, 'drakes on both sides of her').toBe(2);
