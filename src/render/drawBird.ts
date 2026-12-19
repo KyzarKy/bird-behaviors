@@ -144,9 +144,10 @@ export function drawItem(ctx: Ctx, kind: Item | string, s: number) {
  * at `show` 0 only a thin line of the edge, growing to the full patch, the edge a strip along its bottom, at 1.
  */
 function drawEpaulet(ctx: Ctx, k: Look, a: number, b: number, show: number) {
-  const s = Math.min(1, Math.max(0, show));
-  if (k.epauletEdge) shape(ctx, k.epauletEdge, () => ctx.ellipse(0, -b * (0.12 - 0.08 * s), a * (0.2 + 0.18 * s), b * (0.05 + 0.33 * s), -0.15, 0, TAU), false);
-  if (k.epaulet && s > 0.05) shape(ctx, k.epaulet, () => ctx.ellipse(a * 0.02, b * 0.04 * s, a * (0.12 + 0.26 * s), b * 0.34 * s, -0.15, 0, TAU), false);
+  // Grows quickly at first, so a patch half shown reads as red over yellow, not a dot.
+  const s = Math.sqrt(Math.min(1, Math.max(0, show)));
+  if (k.epauletEdge) shape(ctx, k.epauletEdge, () => ctx.ellipse(0, b * (0.05 * s - 0.1), a * (0.18 + 0.22 * s), b * (0.05 + 0.27 * s), -0.15, 0, TAU), false);
+  if (k.epaulet && s > 0.2) shape(ctx, k.epaulet, () => ctx.ellipse(a * 0.02, b * 0.05 * s, a * (0.1 + 0.28 * s), b * 0.3 * s, -0.15, 0, TAU), false);
 }
 
 function drawWing(ctx: Ctx, color: string, a: number, b: number, span: number, flap: number, sweep = 0, pointed = false, feathers?: string) {

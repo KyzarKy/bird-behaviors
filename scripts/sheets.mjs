@@ -174,6 +174,25 @@ for (const [name, scene, key] of todo) {
         ctx.setTransform(k, 0, 0, -k, W / 2 - cx * k, H / 2 + cy * k);
         scene_(ctx);
         overlay(ctx, 1 / k, t);
+        // A bubble over each bird calling or singing (the app draws the words; here a note for a song, the call's
+        // first word otherwise), so a flock's calling shows on the sheet.
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.font = '600 9px sans-serif';
+        for (const b of birds) {
+          if (!b.pose.speech) continue;
+          const word = b.pose.speech.startsWith('\u266a') ? '\u266a' : b.pose.speech.split(/[ ,(!]/)[0];
+          const bw = ctx.measureText(word).width + 6;
+          const sx = W / 2 + (b.pos.x - cx) * k - bw / 2, sy = H / 2 - (b.pos.y + b.size * 0.9 - cy) * k - 12;
+          ctx.fillStyle = 'rgba(255,255,255,0.9)';
+          ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(sx, sy, bw, 11, 4);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#222';
+          ctx.fillText(word, sx + 3, sy + 8.5);
+        }
         const q = bird.world.prey;
         caption(ctx, `${t.toFixed(1)}s ${bird.pose.carry ? 'holds ' + bird.pose.carry : ''} ${q ? 'prey ' + q.x.toFixed(0) + ',' + q.y.toFixed(1) : ''} x=${bird.pos.x.toFixed(0)}`);
         frames.push({ c, t, take });

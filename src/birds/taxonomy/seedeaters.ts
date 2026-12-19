@@ -924,13 +924,15 @@ export abstract class Agelaius extends Icteridae {
    * and half-opens his drooped, quivering wings with the epaulets raised. A song lasts about a second [BENT Saunders].
    */
   *epauletDisplay(): Script {
-    yield* this.toPerch(['post']);
+    // Onto a post, settling from the flight into the perched angle.
+    const post = this.findPerch(['post'], 'near');
+    if (post) yield* this.flyOver(post, { ease: true });
     const between = { ...this.restingPose(), epaulet: 0.5, puff: 0.2 };
     yield* this.poseTo(between, 0.3);
     for (let i = 0; i < 3; i++) {
       yield* this.wait(rand(0.8, 1.4));
       this.pose.wings = 'open';
-      yield* this.poseTo({ puff: 1, pitch: -0.15, neck: 0.3, neckExt: 0.5, head: -1, tailAngle: -0.9, tailFan: 1, flap: -0.45, epaulet: 1 }, 0.25);
+      yield* this.poseTo({ puff: 1, pitch: -0.15, neck: 0.3, neckExt: 0.5, head: -1.3, tailAngle: -0.9, tailFan: 1, flap: -0.45, epaulet: 1 }, 0.25);
       this.say(`♪ ${this.ecology.song ?? this.ecology.call}`, 1.4);
       for (let k = 0; k < 12; k++) yield* this.poseTo({ flap: k % 2 ? -0.37 : -0.53, beakOpen: k < 9 ? (k % 3 ? 0.5 : 1) : 0.2 }, 0.1);
       this.pose.wings = 'folded';
@@ -948,7 +950,8 @@ export class RedWingedBlackbird extends Agelaius {
     note: 'The male is black with a red and yellow shoulder patch; the female is heavily streaked brown, like a large sparrow. Nests in the wet grass and cattails around Discovery Bay and visits yards in flocks; most visible from March to August. In fall and winter they gather in large flocks, often with other blackbirds and starlings, that feed across fields and gather noisily in the treetops before roosting. In fall and winter they roost with other blackbirds and starlings in flocks of thousands or millions.',
   };
 
-  static override ecology: Partial<Ecology> = { flockSize: 30,
+  // Spaced so a frame holds the flock without a heap of birds on one branch: fewer drawn than a real flock.
+  static override ecology: Partial<Ecology> = { flockSize: 30, flockSpacing: 3.5,
     call: 'chack (a hard, dry note)',
     song: 'conk-la-reeee',
     presence: [1, 1, 2, 3, 3, 3, 3, 3, 2, 2, 1, 1],
