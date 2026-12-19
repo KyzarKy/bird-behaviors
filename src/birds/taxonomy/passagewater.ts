@@ -1353,8 +1353,10 @@ export abstract class Synthliboramphus extends Alcidae {
     if (!water) return;
     yield* this.toWater();
     // Straight up off the water with no run [AU-ANMU], then low and direct over the sea [HKBWS].
-    const dir = this.pos.x < 75 ? 1 : -1;
-    yield* this.flyTo({ x: this.within(this.pos.x + dir * 30, 2), y: 1.8 }, { land: false });
+    // Off over the water the way there is more of it, never over the land.
+    const [lo, hi] = [water.from + 2, 96];
+    const dir = hi - this.pos.x >= this.pos.x - lo ? 1 : -1;
+    yield* this.flyTo({ x: clamp(this.pos.x + dir * 30, lo, hi), y: this.size * 0.8 }, { land: false });
     yield* this.toWater();
     yield* this.relax();
   }
