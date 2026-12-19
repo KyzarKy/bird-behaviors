@@ -128,6 +128,8 @@ export abstract class Anatidae extends Anseriformes {
   protected diveCount = 3;
   /** Seconds spent looking underwater, face down, before each dive. */
   protected lookFirst = 0;
+  /** How far it swims with the face under while it looks before a dive. */
+  protected lookSwim = 0;
   /** What it brings up, if anything. */
   /** Stage units of surface run before it leaves the water. */
   protected runUp = 8;
@@ -173,10 +175,20 @@ export abstract class Anatidae extends Anseriformes {
     }
   }
 
-  /** Runs just before each dive. Face-down looking by default. */
+  /** Runs just before each dive. Face-down looking by default; with `lookSwim`, it swims that far while it looks. */
   protected *beforeDive(): Script {
     if (this.lookFirst <= 0) return;
     yield* this.poseTo({ neck: 0.1, head: -1.3, pitch: -0.1 }, 0.25);
+    if (this.lookSwim > 0) {
+      const range = this.world.swimRange();
+      const m = this.mealRange() ?? range;
+      if (m && range) {
+        // Toward the middle of the food, so it dives on ahead the way it faces.
+        const mid = (m[0] + m[1]) / 2;
+        const dir = Math.abs(mid - this.pos.x) > 1 ? Math.sign(mid - this.pos.x) : Math.random() < 0.5 ? -1 : 1;
+        yield* this.moveOnGround(clamp(this.pos.x + dir * this.lookSwim, Math.max(m[0], range[0]), Math.min(m[1], range[1])), 0.6);
+      }
+    }
     yield* this.wait(this.lookFirst);
   }
 
@@ -1053,17 +1065,18 @@ export abstract class Lophodytes extends Anatidae {
   };
 
   static override flight: Partial<FlightProfile> = { power: 0.5, agility: 0.6, flapRate: 8, cruiseSpeed: 13 };
-  static override look: Partial<Look> = { build: 0.6, neckLength: 0.3, headSize: 0.85, beakShape: 'thin', beakLength: 1, crest: 'plume' };
+  static override look: Partial<Look> = { build: 0.6, neckLength: 0.3, headSize: 0.85, beakShape: 'thin', beakLength: 1, crest: 'fan' };
 
+  // research/birds/anatidae.md: All About Birds [AAB], Audubon [AU], BirdWeb [BW], BirdNote [BN], Johnsgard [JMC].
   static override behaviors: BehaviorTable<Lophodytes> = {
     forage: {
       eats: 'minnows',
       label: 'Look and dive',
-      cue: 'Short looks underwater, then a quick dive after small fish and crayfish in shallow water. It stays in sheltered coves, not open bay.',
+      cue: 'Swims with its head underwater, looking for prey, then dives after small fish in clear, shallow water.',
     },
     crestFan: {
       label: 'Fan the crest',
-      cue: 'The drake raises the crest into a big round fan and lowers it again. Raised, the white patch shows from far off; lowered, the head is slim and dark.',
+      cue: 'Courting a hen, with other drakes around her, the drake fans the crest into a big round white disc edged in black, larger than the rest of the head, shaking his head; lowered, it trails behind as a thin white stripe. Then he jerks the head back until it touches his back, crest raised, with a froglike croak, and the hen bobs her head.',
     },
   };
 
@@ -1071,16 +1084,74 @@ export abstract class Lophodytes extends Anatidae {
   protected override diveTime = 1.8;
   protected override diveSpan = 6;
   protected override lookFirst = 0.7;
+  protected override lookSwim = 4;
   protected override runUp = 4;
 
+  /**
+   * Group courtship [AAB]: a hen with drakes around her. Each round he fans the crest (shaking the head in two rounds
+   * of three), and in the last two he throws the head back to touch his back with the crest up and croaks; the other
+   * drakes fan theirs in turn and the hen bobs her head. No source gives a hold time or a count: three rounds.
+   */
   *crestFan(): Script {
     yield* this.toWater();
-    for (let i = 0; i < 3; i++) {
-      yield* this.poseTo({ crest: 1, neck: 1.1 }, 0.2);
-      yield* this.wait(0.6);
-      yield* this.poseTo({ crest: 0 }, 0.25);
-      yield* this.wait(0.3);
-    }
+    const range = this.world.swimRange()!;
+    // The party in a row on the open water: a rival, this drake and the hen he faces, and another rival beyond her.
+    const gap = this.size * 1.15;
+    const mid = clamp((range[0] + range[1]) / 2, range[0] + gap * 1.8, range[1] - gap * 1.8);
+    const dir: 1 | -1 = this.pos.x <= mid ? 1 : -1;
+    const at = mid - dir * gap * 0.5;
+    // The hen and the other drakes are there from the start; he swims out to her.
+    const [hen, ...rivals] = this.company(3, [-Infinity, Infinity], ['female']) as Lophodytes[];
+    // The rival on his side keeps a body length and more from where he starts, as well as from where he stops.
+    const behind = dir === 1 ? Math.max(range[0], Math.min(at - gap * 1.3, this.pos.x - gap)) : Math.min(range[1], Math.max(at + gap * 1.3, this.pos.x + gap));
+    const spots = [at + dir * gap, behind, at + dir * gap * 2];
+    [hen, ...rivals].forEach((b, i) => {
+      b.pos = { x: spots[i], y: this.pos.y };
+      b.pose.facing = (spots[0] > b.pos.x ? 1 : -1) as 1 | -1;
+    });
+    hen.pose.facing = -dir as 1 | -1;
+    yield* this.moveOnGround(at, 1);
+    this.pose.facing = dir;
+    const henRest = hen.restingPose();
+    let t = 0;
+    const side = (dt: number) => {
+      t += dt;
+      // Her bob: a dip of the head and neck about every 1.2 s.
+      {
+        const bob = Math.max(0, Math.sin(t * 5.2)) ** 2;
+        hen.pose.neck = henRest.neck + 0.25 * bob;
+        hen.pose.head = -0.45 * bob;
+      }
+      // The other drakes fan theirs in turn, out of step with each other.
+      rivals.forEach((r, i) => {
+        r.pose.crest = clamp(1.6 * Math.sin(t * 1.3 + 1.5 + i * 2.2), 0, 1);
+      });
+    };
+    const rounds = function* (this: Lophodytes): Script {
+      for (let i = 0; i < 3; i++) {
+        yield* this.poseTo({ crest: 1, neck: 1.1, head: 0 }, 0.25);
+        if (i !== 1) {
+          // Shaking the head, crest up.
+          for (let s = 0; s < 3; s++) {
+            yield* this.poseTo({ head: 0.3 }, 0.07);
+            yield* this.poseTo({ head: -0.3 }, 0.07);
+          }
+          yield* this.poseTo({ head: 0 }, 0.07);
+        }
+        yield* this.wait(0.5);
+        if (i > 0) {
+          // The head-throw: jerked back until the crown touches the back, crest up, croaking.
+          this.say(this.ecology.call, 1.2);
+          yield* this.poseTo({ neck: 2.35, neckExt: 1.35, head: 1.6, beakOpen: 0.5 }, 0.15);
+          yield* this.wait(0.35);
+          yield* this.poseTo({ neck: 1.1, neckExt: 1, head: 0, beakOpen: 0 }, 0.15);
+          yield* this.wait(0.3);
+        }
+        yield* this.poseTo({ crest: 0, neck: 0.8 }, 0.3);
+        yield* this.wait(0.5);
+      }
+    }.bind(this);
+    yield* this.alongside(rounds(), side, { after: true });
     yield* this.relax();
   }
 }
