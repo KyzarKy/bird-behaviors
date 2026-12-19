@@ -940,8 +940,8 @@ export abstract class Bird {
       const groups = Math.min(this.awayGroups, f.birds.length);
       const pace = groups > 1 ? rand(0.85, 1.15) : 1;
       const out = (b: Bird) => b.pos.x < -10 || b.pos.x > STAGE.width + 10;
-      // One still out of sight from a run cut short is back in at once; the rest go and come back.
-      if (!out(this)) {
+      // One still off stage from a run cut short (even just past the edge) is back in at once; the rest go and come back.
+      if (this.pos.x >= 0 && this.pos.x <= STAGE.width) {
         yield* this.flyTo({ x: f.heading > 0 ? STAGE.width + 15 : -15, y: Math.min(14, this.flight.ceiling) }, { land: false, speed: pace });
         for (let t = 0; t < 10 && !f.birds.every(out); t += 0.25) yield* this.wait(0.25);
         // Its group, in the order the birds stand in the flock, so each group is birds from all along it; every other
