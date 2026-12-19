@@ -679,6 +679,42 @@ export abstract class Bird {
   }
 
   /**
+   * A flock feeding on the ground with `lookouts` of its birds (the first to set off) up on a perch of `kinds`,
+   * watching and calling now and then while the rest feed. The feeders spread out over the foods the behavior lists,
+   * each in its own place in a row `spacing` body lengths apart, and work the food within reach of it.
+   */
+  protected *feedWithPerchedLookouts(lookouts: number, kinds: PerchKind[], spacing: number, rounds = 4): Script {
+    const f = this.flock;
+    if (!f) return yield* this.forage();
+    const order = [...f.birds].sort((p, q) => f.delay(p) - f.delay(q));
+    if (order.indexOf(this) < lookouts && this.findPerch(kinds, 'near')) {
+      yield* this.flyTo(this.claim!);
+      for (let i = 0; i < rounds; i++) {
+        yield* this.lookAround(rand(1.6, 2.4));
+        this.say(this.ecology.call, 1.2);
+        yield* this.poseTo({ beakOpen: 1, head: 0.3 }, 0.1);
+        yield* this.wait(0.3);
+        yield* this.poseTo({ beakOpen: 0, head: 0 }, 0.1);
+      }
+      return yield* this.relax();
+    }
+    // Its place along all the food in the flock's room, and the food at (or nearest) that place.
+    const sites = this.foods.map((kind) => ({ kind, site: this.world.site(kind) })).filter((s) => s.site);
+    const lo = Math.min(...sites.map((s) => s.site!.x[0]));
+    const hi = Math.max(...sites.map((s) => s.site!.x[1]));
+    const home = this.rowSpot(this.box ? Math.max(lo, this.box.x[0]) : lo, this.box ? Math.min(hi, this.box.x[1]) : hi, spacing).x;
+    const off = (x: [number, number]) => (home < x[0] ? x[0] - home : home > x[1] ? home - x[1] : 0);
+    this.feedOn(sites.reduce((a, b) => (off(b.site!.x) < off(a.site!.x) ? b : a)).kind);
+    yield* this.toGround();
+    yield* this.moveOnGround(this.world.clampLand(home));
+    for (let i = 0; i < rounds; i++) {
+      yield* this.moveOnGround(this.foodSpot(2).x);
+      yield* this.peck(Math.ceil(rand(1, 3)));
+    }
+    yield* this.relax();
+  }
+
+  /**
    * Pick `count` berries or other fruit from a plant, one at a time: reach out in pose `reach`, pluck one, and
    * swallow it whole with a toss of the head. Tanagers, and waxwings stripping a tree together. With `hang`, that
    * share of the pieces it tips over for and picks hanging upside down by its feet, holding `hangPose` (wings and tail
@@ -849,6 +885,11 @@ export abstract class Bird {
     yield* this.relax();
   }
 
+  /** A flock that leaves the scene (a behavior with `leaves`) comes back in this many groups, from both edges in turn, a few seconds apart. */
+  protected awayGroups = 1;
+  /** Where a flock that left settles when it comes back: a seat each on these perches (a night roost), else where the flock's plan puts it. */
+  protected awayRoost: PerchKind[] | null = null;
+
   /** The whole flock moves off: each bird takes off a moment after the one before and lands near the others. */
   *flyTogether(): Script {
     const f = this.flock;
@@ -857,12 +898,27 @@ export abstract class Bird {
     if (f.away) {
       // Off past the edge of the scene the way the flock is going, out of sight until the whole flock is (or a
       // while has gone by), then back in a moment apart as they left, so they come back together.
-      yield* this.flyTo({ x: f.heading > 0 ? STAGE.width + 15 : -15, y: Math.min(14, this.flight.ceiling) }, { land: false });
+      // In groups (see awayGroups), each bird keeps a pace of its own, so the stream straggles.
+      const groups = Math.min(this.awayGroups, f.birds.length);
+      const pace = groups > 1 ? rand(0.85, 1.15) : 1;
+      yield* this.flyTo({ x: f.heading > 0 ? STAGE.width + 15 : -15, y: Math.min(14, this.flight.ceiling) }, { land: false, speed: pace });
       const out = (b: Bird) => b.pos.x < -10 || b.pos.x > STAGE.width + 10;
       for (let t = 0; t < 10 && !f.birds.every(out); t += 0.25) yield* this.wait(0.25);
-      yield* this.wait(5 + f.delay(this));
+      // Its group, in the order the birds stand in the flock, so each group is birds from all along it; every other
+      // group comes back in from the far edge, out of sight, and each a few seconds after the one before.
+      const g = groups > 1 ? [...f.birds].sort((p, q) => f.delay(p) - f.delay(q)).indexOf(this) % groups : 0;
+      if (g % 2) this.pos.x = f.heading > 0 ? -15 : STAGE.width + 15;
+      yield* this.wait(5 + f.delay(this) + g * 3);
       this.airTime = 0;
       f.away = false;
+      if (this.awayRoost) {
+        // Into the trees of the roost, a seat each, at its own pace.
+        f.depart();
+        const seat = f.seat(this, this.awayRoost, 4, this.size * 0.9);
+        if (seat && (yield* this.flyTo({ x: seat.x, y: Math.max(seat.y, 6) + 4 }, { land: false, speed: pace }))) yield* this.flyTo(seat, { speed: 0.8 });
+        else yield* this.fly();
+        return yield* this.relax();
+      }
     }
     // With no spot of its own in the flock's plan, it goes where it would fly to alone: a swift stays in the air.
     f.depart();
@@ -2237,8 +2293,12 @@ export abstract class Bird {
    * Carry a hard-shelled item up and drop it on the rocks until it cracks.
    * Crows and gulls are unrelated and both do this, so the routine lives here
    * and each family exposes it under its own behavior.
+   *
+   * `drops` is how many times it drops the shell (the last one breaks it; by default one or two), `rise` how much
+   * higher each drop after the first goes, `dip` the height it loses just before it lets go, and `straightUp` that it
+   * first flies low to the rock and climbs from there almost vertically (Northwestern Crows [Zach 1978]).
    */
-  protected *dropOnRocks(): Script {
+  protected *dropOnRocks({ drops = Math.random() < 0.5 ? 2 : 1, rise = 0, dip = 0, straightUp = false }: { drops?: number; rise?: number; dip?: number; straightUp?: boolean } = {}): Script {
     // Any rock will do, including one the bird is already standing on.
     const rock = this.world.habitat.perches.find((q) => q.kind === 'rock');
     if (!rock) return;
@@ -2249,8 +2309,12 @@ export abstract class Bird {
     // It drops the shell onto the rock top just ahead of where it will stand, so the bill comes down on it.
     const at = { x: rock.x + this.groundReach, y: rock.y - 0.2 };
     let shell = null as ReturnType<World['emit']> | null;
-    for (let tries = Math.random() < 0.5 ? 2 : 1; tries > 0; tries--) {
-      yield* this.flyTo({ x: at.x, y: rock.y + 17 }, { land: false });
+    for (let tries = drops; tries > 0; tries--) {
+      const top = Math.min(rock.y + 17 + rise * (drops - tries), this.flight.ceiling, STAGE.top - 6);
+      // Low over the rock first, then up: the climb is all but vertical (it drifts a little the way it faces).
+      if (straightUp && this.pos.y < rock.y + 4) yield* this.flyTo({ x: at.x - this.pose.facing * 0.8, y: rock.y + 4 }, { land: false });
+      yield* this.flyTo({ x: at.x, y: top + dip }, { land: false });
+      if (dip) yield* this.flyTo({ x: at.x + this.pose.facing * 0.6, y: top }, { land: false, speed: 0.6 });
       this.hold(null);
       shell = this.world.emit(item, at.x, this.pos.y, { gravity: 30, floor: at.y, life: 30, by: this });
       yield* this.flyTo({ x: rock.x, y: rock.y });

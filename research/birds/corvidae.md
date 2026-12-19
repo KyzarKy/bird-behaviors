@@ -57,6 +57,12 @@ Description now: "A loose group walks across a field or beach together, picking 
 - Shell dropping: height, and whether it climbs higher after a miss — https://www.allaboutbirds.org/guide/American_Crow/lifehistory
 - Also worth video (Macaulay Library): roost streams at dusk (dives and rolls, straggle), shell drop climb angle and dip before release, beach flock poking under seaweed.
 
+### All About Birds, read in the browser 2026-12-19 [AAB]
+- Overview: "They usually feed on the ground"; flight "a patient, methodical flapping that is rarely broken up with glides" [AAB-OV].
+- Overview: winter "communal roosts" of "a few hundred up to two million crows"; individuals "leave the home territory to join large flocks at dumps and agricultural fields, and to sleep in large roosts in winter"; family members "go together to the flocks, but do not stay together in the crowd" [AAB-OV].
+- Life history: behavior tag "Ground Forager"; "highly social birds, more often seen in groups than alone", "roosting and foraging in numbers"; shores of "beaches" among habitats; food includes insects, "mussels, and clams" [AAB-LH].
+- Not on either page: shell dropping (height, climbing after a miss), sentinels, walking gait, calling in flight to the roost. These items stay as the snippets above say.
+
 ## Sources
 - [AU] Audubon Guide to North American Birds, American Crow, https://www.audubon.org/field-guide/bird/american-crow, accessed 2026-12-10
 - [BW] Seattle Audubon BirdWeb, American Crow, https://www.birdweb.org/birdweb/bird/american_crow, accessed 2026-12-10
@@ -75,3 +81,5 @@ Description now: "A loose group walks across a field or beach together, picking 
 - [MG90-snippet] McGowan, K. 1990 abstract, https://www.birds.cornell.edu/crows/absabs90.htm (search snippet only), accessed 2026-12-10
 - [CR17] corvidresearch blog, "15,000 crows", 2017-12-08, https://corvidresearch.blog/2017/12/08/15000-crows/ (author's credentials not stated on the page; uw.edu contact), accessed 2026-12-10
 - [RH97] Robinette, R. L. & Ha, J. C. 1997. The significance of fishing by Northwestern Crows. Wilson Bulletin 109(4): 748-749, https://faculty.washington.edu/robinet/manufish.htm, accessed 2026-12-10
+- [AAB-OV] All About Birds, American Crow overview, https://www.allaboutbirds.org/guide/American_Crow/overview, read in the browser 2026-12-19
+- [AAB-LH] All About Birds, American Crow life history, https://www.allaboutbirds.org/guide/American_Crow/lifehistory, read in the browser 2026-12-19
