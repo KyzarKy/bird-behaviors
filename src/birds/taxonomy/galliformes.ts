@@ -132,9 +132,9 @@ export abstract class Galliformes extends Bird {
 
   /**
    * Bursts up from the ground and flies low and fast to `x` under the brush: up out of a dust puff, wings whirring
-   * (or gliding the last leg, per flushGlide), down at the brush's edge, and runs on in under it. With `out`, the burst
-   * first goes that way (a covey scattering from its middle) before it turns for the brush. A bird already at `x`
-   * goes out and back in from the side with more room. With `over`, it comes down past the brush's far edge and runs
+   * (or gliding the last leg, per flushGlide), down at the brush's edge, and runs on in under it. With `out` away from
+   * `x` (a covey scattering from its middle), or for a bird already at `x` (out on the side with more room), it bursts
+   * that way, comes down and runs back in. With `over`, it comes down past the brush's far edge and runs
    * back in.
    */
   protected *burstTo(x: number, out?: -1 | 1, over = false): Script {
@@ -142,12 +142,19 @@ export abstract class Galliformes extends Bird {
     this.world.burst('dust', this.pos.x, 0.3, 5);
     const near = Math.abs(x - this.pos.x) < 8;
     const first = out ?? (near ? (x - brush.x[0] > brush.x[1] - x ? -1 : 1) * -1 : 0);
-    if (first) yield* this.flyTo({ x: this.world.clampLand(this.pos.x + first * rand(6, 10)), y: Math.min(this.flight.ceiling, rand(4, 7)) }, { land: false });
+    // A burst away from its spot comes down after the short flight and runs the rest of the way into the brush
+    // [GS24], rather than looping back in the air.
+    if (first && Math.sign(x - this.pos.x) === -first) {
+      const out = this.world.clampLand(this.pos.x + first * rand(8, 12));
+      if (yield* this.flyTo({ x: (this.pos.x + out) / 2, y: Math.min(this.flight.ceiling, rand(3, 5)) }, { land: false })) yield* this.flyTo({ x: out, y: 0 }, { glide: this.flushGlide });
+      yield* this.moveOnGround(x, 1.6, true);
+      return yield* this.relax();
+    }
     // Down outside the brush on the side it comes from, then on foot in under the stems.
     const dir = (this.pos.x < x ? 1 : -1) * (over ? -1 : 1);
     const edge = this.world.clampLand(dir > 0 ? Math.min(brush.x[0] - 2, x - 3) : Math.max(brush.x[1] + 2, x + 3));
     const mid = { x: (this.pos.x + edge) / 2, y: Math.min(this.flight.ceiling, rand(4, 6)) };
-    if (first || (yield* this.flyTo(mid, { land: false }))) yield* this.flyTo({ x: edge, y: 0 }, { glide: this.flushGlide });
+    if (yield* this.flyTo(mid, { land: false })) yield* this.flyTo({ x: edge, y: 0 }, { glide: this.flushGlide });
     // Exactly there: the spots are already apart, and the crowd rule would stop it short of the brush.
     yield* this.moveOnGround(x, 1.6, true);
     yield* this.relax();
@@ -293,6 +300,10 @@ export abstract class Odontophoridae extends Galliformes {
 
   // Fall and winter coveys are usually 25 to 60 birds, feeding and roosting together.
   static override ecology: Partial<Ecology> = { flockSize: 30, flockSpacing: 1.2, gait: 'run', groundSpeed: 11 };
+
+  // They "would always rather run than fly": flying is the last resort (research/birds/odontophoridae.md: SB, MROSD),
+  // so a quail runs across the whole yard rather than fly it.
+  protected override footRange = 70;
 }
 
 export abstract class Callipepla extends Odontophoridae {
@@ -366,13 +377,14 @@ export abstract class Callipepla extends Odontophoridae {
       const room = Flock.half(this.size) - 1;
       f.moveTo(clamp(f.center().x, brush.x[1] - room, brush.x[0] + room));
     }
+    // Its place along the brush, in the order they stand, taken before anyone moves: no two take one spot, and lines
+    // cross as little as can be.
+    const order = f ? [...f.birds].sort((p, q) => p.pos.x - q.pos.x) : [this];
+    const k = order.indexOf(this);
     yield* this.toGround();
     yield* this.poseTo({ crouch: 0.6, neck: 1.3 }, 0.15);
     yield* this.wait(0.4 + this.stagger * 0.2);
     if (brush && f) {
-      // Spread along the brush in the order they stand, so no two take one spot and lines cross as little as can be.
-      const order = [...f.birds].sort((p, q) => p.pos.x - q.pos.x);
-      const k = order.indexOf(this);
       // Bursting out every which way: one bird one way, the next the other, but not out of the covey's room.
       const b = this.box;
       let out: -1 | 1 = k % 2 ? 1 : -1;
@@ -390,9 +402,9 @@ export abstract class Callipepla extends Odontophoridae {
       }
       yield* this.moveOnGround(this.world.clampLand(this.pos.x + dir * 4), 1.6);
     }
-    // Sitting tight where it landed.
+    // Sitting tight and quiet in cover a while ("remained in the trees and kept quiet" [GS24]).
     yield* this.poseTo({ crouch: 0.7, neck: 0.8 }, 0.2);
-    yield* this.wait(rand(2, 5));
+    yield* this.wait(rand(4, 6));
     yield* this.relax();
     this.say(this.ecology.call, 1.2);
     yield* this.poseTo({ beakOpen: 1, head: 0.3 }, 0.1);
