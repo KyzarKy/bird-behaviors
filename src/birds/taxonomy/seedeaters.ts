@@ -909,7 +909,12 @@ export abstract class Agelaius extends Icteridae {
   static override behaviors: BehaviorTable<Agelaius> = {
     epauletDisplay: {
       label: 'Song-spread',
-      cue: 'Stands tall on a post, tail fanned, and spreads the shoulders to show the red epaulets as it sings. The epaulets are hidden when the bird is at rest, and sometimes only a yellow edge shows.',
+      cue: 'Fluffed up on a post on his territory, the male hunches his shoulders forward and points his bill down, lowers and spreads his tail and half-opens his drooped wings, lifting the red epaulets as he sings. Between songs on his territory some red and yellow still shows; feeding in a flock, he hides all but a thin yellow line.',
+    },
+    // The yard has no cattails: its dense cover is the shrub by the fence.
+    chorus: {
+      label: 'Gather and call before roosting',
+      cue: 'Late in the day the flock stops in a tree or two near the roost, singing and calling noisily for a while, then flies low into a dense shrub and settles for the night, where the din goes on.',
     },
   };
 
@@ -1023,7 +1028,7 @@ export abstract class Molothrus extends Icteridae {
   static override behaviors: BehaviorTable<Molothrus> = {
     bowDisplay: {
       label: 'Bow-spread display',
-      cue: 'The male puffs up, spreads wings and tail, and bows head down while giving a bubbling song. The bow and the glugging notes are distinctive; a Red-winged Blackbird stands tall and shows red.',
+      cue: 'The male puffs up, spreads wings and tail, and bows head down while giving a bubbling song. The bow and the glugging notes are distinctive; a displaying Red-winged Blackbird lifts red shoulder patches.',
     },
   };
 
