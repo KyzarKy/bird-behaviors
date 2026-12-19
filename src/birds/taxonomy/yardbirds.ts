@@ -1061,6 +1061,8 @@ export abstract class Apodidae extends Apodiformes {
     braking: 0.3,
     glide: 0.65,
     flapRate: 10,
+    // Stiff wings that stay out and beat from the hand [AU, NPS]: a short, shallow beat (no source gives an angle).
+    flapDepth: 0.4,
     flapDuty: 0.7,
     cyclePeriod: 0.5,
     ceiling: 48,
@@ -1082,11 +1084,11 @@ export abstract class Apodidae extends Apodiformes {
     forage: {
       eats: 'swarm',
       label: 'Hawk insects',
-      cue: 'Continuous flight at all heights, in long loops with sudden turns. The wings are bowed and stiff and seem to flicker alternately, not beat together. A swallow flaps and glides on a more relaxed rhythm.',
+      cue: 'Continuous flight over the clearing, in erratic swoops with sudden turns, taking insects on the wing. The stiff wings stay out, never folding in to the body as a swallow’s do, and beat together, so fast they seem to twinkle.',
     },
     roostDrop: {
       label: 'Roost circle',
-      cue: 'At dusk the birds gather in circling flocks above a hollow tree or chimney and drop into it one after another, wings held up. They roost clinging to the inside wall, never on a branch.',
+      cue: 'At dusk the flock swirls above a hollow tree or chimney, swooping in as if to enter. Then the first few drop in and the rest pour after them, each bird falling feet first with its wings held high, and vanish into it: inside, out of sight, they hang from the wall by their claws, never on a branch.',
       flock: true,
     },
     flyTogether: {
@@ -1099,7 +1101,7 @@ export abstract class Apodidae extends Apodiformes {
     },
     preen: {
       label: 'Glide',
-      cue: 'Wings set, held in a shallow V, coasting. Swifts do not preen or call from a perch because they have none, so the only pause in the flicker is the glide.',
+      cue: 'Wings set, coasting a moment between bursts of rapid wingbeats: its glides are short.',
     },
     call: {
       label: 'Call',
@@ -1149,8 +1151,17 @@ export abstract class Apodidae extends Apodiformes {
     yield* this.flyTo(this.airSpot(), { land: false });
   }
 
+  /** A short coast on set wings between bursts of flapping [SIB: Vaux's glides less, and for shorter periods]. */
   override *preen(): Script {
-    yield* this.flyTo(this.airSpot(), { land: false, glide: true });
+    const a = this.airSpot();
+    // A glide of about 25 units, some 0.6 s at a swift’s speed, after a quarter of the way flapping.
+    const x0 = this.pos.x;
+    const dir = Math.sign(a.x - x0) || 1;
+    const x1 = x0 + (a.x - x0) * 0.25;
+    yield* this.flyTo({ x: x1, y: a.y }, { land: false });
+    yield* this.flyTo({ x: x1 + dir * Math.min(25, Math.abs(a.x - x0) * 0.7), y: a.y }, { land: false, glide: true });
+    yield* this.flyTo(a, { land: false });
+    yield* this.flyTo(this.airSpot(), { land: false });
   }
 
   /** Already in the air, the flock closes up as it crosses the scene, then swings round together where it has got to. */
@@ -1171,13 +1182,51 @@ export abstract class Apodidae extends Apodiformes {
     }
   }
 
+  /**
+   * At dusk the flock circles over the hollow snag (x 32, its broken top at y 34) and swoops at it as if to go in; then
+   * the first few drop in and the rest pour after them, each falling feet first with its wings held high, and hang
+   * inside out of sight [BOW, BN1, BN2, AAB]. They come out again over the top before the next behavior.
+   */
+  /** Seconds the flock stays in the roost once every bird is in (set by the first bird, see roostDrop). */
+  protected roostHold = 4;
+
   *roostDrop(): Script {
-    // A flock moves its room over the roost and the sky beside it, where the circling and the drop happen.
-    this.flock?.moveTo(40);
-    yield* this.soarCircles(8, { x: 46, y: 32 }, 10);
-    // The snag at x=32 stands in for the chimney.
-    yield* this.flyTo({ x: 32, y: 34 }, { land: false, speed: 1.6 });
-    yield* this.flyTo({ x: 44, y: 28 }, { land: false });
+    const rim = { x: 32, y: 34 };
+    // A flock moves its room to the band of sky over the roost's top, where the swirl and the drop happen.
+    this.flock?.moveTo(rim.x + 4, rim.y + 8);
+    const birds = this.flock?.birds ?? [this];
+    const i = Math.max(0, birds.indexOf(this));
+    // A swirl over the top: each bird on its own height and turn, flapping, the circles tightening and dropping
+    // toward the opening like a funnel [AAB-ID, BN1].
+    const phase = rand(0, 2 * Math.PI);
+    const high = rand(6, 16);
+    const swirl = function* (this: Apodidae, laps: number, from: number, to: number): Script {
+      const steps = Math.max(1, Math.round(laps * 4));
+      for (let k = 1; k <= steps; k++) {
+        const u = k / steps;
+        const r = 10 - 6 * (from + (to - from) * u);
+        const h = high * (1 - 0.7 * (from + (to - from) * u)) + 2;
+        const at = phase + (k * Math.PI) / 2;
+        // Under its ceiling: a point above that is taken as too high to reach, and the bird comes down (see flyTo).
+        yield* this.flyTo({ x: rim.x + 3 + r * Math.cos(at), y: Math.min(rim.y + h + 0.3 * r * Math.sin(at), this.flight.ceiling - 1) }, { land: false });
+      }
+    };
+    yield* swirl.call(this, 1.5, 0, 0.4);
+    // Swooping in at the top as if to enter, and up again [BOW].
+    yield* this.flyTo({ x: rim.x + rand(-1.5, 1.5), y: rim.y + rand(2.5, 4) }, { land: false, speed: 1.5 });
+    yield* this.flyTo({ x: rim.x + rand(5, 10), y: rim.y + high * 0.6 + 2 }, { land: false });
+    // The first few go in, then the rest pour in after them, one close behind another.
+    const first = 3;
+    if (i >= first) yield* swirl.call(this, 0.5 + (i - first) * 0.05, 0.4, 0.9);
+    yield* this.flyTo({ x: rim.x, y: rim.y + 2.5 }, { land: false, speed: 1.4 });
+    yield* this.dropInto(rim);
+    // Hanging inside until the whole flock is in, then 3-5 s more, the same for all, before they come out (owner,
+    // 2026-12-13: the loop compresses the night, but long enough to show they stay in there a while).
+    while (birds.some((b) => !b.rim || b.pos.y > b.rim.y - 1)) yield* this.wait(0.1);
+    const lead = birds[0] as this;
+    if (lead === this) this.roostHold = rand(3, 5);
+    yield* this.wait(lead.roostHold + i * 0.1);
+    yield* this.outOf(rim);
   }
 }
 

@@ -691,6 +691,76 @@ const CLAIMS: Claim[] = [
       expect(grazing.length, 'grass in the bill, ashore').toBeGreaterThan(0);
     },
   },
+  // Vaux's Swift (research/birds/apodidae.md).
+  {
+    species: "Vaux's Swift", scene: 'yard', behavior: 'forage',
+    claim: 'Continuous flight in erratic swoops with sudden turns, taking insects on the wing; the stiff wings stay out and beat fast, together',
+    check({ rows }) {
+      expect(rows.every((r) => r.state === 'air' && r.wings === 'open'), 'on the wing the whole time, wings out').toBe(true);
+      expect(rows.some((r) => r.carry !== null), 'takes insects').toBe(true);
+      // Sudden turns: it heads the other way several times.
+      const turns = rows.filter((r, i) => i > 0 && r.facing !== rows[i - 1].facing).length;
+      expect(turns, 'sudden turns').toBeGreaterThanOrEqual(3);
+      // Fast, stiff beats: many a second, in a short stroke (one flap value: both wings beat together).
+      const flaps = rows.map((r) => r.flap);
+      expect(Math.max(...flaps) - Math.min(...flaps), 'a short, stiff stroke').toBeLessThan(0.8);
+      const beats = rows.filter((r, i) => i > 0 && Math.sign(r.flap - 0.12) !== Math.sign(rows[i - 1].flap - 0.12)).length / 2;
+      expect(beats / (rows.length / 30), 'beats a second').toBeGreaterThan(5);
+    },
+  },
+  {
+    species: "Vaux's Swift", scene: 'yard', behavior: 'preen',
+    claim: 'Wings set, coasting a moment between bursts of rapid wingbeats: its glides are short',
+    check({ rows }) {
+      // The glide: the longest run of frames with the wings held still (set). Short pauses in flapping flight don't count.
+      const air = rows.filter((r) => r.state === 'air');
+      let best = [0, 0];
+      for (let i = 1, start = 0; i < air.length; i++) {
+        if (air[i].flap !== air[i - 1].flap) start = i;
+        else if (i - start > best[1] - best[0]) best = [start, i];
+      }
+      const beats = (rs: typeof air) => rs.filter((r, i) => i > 0 && r.flap !== rs[i - 1].flap).length;
+      expect(beats(air.slice(0, best[0])), 'wingbeats before the glide').toBeGreaterThan(5);
+      expect(beats(air.slice(best[1] + 1)), 'wingbeats after the glide').toBeGreaterThan(5);
+      const glide = (best[1] - best[0]) / 30;
+      expect(glide, 'a glide, seconds').toBeGreaterThan(0.3);
+      expect(glide, 'a short glide, seconds').toBeLessThan(3);
+    },
+  },
+  {
+    species: "Vaux's Swift", scene: 'yard', behavior: 'roostDrop',
+    claim: 'The flock swirls above a hollow tree, swooping in as if to enter; the first few drop in and the rest pour after them, feet first with wings held high, and out of sight',
+    check({ birds }) {
+      const rim = { x: 32, y: 34 };
+      const inAt = birds.map((b) => b.rows.find((r) => r.inside > 0)?.t ?? Infinity);
+      expect(inAt.every((t) => t < Infinity), 'every bird goes in').toBe(true);
+      const first = Math.min(...inAt);
+      // A swoop low over the top before any bird goes in.
+      expect(birds.some((b) => b.rows.some((r) => r.t < first - 0.3 && r.inside === 0 && Math.abs(r.x - rim.x) < 2.5 && r.y - rim.y < 5)), 'swoops in as if to enter').toBe(true);
+      const order = [...inAt].sort((a, b) => a - b);
+      expect(order[order.length - 1] - order[2], 'the rest pour in after the first few').toBeGreaterThan(0.5);
+      for (const b of birds) {
+        // The way down: from the first frame below the rim until it is deepest.
+        const i0 = b.rows.findIndex((r) => r.inside > 0);
+        let i1 = i0;
+        while (i1 + 1 < b.rows.length && b.rows[i1 + 1].inside > b.rows[i1].inside) i1++;
+        const drop = b.rows.slice(i0, i1 + 1);
+        expect(drop.length, 'seen dropping in').toBeGreaterThan(0);
+        for (const r of drop) {
+          expect(r.flap, 'wings held high').toBeGreaterThan(0.7);
+          expect(r.pitch, 'feet first').toBeGreaterThan(0.6);
+        }
+        // Deep inside, out of sight, for a while.
+        expect(b.rows.filter((r) => r.inside > 2 * 0.11 * 10).length / 30, 'out of sight, seconds').toBeGreaterThan(1);
+      }
+      // The whole flock in, together, for 3-5 s before the first comes out (owner, 2026-12-13: the loop compresses
+      // the night, but they stay in there a while).
+      const lastIn = Math.max(...birds.map((b) => b.rows.find((r) => r.inside > 0.99)!.t));
+      const firstOut = Math.min(...birds.map((b) => b.rows.find((r) => r.t > lastIn && r.inside < 0.99)?.t ?? Infinity));
+      expect(firstOut - lastIn, 'all inside together, seconds').toBeGreaterThanOrEqual(3);
+      expect(firstOut - lastIn, 'all inside together, seconds').toBeLessThanOrEqual(5.5);
+    },
+  },
   {
     species: 'American Coot', scene: 'beach', behavior: 'bunchUp',
     claim: 'A Bald Eagle flies over; the flock swims together into a tight pack and splashes hard; when the eagle stoops, the birds under it dive',
