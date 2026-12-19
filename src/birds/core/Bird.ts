@@ -730,7 +730,10 @@ export abstract class Bird {
     }
     if (!runs.length) return yield* this.forage();
     const total = runs.reduce((sum, r) => sum + r.hi - r.lo, 0);
-    let along = this.rowSpot(0, total, spacing).x;
+    // The feeders alone, in the order they stand, evenly over the food (no closer than `spacing` body lengths where there is room).
+    const feeders = order.slice(lookouts).sort((p, q) => p.pos.x - q.pos.x);
+    const step = Math.min(total / feeders.length, spacing * this.size);
+    let along = total / 2 + (feeders.indexOf(this) - (feeders.length - 1) / 2) * step;
     const run = runs.find((r) => (along -= r.hi - r.lo) <= 0) ?? runs[runs.length - 1];
     const home = clamp(run.hi + Math.min(0, along), run.lo, run.hi);
     // In a lawn of two foods, the one under it: the narrower one where it is on both.
