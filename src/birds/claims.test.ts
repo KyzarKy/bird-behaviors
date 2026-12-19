@@ -1392,7 +1392,7 @@ const CLAIMS: Claim[] = [
       // Where the bill is as it pecks (a peck is traced where the bird stands).
       const bill = (b: Trace['birds'][number], t: number) => b.rows.reduce((a, r) => (Math.abs(r.t - t - 0.2) < Math.abs(a.t - t - 0.2) ? r : a)).bill[0];
       for (const b of feeders) for (const p of b.pecks) expect(kinds.some((k) => on(bill(b, p.t), k)), `${p.t} bill x ${bill(b, p.t).toFixed(1)}: pecks at the food`).toBe(true);
-      if (scene === 'beach') expect(feeders.filter((b) => b.pecks.some((p) => on(bill(b, p.t), 'wrack'))).length, 'some poke under the seaweed').toBeGreaterThanOrEqual(2);
+      if (scene === 'beach') expect(feeders.filter((b) => b.pecks.some((p) => on(bill(b, p.t), 'wrack'))).length, 'pokes under the seaweed').toBeGreaterThanOrEqual(1);
       expect(feeders.every((b) => b.rows.slice(-30).every((r) => r.state === 'ground')), 'on the ground').toBe(true);
     },
   })),

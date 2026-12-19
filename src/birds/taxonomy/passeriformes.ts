@@ -224,10 +224,12 @@ export class AmericanCrow extends Corvus {
     rank: 'species',
     name: 'Corvus brachyrhynchos',
     common: 'American Crow',
-    note: 'The beach crows of Puget Sound were once split as “Northwestern Crow.” Square tail, steady rowing flight with no soaring, and a plain caw. Outside the nesting season they feed in loose flocks and gather at big shared roosts each night. Winter roosts sometimes number in the hundreds of thousands.',
+    note: 'The beach crows of Puget Sound were once split as “Northwestern Crow.” Square tail, steady rowing flight with no soaring, and a plain caw. Outside the nesting season they feed in loose flocks and gather at big shared roosts each night. Winter roosts sometimes number in the hundreds of thousands. Feeding groups are mostly families of 2–6, sometimes 10–100.',
   };
 
-  static override ecology: Partial<Ecology> = { flockSize: 20, scenes: { yard: 3 }, habitat: 'beach', call: 'caw! caw! caw!', presence: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3] };
+  // A crow is a big bird for one frame: spaced so each one in a feeding group is drawn apart (Langley 2014: feeding
+  // groups of 2-6, sometimes 10-100), fewer are drawn than 20.
+  static override ecology: Partial<Ecology> = { flockSize: 20, flockSpacing: 2.5, scenes: { yard: 3 }, habitat: 'beach', call: 'caw! caw! caw!', presence: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3] };
   static override look: Partial<Look> = { length: 0.45 };
 
   static override behaviors: BehaviorTable<AmericanCrow> = {

@@ -700,7 +700,8 @@ export abstract class Bird {
       }
       const rest = this.restingPose();
       for (let i = 0; i < rounds; i++) {
-        yield* this.poseTo({ neck: rest.neck + 0.3, neckExt: rest.neckExt + 0.15 }, 0.2);
+        // Standing tall, neck stretched up: plainly not feeding.
+        yield* this.poseTo({ neck: rest.neck + 0.5, neckExt: rest.neckExt + 0.3, pitch: rest.pitch + 0.15 }, 0.2);
         yield* this.lookAround(rand(1.6, 2.4));
         this.say(this.ecology.call, 1.2);
         yield* this.poseTo({ beakOpen: 1, head: 0.3 }, 0.1);
