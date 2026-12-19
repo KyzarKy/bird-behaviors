@@ -1352,22 +1352,33 @@ export abstract class Synthliboramphus extends Alcidae {
     const water = this.world.habitat.water;
     if (!water) return;
     yield* this.toWater();
-    const p = this.pose;
+    // Straight up off the water with no run [AU-ANMU], then low and direct over the sea [HKBWS].
     const dir = this.pos.x < 75 ? 1 : -1;
-    const x0 = this.pos.x;
-    const to = clamp(x0 + dir * 10, water.from + 2, 96);
-    p.facing = dir;
-    p.wings = 'open';
-    yield* this.tween(1.4, (t) => {
-      this.pos.x = x0 + (to - x0) * t;
-      p.flap = Math.sin(t * 56);
-      p.stride = Math.sin(t * 40);
-      p.pitch = 0.25;
-      if (Math.random() < 0.3) this.world.burst('splash', this.pos.x, 0, 1, -dir);
-    });
-    yield* this.flyTo({ x: this.within(to + dir * 20, 2), y: 1.8 }, { land: false });
+    yield* this.flyTo({ x: this.within(this.pos.x + dir * 30, 2), y: 1.8 }, { land: false });
     yield* this.toWater();
     yield* this.relax();
+  }
+
+  /**
+   * Feeding rounds on the water: each bird dives on its own, except in one round of three, when they all go under
+   * at almost the same moment ("sometimes dive nearly simultaneously" [AAB-ANMU-LH]).
+   */
+  override *raftTogether(): Script {
+    const start = this.world.time;
+    yield* super.raftTogether(false, { then: () => this.feedRounds(start) });
+  }
+
+  private *feedRounds(start: number): Script {
+    const home = this.pos.x;
+    for (const [k, at] of [8, 15, 22].entries()) {
+      const when = start + at + (k === 1 ? rand(0, 0.3) : rand(-2.5, 2.5));
+      yield* this.wait(Math.max(0, when - this.world.time));
+      // Comes up on the side with more room, so it never surfaces on a neighbour.
+      const others = (this.flock?.birds ?? []).filter((b) => b !== this).map((b) => b.pos.x - home);
+      const room = (side: number) => Math.min(Infinity, ...others.filter((d) => d * side > 0).map(Math.abs));
+      yield* this.diveUnder(this.diveTime, (room(1) >= room(-1) ? 1 : -1) * rand(1, 2), this.diveLeap);
+      yield* this.moveOnGround(home, 1, true);
+    }
   }
 }
 
