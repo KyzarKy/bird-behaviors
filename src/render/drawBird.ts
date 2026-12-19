@@ -274,7 +274,16 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
   ctx.restore();
 
   shape(ctx, k.head, () => ctx.arc(0, 0, hr, 0, TAU));
-  if (k.cap) {
+  if (k.crest === 'fan') {
+    // A crest that grows from a thin stripe trailing behind the head (lowered) to a round disc larger than the rest of
+    // the head (raised): the white (cap) is the crest itself, edged in the head colour, and widens with it. Its front
+    // edge stays behind the eye.
+    const c = p.crest;
+    const cx = -hr * (1.0 - 0.45 * c), cy = hr * (0.35 + 0.35 * c);
+    const rx = hr * (1.0 + 0.35 * c), ry = hr * (0.38 + 1.0 * c);
+    shape(ctx, k.head, () => ctx.ellipse(cx, cy, rx, ry, 0, 0, TAU));
+    if (k.cap) shape(ctx, k.cap, () => ctx.ellipse(cx - hr * 0.25, cy, rx * 0.72, ry * 0.64, 0, 0, TAU), false);
+  } else if (k.cap) {
     shape(ctx, k.cap, () => {
       ctx.arc(0, 0, hr, 0.35, Math.PI);
       ctx.closePath();

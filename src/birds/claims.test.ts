@@ -1620,6 +1620,74 @@ const CLAIMS: Claim[] = [
       }
     },
   },
+  // Hooded Merganser (research/birds/anatidae.md: All About Birds, Audubon, BirdWeb, BirdNote, Johnsgard).
+  {
+    species: 'Hooded Merganser', scene: 'beach', behavior: 'forage',
+    claim: 'Swims with its head underwater, looking for prey, then dives',
+    check({ rows, events }) {
+      const dives = events.filter((e) => e.to === 'under');
+      expect(dives.length, 'dives').toBeGreaterThanOrEqual(2);
+      for (const d of dives) {
+        // In the 2 s before each dive: face under while it swims (2 u, about a quarter body length).
+        const look = rows.filter((r) => r.t > d.t - 2 && r.t < d.t && r.state === 'afloat' && r.head <= -1.2);
+        expect(look.length / 30, `looks before the dive at ${d.t} s`).toBeGreaterThanOrEqual(0.6);
+        const xs = look.map((r) => r.x);
+        expect(Math.max(...xs) - Math.min(...xs), `swims while it looks before the dive at ${d.t} s`).toBeGreaterThanOrEqual(2);
+      }
+    },
+  },
+  {
+    species: 'Hooded Merganser', scene: 'beach', behavior: 'crestFan',
+    claim: 'Fans the crest, shaking his head, and lowers it so it trails behind',
+    check({ rows }) {
+      const up = rows.filter((r, i) => r.crest >= 0.95 && !(i > 0 && rows[i - 1].crest >= 0.95));
+      const down = rows.filter((r, i) => r.crest <= 0.05 && i > 0 && rows[i - 1].crest > 0.05);
+      expect(up.length, 'fans it again and again').toBeGreaterThanOrEqual(3);
+      expect(down.length, 'lowers it after each fan').toBeGreaterThanOrEqual(3);
+      // Shaking: the head swings one way and the other while the crest is up, in more than one round.
+      let shakes = 0;
+      for (const u of up) {
+        const held = rows.filter((r) => r.t >= u.t && r.t < u.t + 1 && r.crest >= 0.95);
+        const swings = held.filter((r, i) => i > 0 && Math.sign(r.head - 0.01) !== Math.sign(held[i - 1].head - 0.01) && Math.abs(r.head) > 0.1);
+        if (swings.length >= 3) shakes++;
+      }
+      expect(shakes, 'shakes his head with the crest up').toBeGreaterThanOrEqual(2);
+    },
+  },
+  {
+    species: 'Hooded Merganser', scene: 'beach', behavior: 'crestFan',
+    claim: 'Jerks the head back until it touches his back, crest raised, with a croak',
+    check({ rows }) {
+      const thrown = (r: Row) => r.neck >= 2.3 && r.neckExt >= 1.3 && r.head >= 1.5 && r.crest >= 0.95 && r.beakOpen >= 0.4;
+      const throws = rows.filter((r, i) => thrown(r) && !(i > 0 && thrown(rows[i - 1])));
+      expect(throws.length, 'head-throws').toBeGreaterThanOrEqual(1);
+      // A jerk: from the upright fan to the back in under a quarter second.
+      for (const t of throws) {
+        const from = [...rows].reverse().find((r) => r.t < t.t && r.neck <= 1.15);
+        expect(t.t - from!.t, `throw at ${t.t} s`).toBeLessThanOrEqual(0.25);
+      }
+    },
+  },
+  {
+    species: 'Hooded Merganser', scene: 'beach', behavior: 'crestFan',
+    claim: 'Courting a hen, with other drakes around her, and the hen bobs her head',
+    check({ rows }) {
+      const withParty = rows.slice(rows.findIndex((r) => r.others.length === 3), -1);
+      expect(withParty.length / 30, 'the party is there').toBeGreaterThan(5);
+      expect(withParty.every((r) => r.others.length === 3 && r.others.every((o) => o[1] === 0)), 'all on the water').toBe(true);
+      const r0 = withParty[0];
+      const hen = r0.others[0][0];
+      // He faces her; the other drakes are one on his side and one beyond her.
+      expect(Math.sign(hen - r0.x), 'faces the hen').toBe(r0.facing);
+      const sides = r0.others.slice(1).map((o) => Math.sign(o[0] - hen));
+      expect(new Set(sides).size, 'drakes on both sides of her').toBe(2);
+      // Her bob: the head dips, again and again.
+      const bobs = withParty.filter((r, i) => r.others[0][5] <= -0.3 && i > 0 && withParty[i - 1].others[0][5] > -0.3);
+      expect(bobs.length, 'the hen bobs').toBeGreaterThanOrEqual(3);
+      // Each other drake fans his crest too.
+      for (const k of [1, 2]) expect(Math.max(...withParty.map((r) => r.others[k][6])), `drake ${k} fans`).toBeGreaterThanOrEqual(0.95);
+    },
+  },
 ];
 
 /** Wings held half-spread and drooping, as a cormorant dries them: out to either side less than a vulture's wide open spread, and hanging a little. */

@@ -2965,10 +2965,11 @@ export abstract class Bird {
   /**
    * Others of its kind beside it, only for a behavior that cannot happen alone (a waxwing hands its
    * berry to a neighbor). They sit still, a body and a half apart, for the behavior to place and move.
-   * Birds that feed in flocks feed alone until the scene has a flock setting.
+   * Birds that feed in flocks feed alone until the scene has a flock setting. `variants` gives each one's plumage in
+   * turn (a hen among drakes); the rest are adults.
    */
-  protected company(n: number, range: [number, number] = this.world.habitat.land): Bird[] {
-    const Kind = this.constructor as new (world: World, stock: boolean) => Bird;
+  protected company(n: number, range: [number, number] = this.world.habitat.land, variants: Variant[] = []): Bird[] {
+    const Kind = this.constructor as new (world: World, stock: boolean, variant?: Variant) => Bird;
     const [lo, hi] = range;
     const gap = this.size * 1.6;
     const flock: Bird[] = [];
@@ -2976,7 +2977,7 @@ export abstract class Bird {
     for (let k = 1; flock.length < n && k < 4 * n + 4; k++) {
       const x = this.pos.x + (k % 2 ? -1 : 1) * gap * Math.ceil(k / 2);
       if (x < lo || x > hi || flock.some((o) => Math.abs(o.pos.x - x) < gap)) continue;
-      const b = new Kind(this.world, false);
+      const b = new Kind(this.world, false, variants[flock.length]);
       b.pos = { x, y: this.pos.y };
       b.airborne = false;
       b.pose.facing = Math.random() < 0.5 ? 1 : -1;
