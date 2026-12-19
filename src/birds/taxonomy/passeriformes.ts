@@ -241,11 +241,11 @@ export class AmericanCrow extends Corvus {
       cue: 'Picks up a shellfish at the tideline, flies almost straight up over rock, dips a little and lets go, then dives after it. It drops the same shell again and again until it breaks, often a little higher each time.',
     },
     feedTogether: {
-      // Earthworms and insects [AAB-OV]; under the seaweed for amphipods on the beach [WB84]; lookouts with a third of
-      // winter flocks [KK83]. "Loose" and "walks across" have no source (research/birds/corvidae.md).
+      // Earthworms and insects [AAB-OV]; under the seaweed for amphipods on the beach [WB84]; 1-2 lookouts with a third
+      // of winter flocks [KK83]. "Loose", "walks across" and where the lookouts sit have no source (research/birds/corvidae.md).
       eats: { yard: ['grassBugs', 'worms'], beach: ['wrack', 'grassBugs'] },
       label: 'Feed as a flock',
-      cue: 'A group feeds on the ground in a field or on a beach, picking up earthworms and insects and poking under seaweed for sand hoppers. Often one or two birds sit above as lookouts.',
+      cue: 'A group feeds on the ground in a field or on a beach, picking up earthworms and insects and poking under seaweed for sand hoppers. Often one or two birds keep watch as lookouts while the rest feed.',
       feeding: true,
       flock: true,
     },
@@ -268,7 +268,7 @@ export class AmericanCrow extends Corvus {
   }
 
   protected override feedInFlock(): Script {
-    return this.feedWithPerchedLookouts(this.flock && this.flock.birds.length >= 8 ? 2 : 1, ['treetop', 'branch', 'snag', 'post'], 1.2);
+    return this.feedWithSentinels(this.flock && this.flock.birds.length >= 8 ? 2 : 1, ['log', 'rock', 'post', 'shrub'], 1.2);
   }
 }
 
