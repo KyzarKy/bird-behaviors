@@ -709,17 +709,36 @@ export abstract class Bird {
       }
       return yield* this.relax();
     }
-    // Its place along all the food in the flock's room, and the food at (or nearest) that place.
-    const sites = this.foods.map((kind) => ({ kind, site: this.world.site(kind) })).filter((s) => s.site);
-    const lo = Math.min(...sites.map((s) => s.site!.x[0]));
-    const hi = Math.max(...sites.map((s) => s.site!.x[1]));
-    const home = this.rowSpot(this.box ? Math.max(lo, this.box.x[0]) : lo, this.box ? Math.min(hi, this.box.x[1]) : hi, spacing).x;
-    const off = (x: [number, number]) => (home < x[0] ? x[0] - home : home > x[1] ? home - x[1] : 0);
-    this.feedOn(sites.reduce((a, b) => (off(b.site!.x) < off(a.site!.x) ? b : a)).kind);
+    // Its place in a row over all the food in the flock's room (the stretches of each food laid end to end), in from
+    // each end by the reach of its bill, so it pecks at the food facing either way; the food at that place is its own.
+    const b = this.box;
+    const reach = this.groundReach;
+    const parts = this.foods
+      .map((kind) => ({ kind, x: this.world.site(kind)?.x }))
+      .filter((p): p is { kind: FoodKind; x: [number, number] } => !!p.x)
+      .map((p) => ({ kind: p.kind, lo: Math.max(p.x[0], b?.x[0] ?? -Infinity) + reach, hi: Math.min(p.x[1], b?.x[1] ?? Infinity) - reach }))
+      .filter((p) => p.hi > p.lo)
+      .sort((p, q) => p.lo - q.lo);
+    // Overlapping foods (worms and grasshoppers in one lawn) are one stretch, the first listed food's.
+    const runs: typeof parts = [];
+    for (const p of parts) {
+      const last = runs[runs.length - 1];
+      if (last && p.lo <= last.hi) last.hi = Math.max(last.hi, p.hi);
+      else runs.push({ ...p });
+    }
+    if (!runs.length) return yield* this.forage();
+    const total = runs.reduce((sum, r) => sum + r.hi - r.lo, 0);
+    let along = this.rowSpot(0, total, spacing).x;
+    const run = runs.find((r) => (along -= r.hi - r.lo) <= 0) ?? runs[runs.length - 1];
+    const home = clamp(run.hi + Math.min(0, along), run.lo, run.hi);
+    // In a lawn of two foods, the one under it: the narrower one where it is on both.
+    const here = parts.filter((p) => home >= p.lo - 0.01 && home <= p.hi + 0.01).sort((p, q) => p.hi - p.lo - (q.hi - q.lo));
+    this.feedOn((here[0] ?? run).kind);
     yield* this.toGround();
-    yield* this.moveOnGround(this.world.clampLand(home));
+    // Kept clear of the others by its place in the row: it walks there exactly, and works the food a step either side.
+    yield* this.moveOnGround(home, 1, true);
     for (let i = 0; i < rounds; i++) {
-      yield* this.moveOnGround(this.foodSpot(2).x);
+      yield* this.moveOnGround(clamp(home + rand(-0.8, 0.8), run.lo, run.hi), 1, true);
       yield* this.peck(Math.ceil(rand(1, 3)));
     }
     yield* this.relax();
