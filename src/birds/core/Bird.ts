@@ -646,7 +646,9 @@ export abstract class Bird {
     if (!f) return;
     const size = Math.max(...f.birds.map((o) => o.size));
     const [lo, hi] = this.world.habitat.land;
-    let [a, b] = this.mealRange(true) ?? [lo + 2, hi - 2];
+    // All of the food's strip, not just the part in the flock's room: the room moves to the roll (below).
+    const all = this.meal && this.world.site(this.meal.kind);
+    let [a, b]: [number, number] = all && all.y === 0 ? [Math.max(lo, all.x[0]), Math.min(hi, all.x[1])] : this.mealRange(true) ?? [lo + 2, hi - 2];
     const brush = this.world.habitat.brush?.x;
     if (brush && brush[1] > a && brush[0] < b) {
       if (brush[0] > (a + b) / 2) b = brush[0] - size * 0.6;
@@ -655,12 +657,18 @@ export abstract class Bird {
     const c = f.center().x;
     const dir = b - c >= c - a ? 1 : -1;
     const [start, end] = dir > 0 ? [a, b] : [b, a];
-    const g = size * spacing;
-    const ahead = size * landing;
+    // A whole flock rolls (never fewer birds to fit the food): packed as close as it takes to leave room for three
+    // leaps along the worms, down to MIN_GAP, never wider than the species' own spacing; a big flock on a short strip
+    // also lands its leapers closer in front (half a body length at least), so the roll goes on for several leaps.
+    const n = Math.max(1, f.birds.length - 1);
+    const g = Math.max(MIN_GAP * size + 0.1, Math.min(size * spacing, (Math.abs(b - a) - 3 * size * landing) / n));
+    const ahead = clamp((Math.abs(b - a) - g * n) / 5, size * 0.5, size * landing);
     const order = [...f.birds].sort((p, q) => p.pos.x * dir - q.pos.x * dir);
     const home = start + dir * g * order.indexOf(this);
     if (this.box && (this.inBoxX(a) !== a || this.inBoxX(b) !== b)) f.moveTo((a + b) / 2);
     yield* this.wait(this.stagger);
+    // The food in the room where it is now.
+    if (this.meal) this.feedOn(this.meal.kind);
     // Flown to (a hop if it is near), not walked: walking, the crowd would stop it short, on top of another.
     if (Math.abs(home - this.pos.x) > 0.5 || !this.onGround) yield* this.flyOver({ x: home, y: this.restY(home) }, { ease: true });
     const finds = f.station(this).rank === 0;
@@ -690,7 +698,8 @@ export abstract class Bird {
         const next = Math.min(...f.birds.filter((o) => o.onGround && o.pos.x * dir > this.pos.x * dir + 0.01).map((o) => o.pos.x * dir), Infinity);
         const down = f.birds.filter((o) => o.airborne && o.claim?.y === 0 && Math.abs(o.pos.x - o.claim.x) <= ahead * 1.05).map((o) => o.claim!.x * dir - ahead);
         const x = Math.min(this.pos.x * dir + rand(0.25, 0.4) * size, next - g, end * dir - ahead, ...down) * dir;
-        if ((x - this.pos.x) * dir > 0.2) {
+        // In a big flock on a short strip the leader feeds where it is and only the leaps take the front on.
+        if ((x - this.pos.x) * dir > 0.2 && (next < Infinity || ahead >= size * landing)) {
           // Where it is going, for a leaper to land in front of.
           walkingTo.set(this, x);
           yield* this.moveOnGround(x);

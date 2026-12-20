@@ -855,7 +855,8 @@ export abstract class Icteridae extends Passeriformes {
       cue: 'Strides across the grass picking up insects, worms and seeds, or along the beach wrack snapping up kelp flies, walking without hopping. A sparrow of similar size hops.',
     },
     rollFeed: {
-      eats: { yard: 'worms', beach: 'wrack' },
+      // Seeds on the lawn in the yard: winter flocks, on seeds then, feed on open ground [AAB].
+      eats: { yard: 'fallenSeed', beach: 'wrack' },
       label: 'Roll across the field',
       cue: 'A feeding flock walks across the grass picking up insects, worms and seeds (or along the beach wrack), and birds at the back keep flying over the rest to land in front, so the flock rolls along the ground.',
       feeding: true,
@@ -951,9 +952,7 @@ export class RedWingedBlackbird extends Agelaius {
     note: 'The male is black with a red and yellow shoulder patch; the female is heavily streaked brown, like a large sparrow. Nests in the wet grass and cattails around Discovery Bay and visits yards in flocks; most visible from March to August. In fall and winter they gather in large flocks, often with other blackbirds and starlings, that feed across fields and gather noisily in the treetops before roosting. In fall and winter they roost with other blackbirds and starlings in flocks of thousands or millions.',
   };
 
-  // Fewer drawn than a real flock: the yard's worm lawn holds a roll (rollFeed) of only three birds this size, each
-  // leaping over the rest in turn without landing on the one in front; more would have to stand on one another.
-  static override ecology: Partial<Ecology> = { flockSize: 30, flockSpacing: 6.5,
+  static override ecology: Partial<Ecology> = { flockSize: 30,
     call: 'chack (a hard, dry note)',
     song: 'conk-la-reeee',
     presence: [1, 1, 2, 3, 3, 3, 3, 3, 2, 2, 1, 1],
@@ -1003,8 +1002,7 @@ export class BrewersBlackbird extends Euphagus {
     note: 'The male is glossy black with a purple head and a pale yellow eye; the female is gray-brown with a dark eye. Uncommon at Gardiner and the Miller Peninsula, in parking lots and farm fields, more often in flocks from spring to fall. Flocks walk across lawns and lots together and gather noisily before roosting.',
   };
 
-  // Fewer drawn than a real flock: the beach's one tree and its snags seat about six this size before roosting (chorus).
-  static override ecology: Partial<Ecology> = { scenes: { beach: 2 }, flockSpacing: 3.5,
+  static override ecology: Partial<Ecology> = { scenes: { beach: 2 },
     call: 'tchk (a hard click)',
     song: 'a creaky, wheezy ksh-eeek',
     presence: [1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1],
