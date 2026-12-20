@@ -1,4 +1,4 @@
-import { clamp, rand, type Bird } from './Bird';
+import { clamp, MIN_GAP, rand, type Bird } from './Bird';
 import { foodsIn } from './food';
 import { behaviorsOf, variantsOf, type SpeciesClass } from './reflect';
 import type { PerchKind, Variant, Vec } from './traits';
@@ -14,7 +14,6 @@ export const FLOCK_CAP = 30;
 export const CROWD = 3;
 
 /** The closest birds squeeze up in a row, in body lengths: overlapping, but each still showing. */
-const TIGHT = 0.3;
 
 /** Juveniles drawn this much smaller than adults in a flock, so they stand out at flock zoom (real ones are nearly full grown). */
 export const JUVENILE_SCALE = 0.82;
@@ -272,7 +271,7 @@ export class Flock {
   /**
    * Seats are only where there is something to sit on (see World.seatsOn), on the perches nearest the flock first.
    * Short of room, longer rows; then the part of the scene with seats for everyone, where the flock's room moves;
-   * then closer together, down to `TIGHT`. Any birds still left over get no seat, and the nearest ones sit.
+   * then closer together, down to `MIN_GAP`. Any birds still left over get no seat, and the nearest ones sit.
    */
   private seatAll(kinds: PerchKind[], perRow: number, gap: number, away: boolean, deep: boolean): Map<Bird, Vec> {
     const { world, flight } = this.lead;
@@ -301,7 +300,10 @@ export class Flock {
     };
     const n = this.birds.length;
     let best: { room: Box; seats: Vec[] } = { room: this.area ?? this.anchor(), seats: [] };
-    for (let apart = gap; best.seats.length < n && apart >= Math.min(gap, this.lead.size * TIGHT); apart *= 0.85) {
+    // Down to where no two seats (at least 0.9 apart, above) are closer than MIN_GAP, that spacing tried last.
+    const tight = Math.min(gap, (this.lead.size * MIN_GAP) / 0.9);
+    for (let apart = gap; best.seats.length < n; apart = apart > tight ? Math.max(tight, apart * 0.85) : 0) {
+      if (!apart) break;
       for (const room of rooms) {
         const f = fill(room, apart);
         if (f.seats.length > best.seats.length) best = f;
