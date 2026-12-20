@@ -4,7 +4,7 @@
  * defined in waterfowl.ts, shorebirds.ts and waterside.ts, and add the orders
  * and families that none of those files has: coots, jaegers and pelicans.
  */
-import { Bird, clamp, rand } from '../core/Bird';
+import { Bird, clamp, MIN_GAP, rand } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
 import { Anatidae, Branta } from './waterfowl';
 import { Alcidae, Charadrius, Scolopacidae } from './shorebirds';
@@ -1382,7 +1382,10 @@ export abstract class Synthliboramphus extends Alcidae {
       // Comes up on the side with more room, so it never surfaces on a neighbour.
       const others = (this.flock?.birds ?? []).filter((b) => b !== this).map((b) => b.pos.x - home);
       const room = (side: number) => Math.min(Infinity, ...others.filter((d) => d * side > 0).map(Math.abs));
-      yield* this.diveUnder(this.diveTime, (room(1) >= room(-1) ? 1 : -1) * rand(1, 2), this.diveLeap);
+      // In a packed raft only as far as the gap leaves, so it never comes up on a neighbour's spot (MIN_GAP).
+      const side = room(1) >= room(-1) ? 1 : -1;
+      const off = Math.min(rand(1, 2), Math.max(0, room(side) - (MIN_GAP * this.size + 0.1)));
+      yield* this.diveUnder(this.diveTime, side * off, this.diveLeap);
       yield* this.moveOnGround(home, 1, true);
     }
   }
@@ -1399,8 +1402,6 @@ export class AncientMurrelet extends Synthliboramphus {
   static override ecology: Partial<Ecology> = {
     // Winter flocks of up to 30 are common (BirdWeb).
     flockSize: 30,
-    // Fewer drawn, so a raft a body length apart fits the beach water ("singly or in small groups", HKBWS).
-    flockSpacing: 3,
     call: 'a thin, whistled chirp, often from a flock',
     presence: [1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2],
   };
