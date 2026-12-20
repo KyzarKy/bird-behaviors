@@ -166,8 +166,11 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     // the bird's body size (research/birds/picidae.md: BirdWeb, Audubon, ML 417418551).
     sap: { x: [85, 87], y: 8, units: [6.6, 7.2, 7.8, 8.4, 9, 9.6].flatMap((y) => SAP_ROW.map((x) => ({ x, y }))) },
     seedHeads: { x: [37, 42], y: 6, units: along(6, 37.6, 41.8).map((p, i) => ({ x: p.x, y: 4.6 + ((i * 5) % 3) * 0.9 })) },
-    // On the open grass, and on into the litter under the shrub (fixed spots, so the layout of everything after is kept).
-    fallenSeed: { x: [33, 56], y: 0, units: [...along(14, 33, 43, 0.12), ...[44.4, 45.9, 47.1, 48.6, 50.2, 51.5, 52.9, 54.6, 55.7].map((x) => ({ x, y: 0.12 }))] },
+    // On the open grass, and on into the litter under the shrub (fixed spots, so the layout of everything after is kept),
+    // and scattered thinner over the rest of the lawn to the left, past the fir's trunk: a winter blackbird flock rolls
+    // across it (Icteridae rollFeed; research/birds/icteridae.md: seeds in winter, flocks feeding on open ground [AAB]).
+    fallenSeed: { x: [5, 56], y: 0, units: [...along(14, 33, 43, 0.12), ...[44.4, 45.9, 47.1, 48.6, 50.2, 51.5, 52.9, 54.6, 55.7].map((x) => ({ x, y: 0.12 })),
+      ...[5.6, 7.3, 8.9, 10.8, 13.1, 14.7, 16.4, 18.6, 20.1, 21.9, 23.8, 25.2, 27.1, 28.9, 30.6, 32.2].map((x) => ({ x, y: 0.12 }))] },
     nectar: { x: [43, 57], y: 8.5, spread: 2.5 },
     grass: { x: [16, 44], y: 0 },
     worms: { x: [14, 44], y: 0 },
