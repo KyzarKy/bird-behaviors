@@ -184,7 +184,9 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     // A sapsucker's wells on the oak: horizontal rows across the trunk, stacked tightly, row above row, in a patch about
     // the bird's body size (research/birds/picidae.md: BirdWeb, Audubon, ML 417418551).
     sap: { x: [85, 87], y: 8, units: [6.6, 7.2, 7.8, 8.4, 9, 9.6].flatMap((y) => SAP_ROW.map((x) => ({ x, y }))) },
-    seedHeads: { x: [37, 42], y: 6, units: along(6, 37.6, 41.8).map((p, i) => ({ x: p.x, y: 4.6 + ((i * 5) % 3) * 0.9 })) },
+    // A patch wide enough for a finch flock to feed on and under (research/birds/fringillidae.md). All but the first six are
+    // at fixed spots, so the layout of everything after is kept.
+    seedHeads: { x: [17, 42], y: 6, units: [...along(6, 37.6, 41.8).map((p, i) => ({ x: p.x, y: 4.6 + ((i * 5) % 3) * 0.9 })), { x: 34.4, y: 5.4 }, { x: 35.2, y: 4.5 }, { x: 36.1, y: 6.2 }, { x: 36.9, y: 5.2 }, ...Array.from({ length: 14 }, (_, i) => ({ x: 17.7 + i * 1.18 + ((i * 3) % 5) * 0.12, y: 4.5 + ((i * 5) % 3) * 0.8 }))] },
     // On the open grass, and on into the litter under the shrub (fixed spots, so the layout of everything after is kept).
     fallenSeed: { x: [33, 56], y: 0, units: [...along(14, 33, 43, 0.12), ...[44.4, 45.9, 47.1, 48.6, 50.2, 51.5, 52.9, 54.6, 55.7].map((x) => ({ x, y: 0.12 }))] },
     // Scattered over the open lawn, past the fir's trunk and up to the shrub: a winter blackbird flock rolls across it

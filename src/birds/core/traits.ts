@@ -75,6 +75,8 @@ export interface FlightProfile {
   cyclePeriod: number;
   /** What the wings do between flap bursts: closed (bounding) or held out (gliding). */
   restPose: 'folded' | 'spread';
+  /** How deep a closed-wing bird's bounds go: a factor on how fast it drops between bursts, and climbs back in them (unset: 1). */
+  boundDepth?: number;
   /** Seconds of flight before it must land. */
   endurance: number;
   /** Highest it will fly, in stage units. */

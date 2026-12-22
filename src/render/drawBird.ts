@@ -468,6 +468,7 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
       ctx.translate(-down - len * 0.45 * p.swallow, 0);
       ctx.rotate(Math.PI / 2);
     }
+    if (p.carryTurn) ctx.rotate(p.carryTurn);
     drawItem(ctx, p.carry, bird.size);
   }
 }
