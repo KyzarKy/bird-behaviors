@@ -1619,6 +1619,8 @@ const CLAIMS: Claim[] = [
         const end = b.rows[b.rows.length - 1];
         expect(Math.abs(end.x - shrub.x), 'in the shrub').toBeLessThan(9);
         expect(end.cover, 'in among its leaves').toBeGreaterThanOrEqual(0.6);
+        const top = Math.max(...HABITATS.yard.foliage.filter((c) => c.y < c.r + 1 && Math.abs(end.x - c.x) < c.r).map((c) => c.y + Math.sqrt(c.r ** 2 - (end.x - c.x) ** 2)));
+        expect((top - end.y + end.depth) / size, 'its feet under the top of them').toBeGreaterThan(0.3);
       });
       expect(threats, 'squabbles').toBe(2);
       posturing.sort((a, b) => a[0] - b[0]);

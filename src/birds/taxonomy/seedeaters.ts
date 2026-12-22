@@ -1422,7 +1422,7 @@ export abstract class Passeridae extends Passeriformes {
 
   /** With the whole flock into the nearest dense shrub, in among its leaves, most out of sight and a few looking out. */
   protected *intoCover(speed = 1): Script {
-    const seat = this.flock ? this.flock.seat(this, ['shrub'], 12, this.size * 0.6, false, true) : this.findPerch(['shrub'], 'near');
+    const seat = this.flock ? this.flock.seat(this, ['shrub'], 12, this.size * 0.45, false, true) : this.findPerch(['shrub'], 'near');
     // On its seat among the leaves, no longer in a row in front of them.
     this.depthTo = 0;
     if (seat) yield* this.flyTo(seat, { speed });
