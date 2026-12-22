@@ -1431,12 +1431,13 @@ export abstract class Bird {
     const dir = toWater ? (f.course.from < (wet![0] + wet![1]) / 2 ? 1 : -1) : f.heading;
     // Nose to tail a little under a body length apart, as long a line as one frame holds (the camera follows the
     // birds while the flock flies, so the line is held to no room).
-    const gap = Math.min(this.size * 1.5, (FRAME.width - this.size) / Math.max(1, n - 1));
+    const gap = Math.min(this.size * 1.5, (FRAME.width - this.size * 1.2) / Math.max(1, n - 1));
     const order = [...f.birds].sort((a, b) => (b.pos.x - a.pos.x) * dir);
     const k = order.indexOf(this);
     const len = (n - 1) * gap;
-    // Every place a little ahead of the bird that takes it, so the line forms up as they go and none turns back.
-    const ahead = order.map((b, i) => b.pos.x * dir + 4 + i * gap);
+    // Every place a little ahead of the bird that takes it, so the line forms up as they go and none turns back;
+    // farther for one dropping off a perch, which needs the room to level off.
+    const ahead = order.map((b, i) => b.pos.x * dir + 4 + Math.max(0, b.pos.y - height) * 0.7 + i * gap);
     const lead0 = dir * clamp(Math.max(...ahead), dir > 0 ? 3 + len : -97, dir > 0 ? 90 : -(10 + len));
     const lead1 = dir > 0 ? 97 : 3;
     const at = (lead: number, b: Bird, i: number) => {
