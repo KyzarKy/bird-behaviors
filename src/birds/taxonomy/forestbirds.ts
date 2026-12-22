@@ -593,8 +593,10 @@ export abstract class Thryomanes extends Troglodytidae {
         yield* this.wait(0.12);
       }
       if (i === 1) side = yield* this.hitch(0, trunk);
-      // Bill into the bark, twice.
+      // Bill into the bark, twice: the first turns up an insect, which shows before the second takes it.
       yield* this.peck(1, 1.15, false);
+      this.reveal(this.billWith(this.peckPose(1.15, null)));
+      yield* this.wait(0.35);
       yield* this.peck(1, 1.15);
       if (i < 2) yield* this.tossDown();
     }
