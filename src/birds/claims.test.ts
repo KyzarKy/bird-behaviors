@@ -2243,6 +2243,9 @@ describe('Turns: foreshortened, never a flip', () => {
     ['Pigeon Guillemot', 'beach', 'fly'],
     ['Band-tailed Pigeon', 'yard', 'wheelTogether'],
     ['Dunlin', 'beach', 'wheelTogether'],
+    ['Sanderling', 'beach', 'wheelTogether'],
+    ['Dunlin', 'beach', 'wheel'],
+    ['Sanderling', 'beach', 'wheel'],
   ];
   for (const [species, scene, key] of TURNING)
     // A plain flight turns only when it heads back the way it faces, so it is checked on more runs.
@@ -2262,4 +2265,116 @@ describe('Turns: foreshortened, never a flip', () => {
         }
       expect(turns, 'turns in the air at least once').toBeGreaterThan(0);
     });
+});
+
+describe('Dunlin and Sanderling', () => {
+  const EDGE = HABITATS.beach.water!.from;
+
+  for (const seed of SEEDS)
+    it(`Dunlin forage, seed ${seed}: short runs, and at each stop the bill goes in several times a second`, () => {
+      const { rows, size } = traceBehavior('Dunlin', 'beach', 'forage', seed);
+      const stops = bouts(rows);
+      expect(stops.length, 'stops to probe').toBeGreaterThanOrEqual(3);
+      for (const { from, to } of stops) {
+        const r = rows.slice(from, to + 1);
+        expect(Math.max(...r.map((q) => q.speed)), 'stands while it probes').toBeLessThan(0.5);
+        // Thrusts: the bill comes from well off the mud down to it.
+        let thrusts = 0, up = false, first = 0, last = 0;
+        for (const q of r) {
+          if (q.bill[1] > 0) up = true;
+          // Into the sand, not just onto it.
+          else if (up && q.bill[1] < -0.05 * size) (up = false), thrusts++ ? (last = q.t) : (first = last = q.t);
+        }
+        expect(thrusts, 'thrusts in one stop').toBeGreaterThanOrEqual(4);
+        expect((thrusts - 1) / (last - first), 'thrusts a second').toBeGreaterThan(3);
+      }
+      for (let i = 1; i < stops.length; i++) {
+        const run = rows.slice(stops[i - 1].to, stops[i].from);
+        expect(Math.max(...run.map((q) => q.speed)) / size, 'runs between stops, body lengths a second').toBeGreaterThan(1.5);
+      }
+      expect(rows.some((q) => q.carry), 'finds something').toBe(true);
+    });
+
+  for (const seed of SEEDS)
+    it(`Sanderling forage, seed ${seed}: down after each wave, a crab, and back up ahead of the next`, () => {
+      const { rows, size } = traceBehavior('Sanderling', 'beach', 'forage', seed);
+      const wave = (i: number) => rows[i].wash! - rows[i - 1].wash!;
+      let down = 0, up = 0, started = false;
+      rows.forEach((r, i) => {
+        const prev = rows[i - 1];
+        if (!prev || r.wash === null || prev.wash === null) return;
+        expect(r.x, `the wash never reaches its feet, ${r.t} s`).toBeLessThan(r.wash);
+        // On its way through the middle of the run, once it is up above the waves to begin with.
+        const mid = EDGE - 9;
+        started ||= r.x < mid - 3;
+        if (!started) return;
+        if (prev.x < mid && r.x >= mid) {
+          expect(wave(i), 'the wave is sliding back').toBeGreaterThan(0);
+          expect(r.speed / size, 'races').toBeGreaterThan(3);
+          down++;
+        }
+        if (prev.x > mid && r.x <= mid) {
+          expect(wave(i), 'the next wave is coming in').toBeLessThan(0);
+          expect(r.speed / size, 'sprints').toBeGreaterThan(3);
+          up++;
+        }
+      });
+      expect([down, up], 'runs down and up').toEqual([4, 4]);
+      expect(rows.filter((r, i) => r.carry && !rows[i - 1]?.carry).length, 'a crab from every wave').toBe(4);
+    });
+
+  for (const species of ['Dunlin', 'Sanderling'])
+    for (const seed of SEEDS)
+      it(`${species} wheelTogether, seed ${seed}: out over the water, turning together, backs then underparts, and back to the shore`, () => {
+        const { birds, size } = traceBehavior(species, 'beach', 'wheelTogether', seed);
+        const lift = birds.map((b) => b.rows.find((r) => r.state === 'air')!.t);
+        expect(Math.max(...lift) - Math.min(...lift), 'the whole flock lifts').toBeLessThan(0.3);
+        const sides = birds.map((b) => {
+          const seen: { t: number; side: number }[] = [];
+          for (const r of b.rows) if (Math.abs(r.bank) > 0.5 && Math.sign(r.bank) !== seen[seen.length - 1]?.side) seen.push({ t: r.t, side: Math.sign(r.bank) });
+          return seen;
+        });
+        for (const [i, b] of birds.entries()) {
+          expect(sides[i].map((s) => s.side), 'underparts, then back, in turn').toEqual([1, -1, 1, -1, 1]);
+          const wheeling = b.rows.filter((r) => r.t >= sides[i][0].t && r.t <= sides[i][4].t);
+          expect(wheeling.filter((r) => r.x > EDGE).length / wheeling.length, 'over the water').toBeGreaterThan(0.9);
+          if (species === 'Sanderling') expect(wheeling.reduce((s, r) => s + r.alt, 0) / wheeling.length / size, 'low, body lengths up').toBeLessThan(2.3);
+          const end = b.rows[b.rows.length - 1];
+          expect(end.state).toBe('ground');
+          const land = b.rows.findIndex((r, k) => k > 30 && r.state === 'ground');
+          if (species === 'Sanderling') expect(Math.abs(b.rows[land].x - end.x), 'comes down on the run').toBeGreaterThan(3);
+        }
+        // Down, no two stand as one bird, nor come down on one another; running up to its place, one may pass another in a moment.
+        const n = birds[0].rows.length;
+        let brief = 0;
+        for (let k = Math.floor(n * 0.8); k < n; k++) {
+          const down = birds.map((b) => b.rows[k]).filter((r) => r.state === 'ground').sort((a, b) => a.x - b.x);
+          for (let i = 1; i < down.length; i++) {
+            const still = down[i].speed < 0.5 && down[i - 1].speed < 0.5;
+            const gap = (down[i].x - down[i - 1].x) / size;
+            if (still) expect(gap, `gap standing, row ${k}`).toBeGreaterThan(MIN_GAP - 0.01);
+            else if (gap < 0.1) brief++;
+          }
+        }
+        // Counted over all 15 birds, in frames of 1/30 s.
+        expect(brief / 30, 'seconds with one bird on another as they run in').toBeLessThan(0.4);
+        for (let k = 0; k < 5; k++) {
+          const at = sides.map((s) => s[k].t);
+          const spread = Math.max(...at) - Math.min(...at);
+          expect(spread, 'the turn ripples through the flock').toBeGreaterThan(0.1);
+          expect(spread, 'and is over in a moment').toBeLessThan(0.5);
+        }
+      });
+
+  for (const species of ['Dunlin', 'Sanderling'])
+    for (const seed of SEEDS)
+      it(`${species} wheel, seed ${seed}: out over the water and down on another stretch of shore`, () => {
+        const { rows, size } = traceBehavior(species, 'beach', 'wheel', seed);
+        expect(Math.max(...rows.map((r) => r.x))).toBeGreaterThan(EDGE + 10);
+        expect(Math.max(...rows.map((r) => r.speed)) / size, 'fast').toBeGreaterThan(4);
+        expect(Math.max(...rows.map((r) => r.alt)) / size, 'low').toBeLessThan(1.5);
+        const end = rows[rows.length - 1];
+        expect(end.state).toBe('ground');
+        expect(Math.abs(end.x - rows[0].x), 'another stretch').toBeGreaterThan(size);
+      });
 });
