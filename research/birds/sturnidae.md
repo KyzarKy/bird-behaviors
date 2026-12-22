@@ -71,7 +71,7 @@ Description now: "Toward dusk the flock flies in a tight, shifting cloud, every 
 ### Used in the app (2026-12-22)
 - Probe: bill in shut, opened in the ground, food seen in the hole [NZ, BTO, MDC]; walks on short grass, two of three walks fast [AAB]. Kelp flies dropped (no source); seaweed kept [BTO]. How far in, how long, and the speeds are drawing choices.
 - Roll: birds at the back overtake the leaders [NZ]. They pass on the wing in the drawing; the cue says only "overtake", since flight rests on a lead-only source. "Packed close" and the beach wrack dropped (no source); yard only.
-- Wheel: gathers from scattered birds [BTO], over the roost [BAL], tilts in the turns [BAL], changes shape [GOOD], neighbors followed [RSPB], drops together into one roost [GOOD]. Number of turns, heights and the 0.4 s a turn takes to run through the flock are drawing choices.
+- Wheel: gathers from scattered birds [BTO], over the roost [BAL], tilts in the turns [BAL], changes shape [GOOD], neighbors followed [RSPB], drops together into one roost [GOOD]. Loops of uneven size, number of turns, heights and the 0.4 s a turn takes to run through the flock are drawing choices.
 
 ### For the browser (All About Birds and video)
 - Roll-feeding: do rear birds fly over the flock, how high, how often; ground spacing in body lengths — https://www.allaboutbirds.org/guide/European_Starling/lifehistory and Macaulay video https://search.macaulaylibrary.org/catalog?taxonCode=eursta&mediaType=video

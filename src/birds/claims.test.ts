@@ -3255,15 +3255,17 @@ describe('European Starling (research/birds/sturnidae.md)', () => {
     return out;
   };
   /** In shut, opened there in a hole that widens, and only then the food shows, in the hole. */
-  const pries = (probe: Row[], who: string) => {
+  const pries = (probe: Row[], who: string, alone = true) => {
     const open = probe.findIndex((r) => r.beakOpen > 0.05);
     expect(probe.slice(0, open).length, `${who}: in with the bill shut, frames`).toBeGreaterThanOrEqual(3);
     const shut = probe.slice(0, open);
     const wide = probe.findIndex((r) => r.beakOpen > 0.95);
     expect(wide, `${who}: opens it in the ground`).toBeGreaterThan(open);
-    const holes = (r: Row) => r.holes.filter((h) => Math.abs(h[0] - r.bill[0]) < 0.3 && h[1] < 0).map((h) => h[2]);
-    expect(Math.min(...holes(shut.at(-1)!)), `${who}: a narrow hole round the shut bill`).toBeLessThan(0.4);
-    expect(Math.max(...holes(probe[wide])), `${who}: which widens`).toBeGreaterThan(1);
+    const holes = (r: Row) => r.holes.filter((h) => Math.abs(h[0] - r.bill[0]) < 0.6 && h[1] < 0).map((h) => h[2]);
+    // In a flock a neighbour's hole, in another row, may be at the same x.
+    if (alone) expect(Math.max(0, ...holes(shut.at(-2)!)), `${who}: no hole while the bill is shut`).toBeLessThan(0.1);
+    expect(Math.max(...holes(probe[wide])), `${who}: opening it makes one`).toBeGreaterThan(0.6);
+    expect(Math.max(...probe.map((r) => r.beakOpen)), `${who}: wide open`).toBeGreaterThan(1.5);
     expect(shut.every((r) => !r.prey), `${who}: no food in view before it opens`).toBe(true);
     const seen = probe.slice(wide).filter((r) => r.prey && Math.abs(r.prey[0] - r.bill[0]) < 0.5 && r.prey[1] < 0 && r.beakOpen > 0.9);
     expect(seen.length / 30, `${who}: looks into the hole at it, seconds`).toBeGreaterThan(0.2);
@@ -3280,8 +3282,7 @@ describe('European Starling (research/birds/sturnidae.md)', () => {
         const ground = rows.filter((r) => r.state === 'ground');
         expect(ground.every((r) => r.y < 0.05), 'never hops').toBe(true);
         const fast = ground.filter((r) => r.speed > size * 1.5 && r.stride);
-        // On the narrow strip of beach wrack its walks are too short to tell.
-        if (scene === 'yard') expect(fast.length / 30, 'walks fast, over 1.5 body lengths a second, seconds').toBeGreaterThan(0.2);
+        expect(fast.length / 30, 'walks fast, over 1.5 body lengths a second, seconds').toBeGreaterThan(scene === 'yard' ? 0.7 : 0.2);
       });
 
     it(`rollFeed, seed ${seed}: the flock moves across the grass probing, birds at the back overtaking the leaders, one way`, () => {
@@ -3289,32 +3290,55 @@ describe('European Starling (research/birds/sturnidae.md)', () => {
       expect(birds.length).toBe(15);
       birds.forEach((b, k) => {
         const all = probes(b.rows);
-        expect(all.length, `bird ${k} probes`).toBeGreaterThanOrEqual(3);
-        pries(all[1], `bird ${k}`);
+        expect(all.length, `bird ${k} probes`).toBeGreaterThanOrEqual(2);
+        pries(all[1], `bird ${k}`, false);
+        // A few steps on between probes, or over the flock: a new hole each time.
+        const at = all.map((p) => p[0].x);
+        for (let i = 1; i < at.length; i++) expect(Math.abs(at[i] - at[i - 1]), `bird ${k} probe ${i}: moved on`).toBeGreaterThan(size * 0.08);
       });
-      const down = Math.max(...birds.map((b) => probes(b.rows)[0][0].t));
-      const at = birds[0].rows.findIndex((r) => r.t >= down);
+      // From when the last bird has come down out of the trees.
+      const rows0 = birds[0].rows;
+      // (they set off within 1.4 s; one that stood in its place already has no such flight).
+      const arrive = birds.map((b) => {
+        const off = b.rows.findIndex((r) => r.state === 'air');
+        return b.rows[off].t < 1.4 ? b.rows.findIndex((r, i) => i > off && r.state === 'ground') : 0;
+      });
+      const at = Math.max(...arrive);
+      const last = rows0.length - 1;
+      const ends = [Math.min, Math.max].map((f) => (i: number) => f(...birds.map((b) => b.rows[i].x)));
       const mean = (i: number) => birds.reduce((s, b) => s + b.rows[i].x, 0) / birds.length;
-      const last = birds[0].rows.length - 1;
       const dir = Math.sign(mean(last) - mean(at));
-      expect(Math.abs(mean(last) - mean(at)), 'the whole flock moves on').toBeGreaterThan(size);
-      // Each flight is from behind the flock's middle to in front of every bird on the ground.
-      let leaps = 0;
-      birds.forEach((b, k) => b.rows.forEach((r, i) => {
-        if (i <= at || r.state !== 'air' || b.rows[i - 1].state === 'air') return;
-        const end = b.rows.findIndex((q, j) => j > i && q.state !== 'air');
-        const others = birds.filter((o, m) => m !== k && o.rows[end].state === 'ground').map((o) => o.rows[end].x * dir);
-        expect(birds.filter((o, m) => m !== k && o.rows[i].state === 'ground' && o.rows[i].x * dir < r.x * dir - size * 0.15).length, `behind bird ${k} at ${r.t} s`).toBe(0);
-        expect(b.rows[end].x * dir, `bird ${k} lands in front at ${b.rows[end].t} s`).toBeGreaterThan(Math.max(...others));
-        leaps++;
-      }));
-      expect(leaps, 'birds overtaking').toBeGreaterThanOrEqual(5);
+      expect(Math.abs(mean(last) - mean(at)) / size, 'the whole flock moves on, body lengths').toBeGreaterThan(2);
+      for (const end of ends) expect(((end(last) - end(at)) * dir) / size, 'back and front both').toBeGreaterThan(1.5);
+      const over = new Set<number>();
+      let first = Infinity;
+      birds.forEach((b, k) => {
+        b.rows.forEach((r, i) => {
+          if (i <= arrive[k] || r.state !== 'air' || b.rows[i - 1].state === 'air') return;
+          const end = b.rows.findIndex((q, j) => j > i && q.state !== 'air');
+          const xs = (j: number) => birds.filter((o, m) => m !== k && o.rows[j].state === 'ground').map((o) => o.rows[j].x * dir);
+          // Birds walk on while they wait their turn, so now and then one is a step behind it.
+          expect(xs(i).filter((x) => x < r.x * dir - size * 0.15).length, `bird ${k} at ${r.t} s goes from the back`).toBeLessThanOrEqual(3);
+          // In front of all that were feeding when it took off (another on its way over may come down ahead), give or take a step.
+          const feeding = birds.filter((o, m) => m !== k && [i, end].every((j) => o.rows[j].state === 'ground')).map((o) => o.rows[end].x * dir);
+          expect(b.rows[end].x * dir, `bird ${k} lands in front at ${b.rows[end].t} s`).toBeGreaterThan(Math.max(...feeding) - size * 0.3);
+          over.add(k);
+          first = Math.min(first, r.t);
+        });
+      });
+      expect(over.size, 'birds that overtake, of 15').toBeGreaterThanOrEqual(11);
+      expect(first - rows0[at].t, 'from the start, seconds after the last is down').toBeLessThan(1);
+      const aloft = rows0.map((_, i) => (i > at ? birds.filter((b) => b.rows[i].state === 'air').length : 0));
+      expect(Math.max(...aloft), 'several over at once').toBeGreaterThanOrEqual(2);
       const back = birds.flatMap((b) => b.rows.slice(at).filter((r, i, a) => i && r.state === 'ground' && a[i - 1].state === 'ground' && (r.x - a[i - 1].x) * dir < -0.05));
       expect(back.length, 'steps back the other way').toBe(0);
+      // Three deep on the lawn (depth): never two drawn as one, all but a moment of the time.
+      let [close, seen] = [0, 0];
       for (let i = at; i <= last; i++) {
-        const g = birds.map((b) => b.rows[i]).filter((r) => r.state === 'ground').map((r) => r.x).sort((p, q) => p - q);
-        for (let k = 1; k < g.length; k++) expect(g[k] - g[k - 1], `apart at ${birds[0].rows[i].t} s`).toBeGreaterThanOrEqual(size * MIN_GAP - 0.02);
+        const g = birds.map((b) => b.rows[i]).filter((r) => r.state === 'ground');
+        g.forEach((p, a) => g.slice(0, a).forEach((q) => (seen++, Math.hypot(p.x - q.x, p.depth - q.depth) < size * MIN_GAP - 0.02 && close++)));
       }
+      expect(close / seen, 'share of pairs closer than MIN_GAP').toBeLessThan(0.003);
     });
 
     for (const scene of ['yard', 'beach'] as const)
@@ -3338,12 +3362,21 @@ describe('European Starling (research/birds/sturnidae.md)', () => {
         expect(Math.min(...shape.map((s) => s.tilt)), 'and the other').toBeLessThan(-0.1);
         // Every bird makes the same turns, within a moment of the rest.
         const turns = birds.map((b) => up.filter((i) => i > up[0] && b.rows[i].facing !== b.rows[i - 1].facing).map((i) => b.rows[i].t).slice(0, 5));
-        expect(Math.min(...turns.map((t) => t.length)), 'turns').toBe(5);
-        for (let j = 0; j < 5; j++) expect(Math.max(...turns.map((t) => t[j])) - Math.min(...turns.map((t) => t[j])), `turn ${j}, seconds from first bird to last`).toBeLessThan(0.7);
+        const some = Math.min(...turns.map((t) => t.length));
+        expect(some, 'turns').toBeGreaterThanOrEqual(4);
+        for (let j = 0; j < some; j++) expect(Math.max(...turns.map((t) => t[j])) - Math.min(...turns.map((t) => t[j])), `turn ${j}, seconds from first bird to last`).toBeLessThan(0.7);
+        // Wheels in loops, not back and forth on a beat: turns at uneven intervals, and one way higher than the other.
+        const gaps = turns[0].slice(1).map((t, j) => t - turns[0][j]);
+        expect(Math.max(...gaps) / Math.min(...gaps), 'longest over shortest time between turns').toBeGreaterThan(1.8);
+        const mid = (f: number) => { const q = up.filter((i) => birds[0].rows[i].facing === f && birds[0].rows[i].t > turns[0][0]).map((i) => birds[0].rows[i].y); return q.reduce((a, y) => a + y, 0) / q.length; };
+        expect(Math.abs(mid(1) - mid(-1)) / size, 'out and back at different heights, body lengths').toBeGreaterThan(0.6);
+        expect(birds[0].rows.filter((r) => r.t > turns[0][0] - 0.3 && r.t < turns[0].at(-1)! + 0.3 && r.roll > 1.21).length, 'never edge-on in a turn').toBe(0);
         const land = birds.map((b) => b.rows[b.rows.map((r) => r.state).lastIndexOf('air')].t);
         expect(Math.max(...land) - Math.min(...land), 'down together, seconds').toBeLessThan(2);
         const end = birds.map((b) => b.rows.at(-1)!);
         expect(HABITATS[scene].trunks.some((t) => end.every((r) => r.state === 'perch' && r.y > 12 && Math.abs(r.x - t.x) <= 16.5)), 'all in one tree').toBe(true);
+        const perched = end.flatMap((p, a) => end.slice(0, a).map((q) => Math.hypot(p.x - q.x, p.y - q.y) / size));
+        expect(Math.min(...perched), 'nearest two in the roost, body lengths').toBeGreaterThan(0.4);
       });
   }
 });

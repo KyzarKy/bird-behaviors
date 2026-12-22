@@ -480,6 +480,8 @@ export const HABITATS: Record<HabitatId, Habitat> = {
       { kind: 'branch', x: 97, y: 24.4 },
       { kind: 'twig', x: 70, y: 17.1 },
       { kind: 'twig', x: 98, y: 19.1 },
+      // The oak's upright limb, for a roosting flock only (Flock.seat).
+      { kind: 'roost', x: 84, y: 31.3 },
       { kind: 'shrub', x: 51, y: 9.2 },
       { kind: 'post', x: 62, y: 6 },
       { kind: 'post', x: 72, y: 6 },
@@ -497,7 +499,8 @@ export const HABITATS: Record<HabitatId, Habitat> = {
     // A bare snag above the beach: bark from the foot to just under the top.
     trunks: [{ x: 8, top: 42, width: 2.2, climb: [2, 38], color: '#8d8478' }],
     // Two bare, broken-off limbs (`snag` perches): a roost snag that seats a small group of vultures sunning together.
-    limbs: [[8, 30, 16, 33, 0.6], [8, 35, 1.5, 37.5, 0.5], [8, 25, 17, 27.5, 0.5]],
+    // The rest are for a big roosting flock (`roost`, Flock.seat): the single birds keep to the perches they had.
+    limbs: [[8, 30, 16, 33, 0.6], [8, 35, 1.5, 37.5, 0.5], [8, 25, 17, 27.5, 0.5], [8, 20, 18, 22, 0.45], [8, 36.5, 14.5, 39, 0.4], [8, 28, 1, 30, 0.4], [8, 21.5, 1, 23.5, 0.45]],
     foliage: [
       { x: 1, y: 7, r: 9, color: '#3a6b45' },
       { x: 15, y: 3, r: 4.5, color: '#4f8a4a' },
@@ -514,6 +517,10 @@ export const HABITATS: Record<HabitatId, Habitat> = {
       { kind: 'branch', x: 16, y: 33.3 },
       { kind: 'snag', x: 1.5, y: 37.8 },
       { kind: 'snag', x: 17, y: 27.8 },
+      { kind: 'roost', x: 18, y: 22.3 },
+      { kind: 'roost', x: 14.5, y: 39.3 },
+      { kind: 'roost', x: 1, y: 30.3 },
+      { kind: 'roost', x: 1, y: 23.8 },
       { kind: 'log', x: 26, y: 1.6 },
       { kind: 'rock', x: 44, y: 3 },
       { kind: 'post', x: 66, y: 9 },

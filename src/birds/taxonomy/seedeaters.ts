@@ -1234,9 +1234,12 @@ export abstract class Sturnidae extends Passeriformes {
 
   /** Walks on, fast twice out of three, and pries (research/birds/sturnidae.md: AAB, NZ, BTO, MDC). */
   *gapeProbe(): Script {
-    yield* this.toGround(10);
+    let x = yield* this.toGroundShort(16);
     for (let i = 0; i < 3; i++) {
-      yield* this.moveOnGround(this.foodSpot(9, 4).x, i ? 1.8 : 1);
+      // Not back to a hole it has already made, where there is room for another.
+      const old = (to: number) => this.world.holes.some((h) => h.by === this && Math.abs(to + Math.sign(to - this.pos.x) * this.groundReach - h.x) < this.size * 0.2);
+      for (let k = 0; i && k < 20 && (!k || old(x)); k++) x = this.foodSpot(9, k < 4 ? 4 : 0).x;
+      yield* this.moveOnGround(x, i === 1 ? 1 : 1.8);
       yield* this.pryOpen();
     }
     yield* this.relax();
@@ -1245,7 +1248,7 @@ export abstract class Sturnidae extends Passeriformes {
   /** The birds at the back pass the leaders on the wing, the only way past them in the drawing (research: NZ says "overtake"). */
   *rollFeed(): Script {
     if (!this.flock) return yield* this.gapeProbe();
-    yield* this.rollAcross(() => this.pryOpen({ look: 0.35 }), 0.29, 0.33, { rows: 3 });
+    yield* this.rollInRows(() => this.pryOpen({ look: rand(0.3, 0.6) }));
   }
 
   /**
@@ -1255,16 +1258,17 @@ export abstract class Sturnidae extends Passeriformes {
   *murmurate(): Script {
     const f = this.flock;
     if (!f) return yield* this.fly();
-    const seat = f.seat(this, ['branch', 'twig', 'snag', 'treetop'], 8, this.size * 0.5);
+    const seat = f.seat(this, ['branch', 'twig', 'snag', 'roost', 'treetop'], 8, this.size * 0.55);
     // The middle of the tree, the same for every bird.
     const roost = f.area ? (f.area.x[0] + f.area.x[1]) / 2 : this.mid;
     const inward = roost > STAGE.width / 2 ? -1 : 1;
-    const y = Math.min(this.flight.ceiling - 12, 33);
-    const turns = [30, 2, 32, 4, 28, 0, 28].map((x, j) => ({ x: clamp(roost, 14, 86) + inward * x, y: y + 4 * Math.sin(j * 1.7) }));
+    // Wide loops and tight ones, so the turns come at uneven intervals; the last leg heads for the roost.
+    const turns = [30, 2, 18, 0, 42, 4].map((x, j) => ({ x: clamp(roost, 14, 86) + inward * x, y: 30 + 2 * Math.sin(j * 1.7) }));
     yield* this.wheelThrough(turns, {
-      speed: 0.9,
+      speed: 0.75,
       spread: { x: 11, y: 5.5 },
       ripple: 0.4,
+      arch: 3.5,
       shape: (j) => ({ x: 0.95 + 0.3 * Math.sin(j * 1.9), y: 0.95 - 0.3 * Math.sin(j * 1.9), tilt: 0.25 * Math.cos(j * 1.3) }),
     });
     yield* this.flyTo(seat ?? this.findPerch(['branch', 'twig', 'snag', 'treetop'], 'near') ?? this.groundSpot(this.pos.x, 8), { ease: true });
