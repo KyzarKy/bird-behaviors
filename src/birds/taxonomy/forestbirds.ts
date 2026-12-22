@@ -556,9 +556,9 @@ export abstract class Thryomanes extends Troglodytidae {
       const seen = !!this.takeLead();
       let x = Array.from({ length: seen ? 1 : 6 }, () => this.foodSpot(13).x).reduce((a, b) => (Math.abs(b - this.pos.x) > Math.abs(a - this.pos.x) ? b : a));
       if (!seen) {
-        // Short of the litter's edge by the length of its head and bill, so it needn't turn round to find leaves.
+        // Short of the litter's edge by the length of its head and bill leaning out, so it needn't turn round to find leaves.
         const dir = Math.sign(x - this.pos.x) || this.pose.facing;
-        const reach = Math.abs(this.billWith(this.restingPose()).x - this.pos.x) + 0.1;
+        const reach = Math.abs(this.billWith({ ...this.restingPose(), neck: 0, head: 0 }).x - this.pos.x) + 0.5;
         const [lo, hi] = this.meal!.site.x;
         x = clamp(x, dir < 0 ? lo + reach : lo, dir > 0 ? hi - reach : hi);
         this.aimAt({ x: x + dir * this.groundReach, y: 0 }, false);
