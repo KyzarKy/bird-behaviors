@@ -372,6 +372,12 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   const lift = afloat ? (p.patter || 0) * b * 1.1 : 0;
 
   ctx.save();
+  // Gone into an opening (a swift into a hollow tree): only what is above its rim shows.
+  if (bird.rim) {
+    ctx.beginPath();
+    ctx.rect(bird.pos.x - 50, bird.rim.y, 100, 100);
+    ctx.clip();
+  }
   ctx.translate(bird.pos.x, bird.pos.y + lift);
   ctx.rotate(p.rotation);
   ctx.scale(p.facing, 1);
