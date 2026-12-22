@@ -861,7 +861,7 @@ export abstract class Loxia extends Fringillidae {
 
   /** Birds in each group that leaves a tree together, and the seconds between groups (research/birds/fringillidae.md: FRN; no figures there). */
   protected partySize = 4;
-  protected partyGap = 1.6;
+  protected partyGap = 1.2;
   protected override fliesAsOne = true;
   protected override callEvery = 1;
 
@@ -991,7 +991,7 @@ export abstract class Loxia extends Fringillidae {
     yield* this.poseTo({ ...this.restingPose(), rotation: 0 }, 0.2);
     // The caller goes first, calling.
     if (this.isCaller) yield* this.callOut(0.1);
-    else yield* this.wait(rand(0.3, 0.7));
+    else yield* this.wait(rand(0.2, 0.5));
     this.room = null;
     const seat = f.seat(this, this.ecology.perches, 5, this.size * 0.6, true);
     if (seat) yield* this.flyOver(seat, { ease: true });
