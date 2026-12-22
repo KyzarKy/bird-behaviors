@@ -211,7 +211,7 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     },
     swarm: { x: [42, 52], y: 15, spread: 2.5 },
     // High over the clearing, between the snag and the oak: where a nighthawk hunts.
-    skySwarm: { x: [34, 72], y: 38, spread: 6 },
+    skySwarm: { x: [32, 74], y: 38, spread: 6 },
     voles: { x: [16, 44], y: 0 },
     flock: { x: [44, 56], y: 4, spread: 4 },
     carrion: { x: [91, 95], y: 0 },
