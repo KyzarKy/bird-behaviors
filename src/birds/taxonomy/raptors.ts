@@ -309,6 +309,7 @@ export abstract class Accipiter extends Accipitridae {
    * past the feet, and it swings round back into cover; the last is carried off to a branch and eaten.
    */
   protected *dashFromCover(quarry: () => Bird, { misses = 2, height = 3.5 }: { misses?: number; height?: number } = {}): Script {
+    let caught = this.pos;
     for (let i = 0; i <= misses; i++) {
       yield* this.intoCover();
       const [lo, hi] = this.mealRange() ?? [44, 56];
@@ -332,7 +333,7 @@ export abstract class Accipiter extends Accipitridae {
       const mid = bird.size * 0.3;
       const to = miss ? { x: meet.x + dir * 3, y: meet.y + 2.5 } : { x: meet.x, y: meet.y - mid };
       const from = this.pos.x;
-      const rise = () => prey.rise(clamp((this.pos.x - from) / (mark.x - from), 0, 1), to);
+      const rise = () => prey.rise(clamp((1.2 * (this.pos.x - from)) / (mark.x - from), 0, 1), to);
       yield* this.alongside(this.flyTo({ x: near + dir * 4, y: height + 5 }, { land: false, speed: 1.3 }), rise, { after: true });
       yield* this.alongside(this.flyTo(mark, { land: false, speed: 1.5, hold: strike }), rise, { after: true });
       this.world.burst('leaf', meet.x, meet.y, 6, dir);
@@ -342,12 +343,19 @@ export abstract class Accipiter extends Accipitridae {
         yield* this.flyTo({ x: mark.x + dir * 7, y: mark.y }, { land: false, speed: 1.1, hold: strike });
         yield* this.flyTo({ x: mark.x + dir * 13, y: 13 }, { land: false });
         yield* this.swingRound(5);
+      } else {
+        caught = this.footTip();
+        // The feet close on its back and it goes along in them for a moment.
+        yield* this.alongside(this.flyTo({ x: mark.x + dir * 5, y: mark.y + 0.5 }, { land: false, speed: 1.1, hold: strike }), () => {
+          const foot = this.footTip();
+          prey.rise(1, { x: foot.x, y: foot.y - mid });
+        }, { after: true });
       }
     }
-    // The bird is a bundle in the feet from here on, as big as its body was.
-    const [size, at] = [this.party[0].size, this.footTip()];
+    // The bird is a bundle in the feet from here on, as big as its body was; the take is where they closed on it.
+    const { size } = this.party[0];
     this.dismiss();
-    this.take(Infinity, at, (2.7 * size) / this.size);
+    this.take(Infinity, caught, (2.7 * size) / this.size);
     yield* this.toPerch(['branch']);
     yield* this.eatCatch();
     yield* this.relax();

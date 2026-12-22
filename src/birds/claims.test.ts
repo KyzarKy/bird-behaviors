@@ -355,10 +355,13 @@ const CLAIMS: Claim[] = [
     claim: 'the birds scatter as it bursts in, and most dashes miss',
     check: ({ rows }) => {
       const all = dashes(rows);
-      expect(all.map((d) => rows[d.end + 3].carry), 'two of three come up empty').toEqual([null, null, 'prey']);
+      expect(all.map((d) => rows[d.end + 9].carry), 'two of three come up empty').toEqual([null, null, 'prey']);
       for (const { run, end } of all) {
         expect(Math.max(...run.slice(-5).map((r) => r.speed)), 'a burst of speed').toBeGreaterThan(40);
-        if (rows[end + 3].carry) continue;
+        // All four on the wing and in view (a sheet's frame reaches some 15 units either way) as it comes down past the shrub.
+        const seen = rows.slice(end - run.length + 1, end + 6).filter((r) => r.others.length && [r.others[0], ...r.flock].every(([x, y]) => y > 1 && Math.abs(x - r.x) < 15 && y - r.y < 12));
+        expect(seen.length / 30, 'seconds with all of them seen flying up').toBeGreaterThan(0.1);
+        if (rows[end + 9].carry) continue;
         const grab = rows.slice(end - 12, end + 12).filter((r) => r.feet > 1);
         expect(grab.length / 30, 'seconds with the feet thrown out').toBeGreaterThan(0.2);
         const miss = Math.min(...grab.map((r) => Math.hypot(r.others[0][0] - r.foot[0], r.others[0][1] - r.foot[1])));
@@ -374,15 +377,16 @@ const CLAIMS: Claim[] = [
       const at = rows.findIndex((r) => r.carry === 'prey');
       const before = rows[at - 1];
       expect(Math.max(...rows.slice(at - 3, at + 1).map((r) => r.feet)), 'feet thrown forward').toBeGreaterThan(1.5);
-      // Its middle, a third of its length over its own feet. The row before the catch is up to 1.3 units of flight short of it.
+      // Its middle, a third of its length over its own feet, stays in them for a moment before it is a bundle.
       const robin = new AmericanRobin(new World(HABITATS.yard)).size;
-      expect(Math.hypot(before.others[0][0] - before.foot[0], before.others[0][1] + robin * 0.3 - before.foot[1]), 'the feet close on the bird where it is').toBeLessThan(2);
+      for (const r of rows.slice(at - 3, at)) expect(Math.hypot(r.others[0][0] - r.foot[0], r.others[0][1] + robin * 0.3 - r.foot[1]), 'the feet on the bird').toBeLessThan(0.8);
       expect(Math.hypot(rows[at].foot[0] - before.foot[0], rows[at].foot[1] - before.foot[1]), 'and hold it there').toBeLessThan(3);
       expect(rows[at].carrySize * 0.2 * size, 'the bundle is as long as the body of the bird').toBeGreaterThan(robin * 0.5);
       expect(rows[at].others.length, 'one bundle, no second bird').toBe(0);
       const perched = rows.findIndex((r, i) => i > at && r.state === 'perch');
       expect(Math.hypot(rows[perched].x - rows[at].x, rows[perched].y - rows[at].y), 'carried well away').toBeGreaterThan(15);
       expect(rows.slice(at, perched).every((r) => r.carry === 'prey')).toBe(true);
+      expect(Math.min(...rows.slice(at, perched).map((r) => r.feet)), 'hanging from the feet, clear of the breast').toBeGreaterThan(0.4);
       expect(pecks.filter((p) => p.t > rows[perched].t).length, 'bites').toBeGreaterThanOrEqual(3);
     },
   },

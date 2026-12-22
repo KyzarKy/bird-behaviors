@@ -91,8 +91,9 @@ export function flockSpots({ site, side, moved: m, away, gathered, flushed }: Fo
     const down = (side > 0 ? hi : lo) + side * (4.7 + 2.5 * i);
     const flying = away > 0 || (m > 0 && m < 1);
     return {
-      x: (lo + dx * (hi - lo)) * (1 - m) + down * m + side * 55 * away,
-      y: (site.y * dy + 1.5) * (1 - m) + 3 * Math.sin(Math.PI * m) + (24 + 5 * i) * away,
+      // Startled, they gather speed as they go, and fan out: the nearest its cover climbs steepest.
+      x: (lo + dx * (hi - lo)) * (1 - m) + down * m + side * 45 * away * away,
+      y: (site.y * dy + 1.5) * (1 - m) + 3 * Math.sin(Math.PI * m) + (40 - 12 * i) * away,
       face: flying ? ((away > 0 ? flushed : gathered) ? side : -side) : i % 2 ? -1 : 1,
       flying,
     };
@@ -300,7 +301,7 @@ export class World {
     this.surf = Math.max(0, Math.min(1, this.surf + (this.surfers.size ? dt : -dt)));
     this.waveTime = this.surf > 0 ? (this.waveTime + dt) % WAVE.every : 0;
     for (const f of this.food) {
-      f.away = Math.max(0, Math.min(1, f.away + (f.flushed ? dt / 1.2 : -dt / 2)));
+      f.away = Math.max(0, Math.min(1, f.away + (f.flushed ? dt / (f.side ? 1.6 : 1.2) : -dt / 2)));
       // Out of the frame it changes places at once.
       f.moved = f.away >= 1 ? +f.gathered : Math.max(0, Math.min(1, f.moved + (f.gathered ? dt : -dt) / 1.5));
     }

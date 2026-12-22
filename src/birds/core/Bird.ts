@@ -2105,8 +2105,8 @@ export abstract class Bird {
     p.neckExt = 1;
     p.head = 0;
     p.stride = p.crouch = p.sweep = 0;
-    // A fish hangs below the belly in the feet; the legs draw back to that from a strike over a few frames.
-    p.feet = p.carry === 'fish' && p.carryInFeet ? HELD_FEET + (p.feet - HELD_FEET) * 0.85 : p.carry === 'prey' ? p.feet * 0.85 : 0;
+    // A fish, or prey too big to tuck up, hangs below the belly in the feet; the legs draw back to that from a strike over a few frames.
+    p.feet = p.carryInFeet && (p.carry === 'fish' || (p.carry === 'prey' && p.carrySize > 1)) ? HELD_FEET + (p.feet - HELD_FEET) * 0.85 : p.carry === 'prey' ? p.feet * 0.85 : 0;
     p.wingTilt = 0;
     if (f.flapBurst && flapping) flapping = this.inBurst();
     if (flapping) {

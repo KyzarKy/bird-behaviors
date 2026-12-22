@@ -901,7 +901,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   if (p.leaves > 0) drawLeaves(ctx, bird);
 }
 
-/** Sprays of the tree's own leaves over a bird hiding in it (Pose.leaves), where the tree is, with one gap its face shows through. */
+/** Sprays of the tree's own leaves over a bird hiding in it (Pose.leaves), where the tree is, with gaps its face, breast, wing and tail show through, so what is seen of it is its own size. */
 function drawLeaves(ctx: Ctx, bird: Bird) {
   const { perches, foliage } = bird.world.habitat;
   const far = (q: { x: number; y: number }) => Math.hypot(q.x - bird.pos.x, q.y - bird.pos.y);
@@ -912,14 +912,16 @@ function drawLeaves(ctx: Ctx, bird: Bird) {
   const R = bird.size * 0.62;
   ctx.save();
   ctx.globalAlpha = Math.min(1, bird.pose.leaves);
-  const face = { x: at.x + bird.pose.facing * bird.size * 0.29, y: at.y + bird.size * 0.65 };
+  // Forward of and above the perch, and how wide, in body lengths.
+  const gaps = [[0.29, 0.69, 0.13], [0.12, 0.36, 0.09], [-0.1, 0.4, 0.1], [-0.36, 0.2, 0.1]];
   for (let i = 0; i < 130; i++) {
     // Evenly over a disc (a sunflower's spiral), drooping outward to either side.
     const r = R * Math.sqrt((i + 0.5) / 130), a = i * 2.4;
-    if (Math.hypot(mid.x + r * Math.cos(a) - face.x, mid.y + r * Math.sin(a) - face.y) < bird.size * 0.17) continue;
+    const x = mid.x + r * Math.cos(a), y = mid.y + r * Math.sin(a);
+    if (gaps.some(([gx, gy, gr]) => Math.hypot(x - at.x - bird.pose.facing * bird.size * gx, y - at.y - bird.size * gy) < bird.size * gr)) continue;
     ctx.fillStyle = i % 4 ? crown.color : '#326240';
     ctx.beginPath();
-    ctx.ellipse(mid.x + r * Math.cos(a), mid.y + r * Math.sin(a), bird.size * 0.13, bird.size * 0.055, -0.5 * Math.sign(Math.cos(a)), 0, TAU);
+    ctx.ellipse(x, y, bird.size * 0.13, bird.size * 0.055, -0.5 * Math.sign(Math.cos(a)), 0, TAU);
     ctx.fill();
   }
   ctx.restore();
