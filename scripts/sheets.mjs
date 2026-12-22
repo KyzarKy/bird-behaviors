@@ -203,7 +203,7 @@ for (const [name, scene, key] of todo) {
 
       bird.update(1 / 60);
       if (withPeek && FOODS[kind]?.hidden) {
-        bird.world.stock([kind]);
+        bird.world.stock(bird.diet());
         const f = bird.world.food.find((f) => f.kind === kind);
         const u = f?.units[Math.floor(Math.random() * f.units.length)];
         if (f) {

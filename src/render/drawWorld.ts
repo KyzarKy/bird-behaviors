@@ -211,7 +211,8 @@ export function drawForeground(ctx: Ctx, world: World) {
         dot(ctx, '#222', 0.16);
         break;
       default:
-        drawItem(ctx, p.kind, 6);
+        ctx.rotate(p.turn ?? 0);
+        drawItem(ctx, p.kind, p.r ?? 6);
     }
     ctx.restore();
   }
