@@ -200,6 +200,17 @@ function plunge(rows: Trace['rows']) {
   return { entry, top, drop: rows.slice(top, entry), after: rows.slice(entry) };
 }
 
+/** An Osprey's hover (`hover`, its legs down), the start of its dive (`top`) and its feet touching the water (`hit`). */
+function ospreyDive(rows: Trace['rows']) {
+  const hover = rows.findIndex((r) => r.feet >= 0.99);
+  const hit = rows.findIndex((r, i) => i > hover && r.foot[1] < 0);
+  let top = hit;
+  while (top > hover && rows[top].y < rows[top - 1].y && rows[top].speed > 5) top--;
+  expect(hover, 'hovers').toBeGreaterThan(0);
+  expect(hit, 'dives').toBeGreaterThan(hover);
+  return { hover, top, hit };
+}
+
 /** Frames of a flock behavior with every bird in the air, as rows of each bird at that frame. */
 function allAloft(birds: Trace['birds']) {
   return birds[0].rows.map((_, i) => birds.map((b) => b.rows[i])).filter((fr) => fr.every((r) => r.state === 'air'));
@@ -381,6 +392,80 @@ const CLAIMS: Claim[] = [
         expect(rows.some((r) => hop(r) && r.t < t && r.t > t - 1), 'hops just before').toBe(true);
         expect(rows.some((r) => hop(r) && r.t > t && r.t < t + 1), 'hops just after').toBe(true);
       }
+    },
+  },
+  {
+    species: 'Osprey', scene: 'beach', behavior: 'forage',
+    claim: 'Flies slowly 30 to 100 feet over the water (high up the stage: heights are relative)',
+    check({ rows, size }) {
+      const { hover } = ospreyDive(rows);
+      const search = rows.slice(0, hover).filter((r) => r.alt > 25 && r.x > 64);
+      expect(search.length / 30, 'searches a while').toBeGreaterThan(2.5);
+      expect(Math.max(...search.map((r) => r.x)) - Math.min(...search.map((r) => r.x)), 'along the water').toBeGreaterThan(20);
+      expect(new Set(search.map((r) => r.facing)).size, 'and back').toBe(2);
+      const pace = search.map((r) => r.speed).sort((a, b) => a - b)[Math.floor(search.length / 2)];
+      expect(pace, 'slowly').toBeLessThan(0.6 * new (SPECIES.find((c) => c.taxon.common === 'Osprey')!)(new World(HABITATS.beach)).cruise);
+      expect(rows[hover].alt / size, 'several body lengths up').toBeGreaterThan(3);
+    },
+  },
+  {
+    species: 'Osprey', scene: 'beach', behavior: 'forage',
+    claim: 'Stops and hovers with its legs dangling',
+    check({ rows, size }) {
+      const { hover, top } = ospreyDive(rows);
+      const hung = rows.slice(hover, top);
+      expect(hung.length / 30, 'for a second or more').toBeGreaterThan(1.5);
+      expect(hung.every((r) => r.speed < 5 && r.wings === 'open'), 'in one place').toBe(true);
+      expect(Math.max(...hung.map((r) => r.x)) - Math.min(...hung.map((r) => r.x))).toBeLessThan(size / 2);
+      expect(hung.every((r) => r.y - r.foot[1] > 0.2 * size), 'legs hanging').toBe(true);
+    },
+  },
+  {
+    species: 'Osprey', scene: 'beach', behavior: 'forage',
+    claim: 'At the last second throws its wings back and its feet forward and hits the water feet-first',
+    check({ rows }) {
+      const { top, hit } = ospreyDive(rows);
+      const fall = rows.slice(top, hit);
+      expect(fall[Math.floor(fall.length / 2)].feet, 'legs out of the way on the way down').toBe(0);
+      const out = fall.findIndex((r, i) => i > fall.length / 3 && r.feet > 0.1);
+      expect((fall.length - out) / 30, 'feet out only in the last second').toBeLessThan(0.6);
+      const last = fall[fall.length - 1];
+      expect(last.feet, 'feet thrust forward').toBeGreaterThan(1.9);
+      expect(last.sweep, 'wings back').toBeGreaterThan(0.8);
+      expect(last.flap, 'and up').toBeGreaterThan(0.6);
+      expect(last.foot[1], 'the talons lowest').toBeLessThan(last.bill[1] - 1);
+      expect((last.foot[0] - last.x) * last.facing, 'and out ahead').toBeGreaterThan(0);
+      const [a, b] = [fall[0], last];
+      expect(Math.abs(b.x - a.x), '45 degrees to nearly vertical').toBeLessThan(a.y - b.y);
+      expect(rows[hit].carry, 'takes the fish as the talons go in').toBe('fish');
+    },
+  },
+  {
+    species: 'Osprey', scene: 'beach', behavior: 'forage',
+    claim: 'In a big splash, going right under',
+    check({ rows, size }) {
+      const { hit } = ospreyDive(rows);
+      const after = rows.slice(hit, hit + 24);
+      expect(Math.max(...after.map((r) => r.splash)), 'spray over a body length high').toBeGreaterThan(size);
+      expect(after.some((r) => r.state === 'under' && r.alt < -0.5 * size && r.bill[1] < -1), 'under to over its back and head').toBe(true);
+    },
+  },
+  {
+    species: 'Osprey', scene: 'beach', behavior: 'forage',
+    claim: 'Rises heavily, shakes like a dog in midair and carries the fish head-first',
+    check({ rows }) {
+      const { hit } = ospreyDive(rows);
+      const up = rows.findIndex((r, i) => i > hit + 5 && r.state === 'air');
+      const shake = rows.findIndex((r, i) => i > up && Math.abs(r.rotation) > 0.1);
+      const climb = rows.slice(up, shake);
+      expect(climb.length / 30, 'takes a while to climb').toBeGreaterThan(0.8);
+      expect(climb.reduce((n, r) => n + r.speed, 0) / climb.length, 'slowly').toBeLessThan(12);
+      const shaking = rows.slice(shake, shake + 30).filter((r) => r.rotation !== 0);
+      const swings = shaking.filter((r, i) => i > 0 && r.rotation * shaking[i - 1].rotation < 0).length;
+      expect(swings, 'to and fro several times').toBeGreaterThanOrEqual(5);
+      expect(shaking.every((r) => r.state === 'air' && r.alt > 5), 'in midair').toBe(true);
+      const perched = rows.findIndex((r, i) => i > shake && r.state === 'perch');
+      expect(rows.slice(hit, perched).every((r) => r.carry === 'fish'), 'fish in its feet all the way').toBe(true);
     },
   },
   {

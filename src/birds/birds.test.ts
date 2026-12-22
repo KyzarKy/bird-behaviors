@@ -893,9 +893,9 @@ describe('food in the scene', () => {
         const track: number[] = [];
         const takes: number[] = [];
         bird.world.eat = (k, where) => {
-          const bill = bird.billTip();
+          const bill = bird.billTip(), talons = bird.footTip();
           // Taken at the bill or the feet, not somewhere the bird isn't.
-          const gap = Math.min(Math.hypot(where.x - bill.x, where.y - bill.y), Math.hypot(where.x - bird.pos.x, where.y - bird.pos.y));
+          const gap = Math.min(Math.hypot(where.x - bill.x, where.y - bill.y), Math.hypot(where.x - bird.pos.x, where.y - bird.pos.y), Math.hypot(where.x - talons.x, where.y - talons.y));
           expect(gap, `takes it ${gap.toFixed(1)} away from its bill and feet`).toBeLessThan(2.5);
           expect(kinds, `takes ${k}, which ${b.key} does not list`).toContain(k);
           const site = siteOf(k);

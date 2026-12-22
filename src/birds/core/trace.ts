@@ -31,6 +31,8 @@ export interface TraceRow {
   tongue: number; tongueSide: number;
   /** Wings swept back toward the tail (0..1) and the pouch swollen with water (0..1). */
   sweep: number; throat: number;
+  /** The legs in flight (Pose.feet: 0 tucked, 1 dangling, 2 thrust forward) and where the talons are. */
+  feet: number; foot: [number, number];
   /** The near wing lowered and the far wing raised by this much flap (Pose.wingTilt): a teeter, or wings held out to either side. */
   wingTilt: number;
   /** How much of the shoulder patch shows (Pose.epaulet: 0 the edge only, 1 raised in full) and how fluffed out the bird is (Pose.puff). */
@@ -140,7 +142,7 @@ export class Tracer implements BirdTrace {
       this.peakAlt = -Infinity;
     }
     this.peakAlt = Math.max(this.peakAlt, alt);
-    const bill = bird.billTip();
+    const bill = bird.billTip(), foot = bird.footTip();
     const w = bird.world;
     const at = w.chased.find((q) => q.by === bird) ?? (w.prey?.by === bird ? w.prey : null);
     const dt = this.rows.length ? t - this.rows[this.rows.length - 1].t : 0;
@@ -153,7 +155,7 @@ export class Tracer implements BirdTrace {
       crest: r2(p.crest), tailAngle: r2(p.tailAngle), tailFan: r2(p.tailFan), beakOpen: r2(p.beakOpen),
       carry: p.carry ?? null, underfoot: p.underfoot, bill: [r2(bill.x), r2(bill.y)],
       tongue: r2(p.tongue * (bird.look.tongueReach ?? 0) * (bird.size / bird.look.length)), tongueSide: r2(p.tongueSide),
-      sweep: r2(p.sweep), throat: r2(p.throat), wingTilt: r2(p.wingTilt), epaulet: r2(p.epaulet), puff: r2(p.puff), eyeShut: r2(p.eyeShut), bank: r2(p.bank), wash: bird.world.surf > 0 ? r2(bird.world.wash) : null,
+      sweep: r2(p.sweep), feet: r2(p.feet), foot: [r2(foot.x), r2(foot.y)], throat: r2(p.throat), wingTilt: r2(p.wingTilt), epaulet: r2(p.epaulet), puff: r2(p.puff), eyeShut: r2(p.eyeShut), bank: r2(p.bank), wash: bird.world.surf > 0 ? r2(bird.world.wash) : null,
       splash: r2(Math.max(0, ...bird.world.particles.filter((q) => q.kind === 'splash').map((q) => q.y))),
       prey: at ? [r2(at.x), r2(at.y)] : null,
       leaping: bird.world.particles.filter((q) => q.kind === 'fish').length,
