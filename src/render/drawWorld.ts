@@ -2,7 +2,7 @@
  * Draws a Habitat from its data. Expects a y-up context scaled to stage units.
  * drawBackdrop goes under the bird, drawForeground over it.
  */
-import { STAGE, type World } from '../birds/core/World';
+import { STAGE, WAVE, type World } from '../birds/core/World';
 import { drawItem } from './drawBird';
 
 const TAU = Math.PI * 2;
@@ -167,6 +167,24 @@ export function drawForeground(ctx: Ctx, world: World) {
     ctx.stroke();
   }
 
+  if (water && world.surf > 0) {
+    // The sand the waves reach is dark and wet, and a thin sheet of water runs up it with foam at its front.
+    const { wash, surf } = world;
+    ctx.fillStyle = `rgba(110, 95, 70, ${0.45 * surf})`;
+    ctx.fillRect(water.from - WAVE.reach, -0.7, WAVE.reach, 0.7);
+    if (water.from - wash > 0.3) {
+      ctx.fillStyle = 'rgba(90, 150, 185, 0.8)';
+      ctx.beginPath();
+      ctx.moveTo(wash, -0.35);
+      ctx.lineTo(wash, 0.15);
+      ctx.lineTo(water.from, 0.55);
+      ctx.lineTo(water.from + 5, 0);
+      ctx.lineTo(water.from, -0.35);
+      ctx.fill();
+      for (let i = 0; i < 6; i++) dot(ctx, '#ffffff', 0.42 - i * 0.045, wash + i * 0.5, 0.2 + (i % 2) * 0.08);
+    }
+  }
+
   for (const p of world.particles) {
     ctx.save();
     ctx.translate(p.x, p.y);
@@ -206,9 +224,9 @@ function blob(ctx: Ctx, f: { x: number; y: number; r: number; color: string }) {
   ctx.fill();
 }
 
-function dot(ctx: Ctx, color: string, r: number) {
+function dot(ctx: Ctx, color: string, r: number, x = 0, y = 0) {
   ctx.fillStyle = color;
   ctx.beginPath();
-  ctx.arc(0, 0, r, 0, TAU);
+  ctx.arc(x, y, r, 0, TAU);
   ctx.fill();
 }
