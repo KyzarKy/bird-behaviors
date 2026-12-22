@@ -142,11 +142,12 @@ export abstract class Gaviidae extends Gaviiformes {
     if (!m || !wet || !this.flock?.on) return yield* this.peerDive();
     const [lo, hi] = [Math.max(wet[0] + 4, this.box?.x[0] ?? 0), Math.min(wet[1], this.box?.x[1] ?? 100)];
     const rank = [...this.group].sort((a, b) => a.pos.x - b.pos.x).indexOf(this);
-    // In three waves, every third bird along the row, so some are up while others are down.
-    yield* this.peerDive(this.rowSpot(lo, hi, 0.9).x, (rank % 3) * 2.4);
+    // In three waves, every third bird along the row: one wave is down while the others look round and dip their heads,
+    // so the birds under water are few enough each to have their own stretch of it.
+    yield* this.peerDive(this.rowSpot(lo, hi, 0.9).x, rank);
   }
 
-  *peerDive(home?: number, wait = 0): Script {
+  *peerDive(home?: number, rank = 0): Script {
     if (!this.world.habitat.water) return;
     const m = this.mealRange();
     const inFlock = !!this.flock?.on;
@@ -155,17 +156,18 @@ export abstract class Gaviidae extends Gaviiformes {
     if (x === null) yield* this.toWater();
     else if (this.afloat) yield* this.moveOnGround(x, 2, true);
     else yield* this.flyOver({ x, y: 0 });
-    if (home !== undefined) yield* this.wait(wait + this.stagger);
     // The head pushed forward and partly under, bill in the water.
     const peer = { neck: -0.4, neckExt: 1.15, head: -0.5, pitch: -0.05 };
-    for (let i = 0; i < this.dives; i++) {
+    // With the flock, a dive each, its wave going down as the last comes up.
+    if (home !== undefined) yield* this.lookAround((rank % 3) * (this.diveTime + 1.2));
+    for (let i = 0; i < (home === undefined ? this.dives : 1); i++) {
       if (!this.peerDips) yield* this.swimPeering(this.chaseDir(), peer, [1.8, 2.4]);
       for (let k = 0; k < this.peerDips; k++) {
         yield* this.poseTo(peer, 0.25);
         yield* this.wait(rand(0.5, 0.8));
         if (k < this.peerDips - 1) yield* this.relax(0.25);
       }
-      yield* this.chaseUnder(this.diveTime, inFlock ? 8 : this.diveSpan, inFlock ? (home ?? x!) : undefined);
+      yield* this.chaseUnder(this.diveTime, inFlock ? 8 : this.diveSpan, inFlock ? (home ?? x!) : undefined, home === undefined ? undefined : { at: (rank + 0.5) / this.group.length, deep: rank % 2 === 1 });
       yield* this.swallowCatch();
       yield* this.relax(0.2);
     }

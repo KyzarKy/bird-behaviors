@@ -2268,9 +2268,10 @@ export abstract class Bird {
   /**
    * Slip under and chase a fish, for `seconds`, up again at `up` (unset: a little on from the catch). It sinks forward
    * without tipping up; the fish flees ahead of the bill, doubles back past the bird, and the bird turns after it and
-   * catches it on the way back. `reach` is how far out the chase goes. In a flock every bird has its own fish.
+   * catches it on the way back. `reach` is how far out the chase goes. In a flock every bird has its own fish, and with
+   * `lane` its own water: `at` (0..1) along the stretch the chases turn in, near the surface or `deep`.
    */
-  protected *chaseUnder(seconds: number, reach: number, up?: number): Script {
+  protected *chaseUnder(seconds: number, reach: number, up?: number, lane?: { at: number; deep: boolean }): Script {
     const m = this.mealRange();
     if (!this.afloat || !m) return yield* this.diveUnder(seconds, this.diveDx(reach));
     const p = this.pose;
@@ -2286,9 +2287,11 @@ export abstract class Bird {
     const near = this.deepEnough + bill;
     const swim = (x: number, facing: number, y: number) => Math.max(y, floorY.call(this.world, Math.min(x, x + facing * bill)) + 0.6);
     // Out as far as leaves the fish water ahead and the catch in the school.
-    const out = dir > 0 ? clamp(Math.max(x0 + reach, m[0] + bill + 3), near + 1, 95 - bill) : clamp(Math.min(x0 - reach, m[1] - bill - 3), near, hi);
-    const back = dir > 0 ? Math.max(out - 5, Math.min(out, Math.max(near, m[0] + bill))) : Math.min(out + 5, Math.max(out, m[1] - bill));
-    const deep = () => Math.min(under, -rand(this.diveDepth * 0.5, this.diveDepth * 0.9));
+    const turns = dir > 0 ? [near + 1, 95 - bill] : [near, m[1] - bill - 1];
+    const out = lane ? turns[0] + (turns[1] - turns[0]) * lane.at : dir > 0 ? clamp(Math.max(x0 + reach, m[0] + bill + 3), near + 1, 95 - bill) : clamp(Math.min(x0 - reach, m[1] - bill - 3), near, hi);
+    const turnBack = lane ? 2.5 : 5;
+    const back = dir > 0 ? Math.max(out - turnBack, Math.min(out, Math.max(near, m[0] + bill))) : Math.min(out + turnBack, Math.max(out, m[1] - bill));
+    const deep = () => (lane ? (lane.deep ? -this.diveDepth : under) : Math.min(under, -rand(this.diveDepth * 0.5, this.diveDepth * 0.9)));
     const yOut = swim(out, dir, deep());
     const yBack = swim(back, -dir, deep());
     p.facing = dir as 1 | -1;

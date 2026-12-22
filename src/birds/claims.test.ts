@@ -765,7 +765,7 @@ const CLAIMS: Claim[] = [
       for (const b of birds) {
         expect(b.rows.some((r) => r.state === 'air'), 'swims to its place').toBe(false);
         const dives = b.events.filter((e) => e.to === 'under');
-        expect(dives.length, 'each dives').toBeGreaterThanOrEqual(2);
+        expect(dives.length, 'each dives').toBeGreaterThanOrEqual(1);
         for (const d of dives) expect(b.rows.some((r) => r.t > d.t - 1 && r.t < d.t && r.bill[1] < 0), 'looks first').toBe(true);
         // Every fish it comes up with was drawn, at its bill as it took it.
         b.rows.forEach((r, i) => {
@@ -775,6 +775,16 @@ const CLAIMS: Claim[] = [
           expect(Math.hypot(q![0] - r.bill[0], q![1] - r.bill[1]), 'at the bill').toBeLessThan(1);
         });
       }
+      // Under water no two on top of each other for more than a moment (a third of a second) as they pass.
+      for (const [i, a] of birds.entries())
+        for (const b of birds.slice(i + 1)) {
+          let on = 0;
+          a.rows.forEach((p, k) => {
+            const q = b.rows[k];
+            on = q && p.state === 'under' && q.state === 'under' && Math.hypot(p.x - q.x, p.y - q.y) < size * MIN_GAP ? on + 1 : 0;
+            expect(on, `one on top of the other under water at ${p.t} s`).toBeLessThanOrEqual(10);
+          });
+        }
       // On the surface no two birds as one, once they have had 2 s to spread out.
       for (let i = 60; i < birds[0].rows.length; i += 5) {
         const xs = birds.map((b) => b.rows[i]).filter((r) => r?.state === 'afloat').map((r) => r.x).sort((a, b) => a - b);
