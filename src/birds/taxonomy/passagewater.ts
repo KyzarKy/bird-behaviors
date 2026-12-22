@@ -4,7 +4,7 @@
  * defined in waterfowl.ts, shorebirds.ts and waterside.ts, and add the orders
  * and families that none of those files has: coots, jaegers and pelicans.
  */
-import { Bird, clamp, MIN_GAP, rand } from '../core/Bird';
+import { Bird, clamp, rand } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
 import { Anatidae, Branta } from './waterfowl';
 import { Alcidae, Charadrius, Scolopacidae } from './shorebirds';
@@ -1364,7 +1364,7 @@ export abstract class Synthliboramphus extends Alcidae {
    */
   override *raftTogether(): Script {
     const start = this.world.time;
-    // A body length apart, so each bird can be told from its neighbours (no source gives the spacing).
+    // A body length apart where there is room; a full flock on the beach water packs to about a quarter of that (no source gives the spacing).
     yield* super.raftTogether(false, { spacing: 1, then: () => this.feedRounds(start) });
   }
 
@@ -1376,13 +1376,7 @@ export abstract class Synthliboramphus extends Alcidae {
       if (k === skip) continue;
       const when = start + at + (k === 1 ? rand(0, 0.3) : rand(-2.5, 2.5));
       yield* this.wait(Math.max(0, when - this.world.time));
-      // Comes up on the side with more room, so it never surfaces on a neighbour.
-      const others = (this.flock?.birds ?? []).filter((b) => b !== this).map((b) => b.pos.x - home);
-      const room = (side: number) => Math.min(Infinity, ...others.filter((d) => d * side > 0).map(Math.abs));
-      // In a packed raft only as far as the gap leaves, so it never comes up on a neighbour's spot (MIN_GAP).
-      const side = room(1) >= room(-1) ? 1 : -1;
-      const off = Math.min(rand(1, 2), Math.max(0, room(side) - (MIN_GAP * this.size + 0.1)));
-      yield* this.diveUnder(this.diveTime, side * off, this.diveLeap);
+      yield* this.diveUnder(this.diveTime, this.surfaceBeside(), this.diveLeap);
       yield* this.moveOnGround(home, 1, true);
     }
   }
