@@ -6,7 +6,7 @@
  */
 import { Bird, clamp, rand } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
-import { Anatidae, Branta } from './waterfowl';
+import { Anatidae, Branta, SPRING_CUE, TIGHT } from './waterfowl';
 import { Alcidae, Charadrius, Scolopacidae } from './shorebirds';
 import { BaldEagle, Charadriiformes, Laridae, Pelecaniformes } from './waterside';
 
@@ -30,11 +30,12 @@ export abstract class Spatula extends Anatidae {
   static override behaviors: BehaviorTable<Spatula> = {
     flyTogether: {
       label: 'Spring up together',
-      cue: 'When startled, the whole flock springs straight up off the water at once, with no run, and climbs away in a tight bunch.',
+      cue: SPRING_CUE('tight bunch'),
     },
   };
 
-  protected override runUp = 2;
+  protected override springUp = 1;
+  protected override airSpread = TIGHT;
 }
 
 export class NorthernShoveler extends Spatula {

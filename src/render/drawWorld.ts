@@ -8,6 +8,9 @@ import { drawItem } from './drawBird';
 const TAU = Math.PI * 2;
 type Ctx = CanvasRenderingContext2D;
 
+/** Height the open water shows in front of the far shore: room for the lanes of a flock on it (LANE in Bird.ts). */
+const OPEN_WATER = 3;
+
 export function drawBackdrop(ctx: Ctx, world: World) {
   const h = world.habitat;
   const { width, top, bottom } = STAGE;
@@ -27,6 +30,9 @@ export function drawBackdrop(ctx: Ctx, world: World) {
     ctx.lineTo(100, 0);
     ctx.lineTo(h.water.from, 0);
     ctx.fill();
+    // The open water in front of it.
+    ctx.fillStyle = '#7fb0c6';
+    ctx.fillRect(h.water.from, 0, width - h.water.from, OPEN_WATER);
   } else {
     // Distant tree line.
     ctx.fillStyle = '#a9c4b0';
@@ -112,6 +118,19 @@ export function drawBackdrop(ctx: Ctx, world: World) {
       ctx.ellipse(x, 0.12 + ((i * 3) % 4) * 0.07, 0.5, 0.16, (i % 5) * 0.4, 0, TAU);
       ctx.fill();
     }
+  }
+
+  if (h.bare) {
+    // Dry earth worn bare of grass, ragged at the edges.
+    const [from, to] = h.bare;
+    for (let i = 0, x = from; x <= to; x += 1.5, i++) oval(ctx, '#c2a57c', x, -0.75 - ((i * 3) % 4) * 0.12, 1.9, 0.75 + ((i * 5) % 3) * 0.12);
+  }
+  // Hollows dug in the soil: a pale rim of loose earth round a dark dish.
+  for (const s of world.scrapes) {
+    ctx.globalAlpha = Math.min(1, (s.until - world.time) / 3);
+    oval(ctx, '#d8c19a', s.x, -s.depth - 0.1, s.w * 0.62 * s.deep, s.w * 0.15 * s.deep);
+    oval(ctx, '#8a6c48', s.x, -s.depth - 0.1, s.w * 0.47 * s.deep, s.w * 0.095 * s.deep);
+    ctx.globalAlpha = 1;
   }
 
   for (const o of h.props) {
@@ -210,7 +229,7 @@ export function drawForeground(ctx: Ctx, world: World) {
     ctx.globalAlpha = Math.min(1, p.life * 3);
     switch (p.kind) {
       case 'dust':
-        dot(ctx, '#b79f7a', 0.3);
+        dot(ctx, '#b79f7a', p.r ?? 0.3);
         break;
       case 'egg':
         // Behind the birds (drawEggs).
@@ -244,6 +263,13 @@ function blob(ctx: Ctx, f: { x: number; y: number; r: number; color: string }) {
   ctx.fillStyle = f.color;
   ctx.beginPath();
   ctx.arc(f.x, f.y, f.r, 0, TAU);
+  ctx.fill();
+}
+
+function oval(ctx: Ctx, color: string, x: number, y: number, rx: number, ry: number) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, TAU);
   ctx.fill();
 }
 

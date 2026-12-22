@@ -70,16 +70,8 @@ const BACK: Record<FoodKind, Draw> = {
       ctx.restore();
     }
   },
-  // Scattered nearer us too, as deep as a flock feeds on it (Bird.depth).
-  fallenSeed: (ctx, f) => {
-    for (const [x, y] of [[0, 0], [0.4, -1.9], [-0.3, -3.8]]) {
-      ctx.save();
-      ctx.translate(x, y);
-      units(ctx, f, (r) => oval(ctx, '#6b5536', 0.16 * r, 0.1 * r));
-      ctx.restore();
-    }
-  },
-  lawnSeed: (ctx, f) => units(ctx, f, (r) => oval(ctx, '#6b5536', 0.16 * r, 0.1 * r)),
+  fallenSeed: seedRows,
+  lawnSeed: seedRows,
   // The flowers themselves are the nectar.
   nectar: nothing,
   grass(ctx, f, world) {
@@ -291,6 +283,18 @@ function units(ctx: Ctx, f: FoodPatch, draw: (r: number) => void) {
     draw(1);
     ctx.restore();
   }
+}
+
+/** Seed on the ground, in three rows as deep as a flock feeds on it (Bird.depth). A seed taken goes from one row only, so a feeding flock always has seed under it. */
+function seedRows(ctx: Ctx, f: FoodPatch) {
+  const rows = [[0, 0], [0.4, -1.9], [-0.3, -3.8]];
+  f.units.forEach((u, i) => rows.forEach(([x, y], row) => {
+    if (u.gone && row === i % rows.length) return;
+    ctx.save();
+    ctx.translate(u.x + x, u.y + y);
+    oval(ctx, '#6b5536', 0.16, 0.1);
+    ctx.restore();
+  }));
 }
 
 type PeekDraw = (ctx: Ctx, p: Peek, t: number, world: World) => void;
