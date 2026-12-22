@@ -2766,9 +2766,12 @@ export abstract class Bird {
    * take without being drawn on top of one. Always true for a bird on its own.
    */
   protected clearOf(p: Vec, gap = 0.5): boolean {
-    const r = this.size * gap;
-    const near = (q: Vec | null) => !!q && Math.hypot(q.x - p.x, q.y - p.y) < r;
-    return !this.flock?.birds.some((b) => b !== this && (near(b.pos) || near(b.claim)));
+    const near = (q: Vec | null, r: number) => !!q && Math.hypot(q.x - p.x, q.y - p.y) < r;
+    const by = (b: Bird, r: number) => b !== this && (near(b.pos, r) || near(b.claim, r));
+    // Birds of other species along with the flock (its first bird's party, see treeToTree) count too, with room for the
+    // sway of one hovering.
+    const f = this.flock;
+    return !f || !(f.birds.some((b) => by(b, this.size * gap)) || f.lead.party.some((b) => by(b, this.size * (gap + 0.25))));
   }
 
   private pickPerch(kinds: PerchKind[], pick: PerchPick): Vec | null {
@@ -3307,6 +3310,7 @@ export abstract class Bird {
       for (let hit = 0; hit < blows; hit++) {
         yield* this.poseTo(back, 0.07);
         yield* this.poseTo(strike, 0.05);
+        yield* this.wait(0.03);
       }
       const at = this.billTip();
       this.world.burst('chip', at.x, at.y, 2, 0, { speed: 0.5 });

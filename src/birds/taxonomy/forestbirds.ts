@@ -87,7 +87,7 @@ export abstract class Paridae extends Passeriformes {
     yield* this.reachFor(cone, reach, { bites: 3, hold: Infinity });
     yield* this.wait(0.2);
     yield* this.toPerch(['branch']);
-    yield* this.hammerHeld({ pitch: -0.4, neck: -1.5, head: -2.1 });
+    yield* this.hammerHeld({ pitch: -0.5, neck: -1.8, head: -2.5 });
     yield* this.relax();
   }
 }

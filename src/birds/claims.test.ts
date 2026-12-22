@@ -2162,14 +2162,15 @@ describe('Chickadees (research/birds/paridae.md)', () => {
         expect(held.length / 30, 'seconds it is held under the feet').toBeGreaterThan(3);
         expect(held.every((r) => r.state === 'perch' && r.carry === 'seed' && r.x === held[0].x)).toBe(true);
         expect(HABITATS.yard.perches.some((q) => q.kind === 'branch' && Math.hypot(q.x - held[0].x, q.y - held[0].y) < 1), 'on a branch').toBe(true);
-        // Blow after blow, the bill tip down to the seed at its feet from clear above it.
-        const at = (r: Row) => Math.hypot(r.bill[0] - r.x, r.bill[1] - r.y) < size * 0.16;
+        // Blow after blow, the bill tip onto the seed between its feet (drawn at 0.03 of its length above the perch) from
+        // clear off it.
+        const at = (r: Row) => Math.hypot(r.bill[0] - r.x - r.facing * size * 0.01, r.bill[1] - r.y - size * 0.03) < size * 0.06;
         const blows = held.filter((r, i) => at(r) && i > 0 && !at(held[i - 1])).length;
         expect(blows, 'blows on the seed').toBeGreaterThanOrEqual(12);
       });
 
       it(`${species} (yard) feedTogether, seed ${seed}: with kinglets and a nuthatch, hanging, calling, needles, twigs and bark, then on to the next tree`, () => {
-        const { birds, rows } = traceBehavior(species, 'yard', 'feedTogether', seed);
+        const { birds, rows, size } = traceBehavior(species, 'yard', 'feedTogether', seed);
         expect(birds.length).toBe(12);
         const [fir, oak] = [(x: number) => x < 45, (x: number) => x > 60];
         for (const [i, b] of birds.entries())
@@ -2190,6 +2191,15 @@ describe('Chickadees (research/birds/paridae.md)', () => {
         // Two kinglets and a nuthatch, near the flock in both trees, gone past the edge at the end.
         for (const k of [0, 1, 2])
           for (const tree of [fir, oak]) expect(rows.filter((r) => r.others[k] && tree(r.others[k][0]) && r.others[k][0] > 0 && r.others[k][0] < 100).length / 30, `guest ${k} in each tree, seconds`).toBeGreaterThan(4);
+        // A hovering guest may sway past a feeding chickadee, but never stays on one so the two read as one bird.
+        for (const k of [0, 1, 2]) {
+          let on = 0;
+          rows.forEach((r, i) => {
+            const o = r.others[k];
+            on = o && birds.some((b) => b.rows[i].state !== 'air' && Math.hypot(b.rows[i].x - o[0], b.rows[i].y - o[1]) < MIN_GAP * size) ? on + 1 : 0;
+            expect(on / 30, `guest ${k} on a chickadee at ${r.t} s, seconds`).toBeLessThan(1);
+          });
+        }
         const last = rows.filter((r) => r.others.length).at(-1)!.others;
         expect(last.every(([x]) => x < -9 || x > 109), 'the guests have left').toBe(true);
       });
