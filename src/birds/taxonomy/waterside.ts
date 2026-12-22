@@ -96,7 +96,7 @@ export abstract class Haliaeetus extends Accipitridae {
     yield* this.snatchAt({ x: first, y: -0.4 });
     // Up and away with it on strong beats, back to the perch to eat.
     this.stroke = { flapDuty: 1 };
-    yield* this.flyTo({ x: first + 10, y: 10 }, { land: false, speed: 0.8, ease: true, hold: { feet: 0 } });
+    yield* this.flyTo({ x: first + 10, y: 10 }, { land: false, speed: 0.8, ease: true });
     yield* this.flyTo(perch, { speed: 0.9 });
     this.stroke = {};
     yield* this.eatCatch(3);

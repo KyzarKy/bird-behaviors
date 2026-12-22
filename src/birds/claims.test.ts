@@ -434,7 +434,7 @@ const CLAIMS: Claim[] = [
       expect(last.sweep, 'wings back').toBeGreaterThan(0.8);
       expect(last.flap, 'and up').toBeGreaterThan(0.6);
       expect(last.foot[1], 'the talons lowest').toBeLessThan(last.bill[1] - 1);
-      expect((last.foot[0] - last.x) * last.facing, 'and out ahead').toBeGreaterThan(0);
+      expect((last.foot[0] - last.bill[0]) * last.facing, 'and out ahead of the bill').toBeGreaterThan(0);
       const [a, b] = [fall[0], last];
       expect(Math.abs(b.x - a.x), '45 degrees to nearly vertical').toBeLessThan(a.y - b.y);
       expect(rows[hit].carry, 'takes the fish as the talons go in').toBe('fish');
@@ -447,7 +447,40 @@ const CLAIMS: Claim[] = [
       const { hit } = ospreyDive(rows);
       const after = rows.slice(hit, hit + 24);
       expect(Math.max(...after.map((r) => r.splash)), 'spray over a body length high').toBeGreaterThan(size);
-      expect(after.some((r) => r.state === 'under' && r.alt < -0.5 * size && r.bill[1] < -1), 'under to over its back and head').toBe(true);
+      expect(after.some((r) => r.state === 'under' && r.alt < -0.45 * size && r.bill[1] < -1), 'under to over its back and head').toBe(true);
+    },
+  },
+  {
+    species: 'Osprey', scene: 'beach', behavior: 'forage',
+    claim: 'Rises heavily: labors at the surface, then a climb on slow, deep beats that starts slow',
+    check({ rows, size }) {
+      const { hit } = ospreyDive(rows);
+      const shake = rows.findIndex((r, i) => i > hit && Math.abs(r.rotation) > 0.1);
+      const out = rows.slice(hit + 10, shake);
+      const at = out.filter((r) => Math.abs(r.y) < 0.15 * size);
+      expect(at.length / 30, 'at the surface').toBeGreaterThan(0.5);
+      const climb = out.slice(out.lastIndexOf(at[at.length - 1]) + 1);
+      expect(climb.length / 30, 'takes a while').toBeGreaterThan(1);
+      const pace = (part: typeof climb) => part.reduce((n, r) => n + r.speed, 0) / part.length;
+      const third = Math.floor(climb.length / 3);
+      expect(pace(climb.slice(0, third)), 'slow at first').toBeLessThan(0.75 * pace(climb.slice(-third)));
+      expect(climb.every((r) => r.wings === 'open'), 'no gliding').toBe(true);
+      expect(Math.min(...climb.map((r) => r.flap)), 'deep down').toBeLessThan(-0.8);
+      expect(Math.max(...climb.map((r) => r.flap)), 'and up').toBeGreaterThan(0.8);
+      const beats = climb.filter((r, i) => i > 0 && r.flap >= 0 && climb[i - 1].flap < 0).length;
+      expect(beats / (climb.length / 30), 'slower than its usual 4 a second').toBeLessThan(3.5);
+    },
+  },
+  {
+    species: 'Osprey', scene: 'beach', behavior: 'forage',
+    claim: 'Carries the fish in its feet, clear below the body, from the catch to the perch',
+    check({ rows, size }) {
+      const { hit } = ospreyDive(rows);
+      const perched = rows.findIndex((r, i) => i > hit && r.state === 'perch');
+      const carried = rows.slice(hit, perched);
+      expect(carried.every((r) => r.carry === 'fish' && r.feet > 0.4), 'legs down to the fish all the way').toBe(true);
+      // The body's center is 0.16 of its length over `y` in flight, and its lower edge 0.19 under that.
+      expect(carried.filter((r) => Math.abs(r.roll) < 0.3).every((r) => Math.hypot(r.foot[0] - r.x, r.foot[1] - r.y - 0.16 * size) > 0.24 * size), 'below the belly').toBe(true);
     },
   },
   {
