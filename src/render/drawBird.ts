@@ -547,8 +547,8 @@ function drawTurnedOwlHead(ctx: Ctx, bird: Bird, hr: number) {
 /** How far level set wings slant along the body for each unit they stand off it. */
 const PLANK = 3.5;
 
-/** A catch in the feet: a fish head first, centered on them, the rest a bundle; `pinned` lies flat under a standing bird. */
-function drawInFeet(ctx: Ctx, item: Item, s: number, x: number, y: number, pinned = false) {
+/** A catch in the feet: a fish head first, centered on them, the rest a bundle, `size` times the usual (Pose.carrySize); `pinned` lies flat under a standing bird. */
+function drawInFeet(ctx: Ctx, item: Item, s: number, x: number, y: number, pinned = false, size = 1) {
   ctx.save();
   // A fish is drawn hanging by the head, 0.27 long; the rest lying level with their tops at 0.
   const fish = item === 'fish' || item === 'bigFish' ? HELD_FISH[item] : 0;
@@ -556,12 +556,13 @@ function drawInFeet(ctx: Ctx, item: Item, s: number, x: number, y: number, pinne
     ctx.translate(x + s * (fish * 0.135 + (pinned ? 0.06 : 0)), y);
     ctx.rotate(-Math.PI / 2);
     s *= fish;
-  } else if (pinned) ctx.translate(s * 0.06, y + s * 0.06);
+  } else if (pinned) ctx.translate(s * 0.06, y + s * (0.06 + 0.12 * (size - 1)));
   else {
-    ctx.translate(x, y);
-    ctx.rotate(Math.PI / 2);
+    // A big one is carried lengthwise under the feet, gripped by its back.
+    ctx.translate(x, y + (size > 1 ? s * 0.05 : 0));
+    if (size <= 1) ctx.rotate(Math.PI / 2);
   }
-  drawItem(ctx, item, s);
+  drawItem(ctx, item, s * size);
   ctx.restore();
 }
 
@@ -580,7 +581,7 @@ function drawFlyingLegs(ctx: Ctx, bird: Bird) {
     ctx.save();
     ctx.translate(foot.x, foot.y);
     ctx.rotate(level);
-    drawInFeet(ctx, carry, L, 0, 0);
+    drawInFeet(ctx, carry, L, 0, 0, false, bird.pose.carrySize);
     ctx.restore();
   }
   ctx.save();
@@ -618,13 +619,14 @@ function drawFlyingLegs(ctx: Ctx, bird: Bird) {
   ctx.restore();
 }
 
-function drawTail(ctx: Ctx, k: Look, a: number, b: number, angle: number, fan: number) {
-  const len = k.tailLength * 2 * a;
+function drawTail(ctx: Ctx, k: Look, a: number, b: number, angle: number, fan: number, hunch = 0) {
+  // Cocked up by a hunched bird, the coverts lift with it and it stands clear of the back.
+  const len = k.tailLength * 2 * a * (1 + 1.6 * hunch);
   const spread = Math.max(fan, k.tailShape === 'fan' ? 0.6 : 0);
   const w0 = b * 0.3;
   const w1 = b * (0.35 + 1.1 * spread);
   ctx.save();
-  ctx.translate(-a * 0.8, b * 0.1);
+  ctx.translate(-a * 0.8, b * (0.1 + 0.4 * hunch));
   ctx.rotate(-angle);
   const outline = () => {
     ctx.moveTo(0, w0);
@@ -673,7 +675,21 @@ function drawTail(ctx: Ctx, k: Look, a: number, b: number, angle: number, fan: n
 /** Every bird of a flock and the others in its story, those farther off first. */
 export function drawBirds(ctx: Ctx, birds: Bird[]) {
   for (const b of [...birds].sort((p, q) => p.depth - q.depth)) {
-    drawBird(ctx, b);
+    if (b.afloat && b.depth < 0) {
+      // Farther out on the water than the edge of it we look in at: what is above its own waterline, then the rest dim
+      // under the surface. Tipped up out there, its head is under a surface we look at from above.
+      const part = (from: number, to: number, alpha: number) => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(b.pos.x - 50, from, 100, to - from);
+        ctx.clip();
+        ctx.globalAlpha = alpha;
+        drawBird(ctx, b);
+        ctx.restore();
+      };
+      part(b.pose.pitch < -0.35 ? 0 : -50, -b.depth, 0.45);
+      part(-b.depth, 100, 1);
+    } else drawBird(ctx, b);
     for (const other of b.party) drawBird(ctx, other);
   }
 }
@@ -697,6 +713,13 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   if (bird.rim) {
     ctx.beginPath();
     ctx.rect(bird.pos.x - 50, bird.rim.y, 100, 100);
+    ctx.clip();
+  }
+  // In among leaves (Pose.cover): it shows only through one gap in them, round its head and breast, closed at 1.
+  if (p.cover) {
+    const head = bird.headPoint();
+    ctx.beginPath();
+    ctx.arc(head.x - p.facing * L * 0.07, head.y - L * 0.06 - bird.depth, L * (1 - p.cover), 0, TAU);
     ctx.clip();
   }
   ctx.translate(bird.pos.x, bird.pos.y + lift - bird.depth);
@@ -723,11 +746,22 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     }
   }
 
+  // Tipped up, its feet kick at the surface to hold its place.
+  for (const foot of bird.tippedFeet ?? []) {
+    ctx.strokeStyle = k.legs;
+    ctx.lineWidth = Math.max(0.15, L * 0.035);
+    ctx.beginPath();
+    ctx.moveTo(b * 0.55 * sin, cy);
+    ctx.lineTo(foot.x, foot.y);
+    ctx.lineTo(foot.x - L * 0.05, foot.y + L * 0.05);
+    ctx.stroke();
+  }
+
   // Legs stay planted while the body pitches above them.
   const standing = !flying && !afloat && !bird.submerged;
   // A catch in the feet of a standing bird is pinned under them, where the bill comes down to it.
   const pinned = standing && p.carry && p.carryInFeet;
-  if (pinned) drawInFeet(ctx, p.carry!, L, 0, L * 0.05, true);
+  if (pinned) drawInFeet(ctx, p.carry!, L, 0, L * 0.05, true, p.carrySize);
   if (standing) {
     const hipX = -a * 0.05 * cos + b * 0.55 * sin;
     const hipY = cy - a * 0.05 * sin - b * 0.55 * cos;
@@ -852,7 +886,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.restore();
   }
 
-  drawTail(ctx, k, a, b, p.tailAngle, p.tailFan);
+  drawTail(ctx, k, a, b, p.tailAngle, p.tailFan, p.hunch);
   if (flying && p.feet > 0.05) drawFlyingLegs(ctx, bird);
 
   // Lying on its belly, the ground is this far below the body's middle.
@@ -890,7 +924,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   }
   ctx.restore();
 
-  if (p.carry && p.carryInFeet && !pinned && !(flying && p.feet > 0.05)) drawInFeet(ctx, p.carry, L, bird.frame.foot.x, bird.frame.foot.y);
+  if (p.carry && p.carryInFeet && !pinned && !(flying && p.feet > 0.05)) drawInFeet(ctx, p.carry, L, bird.frame.foot.x, bird.frame.foot.y, false, p.carrySize);
 
   // Neck and head. The neck angle is in the bird's frame, so the head stays level when the body tips.
   const nx = a * 0.7;
@@ -965,4 +999,52 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   }
 
   ctx.restore();
+  if (p.leaves > 0) drawLeaves(ctx, bird);
+  if (p.cover > 0.4 && p.cover < 1) drawLeavesAround(ctx, bird);
+}
+
+/** Sprays of the tree's own leaves over a bird hiding in it (Pose.leaves), where the tree is, with gaps its face, breast, wing and tail show through, so what is seen of it is its own size. */
+function drawLeaves(ctx: Ctx, bird: Bird) {
+  const { perches, foliage } = bird.world.habitat;
+  const far = (q: { x: number; y: number }) => Math.hypot(q.x - bird.pos.x, q.y - bird.pos.y);
+  const at = perches.filter((q) => q.kind === 'cover').sort((p, q) => far(p) - far(q))[0];
+  if (!at) return;
+  const mid = { x: at.x, y: at.y + bird.size * 0.4 };
+  const crown = [...foliage].sort((p, q) => Math.hypot(p.x - mid.x, p.y - mid.y) - p.r - (Math.hypot(q.x - mid.x, q.y - mid.y) - q.r))[0];
+  const R = bird.size * 0.62;
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, bird.pose.leaves);
+  // Forward of and above the perch, and how wide, in body lengths.
+  const gaps = [[0.29, 0.69, 0.13], [0.12, 0.36, 0.09], [-0.1, 0.4, 0.1], [-0.36, 0.2, 0.1]];
+  for (let i = 0; i < 130; i++) {
+    // Evenly over a disc (a sunflower's spiral), drooping outward to either side.
+    const r = R * Math.sqrt((i + 0.5) / 130), a = i * 2.4;
+    const x = mid.x + r * Math.cos(a), y = mid.y + r * Math.sin(a);
+    if (gaps.some(([gx, gy, gr]) => Math.hypot(x - at.x - bird.pose.facing * bird.size * gx, y - at.y - bird.size * gy) < bird.size * gr)) continue;
+    ctx.fillStyle = i % 4 ? crown.color : '#326240';
+    ctx.beginPath();
+    ctx.ellipse(x, y, bird.size * 0.13, bird.size * 0.055, -0.5 * Math.sign(Math.cos(a)), 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** The leaves round the gap a bird in a shrub shows through (Pose.cover): over the edge of the gap, and across its breast. None outside the shrub. */
+function drawLeavesAround(ctx: Ctx, bird: Bird) {
+  const L = bird.size;
+  const head = bird.headPoint();
+  const x = head.x - bird.pose.facing * L * 0.07;
+  const y = head.y - L * 0.06 - bird.depth;
+  const r = L * (1 - bird.pose.cover);
+  for (let i = 0; i < 26; i++) {
+    // The first 18 round the edge, the rest over the lower part.
+    const turn = i < 18 ? (i / 18) * TAU : Math.PI * (1.12 + (i - 18) * 0.1);
+    const out = i < 18 ? r * (1 + 0.12 * Math.sin(i * 5)) : r * 0.72;
+    const [lx, ly] = [x + Math.cos(turn) * out, y + Math.sin(turn) * out];
+    if (!bird.world.habitat.foliage.some((c) => Math.hypot(lx - c.x, ly - c.y) < c.r)) continue;
+    ctx.fillStyle = ['#4f8a4a', '#3b7139', '#5b9a54'][i % 3];
+    ctx.beginPath();
+    ctx.ellipse(lx, ly, L * 0.1, L * 0.055, turn + i * 1.7, 0, TAU);
+    ctx.fill();
+  }
 }

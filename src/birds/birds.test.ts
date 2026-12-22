@@ -894,7 +894,8 @@ describe('food in the scene', () => {
   // The sapsucker guards its wells: another bird comes in and is chased off (research/birds/picidae.md, AAB life history).
   // A coot comes up with weed and a neighbour chases it, trying to snatch it (research/birds/rallidae.md, TR13).
   // A Merlin runs a small bird down in a chase, following every turn it makes (research/birds/falconidae.md, SOD, RSPB).
-  const NEEDS_OTHERS = new Set(['Merlin:forage', 'Merlin:lowChase', 'Cedar Waxwing:forage', 'American Coot:forage', 'Parasitic Jaeger:forage', 'Heermann’s Gull:pirate', 'Red-breasted Sapsucker:forage']);
+  // A Cooper's Hawk bursts in on a robin-sized bird; most get away (research/birds/accipitridae.md, BW-C, AAB-C, TOL).
+  const NEEDS_OTHERS = new Set(['Cooper’s Hawk:forage', 'Merlin:forage', 'Merlin:lowChase', 'Cedar Waxwing:forage', 'American Coot:forage', 'Parasitic Jaeger:forage', 'Heermann’s Gull:pirate', 'Red-breasted Sapsucker:forage', 'House Sparrow:forage']);
 
   // Bald Eagles carry the first fish up to a high perch to eat, then come back for another (Haliaeetus.snatchFish).
   const EATS_ON_PERCH = new Set(['Bald Eagle:forage']);
@@ -1153,6 +1154,58 @@ describe('food in the scene', () => {
           }
           expect(Math.abs(took! - spot.x), `crab at ${spot.x}, bird from ${from}`).toBeLessThan(1);
         }
+    }));
+
+  // A crab past the end of the sand is out of reach, so a plover takes one nearer. It used to try several places and settle
+  // on a crab at one while it ran to another, and the crab jumped to it or vanished.
+  for (const name of ['Killdeer', 'Black-bellied Plover', 'Semipalmated Plover'])
+    it(`${name}: the crab it settles on stays put until it is taken`, () =>
+      seeded(3, () => {
+        for (let run = 0; run < 100; run++) {
+          const bird = make(SPECIES.find((c) => c.taxon.common === name)!, 'beach');
+          const world = bird.world;
+          bird.update(1 / 60);
+          world.peek = { kind: 'sandCritters', x: 55 + Math.random() * 3, y: 0, t: 1, seconds: 2 };
+          let taken = false;
+          world.eat = () => void (taken = true);
+          bird.perform('forage');
+          let last = world.prey && { ...world.prey };
+          for (let i = 0; i < 60 * 30 && bird.current; i++) {
+            world.step(1 / 60);
+            bird.update(1 / 60);
+            if (taken) break;
+            const q = world.prey;
+            if (last) expect(q && Math.abs(q.x - last.x), `run ${run}, crab at ${last.x}`).toBeLessThan(2);
+            else if (!q) expect(world.peek, `run ${run}`).not.toBeNull();
+            last = q && { ...q };
+          }
+        }
+      }));
+
+  // Coming up steeply right under an insect, a bird used to take it on the side it was facing away from, behind its bill.
+  it('a Common Nighthawk has its bill at each insect it takes, and stays by the swarm', () =>
+    seeded(5, () => {
+      for (let run = 0; run < 300; run++) {
+        const bird = make(SPECIES.find((c) => c.taxon.common === 'Common Nighthawk')!, 'yard');
+        const margin = Math.max(8, bird.size);
+        const { x } = bird.world.site('skySwarm')!;
+        bird.update(1 / 60);
+        let takes = 0;
+        bird.world.eat = (_, w) => {
+          takes++;
+          const bill = bird.billTip();
+          expect(Math.hypot(w.x - bill.x, w.y - bill.y), `run ${run}`).toBeLessThan(0.5);
+        };
+        bird.perform('forage');
+        while (bird.current && takes < 9) {
+          bird.world.step(1 / 60);
+          bird.update(1 / 60);
+          if (!takes) continue;
+          expect(bird.billTip().x, `run ${run}`).toBeGreaterThan(x[0] - margin);
+          expect(bird.billTip().x, `run ${run}`).toBeLessThan(x[1] + margin);
+        }
+        expect(takes).toBe(9);
+      }
     }));
 
   it('puts back what a bird took once its behavior is over', () => {
