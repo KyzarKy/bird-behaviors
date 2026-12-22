@@ -915,7 +915,7 @@ describe('food in the scene', () => {
         // Where the bill (or the feet, for a catch in the talons) was each frame.
         const track: number[] = [];
         const takes: number[] = [];
-        bird.world.eat = (k, where) => {
+        bird.world.eat = (k, where, by) => {
           const bill = bird.billTip(), talons = bird.footTip();
           // Taken at the bill or the feet, not somewhere the bird isn't.
           const gap = Math.min(Math.hypot(where.x - bill.x, where.y - bill.y), Math.hypot(where.x - bird.pos.x, where.y - bird.pos.y), Math.hypot(where.x - talons.x, where.y - talons.y));
@@ -935,7 +935,7 @@ describe('food in the scene', () => {
           }
           const patch = bird.world.food.find((f) => f.kind === k)!;
           const left = patch.units.filter((u) => !u.gone).length;
-          eat(k, where);
+          eat(k, where, by);
           // A berry, a seed, a mussel: the piece it took is gone from the scene.
           if (left) expect(patch.units.filter((u) => !u.gone).length, `takes no ${k} from where it pecks`).toBe(left - 1);
         };

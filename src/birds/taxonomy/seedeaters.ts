@@ -860,8 +860,8 @@ export abstract class Loxia extends Fringillidae {
   };
 
   /** Birds in each group that leaves a tree together, and the seconds between groups (research/birds/fringillidae.md: FRN; no figures there). */
-  protected partySize = 4;
-  protected partyGap = 1.2;
+  protected partySize = 5;
+  protected partyGap = 1.5;
   protected override fliesAsOne = true;
   protected override callEvery = 1;
 
@@ -871,9 +871,9 @@ export abstract class Loxia extends Fringillidae {
     return 2 * rank - (side === 1 ? 1 : 0);
   }
 
-  /** One in each group, and the flock's first bird. */
+  /** Two in each group, and the flock's first bird. */
   protected override get isCaller(): boolean {
-    return this.place % this.partySize === 0 || this.flock?.lead === this;
+    return this.place % this.partySize < 2 || this.flock?.lead === this;
   }
 
   override forage(): Script {
@@ -938,6 +938,23 @@ export abstract class Loxia extends Fringillidae {
     return true;
   }
 
+  /** Up to a free twig about a step away, upright, to set off from. Stays where it is if there is none. */
+  private *climbOff(): Script {
+    const twigs = this.world.food.flatMap((f) => (f.kind === 'cones' ? f.units.map((u) => ({ x: u.x, y: u.y + CONE_TWIG.up })) : []));
+    // Where its bill will be as it sits there.
+    const bill = (t: Vec) => this.billWith({ ...this.restingPose(), rotation: 0, facing: t.x > this.pos.x ? 1 : -1 }, t);
+    const near = twigs.filter((t) => {
+      const d = Math.hypot(t.x - this.pos.x, t.y - this.pos.y) / this.size;
+      return d > 0.45 && d < 0.7;
+    });
+    const free = [0.65, 0.5, MIN_GAP + 0.1].map((gap) => near.filter((t) => this.hasRoom(bill(t), t, false, gap))).find((ts) => ts.length);
+    if (!free) return;
+    const to = free.reduce((a, b) => (b.y > a.y ? b : a));
+    this.room = this.roomAt(bill(to), to, false);
+    yield* this.billClimb(to, twigs, CONE_TWIG.half);
+    yield* this.poseTo({ ...this.restingPose(), rotation: 0 }, 0.2);
+  }
+
   /**
    * The crossed bill at work, step by step as Benkman (1987) saw it: slid in between two scales with a biting motion, the
    * lower jaw pushed sideways to part them, driven deeper and pushed again, then the tongue in for the loose seed.
@@ -974,19 +991,22 @@ export abstract class Loxia extends Fringillidae {
     // The room takes in the whole crown.
     if (f.lead === this) f.moveTo(12, 27);
     const place = this.place;
-    const leave = start + 17 + Math.floor(place / this.partySize) * this.partyGap;
+    const leave = start + 18 + Math.floor(place / this.partySize) * this.partyGap;
     yield* this.wait(this.stagger * 1.5);
     let hang = place % 2 === 0;
     let at = false;
     while (this.world.time < leave - 7) {
       const seeds = Math.random() < 0.5 ? 1 : 2;
-      // With no time for another cone it goes on at this one until its group leaves.
-      const more = (n: number) => this.world.time < leave - 4 && (n < seeds || this.world.time > leave - 7);
+      // With no time for another cone it goes on at this one until shortly before its group leaves.
+      const more = (n: number) => this.world.time < leave - 6 && (n < seeds || this.world.time > leave - 7);
       const fed: boolean = (yield* this.pryCone(hang, more, at)) || (yield* this.pryCone(!hang, more, at));
       if (!fed) yield* this.lookAround(0.5);
       at ||= fed;
       hang = !hang;
     }
+    // Done with its last cone, it climbs up to go.
+    yield* this.wait(leave - 2.5 - this.world.time);
+    if (this.world.time < leave - 1.2) yield* this.climbOff();
     yield* this.wait(leave - this.world.time);
     yield* this.poseTo({ ...this.restingPose(), rotation: 0 }, 0.2);
     // The caller goes first, calling.

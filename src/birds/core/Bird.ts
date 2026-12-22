@@ -3891,6 +3891,8 @@ export abstract class Bird {
       });
       p.stride = p.beakOpen = 0;
     }
+    // However it turned on the way, the short way back upright.
+    p.rotation = angleDiff(p.rotation, 0);
   }
 
   /**
