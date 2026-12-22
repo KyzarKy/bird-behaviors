@@ -2286,6 +2286,108 @@ describe('Chickadees (research/birds/paridae.md)', () => {
     });
 });
 
+describe('American Pipit (research/birds/motacillidae.md)', () => {
+  const PIPIT = 'American Pipit';
+  /** Tail pumps in these rows: the tail goes from below its rest to above it (rest is level, 0). */
+  const pumps = (rows: Row[]) => {
+    let down = false;
+    let n = 0;
+    for (const r of rows) {
+      if (r.tailAngle < -0.15) down = true;
+      else if (down && r.tailAngle > 0.15) (down = false), n++;
+    }
+    return n;
+  };
+  /** Its flush: its last flight, from the row it leaves the ground to the one it lands on. */
+  const flushOf = (rows: Row[]) => {
+    const top = rows.map((r) => r.state).lastIndexOf('air');
+    let up = top;
+    while (rows[up - 1].state === 'air') up--;
+    let down = top;
+    while (rows[down].state === 'air') down++;
+    return { up, down };
+  };
+  /** Up calling, round in a circle and down in steps to where it rose. */
+  const flushes = (rows: Row[], who: string, levels: number) => {
+    const { up, down } = flushOf(rows);
+    const air = rows.slice(up, down);
+    expect(rows.slice(up - 15, up).some((r) => r.beakOpen > 0.9), `${who} calls just before it takes wing`).toBe(true);
+    expect(air.slice(0, 15).some((r) => r.tailFan > 0.9 && r.pitch > 0.5), `${who} springs up with its tail spread`).toBe(true);
+    expect(Math.abs(rows[down].x - rows[up - 1].x), `${who} lands near where it rose`).toBeLessThan(3);
+    // Round and round: it turns over in the air, high up, at least three times (half a circle each).
+    const high = air.filter((r) => r.y > 8);
+    expect(high.filter((r, i) => i > 0 && r.facing !== high[i - 1].facing).length, `${who} circles`).toBeGreaterThanOrEqual(3);
+    // Down in steps: after the circle, level stretches (falling under 4 units a second) between steep drops (over 8).
+    const last = air.map((r) => r.y > 11).lastIndexOf(true);
+    let steps = 0;
+    let dropping = false;
+    for (let i = last + 1; i < air.length; i++) {
+      const vy = (air[i].y - air[i - 1].y) * 30;
+      if (vy < -8) dropping = true;
+      else if (vy > -4 && dropping && air[i].y > 1.5) (dropping = false), steps++;
+    }
+    expect(steps, `${who} levels off on the way down`).toBeGreaterThanOrEqual(levels);
+    return air;
+  };
+
+  for (const seed of SEEDS) {
+    it(`forage, seed ${seed}: walks nodding, the tail wagging down and up almost without pause walking and standing, pecks up insects, and runs at one`, () => {
+      const { rows, size, pecks } = traceBehavior(PIPIT, 'yard', 'forage', seed);
+      const ground = rows.filter((r) => r.state === 'ground');
+      expect(ground.every((r) => r.y < 0.05), 'never hops').toBe(true);
+      const walking = ground.filter((r) => r.speed > 1);
+      const standing = ground.filter((r) => r.speed < 0.1);
+      expect(pumps(walking) / (walking.length / 30), 'pumps a second, walking').toBeGreaterThan(1.2);
+      expect(pumps(standing) / (standing.length / 30), 'pumps a second, standing').toBeGreaterThan(1.2);
+      let still = 0;
+      let longest = 0;
+      for (const r of ground) longest = Math.max(longest, (still = Math.abs(r.tailAngle) < 0.05 ? still + 1 : 0));
+      expect(longest / 30, 'longest pause of the tail, seconds').toBeLessThan(0.6);
+      const thrust = walking.map((r) => r.headThrust);
+      expect(Math.max(...thrust) - Math.min(...thrust), 'nods as it walks').toBeGreaterThan(0.7);
+      expect(pecks.length).toBe(4);
+      expect(new Set(rows.filter((r) => r.carry === 'insect').map((r) => r.x)).size, 'insects in the bill').toBeGreaterThan(0);
+      // A run of a body length or more, much faster than its walk, ending in a peck.
+      const run = ground.filter((r) => r.speed > 12);
+      expect(Math.abs(run.at(-1)!.x - run[0].x), 'runs').toBeGreaterThan(size);
+      expect(pecks.some((p) => p.t > run.at(-1)!.t - 0.1 && p.t < run.at(-1)!.t + 0.5), 'and strikes').toBe(true);
+    });
+
+    it(`flushCalling, seed ${seed}: calls, springs up with its white-edged tail spread, bounds off, circles, and comes down in steps to where it rose`, () => {
+      const { rows } = traceBehavior(PIPIT, 'yard', 'flushCalling', seed);
+      const air = flushes(rows, 'the pipit', 2);
+      expect(SPECIES.find((c) => c.taxon.common === PIPIT)!.look!.tailEdge).toBe('#f4f1ea');
+      // Bouncing: up on beating wings, down with them shut, a third of a body length or more each time.
+      const high = air.filter((r) => r.y > 11);
+      const bounces = high.filter((r, i) => i > 4 && i < high.length - 5 && r.wings === 'folded' && high[i - 1].wings === 'open');
+      expect(bounces.length, 'bounds').toBeGreaterThanOrEqual(4);
+      expect(peaks(high, (r) => r.y, 1.5).length, 'rises and falls').toBeGreaterThanOrEqual(4);
+    });
+
+    it(`feedTogether, seed ${seed}: the flock walks across the field wagging and feeding, then flies up calling, circles and lands where it rose`, () => {
+      const { birds, size } = traceBehavior(PIPIT, 'yard', 'feedTogether', seed);
+      expect(birds.length).toBe(15);
+      const ways = birds.map(({ rows, pecks }, i) => {
+        const { up } = flushOf(rows);
+        let land = up - 1;
+        while (land > 0 && rows[land - 1].state === 'ground') land--;
+        const feed = rows.slice(land, up);
+        expect(pumps(feed) / (feed.length / 30), `bird ${i} pumps a second`).toBeGreaterThan(1.2);
+        expect(pecks.length, `bird ${i} pecks`).toBeGreaterThanOrEqual(3);
+        const way = rows[up - 1].x - feed[0].x;
+        expect(Math.abs(way), `bird ${i} walks across`).toBeGreaterThan(size * 1.5);
+        flushes(rows, `bird ${i}`, 1);
+        return Math.sign(way);
+      });
+      expect(new Set(ways).size, 'all one way').toBe(1);
+      const ups = birds.map((b) => b.rows[flushOf(b.rows).up].t);
+      expect(Math.max(...ups) - Math.min(...ups), 'up within a moment of each other, seconds').toBeLessThan(2.5);
+      const at = birds.map((b) => b.rows.at(-1)!.x).sort((a, b) => a - b);
+      expect(Math.min(...at.slice(1).map((x, i) => x - at[i])), 'room between them').toBeGreaterThanOrEqual(MIN_GAP * size);
+    });
+  }
+});
+
 describe('Turns: foreshortened, never a flip', () => {
   // Owner decision 2 (notes/anim-audit/HANDOFF.md): a flying bird that comes round rolls edge-on as it turns, as in a
   // level U-turn, and swaps sides only at the narrowest. A one-frame flip from side to side mid-turn is what it replaces.
@@ -2299,6 +2401,8 @@ describe('Turns: foreshortened, never a flip', () => {
     ['Pigeon Guillemot', 'beach', 'fly'],
     ['Band-tailed Pigeon', 'yard', 'wheelTogether'],
     ['Dunlin', 'beach', 'wheelTogether'],
+    ['American Pipit', 'yard', 'flushCalling'],
+    ['American Pipit', 'yard', 'feedTogether'],
   ];
   for (const [species, scene, key] of TURNING)
     // A plain flight turns only when it heads back the way it faces, so it is checked on more runs.

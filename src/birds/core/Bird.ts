@@ -701,6 +701,9 @@ export abstract class Bird {
     const ahead = clamp((Math.abs(b - a) - g * n) / 5, size * 0.5, size * landing);
     const order = [...f.birds].sort((p, q) => p.pos.x * dir - q.pos.x * dir);
     const home = start + dir * g * order.indexOf(this);
+    // Walking, each bird goes on to its own place in the row at the far end.
+    const stop = (end - dir * (ahead + g * (n - order.indexOf(this)))) * dir;
+    const done = () => (leaps ? Math.max(...spots()) + ahead > end * dir : this.pos.x * dir > stop - 0.5);
     if (this.box && (this.inBoxX(a) !== a || this.inBoxX(b) !== b)) f.moveTo((a + b) / 2);
     yield* this.wait(this.stagger);
     // The food in the room where it is now.
@@ -711,10 +714,12 @@ export abstract class Bird {
     const spots = () => f.birds.filter((o) => o.onGround || (o.claim && o.claim.y === 0)).map((o) => (o.claim && !o.onGround ? o.claim.x : o.pos.x) * dir);
     // Feeds, then each turn leaps or walks on, and feeds again where it is.
     yield* step(finds);
+    // On foot nobody sets off into the place of one still coming down.
+    if (!leaps) yield* this.regroup(() => step(finds));
     for (let i = 0; i < 40; i++) {
       const at = spots();
       const front = Math.max(...at);
-      if (front + ahead > end * dir) break;
+      if (done()) break;
       // One leap at a time, the next bird going once the last is down.
       if (leaps && this.pos.x * dir <= Math.min(...at) + g * 0.3 && !f.birds.some((o) => o !== this && o.airborne)) {
         // Up over the backs of the rest (higher than a bird stands), along, and down in front of the leader, wherever
@@ -733,7 +738,7 @@ export abstract class Bird {
         // (past the leader, over its landing spot): one still on its way lands in front of wherever the leader got to.
         const next = Math.min(...f.birds.filter((o) => o.onGround && o.pos.x * dir > this.pos.x * dir + 0.01).map((o) => o.pos.x * dir), Infinity);
         const down = f.birds.filter((o) => o.airborne && o.claim?.y === 0 && Math.abs(o.pos.x - o.claim.x) <= ahead * 1.05).map((o) => o.claim!.x * dir - ahead);
-        const x = Math.min(this.pos.x * dir + rand(0.625, 1) * stride * size, next - g, end * dir - ahead, ...down) * dir;
+        const x = Math.min(this.pos.x * dir + rand(0.625, 1) * stride * size, next - (leaps ? g : Math.max(MIN_GAP * size, g * 0.8)), leaps ? end * dir - ahead : stop, ...down) * dir;
         // In a big flock on a short strip the leader feeds where it is and only the leaps take the front on.
         if ((x - this.pos.x) * dir > 0.2 && (!leaps || next < Infinity || ahead >= size * landing)) {
           // Where it is going, for a leaper to land in front of.
@@ -742,7 +747,7 @@ export abstract class Bird {
           this.walkingTo = null;
         }
       }
-      if (Math.max(...spots()) + ahead > end * dir) break;
+      if (done()) break;
       yield* step(finds);
     }
     yield* this.relax();
@@ -871,10 +876,15 @@ export abstract class Bird {
     return this.forage();
   }
 
-  /** Waits, 10 s at most, until every bird of the flock doing this behavior has got to this point of it too. */
-  protected *regroup(): Script {
+  /** Until every bird of the flock doing this behavior has got to this point of it too (15 s at most), goes on doing `meanwhile`. */
+  protected *regroup(meanwhile: () => Script): Script {
     const n = ++this.met;
-    for (let t = 0; t < 10 && this.group.some((b) => b.current === this.current && b.met < n); ) t += yield;
+    const until = this.world.time + 15;
+    let doing = meanwhile();
+    while (this.world.time < until && this.group.some((b) => b.current === this.current && b.met < n)) {
+      if (doing.next(yield).done) doing = meanwhile();
+    }
+    yield* this.relax(0.1);
   }
 
   /**
@@ -888,8 +898,10 @@ export abstract class Bird {
     const mates = this.group.length > 1;
     const c = mates && this.flock ? this.flock.center().x : home.x;
     const dir = (box ? c > (box.x[0] + box.x[1]) / 2 : c > this.mid) ? -1 : 1;
-    // Its own place in the flock, kept small enough that the whole flock circles as one.
-    const own = mates ? { x: (home.x - c) * 0.5, y: rand(-3, 3) } : { x: 0, y: 0 };
+    // Its own place in the flock, drawn in enough that the whole flock circles as one, with room for all of it.
+    const own = mates ? { x: (home.x - c) * 0.6, y: rand(-4, 4) } : { x: 0, y: 0 };
+    const half = Math.max(...this.group.map((b) => Math.abs(b.pos.x - c))) * 0.6 + radius;
+    const [lo, hi] = box?.x ?? [3, STAGE.width - 3];
     const top = Math.min(height, (box?.y[1] ?? this.sky) - 6) + own.y;
     yield* this.wait(this.stagger);
     // The notes come just before it takes wing. In a flock a few of the calls are written out, not one over another.
@@ -897,16 +909,19 @@ export abstract class Bird {
     yield* this.poseTo({ beakOpen: 1, crouch: 0.4 }, 0.1);
     yield* this.poseTo({ beakOpen: 0 }, 0.1);
     yield* this.flyTo({ x: this.within(home.x + dir * 3, 3), y: 8 }, { land: false, speed: 1.2 });
-    const mid = this.within(c + dir * out + own.x, radius + 3);
-    const w = this.cruise * 0.8 / radius;
+    const mid = (hi - lo < 2 * half ? (lo + hi) / 2 : clamp(c + dir * out, lo + half, hi - half)) + own.x;
+    const w = (this.cruise * 0.8) / radius;
     yield* this.soarCircles((1.75 * TAU) / w, { x: mid, y: top }, radius, { rise: 0, flapping: true, from: -dir as 1 | -1 });
-    const from = { ...this.pos };
+    const high = this.pos.y;
     for (let i = 1; i < steps; i++) {
-      const y = from.y * (1 - i / steps);
-      const at = (k: number) => from.x + (home.x - from.x) * k;
-      // Down a step, then on level.
-      yield* this.flyTo({ x: at((i - 0.65) / steps), y }, { land: false, speed: 0.7 });
-      yield* this.flyTo({ x: at(i / steps), y }, { land: false, speed: 0.7 });
+      const y = high * (1 - i / steps);
+      // Down a step, then on level: toward home, or, already over it, on the way it is going, to turn back on a later step.
+      const x0 = this.pos.x;
+      const dx = home.x - x0;
+      let run = (Math.abs(dx) > 7 ? Math.sign(dx) : this.pose.facing) * Math.max(7, Math.abs(dx) / (steps - i + 1));
+      if (this.within(x0 + run, 3) !== x0 + run) run = -run;
+      yield* this.flyTo({ x: x0 + run * 0.35, y }, { land: false, speed: 0.7 });
+      yield* this.flyTo({ x: x0 + run, y }, { land: false, speed: 0.7 });
     }
     yield* this.flyTo(home, { ease: true, speed: 0.8 });
     yield* this.relax();

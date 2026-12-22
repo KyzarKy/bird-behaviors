@@ -373,8 +373,8 @@ export const PREY: Partial<Record<FoodKind, PreyDraw>> = {
     ctx.scale(2, 2);
     beetle(ctx, time);
   },
-  fieldBugs(ctx, time) {
-    PREY.litterBugs!(ctx, time);
+  fieldBugs(ctx, time, ...rest) {
+    PREY.litterBugs!(ctx, time, ...rest);
   },
   barkBugs(ctx, time) {
     ctx.translate(0, Math.sin(time) * 0.3);

@@ -797,9 +797,14 @@ export abstract class Motacillidae extends Passeriformes {
   }
 
   /** Across the field on foot together, then up, round and back down (research/birds/motacillidae.md). */
-  protected override *feedInFlock(): Script {
+  override *feedTogether(): Script {
+    if (!this.flock) return yield* this.forage();
     yield* this.rollAcross(() => this.peck(1), 0.3, 0.8, { leaps: false, stride: 0.7 });
-    yield* this.regroup();
+    // The first ones across go on feeding where they are till the last are.
+    yield* this.regroup(function* (this: Motacillidae) {
+      yield* this.lookAround(rand(0.4, 0.9));
+      yield* this.peck(1);
+    }.bind(this));
     yield* this.flushAndReturn();
   }
 }
@@ -823,6 +828,9 @@ export abstract class Anthus extends Motacillidae {
 
   *flushCalling(): Script {
     yield* this.toGround(8);
+    // From open ground, not from under a bush.
+    const brush = this.world.habitat.brush?.x;
+    if (brush && this.pos.x > brush[0] - this.size && this.pos.x < brush[1] + this.size) yield* this.moveOnGround(this.inBoxX(brush[0] - this.size * 1.5));
     yield* this.lookAround(1);
     yield* this.flushAndReturn();
   }
