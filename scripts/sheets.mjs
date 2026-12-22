@@ -63,7 +63,7 @@ for (const [name, scene, key] of todo) {
       const { SPECIES } = await import('/src/birds/taxonomy/index.ts');
       const { behaviorsOf } = await import('/src/birds/core/reflect.ts');
       const { HABITATS, World, STAGE, peekSpot } = await import('/src/birds/core/World.ts');
-      const { eatsIn, FOODS } = await import('/src/birds/core/food.ts');
+      const { foodsIn, FOODS } = await import('/src/birds/core/food.ts');
       const { drawBird } = await import('/src/render/drawBird.ts');
       const { Flock } = await import('/src/birds/core/Flock.ts');
       const { seededRandom } = await import('/src/birds/core/seed.ts');
@@ -76,7 +76,8 @@ for (const [name, scene, key] of todo) {
       Math.random = seededRandom(seed);
       const cls = SPECIES.find((c) => c.taxon.common === name);
       const spec = behaviorsOf(cls).find((b) => b.key === key).spec;
-      const kind = eatsIn(spec, scene);
+      const kinds = foodsIn(spec, scene);
+      const kind = kinds[0] ?? null;
       const bird = new cls(new World(HABITATS[scene]));
       if (bird.missing(key)) return (Math.random = realRandom), null;
       const flock = spec.flock ? new Flock(bird) : null;
@@ -98,9 +99,10 @@ for (const [name, scene, key] of todo) {
 
       // The food's site, the path so far and the takes so far, in world units (`px` is one screen pixel).
       const overlay = (ctx, px, upTo) => {
-        const site = bird.meal?.site;
+        // Every food it lists: the one it is on now, and the others where the scene has them.
+        const sites = [bird.meal?.site, ...kinds.filter((k) => k !== bird.meal?.kind).map((k) => bird.world.site(k))];
         ctx.lineWidth = 1.5 * px;
-        if (site) {
+        for (const site of sites.filter(Boolean)) {
           const s = site.spread ?? 0;
           ctx.strokeStyle = '#e8870e';
           ctx.setLineDash([4 * px, 3 * px]);
@@ -254,7 +256,7 @@ for (const [name, scene, key] of todo) {
       s.fillRect(0, 0, sheet.width, sheet.height);
       s.fillStyle = '#000';
       s.font = 'bold 16px sans-serif';
-      s.fillText(`${name} (${scene}): ${spec.label} [${key}]${kind ? ` eats ${kind} -> ${FOODS[kind].item}` : ''}${flock ? ` flock of ${birds.length}` : ''}   ${t.toFixed(1)}s${burst ? `  burst ${burst[0]}-${burst[1]}s` : ''}`, 6, 18);
+      s.fillText(`${name} (${scene}): ${spec.label} [${key}]${kinds.length ? ` eats ${kinds.map((k) => `${k} -> ${FOODS[k].item}`).join(', ')}` : ''}${flock ? ` flock of ${birds.length}` : ''}   ${t.toFixed(1)}s${burst ? `  burst ${burst[0]}-${burst[1]}s` : ''}`, 6, 18);
       s.font = '12px sans-serif';
       lines.forEach((l, i) => s.fillText(l, 6, 34 + 14 * i));
       pick.forEach(({ c }, i) => s.drawImage(c, (i % cols) * W, top + Math.floor(i / cols) * H));
