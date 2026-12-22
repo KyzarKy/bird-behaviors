@@ -489,14 +489,18 @@ export abstract class Fringillidae extends Passeriformes {
         yield* this.poseTo({ beakOpen: 0.5, head: -0.2, carryTurn: turn * 0.55 }, 0.05);
         yield* this.poseTo({ beakOpen: 0.15, head: -0.28 }, 0.05);
       }
-      // The bite.
-      yield* this.poseTo({ beakOpen: 0, head: -0.4 }, 0.06);
-      yield* this.wait(0.08);
+      // The bite: the bill gapes round the seed, then snaps shut on it with a nod, and stays clamped a moment.
+      yield* this.poseTo({ beakOpen: 0.95, head: 0.1 }, 0.09);
+      yield* this.wait(0.05);
+      yield* this.poseTo({ beakOpen: 0, head: -0.5 }, 0.05);
+      yield* this.wait(0.14);
       const at = this.billTip();
       this.hold(null);
-      for (const side of [-1, 1]) this.world.emit('chip', at.x, at.y, { vx: side * rand(0.4, 1.2), vy: 0.5, gravity: 14, life: 1.6, r: 0.27 });
+      for (const side of [-1, 1]) this.world.emit('chip', at.x, at.y, { vx: side * rand(0.4, 1.2), vy: 0, gravity: 20, life: 0.6, r: this.size * 0.028 });
       yield* this.poseTo({ beakOpen: 0.4, head: -0.2 }, 0.06);
       yield* this.relax(0.12);
+      // The husk is down and gone before the next seed.
+      yield* this.wait(0.35);
     }
   }
 }
@@ -557,6 +561,7 @@ export class HouseFinch extends Haemorhous {
   protected override huskCount = 2;
   protected override songPerches: PerchKind[] = ['treetop', 'branch'];
   protected override songs = 5;
+  protected override fliesAsOne = true;
 
   /** Some seeds from a seed head, then more from the ground below; in a flock, whichever of the two is in its room. */
   override *forage(): Script {
@@ -572,7 +577,7 @@ export class HouseFinch extends Haemorhous {
     if (this.canReach('lawnSeed')) {
       this.feedOn('lawnSeed');
       // Under the weeds, or nearby in a flock that has them out of its room.
-      const under = this.inBoxX(this.canReach('seedHeads') ? clamp(this.pos.x + rand(-6, 6), 34, 41) : this.pos.x);
+      const under = this.inBoxX(this.canReach('seedHeads') ? clamp(this.pos.x + rand(-6, 6), 20, 41) : this.pos.x);
       if (!this.onGround) yield* this.flyTo({ x: under, y: 0 }, { ease: true });
       this.claim = null;
       for (let i = 0; i < 2; i++) {
@@ -584,8 +589,8 @@ export class HouseFinch extends Haemorhous {
   }
 
   /**
-   * The birds nearest the weeds take the seed heads, spaced out over them, and the rest feed on the ground, a row around
-   * the foot of the weeds, three deep (see depth). Everyone's place is worked out as the flock starts.
+   * The birds nearest the weeds take the seed heads, spaced out over them, and the rest feed on the ground among
+   * the stems, in a row three deep (see depth). Everyone's place is worked out as the flock starts.
    */
   override *feedTogether(): Script {
     const f = this.flock;
@@ -596,21 +601,20 @@ export class HouseFinch extends Haemorhous {
     // One size for everybody's sums: the females are drawn smaller.
     const size = Math.max(...f.birds.map((b) => b.size));
     const seats: Vec[] = [];
-    for (const u of [...weeds.units].sort((a, b) => a.x - b.x)) if (!seats.length || u.x - seats[seats.length - 1].x > size * 0.35) seats.push(u);
+    for (const u of [...weeds.units].sort((a, b) => a.x - b.x)) if (!seats.length || u.x - seats[seats.length - 1].x > size * 0.65) seats.push(u);
     const near = [...f.birds].sort((a, b) => Math.hypot(a.pos.x - mid, a.pos.y - weeds.y) - Math.hypot(b.pos.x - mid, b.pos.y - weeds.y));
     const byX = (birds: Bird[]) => birds.sort((a, b) => a.pos.x - b.pos.x).indexOf(this);
     const up = byX(near.slice(0, seats.length));
     const down = byX(near.slice(seats.length));
     // On the grass, short of the shrub.
     this.feedOn('lawnSeed');
-    const [lo, hi] = this.mealRange(true)!;
-    const end = Math.min(hi, this.world.habitat.brush?.x[0] ?? hi) - size * 0.4;
+    const [lo, end] = [weeds.x[0], weeds.x[1] - size * 0.3];
     const n = Math.max(1, near.length - seats.length - 1);
-    const step = clamp((end - lo) / n, MIN_GAP * size, size * 0.5);
+    const step = clamp((end - lo) / n, MIN_GAP * size, size * 0.7);
     const home = clamp(mid - (step * n) / 2, lo, Math.max(lo, end - step * n)) + down * step;
     this.claim = up >= 0 ? { ...seats[up] } : { x: home, y: 0 };
     if (down >= 0) this.depthTo = (down % 3) * size * 0.3;
-    yield* this.wait(this.stagger * 1.5);
+    yield* this.wait(this.stagger * 2.2);
     if (f.station(this).rank < 2) this.say(this.ecology.call, 1.2);
     if (up >= 0) {
       this.feedOn('seedHeads');
@@ -620,9 +624,9 @@ export class HouseFinch extends Haemorhous {
     }
     if (this.onGround && Math.abs(home - this.pos.x) < 10) yield* this.moveOnGround(home, 1, true);
     else yield* this.flyOver({ x: home, y: 0 }, { ease: true });
-    // A hop along and back between seeds, everyone the same way, no nearer the next bird than MIN_GAP even if that one
+    // A hop along and back between seeds, everyone the same way, still clear of the next bird if that one
     // hasn't moved yet (a hop can end 0.3 short).
-    const slack = Math.max(0, step - MIN_GAP * size - 0.3);
+    const slack = clamp(step - 0.4 * size - 0.3, 0, size * 0.3);
     for (let i = 0; i < 4; i++) {
       yield* this.huskSeeds(1);
       yield* this.moveOnGround(home + (i % 2 ? 0 : slack), 1, true);
