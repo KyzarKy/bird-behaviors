@@ -3532,3 +3532,60 @@ describe('Dunlin and Sanderling', () => {
         expect(Math.abs(end.x - rows[0].x), 'another stretch').toBeGreaterThan(size);
       });
 });
+
+describe('Red Crossbill (research/birds/fringillidae.md)', () => {
+  const CONES = FOOD_SITES.yard.cones!.units!;
+  /** Steps of a climb: over 0.2 s the feet move up to where the bill, holding on, stays put. */
+  const pulls = (rows: Row[]) => {
+    let n = 0;
+    for (let i = 6; i < rows.length; i++) {
+      const [a, b] = [rows[i - 6], rows[i]];
+      if (rows.slice(i - 6, i + 1).some((r) => r.state !== 'perch')) continue;
+      if (Math.hypot(b.x - a.x, b.y - a.y) > 0.6 && Math.hypot(b.bill[0] - a.bill[0], b.bill[1] - a.bill[1]) < 0.3) (n++, (i += 6));
+    }
+    return n;
+  };
+  const hangs = (r: Row) => Math.abs(Math.abs(r.rotation) - Math.PI) < 0.1;
+
+  for (const seed of SEEDS) {
+    it(`forage, seed ${seed}: clambers with bill and feet, often hanging; pushes the bill between the scales, the jaw sideways, and the tongue lifts the seed`, () => {
+      const { rows, takes } = traceBehavior('Red Crossbill', 'yard', 'forage', seed);
+      expect(pulls(rows), 'steps with the bill holding on').toBeGreaterThanOrEqual(3);
+      const at = takes.map((k) => rows.findIndex((r) => r.t >= k.t));
+      expect(takes.length).toBeGreaterThanOrEqual(4);
+      expect(at.filter((i) => hangs(rows[i])).length / at.length, 'hanging').toBeGreaterThanOrEqual(0.5);
+      takes.forEach((k, n) => {
+        expect(CONES.some((u) => Math.hypot(u.x - k.x, u.y - k.y) < 0.1), 'out of a cone').toBe(true);
+        expect(k.gap, 'the bill in the cone').toBeLessThan(0.6);
+        const before = rows.slice(Math.max(0, at[n] - 60), at[n] + 1);
+        const wide = before.filter((r, i) => i && r.jaw > 0.9 && before[i - 1].jaw <= 0.9);
+        expect(wide.length, 'sideways pushes').toBeGreaterThanOrEqual(2);
+        for (const r of wide) expect(Math.hypot(r.bill[0] - k.x, r.bill[1] - k.y), 'between its scales').toBeLessThan(1);
+        const tongue = before.findIndex((r) => r.tongue > 0.05);
+        expect(tongue, 'then the tongue').toBeGreaterThan(before.indexOf(wide[1]));
+        expect(rows[at[n] + 1].carry, 'and the seed').toBe('seed');
+      });
+    });
+
+    it(`feedTogether, seed ${seed}: spread through one conifer, clambering and hanging, then on to the next tree in groups, calling`, () => {
+      const { birds, size } = traceBehavior('Red Crossbill', 'yard', 'feedTogether', seed);
+      const left: number[] = [];
+      for (const { rows, takes } of birds) {
+        expect(takes.length, 'seeds').toBeGreaterThanOrEqual(2);
+        for (const k of takes) expect(CONES.some((u) => Math.hypot(u.x - k.x, u.y - k.y) < 0.1)).toBe(true);
+        const fed = rows.filter((r) => r.t > takes[0].t && r.t <= takes[takes.length - 1].t);
+        expect(fed.every((r) => r.state !== 'ground'), 'in the tree').toBe(true);
+        expect(fed.some(hangs), 'hangs').toBe(true);
+        const end = rows[rows.length - 1];
+        expect(end.state).toBe('perch');
+        expect(end.x, 'in the next tree').toBeGreaterThan(65);
+        left.push(rows.find((r) => r.t > takes[takes.length - 1].t && r.state === 'air')!.t);
+      }
+      expect(birds.filter((b) => pulls(b.rows) > 0).length, 'clamber').toBeGreaterThan(birds.length * 0.7);
+      left.sort((a, b) => a - b);
+      expect(left.filter((t, i) => i && t - left[i - 1] > 0.8).length + 1, 'groups').toBeGreaterThanOrEqual(3);
+      const ends = birds.map((b) => b.rows[b.rows.length - 1]);
+      ends.forEach((p, i) => ends.slice(i + 1).forEach((q) => expect(Math.hypot(p.x - q.x, p.y - q.y), 'apart').toBeGreaterThan(MIN_GAP * size)));
+    });
+  }
+});
