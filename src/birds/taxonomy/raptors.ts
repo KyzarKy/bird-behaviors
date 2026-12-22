@@ -386,7 +386,11 @@ export abstract class Circus extends Accipitridae {
     note: 'Long-winged, long-tailed hawks that hunt by flying low over marsh and grass. An owl-like facial disc helps them locate prey by sound.',
   };
 
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 10, power: 0.35, agility: 0.5, braking: 0.3, glide: 0.7, flapRate: 3.2, flapDuty: 0.5, cyclePeriod: 3 };
+  static override flight: Partial<FlightProfile> = { 
+    cruiseSpeed: 10, power: 0.35, agility: 0.5, braking: 0.3, glide: 0.7, hover: 0.4, flapRate: 3.2, flapDuty: 0.3, cyclePeriod: 3,
+    // Glides often, the wings in a shallow V, tilting and rocking on them [ADFG-H, MDC-H, ADW-H] (research/birds/accipitridae-2.md).
+    setWing: 0.42, teeter: 0.4, wingEase: 0.15,
+  };
   static override ecology: Partial<Ecology> = { perches: ['post', 'log', 'rock'], groundSpeed: 2.5 };
   static override look: Partial<Look> = { build: 0.4, headSize: 0.7, tailLength: 0.6, tailShape: 'square', wingSpan: 2.3, legLength: 0.3 };
 
@@ -394,7 +398,7 @@ export abstract class Circus extends Accipitridae {
     forage: {
       eats: 'voles',
       label: 'Quarter low over the ground',
-      cue: 'Glides back and forth a few feet above the grass with wings held in a shallow V, rocking from side to side and tipping to look down for voles. No other hawk flies this low and this slowly. It ends in a sudden drop onto one.',
+      cue: 'Glides back and forth a few feet above the grass with wings held in a shallow V, rocking from side to side as it looks and listens for voles. A Turkey Vulture holds its wings the same way but doesn’t hunt this low. When it finds one it hovers a moment, then drops feet-first into the grass.',
     },
   };
 
@@ -403,18 +407,21 @@ export abstract class Circus extends Accipitridae {
   }
 
   *quarter(): Script {
-    // Low back-and-forth over open ground, then a drop onto what it heard.
-    const [a, b] = this.mealRange(true) ?? (this.pos.x < 30 ? [this.pos.x, 52] : [8, this.pos.x]);
-    yield* this.quarterOver(a, b, 2.4, 2, 0.7);
-    yield* this.grab(this.preySpot(this.groundSpot(this.pos.x, 2)));
-  }
-
-  /** Low over the ground the wings are held up in a V and the bird rocks on them. */
-  protected override adjustFlightPose() {
-    const p = this.pose;
-    // flightPose parks set wings at exactly 0.12; raise them to the V.
-    if (p.flap === 0.12) p.flap = 0.55;
-    if (this.pos.y < 6) p.roll = 0.25 * Math.sin(this.airTime * 1.6);
+    // Low back-and-forth over open ground, head down, level round at each end; it hovers over what it heard and drops on it.
+    const [a, far] = this.mealRange(true) ?? (this.pos.x < 30 ? [this.pos.x, 52] : [8, this.pos.x]);
+    // The passes run on past a small patch of voles, long enough to show the glide.
+    const b = Math.max(far, this.world.clampLand(a + 36));
+    let t = 0;
+    const look = (dt: number) => {
+      if (this.airborne) t += dt;
+      this.pose.head = -Math.min(1, t * 2) * (0.6 + 0.2 * Math.sin(t * 1.9));
+    };
+    yield* this.alongside(this.quarterOver(a, b, 5, 2, 0.65, { glide: true, swing: 5 }), look, { after: true });
+    yield* this.alongside(this.swingRound(5, true, 0.6), look, { after: true });
+    const mark = this.preySpot(this.groundSpot(this.pos.x + this.pose.facing * 10, 2));
+    yield* this.alongside(this.flyTo({ x: mark.x, y: 8 }, { land: false, speed: 0.6 }), look, { after: true });
+    yield* this.hoverFor(1.4, { aim: -1 });
+    yield* this.grab(mark, 2, { feet: 1.1, pitch: 0.2, neck: 0.3, head: -0.8, flap: 0.9 });
   }
 }
 
@@ -423,7 +430,7 @@ export class NorthernHarrier extends Circus {
     rank: 'species',
     name: 'Circus hudsonius',
     common: 'Northern Harrier',
-    note: 'A white rump patch above a long tail marks every plumage. Adult males are pale gray, females and young brown with a streaked buff belly. Winters over the marsh and grass at Gardiner and the head of Discovery Bay, October to March.',
+    note: 'A white rump patch above a long tail marks every plumage. Adult males are pale gray, females brown with a streaked buff belly, and juveniles brown with plain orange-brown underparts. Winters over the marsh and grass at Gardiner and the head of Discovery Bay, October to March.',
   };
 
   static override ecology: Partial<Ecology> = { scenes: { yard: 1 },
@@ -440,6 +447,7 @@ export class NorthernHarrier extends Circus {
     eyeRing: '#d8d4cb',
     wing: '#8e99a3',
     tail: '#d3d5d6',
+    rump: '#ffffff',
     beak: '#3a3a3a',
     legs: '#e8c040',
   };

@@ -73,6 +73,18 @@ function bouts(rows: Trace['rows']) {
 
 type Row = Trace['rows'][number];
 
+/** How many times `v` swings past `by` to one side, then the other. */
+const rock = (v: number[], by: number) => v.filter((q) => Math.abs(q) > by).map(Math.sign).filter((s, i, a) => i > 0 && s !== a[i - 1]).length;
+
+/** A harrier's hunt (Circus.quarter): the search on the wing, the hover (tail fanned), the drop and the landing. */
+function harrierHunt(rows: Row[]) {
+  const air = rows.filter((r) => r.state === 'air');
+  const from = air.findIndex((r) => r.tailFan === 1);
+  const to = air.map((r) => r.tailFan).lastIndexOf(1);
+  const drop = air.slice(to + 1);
+  return { search: air.slice(0, from), hover: air.slice(from, to + 1), drop, land: rows[rows.indexOf(drop[drop.length - 1]) + 1] };
+}
+
 /** A Belted Kingfisher's dive ends at the fish: it is there when the bill arrives, taken at once, and carried off facing the way it flies. */
 function checkSeized(rows: Row[]) {
   const wet = rows.findIndex((r) => r.state === 'under');
@@ -1663,6 +1675,49 @@ const CLAIMS: Claim[] = [
       }
     },
   },
+  // Northern Harrier (research/birds/accipitridae-2.md).
+  ...(['yard', 'beach'] as const).flatMap((scene): Claim[] => [
+    {
+      species: 'Northern Harrier', scene, behavior: 'forage',
+      claim: 'Glides back and forth a few feet above the grass, wings in a shallow V, rocking from side to side, head down: lower than a Turkey Vulture hunts',
+      check({ rows, size }) {
+        const { search } = harrierHunt(rows);
+        // Back and forth: two turns after it sets off. The passes are from before the first of them to the second.
+        const turns = search.filter((r, i) => i > 0 && r.t > 0.5 && r.facing !== search[i - 1].facing).slice(-2);
+        expect(turns.length, 'turns back').toBe(2);
+        const passes = search.filter((r) => r.t > turns[0].t - 1.8 && r.t <= turns[1].t);
+        expect(Math.max(...passes.map((r) => r.alt)), 'a few feet up').toBeLessThan(size);
+        expect(Math.min(...passes.map((r) => r.alt)), 'clear of the grass').toBeGreaterThan(3);
+        const set = passes.filter((r) => Math.abs(r.flap - 0.42) < 0.01);
+        expect(set.length / passes.length, 'mostly gliding, wings set in the V').toBeGreaterThan(0.7);
+        expect(rock(set.map((r) => r.wingTilt), 0.12), 'tips one way, then the other').toBeGreaterThanOrEqual(4);
+        expect(Math.max(...set.map((r) => r.bank)), 'shows its underside').toBeGreaterThan(0.4);
+        expect(Math.min(...set.map((r) => r.bank)), 'and its back').toBeLessThan(-0.4);
+        expect(Math.max(...passes.map((r) => r.head)), 'looking down all the while').toBeLessThan(-0.35);
+        const vulture = traceBehavior('Turkey Vulture', 'beach', 'forage').rows.filter((r) => r.state === 'air' && r.wings === 'open' && Math.abs(r.flap - 0.22) < 0.01);
+        expect(Math.max(...set.map((r) => r.alt)), 'lower than a vulture').toBeLessThan(Math.min(...vulture.slice(0, 60).map((r) => r.alt)));
+      },
+    },
+    {
+      species: 'Northern Harrier', scene, behavior: 'forage',
+      claim: 'When it finds one it hovers a moment, then drops feet-first into the grass',
+      check({ rows, takes, size }) {
+        const { hover, drop, land } = harrierHunt(rows);
+        expect(hover.length / 30, 'seconds hovering').toBeGreaterThan(1);
+        expect(hover.length / 30).toBeLessThan(2.5);
+        expect(Math.max(...hover.map((r) => r.x)) - Math.min(...hover.map((r) => r.x)), 'over one spot').toBeLessThan(0.2 * size);
+        expect(hover.every((r) => r.prey && Math.abs(r.prey[0] - r.x) < 1.5), 'over the vole').toBe(true);
+        expect(drop.length / 30, 'a quick drop').toBeLessThan(0.8);
+        expect(Math.max(...drop.map((r) => r.x)) - Math.min(...drop.map((r) => r.x)), 'straight down').toBeLessThan(1.5);
+        const end = drop[drop.length - 1];
+        expect(end.feet, 'legs down').toBeGreaterThan(0.9);
+        expect(end.foot[1], 'the feet get there first').toBeLessThan(end.bill[1] - 0.1 * size);
+        expect(Math.min(...drop.map((r) => r.foot[1])), 'and not through the ground').toBeGreaterThan(-0.5);
+        expect(Math.abs(end.foot[0] - takes[0].x), 'onto the vole').toBeLessThan(1);
+        expect(land.carry).toBe('vole');
+      },
+    },
+  ]),
   // Turkey Vulture (research/birds/cathartidae.md).
   {
     species: 'Turkey Vulture', scene: 'beach', behavior: 'teeterSoar',
@@ -3385,6 +3440,8 @@ describe('Turns: foreshortened, never a flip', () => {
   // level U-turn, and swaps sides only at the narrowest. A one-frame flip from side to side mid-turn is what it replaces.
   const TURNING: [string, HabitatId, string][] = [
     ['Turkey Vulture', 'beach', 'teeterSoar'],
+    ['Northern Harrier', 'yard', 'forage'],
+    ['Northern Harrier', 'beach', 'forage'],
     ['Turkey Vulture', 'beach', 'kettle'],
     ['Turkey Vulture', 'beach', 'forage'],
     ['Turkey Vulture', 'beach', 'sunTogether'],

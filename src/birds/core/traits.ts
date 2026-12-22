@@ -217,6 +217,8 @@ export interface Look {
   /** The edge along the bottom of `epaulet` (its yellow), the part that shows when the patch is hidden. */
   epauletEdge?: string;
   underwing?: string;
+  /** A patch above the base of the tail that contrasts with the back (a harrier's white rump). */
+  rump?: string;
   /** Underside of the flight feathers, when paler than the wing linings: drawn as the open wing's trailing half (two-toned underwing). */
   flightFeathers?: string;
 }

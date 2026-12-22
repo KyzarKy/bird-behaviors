@@ -1971,7 +1971,7 @@ export abstract class Bird {
     const p = this.pose;
     this.vel = { x: 0, y: 0 };
     p.wings = 'open';
-    p.rotation = 0;
+    p.rotation = p.wingTilt = p.bank = 0;
     let head: Vec | null = null;
     for (let t = 0; t < hold; ) {
       const dt = yield;
@@ -2137,6 +2137,12 @@ export abstract class Bird {
 
   /** Carries the wings over from the last frame's pose `was` when they go from beating to set or back, over `wingEase`. */
   private easeWings(was: Pose, beating: boolean) {
+    this.carryWings(was, beating);
+    // Tipped with its near wing up, a rocking bird shows us its underside; with it down, its back.
+    if (this.flight.teeter) this.pose.bank = clamp(-2 * this.pose.wingTilt, -1, 1);
+  }
+
+  private carryWings(was: Pose, beating: boolean) {
     const secs = this.flight.wingEase;
     if (!secs) return;
     const p = this.pose, now = this.world.time;
@@ -3739,14 +3745,20 @@ export abstract class Bird {
 
   /**
    * The catch at the end of a pounce, plunge, sally or stoop: the prey is
-   * startled as the hunter comes in, and the hunter takes it at `target`.
+   * startled as the hunter comes in, and the hunter takes it at `target`. `pose` is held on the way (feet thrust out).
    */
-  protected *strikeAt(target: Vec, { land = false, speed = 1.3, hold = 1.2 }: { land?: boolean; speed?: number; hold?: number } = {}): Script {
+  protected *strikeAt(target: Vec, { land = false, speed = 1.3, hold = 1.2, pose }: { land?: boolean; speed?: number; hold?: number; pose?: Partial<NumericPose> } = {}): Script {
     // At the animal it saw, if it saw one.
     target = this.takeLead() ?? target;
     this.startlePrey();
     this.aimAt(target);
-    yield* this.flyTo(target, { land, speed });
+    if (land && pose?.feet) {
+      // Feet first: the talons, not the body, come down on it, and it is standing there.
+      const foot = this.billWith({ rotation: 0, roll: 0, ...pose }, { x: 0, y: 0 }, false, true);
+      yield* this.flyTo({ x: target.x - foot.x, y: target.y - foot.y }, { land: false, speed, hold: pose });
+      this.pos = { ...target };
+      this.touchDown();
+    } else yield* this.flyTo(target, { land, speed, hold: pose });
     this.take(hold, target);
   }
 
@@ -4503,10 +4515,10 @@ export abstract class Bird {
     p.rotation = 0;
   }
 
-  /** Drop onto prey on the ground, mantle over it with wings spread, then tear at it. Hawks, owls and the harrier. */
-  protected *grab(spot: Vec, bites = 2): Script {
+  /** Drop onto prey on the ground, mantle over it with wings spread, then tear at it. Hawks, owls and the harrier. `pose` is held on the way down (feet first). */
+  protected *grab(spot: Vec, bites = 2, pose?: Partial<NumericPose>): Script {
     spot = this.takeLead() ?? spot;
-    yield* this.strikeAt(spot, { land: true, speed: 0.9, hold: Infinity });
+    yield* this.strikeAt(spot, { land: true, speed: 0.9, hold: Infinity, pose });
     this.world.burst('dust', spot.x, 0, 4);
     this.pose.wings = 'open';
     yield* this.poseTo({ crouch: 0.5, flap: -0.5 }, 0.15);
