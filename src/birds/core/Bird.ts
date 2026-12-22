@@ -17,6 +17,9 @@ const SHARE_GAP = 0.6;
  * has to have it), but closer than this two birds read as one. A project rule (CLAUDE.md): change it here.
  */
 export const MIN_GAP = 0.25;
+
+/** Out of sight past an edge of the scene. */
+const offStage = (b: Bird) => b.pos.x < -10 || b.pos.x > STAGE.width + 10;
 /** Wingbeats up to this rate are drawn at their real speed: at 60 frames a second each beat still gets six frames. */
 const TRUE_TO_LIFE_FLAP = 10;
 /** The fastest beat a 60 Hz screen draws smoothly, three frames per beat. The hummingbird's 45 is drawn here. */
@@ -329,7 +332,7 @@ export abstract class Bird {
     const method = (this as unknown as Record<string, unknown>)[key];
     if (typeof method !== 'function') throw new Error(`${this.constructor.name} has no behavior "${key}"`);
     const p = this.pose;
-    p.kickNear = p.kickFar = p.stride = p.headThrust = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = 0;
+    p.kickNear = p.kickFar = p.stride = p.headThrust = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = 0;
     this.hold(null);
     this.world.feeders.delete(this);
     this.world.restore(this);
@@ -741,6 +744,19 @@ export abstract class Bird {
     return this.forage();
   }
 
+  /** Waits, 10 s at most, until every bird of the flock is out of sight past an edge. */
+  private *untilAllOff(f: Flock): Script {
+    for (let t = 0; t < 10 && !f.birds.every(offStage); t += 0.25) yield* this.wait(0.25);
+  }
+
+  /** One contact call, the bill open while it lasts. */
+  protected *callOut(open = 0.3): Script {
+    this.say(this.ecology.call, 1.2);
+    yield* this.poseTo({ beakOpen: 1, head: 0.3 }, 0.1);
+    yield* this.wait(open);
+    yield* this.poseTo({ beakOpen: 0, head: 0 }, 0.1);
+  }
+
   /**
    * A flock feeding on the ground with `lookouts` of its birds (the first to set off) keeping watch, heads up and
    * calling now and then, while the rest feed: each from a perch of `kinds` in the flock's room if there is one, else
@@ -766,10 +782,7 @@ export abstract class Bird {
         // Standing tall, neck stretched up: plainly not feeding.
         yield* this.poseTo({ neck: rest.neck + 0.5, neckExt: rest.neckExt + 0.3, pitch: rest.pitch + 0.15 }, 0.2);
         yield* this.lookAround(rand(1.6, 2.4));
-        this.say(this.ecology.call, 1.2);
-        yield* this.poseTo({ beakOpen: 1, head: 0.3 }, 0.1);
-        yield* this.wait(0.3);
-        yield* this.poseTo({ beakOpen: 0, head: 0 }, 0.1);
+        yield* this.callOut();
       }
       return yield* this.relax();
     }
@@ -1026,11 +1039,10 @@ export abstract class Bird {
       // In groups (see awayGroups), each bird keeps a pace of its own, so the stream straggles.
       const groups = Math.min(this.awayGroups, f.birds.length);
       const pace = groups > 1 ? rand(0.85, 1.15) : 1;
-      const out = (b: Bird) => b.pos.x < -10 || b.pos.x > STAGE.width + 10;
       // One still off stage from a run cut short (even just past the edge) is back in at once; the rest go and come back.
       if (this.pos.x >= 0 && this.pos.x <= STAGE.width) {
         yield* this.flyTo({ x: f.heading > 0 ? STAGE.width + 15 : -15, y: Math.min(14, this.flight.ceiling) }, { land: false, speed: pace });
-        for (let t = 0; t < 10 && !f.birds.every(out); t += 0.25) yield* this.wait(0.25);
+        yield* this.untilAllOff(f);
         // Its group, in the order the birds stand in the flock, so each group is birds from all along it; every other
         // group comes back in from the far edge, out of sight, and each a few seconds after the one before.
         const g = groups > 1 ? [...f.birds].sort((p, q) => f.delay(p) - f.delay(q)).indexOf(this) % groups : 0;
@@ -1046,7 +1058,7 @@ export abstract class Bird {
         f.depart();
         const seat = f.seat(this, this.awayRoost, 4, this.size * 0.9) ?? this.findPerch(this.awayRoost, 'near');
         if (!seat || !(yield* this.flyTo(seat, { speed: pace }))) yield* this.flyTo({ x: this.world.clampLand(this.mid), y: 0 });
-        if (!f.birds.some(out)) f.away = false;
+        if (!f.birds.some(offStage)) f.away = false;
         return yield* this.relax();
       }
     }
@@ -1104,10 +1116,9 @@ export abstract class Bird {
     const left = water ? water.from > STAGE.width / 2 : f.course.from < STAGE.width / 2;
     const edge = left ? -15 : STAGE.width + 15;
     const dir = edge < 0 ? 1 : -1;
-    const out = (b: Bird) => b.pos.x < -10 || b.pos.x > STAGE.width + 10;
     yield* this.wait(this.stagger);
     yield* this.flyTo({ x: edge, y: Math.min(14, this.flight.ceiling) }, { land: false });
-    for (let t = 0; t < 10 && !f.birds.every(out); t += 0.25) yield* this.wait(0.25);
+    yield* this.untilAllOff(f);
     // Out of sight at the edge, each bird takes its height, and sets off as far behind the lead as its station.
     const speed = 0.4;
     this.pos = { x: edge, y };
@@ -1892,6 +1903,17 @@ export abstract class Bird {
   }
 
   /**
+   * How far to the side to come up from a dive made at its own place in a raft: on the side with more room, and only as
+   * far as the gap leaves, so it never surfaces on a neighbour (MIN_GAP).
+   */
+  protected surfaceBeside(): number {
+    const others = (this.flock?.birds ?? []).filter((b) => b !== this).map((b) => b.pos.x - this.pos.x);
+    const room = (side: number) => Math.min(Infinity, ...others.filter((d) => d * side > 0).map(Math.abs));
+    const side = room(1) >= room(-1) ? 1 : -1;
+    return side * Math.min(rand(1, 2), Math.max(0, room(side) - (MIN_GAP * this.size + 0.1)));
+  }
+
+  /**
    * Go under, swim to the food and take it there, and come up again. Loons, grebes, cormorants,
    * sea ducks and auks are unrelated and all hunt this way, so the routine lives here. Without food
    * it surfaces `dx` away. `leap` is the forward jump some of them make to get under.
@@ -2135,10 +2157,10 @@ export abstract class Bird {
     }
   }
 
-  /** Get to `target` by whichever means suits the distance. */
   /** How far a walking or running bird goes on foot before it flies instead (see travelTo). */
   protected footRange = 30;
 
+  /** Get to `target` by whichever means suits the distance. */
   protected *travelTo(target: Vec): Script {
     if (target.y <= 0.05 && target.x > this.wadeMax()) target = { x: this.wadeMax(), y: this.restY(this.wadeMax()) };
     const gait = this.ecology.gait;

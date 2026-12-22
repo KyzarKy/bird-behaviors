@@ -694,10 +694,14 @@ const CLAIMS: Claim[] = [
   // Vaux's Swift (research/birds/apodidae.md).
   {
     species: "Vaux's Swift", scene: 'yard', behavior: 'forage',
-    claim: 'Continuous flight in erratic swoops with sudden turns, taking insects on the wing; the stiff wings stay out and beat fast, together',
+    claim: 'Continuous flight at all heights in erratic swoops with sudden turns, taking insects on the wing; the stiff wings stay out and beat fast, together',
     check({ rows }) {
       expect(rows.every((r) => r.state === 'air' && r.wings === 'open'), 'on the wing the whole time, wings out').toBe(true);
       expect(rows.some((r) => r.carry !== null), 'takes insects').toBe(true);
+      // Once it is hunting, not only on the way in.
+      const ys = rows.slice(rows.findIndex((r) => r.carry !== null)).map((r) => r.y);
+      expect(Math.max(...ys), 'high').toBeGreaterThan(26);
+      expect(Math.min(...ys), 'low').toBeLessThan(15);
       // Sudden turns: it heads the other way several times.
       const turns = rows.filter((r, i) => i > 0 && r.facing !== rows[i - 1].facing).length;
       expect(turns, 'sudden turns').toBeGreaterThanOrEqual(3);
