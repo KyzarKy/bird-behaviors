@@ -6,7 +6,7 @@
  */
 import { Bird, clamp, rand } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
-import { Anatidae, Branta, SPRING_CUE } from './waterfowl';
+import { Anatidae, Branta, SPRING_CUE, TIGHT } from './waterfowl';
 import { Alcidae, Charadrius, Scolopacidae } from './shorebirds';
 import { BaldEagle, Charadriiformes, Laridae, Pelecaniformes } from './waterside';
 
@@ -35,6 +35,7 @@ export abstract class Spatula extends Anatidae {
   };
 
   protected override springUp = 1;
+  protected override airSpread = TIGHT;
 }
 
 export class NorthernShoveler extends Spatula {

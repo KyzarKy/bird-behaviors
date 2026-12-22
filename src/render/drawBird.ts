@@ -4,6 +4,7 @@
  *
  * Expects a y-up context scaled to stage units.
  */
+import { STAGE } from '../birds/core/World';
 import type { Bird } from '../birds/core/Bird';
 import type { Item, Look } from '../birds/core/traits';
 
@@ -545,13 +546,14 @@ function drawFlyingLegs(ctx: Ctx, bird: Bird) {
   ctx.restore();
 }
 
-function drawTail(ctx: Ctx, k: Look, a: number, b: number, angle: number, fan: number) {
-  const len = k.tailLength * 2 * a;
+function drawTail(ctx: Ctx, k: Look, a: number, b: number, angle: number, fan: number, hunch = 0) {
+  // Cocked up by a hunched bird, the coverts lift with it and it stands clear of the back.
+  const len = k.tailLength * 2 * a * (1 + 1.6 * hunch);
   const spread = Math.max(fan, k.tailShape === 'fan' ? 0.6 : 0);
   const w0 = b * 0.3;
   const w1 = b * (0.35 + 1.1 * spread);
   ctx.save();
-  ctx.translate(-a * 0.8, b * 0.1);
+  ctx.translate(-a * 0.8, b * (0.1 + 0.4 * hunch));
   ctx.rotate(-angle);
   const outline = () => {
     ctx.moveTo(0, w0);
@@ -601,6 +603,17 @@ function drawTail(ctx: Ctx, k: Look, a: number, b: number, angle: number, fan: n
 export function drawBirds(ctx: Ctx, birds: Bird[]) {
   for (const b of [...birds].sort((p, q) => p.depth - q.depth)) {
     drawBird(ctx, b);
+    // Farther out on the water than the edge of it we look in at: the surface between, over what of it is under.
+    const water = b.world.habitat.water;
+    if (water && b.afloat && b.depth < 0) {
+      ctx.fillStyle = '#7fb0c6';
+      ctx.beginPath();
+      ctx.moveTo(water.from, 0);
+      ctx.lineTo(water.from - b.depth * 0.6, -b.depth);
+      ctx.lineTo(STAGE.width, -b.depth);
+      ctx.lineTo(STAGE.width, 0);
+      ctx.fill();
+    }
     for (const other of b.party) drawBird(ctx, other);
   }
 }
@@ -626,6 +639,12 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.rect(bird.pos.x - 50, bird.rim.y, 100, 100);
     ctx.clip();
   }
+  // Tipped up, farther out: its head is under a surface we look at from above.
+  if (afloat && bird.depth < 0 && p.pitch < -0.35) {
+    ctx.beginPath();
+    ctx.rect(bird.pos.x - 50, 0, 100, 100);
+    ctx.clip();
+  }
   ctx.translate(bird.pos.x, bird.pos.y + lift - bird.depth);
   ctx.rotate(p.rotation);
   ctx.scale(p.facing, 1);
@@ -648,6 +667,17 @@ export function drawBird(ctx: Ctx, bird: Bird) {
       ctx.lineTo(fx + L * 0.11, fy);
       ctx.stroke();
     }
+  }
+
+  // Tipped up, its feet kick at the surface to hold its place.
+  for (const foot of bird.tippedFeet ?? []) {
+    ctx.strokeStyle = k.legs;
+    ctx.lineWidth = Math.max(0.15, L * 0.035);
+    ctx.beginPath();
+    ctx.moveTo(b * 0.55 * sin, cy);
+    ctx.lineTo(foot.x, foot.y);
+    ctx.lineTo(foot.x - L * 0.05, foot.y + L * 0.05);
+    ctx.stroke();
   }
 
   // Legs stay planted while the body pitches above them.
@@ -693,17 +723,15 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   // Each wing at its own height when the bird tips or holds them out to either side (see Pose.wingTilt).
   const tilt = p.wingTilt || 0;
 
-  // Feet kick behind the body as it swims under water (held still by a bird that only flies there), and out from the
-  // belly at the surface as a tipped-up bird holds its place.
-  const tipped = afloat && p.pitch < -0.35;
-  if (bird.submerged || tipped) {
+  // Feet kick behind the body as it swims under water (held still by a bird that only flies there).
+  if (bird.submerged) {
     ctx.save();
     ctx.strokeStyle = k.legs;
     ctx.lineCap = 'round';
     for (const side of [-1, 1]) {
-      const swing = tipped ? side * p.stride - 1.1 : side * p.stride * 0.5 - 0.25;
-      const hx0 = -a * (tipped ? 0.4 : 0.75);
-      const hy0 = -b * (tipped ? 0.7 : 0.3);
+      const swing = side * p.stride * 0.5 - 0.25;
+      const hx0 = -a * 0.75;
+      const hy0 = -b * 0.3;
       const fx = hx0 - Math.cos(swing) * L * 0.2;
       const fy = hy0 + Math.sin(swing) * L * 0.2;
       ctx.lineWidth = Math.max(0.12, L * 0.022);
@@ -767,7 +795,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.restore();
   }
 
-  drawTail(ctx, k, a, b, p.tailAngle, p.tailFan);
+  drawTail(ctx, k, a, b, p.tailAngle, p.tailFan, p.hunch);
   if (flying && p.feet > 0.05) drawFlyingLegs(ctx, bird);
 
   // Lying on its belly, the ground is this far below the body's middle.

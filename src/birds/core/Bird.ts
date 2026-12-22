@@ -18,6 +18,9 @@ const SHARE_GAP = 0.6;
  */
 export const MIN_GAP = 0.25;
 
+/** Body lengths between two lanes of a flock on the water (see Bird.depth), a little over MIN_GAP: birds in different lanes are never one bird. */
+export const LANE = 0.32;
+
 /** Seconds a wagging tail takes to go down, up and back (see Bird.wagTail). No source gives a rate; this one reads as a pump, not a quiver. */
 const WAG_SECONDS = 0.36;
 /** Pumps a second of the rear bob (Ecology.rearBob). No source gives a rate (research/birds/scolopacidae.md). */
@@ -125,6 +128,8 @@ export interface Pose {
   drape: number;
   /** 0 sleek .. 1 fluffed out: the body and head drawn up to a fifth deeper, the feather tips standing out along the back. */
   puff: number;
+  /** 0 .. 1 the body drawn up short between a raised head and a tail cocked straight up: a dabbling drake's head-up-tail-up. */
+  hunch: number;
   /** 0 open .. 1 shut: a roosting nightjar's squint. */
   eyeShut: number;
   carry: Item | null;
@@ -314,7 +319,7 @@ export abstract class Bird {
   party: Bird[] = [];
   /**
    * How much nearer the viewer than y 0 of the ground it is, in stage units: drawn that much lower and over the birds
-   * behind it (see drawBirds), so a flock on a field has depth. Drawn only: `pos` and all the checks on it leave it out.
+   * behind it (see drawBirds), so a flock on a field has depth. On the water, below 0: farther out, the surface drawn up to it. Drawn only: `pos` and all the checks on it leave it out.
    */
   depth = 0;
   /** The depth it is making for: it gets there flying or walking, never standing. */
@@ -379,7 +384,7 @@ export abstract class Bird {
     const method = (this as unknown as Record<string, unknown>)[key];
     if (typeof method !== 'function') throw new Error(`${this.constructor.name} has no behavior "${key}"`);
     const p = this.pose;
-    p.kickNear = p.kickFar = p.stride = p.headThrust = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = p.epaulet = p.puff = p.drape = p.eyeShut = p.bank = 0;
+    p.kickNear = p.kickFar = p.stride = p.headThrust = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = p.epaulet = p.puff = p.drape = p.hunch = p.eyeShut = p.bank = 0;
     this.stroke = {};
     this.bobbing.size = 1;
     this.hold(null);
@@ -746,21 +751,22 @@ export abstract class Bird {
    * comes round at each, and quickest halfway between. The turns lean one way, then the other, so every leg after the
    * first shows the other side of the birds (Pose.bank): underparts, then backs. Each bird keeps its own place, up to
    * `spread` from the middle, places spaced evenly. With `ripple` a turn runs through the flock from its front end to
-   * its back in that many seconds. Ends in the air halfway along the last leg, at full speed, for a landing or another
-   * flight to carry on from. Every bird must start it in the same step. Returns the world time at which the last of the
+   * its back in that many seconds. With `joins`, the flight set off at world time `at` from `from`, and each bird, in
+   * the air already, falls in from wherever it is when it starts (birds that lift off one after another), into the
+   * place of its `rank` along x as they set off. Ends in the air halfway along the last leg, at full speed, for a landing or another
+   * flight to carry on from. Without `joins`, every bird must start it in the same step. Returns the world time at which the last of the
    * flock is through, the same for every bird, so they can time what comes next together.
    */
-  protected *wheelThrough(turns: Vec[], { speed = 1, spread = { x: 0, y: 0 }, ripple = 0 }: { speed?: number; spread?: Vec; ripple?: number } = {}): Script<number> {
+  protected *wheelThrough(turns: Vec[], { speed = 1, spread = { x: 0, y: 0 }, ripple = 0, joins }: { speed?: number; spread?: Vec; ripple?: number; joins?: { at: number; from: Vec; rank: number } } = {}): Script<number> {
     const birds = this.group;
-    const c0 = this.flock && birds.length > 1 && (spread.x || spread.y) ? this.flock.center() : { ...this.pos };
-    const from = { x: this.pos.x - c0.x, y: this.pos.y - c0.y };
+    const c0 = joins ? joins.from : this.flock && birds.length > 1 && (spread.x || spread.y) ? this.flock.center() : { ...this.pos };
     // Evenly spaced over the flock's oval (a sunflower's seeds), so no two birds fly as one.
     // In the order they stand in, so none crosses the rest to its place, nor from it down to a row (rowSpot).
     const places = birds.map((_, i) => {
       const out = Math.sqrt((i + 0.5) / birds.length);
       return { x: spread.x * out * Math.cos(i * 2.4), y: spread.y * out * Math.sin(i * 2.4) };
     });
-    const place = places.sort((a, b) => a.x - b.x)[[...birds].sort((a, b) => a.pos.x - b.pos.x).indexOf(this)];
+    const place = places.sort((a, b) => a.x - b.x)[joins ? joins.rank : [...birds].sort((a, b) => a.pos.x - b.pos.x).indexOf(this)];
     const lag = spread.x ? ripple * (0.5 - (0.5 * place.x) / spread.x) : 0;
     const path = [c0, ...turns];
     // A leg runs on a half cosine: its middle, the fastest part, is at flying speed.
@@ -770,25 +776,32 @@ export abstract class Bird {
     if (!this.airborne) yield* this.takeOff(turns[0]);
     // Its own wingbeat, not one beat for the whole flock.
     this.airTime = Math.random();
-    const through = this.world.time + stop + ripple;
-    const p = this.pose;
-    for (let t = 0, at = 0; at < stop; ) {
-      const dt = yield;
-      t += dt;
-      this.airTime += dt;
-      const joined = Math.min(1, t / secs[0]);
-      // They all set off at once; the ripple is in the turns.
-      at = Math.max(0, t - lag * joined);
+    const t0 = joins ? this.world.time - joins.at : 0;
+    const through = this.world.time - t0 + stop + ripple;
+    const course = (at: number) => {
       const j = Math.max(0, ends.findIndex((e) => at < e));
       const [a, b] = [path[j], path[j + 1]];
       const s = 0.5 - 0.5 * Math.cos((Math.PI * (at - ends[j] + secs[j])) / secs[j]);
+      return { j, x: a.x + (b.x - a.x) * s, y: a.y + (b.y - a.y) * s, right: b.x >= a.x };
+    };
+    const c = course(t0);
+    const from = { x: this.pos.x - c.x, y: this.pos.y - c.y };
+    const p = this.pose;
+    for (let t = t0, at = t0; at < stop; ) {
+      const dt = yield;
+      t += dt;
+      this.airTime += dt;
+      const joined = Math.min(1, (t - t0) / (secs[0] - t0));
+      // They all set off at once; the ripple is in the turns.
+      at = Math.max(0, t - lag * joined);
+      const { j, x: cx, y: cy, right } = course(at);
       const m = joined * joined * (3 - 2 * joined);
-      const x = clamp(a.x + (b.x - a.x) * s + from.x + (place.x - from.x) * m, 1, 99);
-      const y = Math.max(this.restY(x) + 0.4 * m, a.y + (b.y - a.y) * s + from.y + (place.y - from.y) * m);
+      const x = clamp(cx + from.x + (place.x - from.x) * m, 1, 99);
+      const y = Math.max(this.restY(x) + 0.4 * m, cy + from.y + (place.y - from.y) * m);
       this.vel = { x: (x - this.pos.x) / dt, y: (y - this.pos.y) / dt };
       this.pos = { x, y };
       this.flightPose(true);
-      p.facing = b.x >= a.x ? 1 : -1;
+      p.facing = right ? 1 : -1;
       // Edge-on at each turn, for a turn's length (see rollOver), and level again by the end.
       const near = Math.min(...ends.slice(0, -1).map((e) => Math.abs(at - e))) / Bird.TURN_SECONDS;
       p.roll = near < 1 ? 1.45 * (0.5 + 0.5 * Math.cos(Math.PI * near)) : 0;
@@ -1646,6 +1659,7 @@ export abstract class Bird {
       bank: 0,
       puff: 0,
       drape: 0,
+      hunch: 0,
       eyeShut: 0,
     };
   }
@@ -2169,6 +2183,39 @@ export abstract class Bird {
     return this.upendCache;
   }
 
+  /** How many lanes deep a flock tips up to feed (see depth); 1 is all in one row. */
+  protected feedLanes = 1;
+
+  /**
+   * In a flock with `feedLanes`, this bird's own place to tip up, clear of the rest: one bird in the near lane, at
+   * `spot`, where its bill just reaches the bottom we see; the others farther out from us, spread along the bed on past it.
+   */
+  private feedPlace(spot: number, end: number): { x: number; depth: number } {
+    const birds = this.group;
+    const i = birds.indexOf(this) - 1;
+    if (this.feedLanes < 2 || i < 0) return { x: spot, depth: 0 };
+    const back = this.feedLanes - 1;
+    const cols = Math.ceil((birds.length - 1) / back);
+    const lane = i % back;
+    return { x: spot + ((Math.floor(i / back) + (lane + 1) / back) / cols) * Math.max(0, end - spot), depth: -(lane + 1) * LANE * birds[0].size };
+  }
+
+  /** Swim to `x` and `depth` in a straight line over the surface. */
+  protected *swimAcross(x: number, depth: number, speedMul = 1): Script {
+    const [x0, d0] = [this.pos.x, this.depth];
+    const dist = Math.hypot(x - x0, depth - d0);
+    const speed = this.ecology.groundSpeed * speedMul;
+    if (Math.abs(x - x0) > 0.05) this.pose.facing = x > x0 ? 1 : -1;
+    for (let gone = 0; gone < dist; ) {
+      const dt = yield;
+      gone = Math.min(dist, gone + speed * dt);
+      this.pos.x = x0 + ((x - x0) * gone) / dist;
+      this.depth = this.depthTo = d0 + ((depth - d0) * gone) / dist;
+      this.pose.stride = Math.sin((gone * TAU) / this.size);
+    }
+    this.pose.stride = 0;
+  }
+
   /** Head under and tail up, feet paddling to hold position: dabbling ducks, and coots in the shallows. */
   protected *tipUp(rounds = 3, full = false): Script {
     const water = this.world.habitat.water;
@@ -2183,14 +2230,22 @@ export abstract class Bird {
       const deepest = m && Math.min(m[1], water.from + (depth - (full ? 0.1 : 0.3)) / SHELVE);
       // `full`: always where it must tip all the way (a short-necked coot would otherwise just dip its head).
       const at = full ? (deepest ?? 0) : rand(Math.max(m?.[0] ?? 0, (deepest ?? 0) - 3), deepest ?? 0);
-      yield* this.moveOnGround(m && deepest ? clamp(at - ahead, water.from + (full ? 2 : 4), 94) : this.foodSpot(6).x);
+      const x = m && deepest ? clamp(at - ahead, water.from + (full ? 2 : 4), 94) : this.foodSpot(6).x;
+      if (m && this.feedLanes > 1 && this.group.length > 1) {
+        const place = this.feedPlace(x, Math.min(m[1], this.box?.x[1] ?? 94, 94) - ahead);
+        yield* this.swimAcross(place.x, place.depth, 1.5);
+      } else yield* this.moveOnGround(x);
       // Head and neck straight down, then the neck stretches and the stern tips up until the bill is on
       // the bottom. In the shallows that is only the neck; in deeper water the bird upends as far as it can.
       p.facing = 1;
       yield* this.upend();
       for (let t = 0; t < 0.8 + 0.6 * this.reach; ) {
+        const was = Math.sign(p.stride);
         t += yield;
-        p.stride = Math.sin(t * 10) * 0.6;
+        p.stride = Math.sin(t * 10);
+        // Each kick breaks the surface.
+        const foot = Math.sign(p.stride) !== was && this.tippedFeet?.[0];
+        if (foot) this.world.burst('splash', this.pos.x + foot.x * p.facing, -this.depth, 2, -p.facing, { speed: 0.45, r: 0.16 });
       }
       p.stride = 0;
       // Up with a beakful of weed.
@@ -3433,8 +3488,9 @@ export abstract class Bird {
     const k = this.look;
     const p = this.pose;
     const L = this.size;
-    const a = L * 0.27;
-    const b = a * (0.5 + 0.35 * k.build) * (1 + 0.2 * p.puff);
+    const a0 = L * 0.27;
+    const a = a0 * (1 - 0.3 * (p.hunch || 0));
+    const b = a0 * (0.5 + 0.35 * k.build) * (1 + 0.2 * p.puff);
     const hr = b * 0.62 * k.headSize;
     const legFull = k.legLength * L;
     const legLen = this.airborne || this.afloat || this.submerged ? 0 : legFull * (1 - p.crouch);
@@ -3443,7 +3499,7 @@ export abstract class Bird {
     const float = b * (0.45 - k.draft);
     const down = this.submerged ? Math.min(1, -this.pos.y / b) : 0;
     const cy = this.afloat || this.submerged ? float + (b * 0.85 - float) * down : legLen + b * 0.85;
-    const neckLen = k.neckLength * 2 * a * p.neckExt + hr * 0.5;
+    const neckLen = k.neckLength * 2 * a0 * p.neckExt + hr * 0.5;
     const neckAngle = p.neck - p.pitch;
     const hx = a * 0.7 + Math.cos(neckAngle) * neckLen + p.headThrust * L * 0.12;
     const hy = b * 0.3 + Math.sin(neckAngle) * neckLen;
@@ -3456,6 +3512,16 @@ export abstract class Bird {
     const hip = { x: -a * 0.05 + a * 0.4 * swing, y: -b * 0.6 };
     const foot = { x: hip.x + leg * Math.cos(legAngle), y: hip.y + leg * Math.sin(legAngle) };
     return { a, b, hr, legFull, legLen, cy, neckLen, hx, hy, hip, foot, beakLen: k.beakLength * 2 * hr };
+  }
+
+  /**
+   * The feet of a swimmer tipped tail-up, or null: out behind the belly at the surface, kicking in turn (Pose.stride)
+   * just in and out of the water. From its place on the surface, x the way it faces.
+   */
+  get tippedFeet(): Vec[] | null {
+    if (!this.afloat || this.pose.pitch > -0.35) return null;
+    const { b } = this.frame;
+    return [-1, 1].map((side) => ({ x: -b * 0.6 - this.size * (0.17 - 0.02 * side), y: side * this.pose.stride * this.size * 0.09 }));
   }
 
   /** A point in the body's frame (see frame), in stage coordinates. */

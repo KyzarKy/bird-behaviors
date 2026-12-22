@@ -53,6 +53,10 @@ export interface TraceRow {
   wash: number | null;
   /** Top of the spray from any splash in the scene, above the water surface; 0 with none in the air. */
   splash: number;
+  /** The body drawn up short (Pose.hunch). */
+  hunch: number;
+  /** Heights over the water of the two feet of a bird tipped tail-up (Bird.tippedFeet), else null. */
+  kicks: number[] | null;
   /** Where the animal this bird is after is drawn (`World.prey`, `World.chased`), null with none. */
   prey: [number, number] | null;
   /** Small fish in the air over the water, flicking up out of a school at the surface. */
@@ -163,7 +167,7 @@ export class Tracer implements BirdTrace {
       crest: r2(p.crest), tailAngle: r2(p.tailAngle), tailFan: r2(p.tailFan), beakOpen: r2(p.beakOpen),
       carry: p.carry ?? null, underfoot: p.underfoot, bill: [r2(bill.x), r2(bill.y)],
       tongue: r2(p.tongue * (bird.look.tongueReach ?? 0) * (bird.size / bird.look.length)), tongueSide: r2(p.tongueSide),
-      sweep: r2(p.sweep), feet: r2(p.feet), foot: [r2(foot.x), r2(foot.y)], throat: r2(p.throat), wingTilt: r2(p.wingTilt), epaulet: r2(p.epaulet), puff: r2(p.puff), drape: r2(p.drape), speech: p.speech, eyeShut: r2(p.eyeShut), bank: r2(p.bank), wash: bird.world.surf > 0 ? r2(bird.world.wash) : null,
+      sweep: r2(p.sweep), feet: r2(p.feet), foot: [r2(foot.x), r2(foot.y)], throat: r2(p.throat), wingTilt: r2(p.wingTilt), epaulet: r2(p.epaulet), puff: r2(p.puff), drape: r2(p.drape), speech: p.speech, eyeShut: r2(p.eyeShut), hunch: r2(p.hunch), kicks: bird.tippedFeet?.map((f) => r2(f.y)) ?? null, bank: r2(p.bank), wash: bird.world.surf > 0 ? r2(bird.world.wash) : null,
       splash: r2(Math.max(0, ...bird.world.particles.filter((q) => q.kind === 'splash').map((q) => q.y))),
       prey: at ? [r2(at.x), r2(at.y)] : null,
       leaping: bird.world.particles.filter((q) => q.kind === 'fish').length,
