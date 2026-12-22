@@ -391,7 +391,11 @@ export class Flock {
     this.ownTurns++;
     // Still at the stop it moved to, the room stays over that food, even off the shore for a bird that doesn't swim.
     const c = this.center();
-    const atStop = !!this.stop && Math.abs(c.x - this.stop.x) < FRAME.width / 2;
+    // One whose moves together take it out of the scene to a roost, never to a stop, goes to one now and then for a
+    // turn on its own instead: the birds out of the new room fly to it first (see strays).
+    const stops = options.some((b) => b.spec.leaves) && Math.random() < 0.3 ? this.stops() : [];
+    if (stops.length) this.stop = stops[Math.floor(Math.random() * stops.length)];
+    const atStop = !!this.stop && (stops.length > 0 || Math.abs(c.x - this.stop.x) < FRAME.width / 2);
     this.area = this.anchor(atStop ? { x: this.stop!.x, y: this.stop!.y } : undefined, atStop ? 0 : undefined, atStop);
     this.turn = { own: new Map(this.birds.map((b) => [b, { left: 1 + Math.floor(Math.random() * 2), wait: this.strays(b) ? 0 : rand(0, 4) }])) };
   }
