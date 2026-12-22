@@ -2200,8 +2200,9 @@ describe('Dunlin and Sanderling', () => {
         // Thrusts: the bill comes from well off the mud down to it.
         let thrusts = 0, up = false, first = 0, last = 0;
         for (const q of r) {
-          if (q.bill[1] > 0.05 * size) up = true;
-          else if (up && q.bill[1] < 0.02 * size) (up = false), thrusts++ ? (last = q.t) : (first = last = q.t);
+          if (q.bill[1] > 0) up = true;
+          // Into the sand, not just onto it.
+          else if (up && q.bill[1] < -0.05 * size) (up = false), thrusts++ ? (last = q.t) : (first = last = q.t);
         }
         expect(thrusts, 'thrusts in one stop').toBeGreaterThanOrEqual(4);
         expect((thrusts - 1) / (last - first), 'thrusts a second').toBeGreaterThan(3);
@@ -2262,6 +2263,20 @@ describe('Dunlin and Sanderling', () => {
           const land = b.rows.findIndex((r, k) => k > 30 && r.state === 'ground');
           if (species === 'Sanderling') expect(Math.abs(b.rows[land].x - end.x), 'comes down on the run').toBeGreaterThan(3);
         }
+        // Down, no two stand as one bird, nor come down on one another; running up to its place, one may pass another in a moment.
+        const n = birds[0].rows.length;
+        let brief = 0;
+        for (let k = Math.floor(n * 0.8); k < n; k++) {
+          const down = birds.map((b) => b.rows[k]).filter((r) => r.state === 'ground').sort((a, b) => a.x - b.x);
+          for (let i = 1; i < down.length; i++) {
+            const still = down[i].speed < 0.5 && down[i - 1].speed < 0.5;
+            const gap = (down[i].x - down[i - 1].x) / size;
+            if (still) expect(gap, `gap standing, row ${k}`).toBeGreaterThan(MIN_GAP - 0.01);
+            else if (gap < 0.1) brief++;
+          }
+        }
+        // Counted over all 15 birds, in frames of 1/30 s.
+        expect(brief / 30, 'seconds with one bird on another as they run in').toBeLessThan(0.4);
         for (let k = 0; k < 5; k++) {
           const at = sides.map((s) => s[k].t);
           const spread = Math.max(...at) - Math.min(...at);

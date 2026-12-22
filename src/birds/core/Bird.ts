@@ -452,8 +452,9 @@ export abstract class Bird {
   /**
    * This bird's place in a row of its group, in the same order along x, `spacing` body lengths apart (closer if
    * that is what it takes to fit between `lo` and `hi`), centered as near the middle of the group (or `around`) as fits.
+   * `loose` (0..1) lets each bird stand off its even place by up to that share of the room its gap has over MIN_GAP.
    */
-  protected rowSpot(lo: number, hi: number, spacing: number, mates?: number, around?: number): { x: number; center: number; half: number } {
+  protected rowSpot(lo: number, hi: number, spacing: number, mates?: number, around?: number, loose = 0): { x: number; center: number; half: number } {
     const birds = this.group;
     const n = birds.length;
     // With `mates`, the row is pairs: two birds `mates` body lengths apart, each pair `spacing` from the next. Short
@@ -468,7 +469,8 @@ export abstract class Bird {
     const half = (width * k) / 2;
     const center = half * 2 > hi - lo ? (lo + hi) / 2 : clamp(around ?? this.flock?.center().x ?? this.pos.x, lo + half, hi - half);
     const i = [...birds].sort((p, q) => p.pos.x - q.pos.x).indexOf(this);
-    return { x: center - half + at(i) * this.size * k, center, half };
+    const slack = Math.max(0, (Math.min(spacing, mates ?? spacing) * k - MIN_GAP) / 2) * this.size * loose;
+    return { x: center - half + at(i) * this.size * k + (slack ? rand(-slack, slack) : 0), center, half };
   }
 
   /**
@@ -649,16 +651,20 @@ export abstract class Bird {
    * first shows the other side of the birds (Pose.bank): underparts, then backs. Each bird keeps its own place, up to
    * `spread` from the middle, places spaced evenly. With `ripple` a turn runs through the flock from its front end to
    * its back in that many seconds. Ends in the air halfway along the last leg, at full speed, for a landing or another
-   * flight to carry on from. Every bird must start it in the same step.
+   * flight to carry on from. Every bird must start it in the same step. Returns the world time at which the last of the
+   * flock is through, the same for every bird, so they can time what comes next together.
    */
-  protected *wheelThrough(turns: Vec[], { speed = 1, spread = { x: 0, y: 0 }, ripple = 0 }: { speed?: number; spread?: Vec; ripple?: number } = {}): Script {
+  protected *wheelThrough(turns: Vec[], { speed = 1, spread = { x: 0, y: 0 }, ripple = 0 }: { speed?: number; spread?: Vec; ripple?: number } = {}): Script<number> {
     const birds = this.group;
     const c0 = this.flock && birds.length > 1 && (spread.x || spread.y) ? this.flock.center() : { ...this.pos };
     const from = { x: this.pos.x - c0.x, y: this.pos.y - c0.y };
     // Evenly spaced over the flock's oval (a sunflower's seeds), so no two birds fly as one.
-    const i = birds.indexOf(this);
-    const out = Math.sqrt((i + 0.5) / birds.length);
-    const place = { x: spread.x * out * Math.cos(i * 2.4), y: spread.y * out * Math.sin(i * 2.4) };
+    // In the order they stand in, so none crosses the rest to its place, nor from it down to a row (rowSpot).
+    const places = birds.map((_, i) => {
+      const out = Math.sqrt((i + 0.5) / birds.length);
+      return { x: spread.x * out * Math.cos(i * 2.4), y: spread.y * out * Math.sin(i * 2.4) };
+    });
+    const place = places.sort((a, b) => a.x - b.x)[[...birds].sort((a, b) => a.pos.x - b.pos.x).indexOf(this)];
     const lag = spread.x ? ripple * (0.5 - (0.5 * place.x) / spread.x) : 0;
     const path = [c0, ...turns];
     // A leg runs on a half cosine: its middle, the fastest part, is at flying speed.
@@ -668,6 +674,7 @@ export abstract class Bird {
     if (!this.airborne) yield* this.takeOff(turns[0]);
     // Its own wingbeat, not one beat for the whole flock.
     this.airTime = Math.random();
+    const through = this.world.time + stop + ripple;
     const p = this.pose;
     for (let t = 0, at = 0; at < stop; ) {
       const dt = yield;
@@ -692,6 +699,7 @@ export abstract class Bird {
       p.bank = j === 0 ? 0 : (j % 2 ? 1 : -1) * Math.min(1, (stop - at) / 0.2);
     }
     p.roll = p.bank = 0;
+    return through;
   }
 
   /**
@@ -2323,9 +2331,9 @@ export abstract class Bird {
    * A bout of small rapid jabs in one spot (ENGINE.md M6): the bill goes down into the food and stays there while
    * the head bobs a little, `amp` of the way back up, at a gap that changes from jab to jab within `gap` seconds,
    * for `seconds`. `stance` is the head-down pose (a flicker crouches flat; a sandpiper would lean in). The first
-   * jab takes the food, as a peck's does. Ends head-down: the caller decides whether it looks up or jabs on.
+   * jab takes the food, as a peck's does. `into` is how far the bill goes into the ground. Ends head-down: the caller decides whether it looks up or jabs on.
    */
-  protected *jabBurst(seconds: number, stance: Partial<NumericPose>, gap: [number, number] = [0.1, 0.28], amp = 0.25, eat = true): Script {
+  protected *jabBurst(seconds: number, stance: Partial<NumericPose>, gap: [number, number] = [0.1, 0.28], amp = 0.25, eat = true, into = 0): Script {
     // On the ground the bill comes down where a peck's would (`billWith` gives a point below the ground there).
     this.turnToFood(() => (this.onGround ? this.pos.x + this.pose.facing * this.groundReach : this.billWith(stance).x));
     const low = this.peckHeight();
@@ -2335,7 +2343,7 @@ export abstract class Bird {
     // The body settles into the stance first, so the bill touching down doesn't stop it half-crouched.
     const { neck, head, ...body } = stance;
     yield* this.poseTo(body, 0.1);
-    yield* this.reachDown({ neck, head }, 0.1, low ?? -Infinity);
+    yield* this.reachDown({ neck, head }, 0.1, low ?? -Infinity, into);
     if (spot) this.aimAt(this.billTip());
     if (eat) this.takeOrHide(spot);
     const p = this.pose;
@@ -2460,15 +2468,15 @@ export abstract class Bird {
     return this.pose.rotation === 0 ? this.pos.y : null;
   }
 
-  /** poseTo, but stopping where the bill meets the ground or the bottom (or `low`): a long neck reaches the bottom, not into it. */
-  protected *reachDown(to: Partial<NumericPose>, seconds: number, low = -Infinity): Script {
+  /** poseTo, but stopping where the bill meets the ground or the bottom (or `low`): a long neck reaches the bottom, not into it, unless `into` lets it go that far in. */
+  protected *reachDown(to: Partial<NumericPose>, seconds: number, low = -Infinity, into = 0): Script {
     const p = this.pose as unknown as Record<string, number>;
     const keys = Object.keys(to) as (keyof NumericPose)[];
     const from = keys.map((k) => p[k]);
     const set = (t: number) => keys.forEach((k, i) => (p[k] = from[i] + (to[k]! - from[i]) * t));
     const below = () => {
       const b = this.billTip();
-      return b.y < Math.max(low, this.world.floorY(b.x));
+      return b.y < Math.max(low, this.world.floorY(b.x)) - into;
     };
     let last = 0;
     yield* this.tween(seconds, (t) => {

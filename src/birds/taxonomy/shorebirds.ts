@@ -479,9 +479,9 @@ export abstract class Scolopacidae extends Charadriiformes {
   protected probeBouts = 3;
   /**
    * For a bird that stitches (Dunlin): it runs between stops, and at each works the bill up and down in the mud for
-   * `seconds`, one thrust every `gap` seconds, before it finds something. Unset: a walk and `probeStitch` small thrusts.
+   * `seconds`, one thrust every `gap` seconds and `into` units into it, before it finds something. Unset: a walk and `probeStitch` small thrusts.
    */
-  protected stitch: { seconds: number; gap: [number, number]; lift: number; run: number } | null = null;
+  protected stitch: { seconds: number; gap: [number, number]; lift: number; into: number; run: number } | null = null;
 
   override forage(): Script {
     return this.probe();
@@ -501,7 +501,7 @@ export abstract class Scolopacidae extends Charadriiformes {
       for (let k = 0; st && k < 6 && Math.abs(to - this.pos.x) < this.size * 0.6; k++) to = next();
       yield* this.moveOnGround(to, st?.run);
       if (st) {
-        yield* this.jabBurst(st.seconds, this.peckPose(0.7), st.gap, st.lift, false);
+        yield* this.jabBurst(st.seconds, this.peckPose(0.7), st.gap, st.lift, false, st.into);
         this.takeOrHide(yield* this.glimpse(), 0.35);
         yield* this.relax(0.12);
         continue;
@@ -616,15 +616,18 @@ export abstract class Calidris extends Scolopacidae {
     const f = this.flock;
     if (!f) return yield* this.wheel();
     const edge = edgeOf(this.world.habitat.water);
-    f.moveTo(edge - 18);
-    const row = this.rowSpot(edge - 34, edge - 12, 0.6, undefined, edge - 23).x;
+    f.moveTo(edge - 22);
+    // Spread along the shore, a little unevenly; birds that ran ahead of a wave stop above where it reaches.
+    const row = this.rowSpot(edge - 40, edge - (this.landingRun ? WAVE.reach + 1 : 5), 0.6, undefined, edge - 23, 1).x;
     if (f.station(this).rank === 0) this.say(this.ecology.call, 2);
     const h = this.wheelHeight;
     const turns = [{ x: edge + 24, y: h }, { x: edge + 10, y: h - 1 }, { x: edge + 25, y: h + 1 }, { x: edge + 11, y: h - 1 }, { x: edge + 23, y: h }, { x: edge - 23, y: h - 1 }];
-    yield* this.wheelThrough(turns, { speed: 0.95, spread: { x: 13, y: 5.5 }, ripple: 0.3 });
+    const through = yield* this.wheelThrough(turns, { speed: 0.95, spread: { x: 13, y: 5.5 }, ripple: 0.3 });
     // Landing on the run: down a few steps short of its place, and on up the beach.
     const x = row + this.landingRun;
-    yield* this.flyTo({ x, y: 0 });
+    // Down within a moment of each other, the ones going farthest up the beach first, so none runs through birds already standing.
+    const speed = Math.hypot(x - this.pos.x, this.pos.y) / (this.cruise * (through + 0.75 + (0.6 * (row - edge + 40)) / 35 - this.world.time));
+    yield* this.flyTo({ x, y: 0 }, { speed: clamp(speed, 0.4, 1.6) });
     yield* this.moveOnGround(row, 2, true);
     yield* this.relax();
   }
@@ -731,7 +734,7 @@ export class Dunlin extends Calidris {
     rank: 'species',
     name: 'Calidris alpina',
     common: 'Dunlin',
-    note: 'A hunched, dull gray-brown sandpiper in winter, with a long bill that droops at the tip. The winter sandpiper flocks at Gardiner Beach and on the Discovery Bay flats, October to April. Winter flocks can be large and tight, flashing dark and white as they wheel low over the water together. The main wintering sites hold flocks of 5,000 or more; the Grays Harbor flock averages about 30,000.',
+    note: 'A hunched, dull gray-brown sandpiper in winter, with a long bill that droops at the tip. The winter sandpiper flocks at Gardiner Beach and on the Discovery Bay flats, October to April. Winter flocks can be large and tight, flashing dark and white as they wheel over the water together. The main wintering sites hold flocks of 5,000 or more; the Grays Harbor flock averages about 30,000.',
   };
 
   static override flight: Partial<FlightProfile> = { flapRate: 9 };
@@ -763,7 +766,7 @@ export class Dunlin extends Calidris {
 
   protected override feedOffset = -3;
   protected override probeBouts = 4;
-  protected override stitch = { seconds: 1, gap: [0.16, 0.22] as [number, number], lift: 0.4, run: 1.8 };
+  protected override stitch = { seconds: 1, gap: [0.16, 0.22] as [number, number], lift: 0.5, into: 0.6, run: 1.8 };
 
   static override look: Partial<Look> = {
     length: 0.2,
