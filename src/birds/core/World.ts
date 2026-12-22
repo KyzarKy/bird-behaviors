@@ -37,6 +37,8 @@ export interface Habitat {
   water?: { from: number };
   /** x range of leaf litter. */
   litter?: [number, number];
+  /** x range of bare, dry soil, where birds dust-bathe. */
+  bare?: [number, number];
   /** Low brush under a shrub, x range and height: a tangle of stems drawn over the birds (drawForeground), so a bird under it shows only between the stems. */
   brush?: { x: [number, number]; h: number };
   trunks: Trunk[];
@@ -150,6 +152,16 @@ export interface Hole extends Vec {
   by?: Bird;
 }
 
+/** A shallow hollow a bird has dug in bare soil, `w` across, `deep` 0 untouched .. 1 finished. It stays after the bird has gone, until `until` (World.time). */
+export interface Scrape {
+  x: number;
+  w: number;
+  deep: number;
+  /** Bird.depth of the bird that dug it. */
+  depth: number;
+  until: number;
+}
+
 /**
  * The waves on a beach (ENGINE.md S3), seconds: each runs `up` the sand, slides `back`, and the next comes `every` so
  * often, reaching `reach` units above the waterline. Over the reef each is seen coming in, `height` high, at `speed`
@@ -168,6 +180,7 @@ export class World {
   /** In a flock, the animal each bird is after: the fish a diver chases (Bird.chaseUnder), what one on the ground pecks at (Bird.aimAt). Drawn like `prey`. */
   chased: Prey[] = [];
   holes: Hole[] = [];
+  scrapes: Scrape[] = [];
   /** Birds feeding right now. While any is, no peeks start, so none shows beside the animal one is after. */
   feeders = new Set<Bird>();
   /** Birds working the wave edge: while any is, waves run up the beach. Drawn only; the waterline birds wade from stays put. The number is how high it wants the waves over the reef (1 the usual). */
@@ -273,6 +286,7 @@ export class World {
     if (mine(this.prey?.by)) this.prey = null;
     this.chased = this.chased.filter((q) => !mine(q.by));
     this.holes = this.holes.filter((h) => !mine(h.by));
+    if (!by) this.scrapes = [];
     // A shell, fish or grasshopper the behavior put down goes with it, and chips it left lying; dust and splashes play out.
     this.particles = this.particles.filter((p) => (isDebris(p.kind) && !p.by) || !mine(p.by));
     if (this.peek?.held && !this.feeding) this.peek = null;
@@ -296,6 +310,7 @@ export class World {
     this.waveTime = this.surf > 0 ? (this.waveTime + dt) % WAVE.every : 0;
     // The wave breaks on the seaward end of the ledge.
     if (this.surf > 0.5 && crest > LEDGE[1] - 1 && this.crest <= LEDGE[1] - 1 && this.site('reef')) this.spout(LEDGE[1] - 1, 4 * this.seas, 45 * this.seas, 5 * this.seas);
+    this.scrapes = this.scrapes.filter((s) => s.until > this.time);
     for (const f of this.food) f.away = Math.max(0, Math.min(1, f.away + (f.flushed ? dt / 1.2 : -dt / 2)));
     if (this.peek && !this.peek.held && (this.peek.t += dt) > this.peek.seconds) this.peek = null;
     if (!this.feeding && (this.nextPeek -= dt) <= 0) {
@@ -357,6 +372,13 @@ export class World {
     const hole = { x, y, w, h, by };
     this.holes.push(hole);
     return hole;
+  }
+
+  /** Start a hollow in the ground at x, `w` across; deepen it by raising its `deep`. It lasts well past the behavior that dug it. */
+  scrape(x: number, w: number, depth = 0): Scrape {
+    const s = { x, w, depth, deep: 0, until: this.time + 45 };
+    this.scrapes.push(s);
+    return s;
   }
 
   /**
@@ -454,6 +476,7 @@ export const HABITATS: Record<HabitatId, Habitat> = {
     ground: 'grass',
     land: [4, 96],
     litter: [60, 73],
+    bare: [15, 30.5],
     // Under the shrub (x 42-58), where a skulker scratches.
     brush: { x: [43, 57], h: 2.2 },
     trunks: [
