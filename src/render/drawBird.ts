@@ -406,6 +406,17 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
       ctx.closePath();
     }, false);
   }
+  if (k.throat && !k.pouch && p.throat > 0) {
+    // A gorget flared: its feathers stand out from the chin in a bib below the head, longest at the back corner.
+    const f = p.throat;
+    shape(ctx, k.throat, () => {
+      ctx.moveTo(hr * 0.95, -hr * 0.1);
+      ctx.quadraticCurveTo(hr * 0.75, -hr * (0.8 + 0.5 * f), hr * 0.1, -hr * (0.95 + 0.6 * f));
+      ctx.lineTo(-hr * (0.4 + 0.65 * f), -hr * (0.9 + 0.65 * f));
+      ctx.lineTo(-hr * 0.6, -hr * 0.4);
+      ctx.closePath();
+    });
+  }
   // Rolled over (headTilt), the face slides down or up the head: the eye with it, the throat out of sight or into view.
   const slide = hr * 0.95 * (Math.sin(0.21 - p.headTilt) - Math.sin(0.21));
   if (k.throat) {

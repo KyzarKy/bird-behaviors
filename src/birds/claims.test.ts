@@ -4508,3 +4508,70 @@ describe('Preen and stretch (Bird.preen)', () => {
       expect([end.puff, end.rotation, end.wings], 'then settles').toEqual([0, 0, 'folded']);
     });
 });
+
+// research/birds/trochilidae.md.
+describe('Hummingbird displays', () => {
+  const turns = (xs: number[]) => xs.filter((x, i) => i > 1 && (x - xs[i - 1]) * (xs[i - 1] - xs[i - 2]) < 0).length;
+  /** No jump: the most it moves between two rows (1/30 s), in body lengths. */
+  const step = ({ rows, size }: Trace) => Math.max(...rows.slice(1).map((r, i) => Math.hypot(r.x - rows[i].x, r.y - rows[i].y))) / size;
+
+  for (const seed of SEEDS)
+    it(`Rufous shuttle, seed ${seed}: back and forth in a bouncy flight just in front of a perched female, facing her with his throat flared, wings buzzing at each pass`, () => {
+      const trace = traceBehavior('Rufous Hummingbird', 'yard', 'shuttle', seed);
+      const { rows, size } = trace;
+      const show = rows.filter((r) => r.throat > 0.95);
+      expect(show.length / 30, 'seconds with the throat flared').toBeGreaterThan(4);
+      for (const r of show) {
+        const [x, y] = r.others[0];
+        expect([x, y], 'she stays on the shrub').toEqual([51, 9.2]);
+        expect(Math.sign(x - r.x), `${r.t}: facing her`).toBe(r.facing);
+        expect(Math.abs(r.x - x) / size, `${r.t}: body lengths from her`).toBeLessThan(2.8);
+        expect(r.state).toBe('air');
+      }
+      const passes = turns(show.map((r) => r.x)) + 1;
+      expect(passes, 'passes').toBeGreaterThanOrEqual(10);
+      expect(turns(show.map((r) => r.y)), 'a bounce to each pass').toBeGreaterThanOrEqual(passes);
+      expect(show.filter((r, i) => i && r.speech && !show[i - 1].speech).length, 'a buzz at each pass').toBeGreaterThanOrEqual(passes - 1);
+      expect(step(trace)).toBeLessThan(0.6);
+    });
+
+  for (const [species, dives] of [['Rufous Hummingbird', 3], ['Anna\'s Hummingbird', 2]] as const)
+    for (const seed of SEEDS)
+      it(`${species} dive, seed ${seed}: climbs high and dives in a J close over a female, tail spread at the bottom`, () => {
+        const trace = traceBehavior(species, 'yard', 'diveDisplay', seed);
+        const { rows, size } = trace;
+        const tops = rows.flatMap((r, i) => (i && i < rows.length - 1 && r.y > 35 && r.y >= rows[i - 1].y && r.y > rows[i + 1].y ? [i] : []));
+        expect(tops.length, 'dives').toBe(dives);
+        for (const i of tops) {
+          const down = rows.slice(i, i + 45);
+          const low = down.reduce((a, b) => (b.y < a.y ? b : a));
+          const at = down.indexOf(low);
+          expect(rows[i].y - low.y, 'units down').toBeGreaterThan(25);
+          expect(Math.min(...down.slice(0, at).map((r) => r.pitch)), 'steep').toBeLessThan(-0.7);
+          const [x, y] = low.others[0];
+          expect(Math.hypot(low.x - x, low.y - y) / size, 'body lengths from her at the bottom').toBeLessThan(2);
+          expect(low.tailFan, 'tail spread').toBeGreaterThan(0.9);
+          expect(rows[i].tailFan, 'not at the top').toBeLessThan(0.1);
+          const up = rows.slice(i + at, i + at + 50);
+          expect(up.some((r) => r.speech), 'the sound').toBe(true);
+          expect(Math.max(...up.slice(0, 20).map((r) => r.y)) - low.y, 'swings up a little way').toBeGreaterThan(2);
+          if (dives === 3) expect(turns(up.map((r) => r.tailAngle)), 'tail flipped up and down').toBeGreaterThanOrEqual(8);
+        }
+        expect(step(trace)).toBeLessThan(0.8);
+      });
+
+  for (const seed of SEEDS)
+    it(`Feed at flowers, seed ${seed}: hovers with its bill in the flower, then backs straight out`, () => {
+      const { rows, takes, size } = traceBehavior('Rufous Hummingbird', 'yard', 'forage', seed);
+      const flowers = HABITATS.yard.perches.filter((q) => q.kind === 'flower');
+      expect(takes.length).toBe(3);
+      for (const k of takes) {
+        expect(Math.min(...flowers.map((q) => Math.hypot(q.x - k.x, q.y - k.y))), 'bill to the flower').toBeLessThan(0.3);
+        const i = rows.findIndex((r) => r.t >= k.t);
+        const held = rows.slice(i + 2, i + 24);
+        expect(Math.max(...held.map((r) => r.speed)), 'still').toBeLessThan(0.5);
+        const back = rows.slice(i, i + 65).filter((r) => r.facing === rows[i].facing);
+        expect(Math.max(...back.map((r) => (rows[i].x - r.x) * r.facing)) / size, 'body lengths backward').toBeGreaterThan(0.7);
+      }
+    });
+});

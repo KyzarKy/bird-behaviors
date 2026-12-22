@@ -116,7 +116,7 @@ export interface Pose {
    * first (a raptor's strike). `frame.foot` is where they reach.
    */
   feet: number;
-  /** 0 slack .. 1 swollen: a pelican's pouch full of water (with `Look.pouch`). */
+  /** 0 slack .. 1 swollen: a pelican's pouch full of water (with `Look.pouch`), or a gorget flared (a `Look.throat` with no pouch). */
   throat: number;
   /** -1..1 walking leg swing. */
   stride: number;
@@ -2209,9 +2209,10 @@ export abstract class Bird {
    * hummingbird flies backward; weak hoverers should leave it alone. `headStill` keeps the head at one point in the
    * air while the wings and tail beat and the body rocks under it (a kingfisher watching a fish). `feet`: legs let
    * down as it hangs there (Pose.feet). `settle`: it first slows from its flight over SETTLE seconds to this point,
-   * rearing up into the hover's pose on the way, instead of stopping at once where it is.
+   * rearing up into the hover's pose on the way, instead of stopping at once where it is. `bounce`: the drift is one
+   * bounce that high, slow at both ends (a hummingbird's shuttle).
    */
-  protected *hoverFor(seconds: number, { aim = 0, drift = { x: 0, y: 0 }, headStill = false, feet = 0, settle }: { aim?: number; drift?: Vec; headStill?: boolean; feet?: number; settle?: Vec } = {}): Script {
+  protected *hoverFor(seconds: number, { aim = 0, drift = { x: 0, y: 0 }, headStill = false, feet = 0, settle, bounce = 0 }: { aim?: number; drift?: Vec; headStill?: boolean; feet?: number; settle?: Vec; bounce?: number } = {}): Script {
     const h = this.flight.hover;
     if (!this.airborne || h < 0.15) return;
     const hold = h > 0.9 ? seconds : Math.min(seconds, 1 + 9 * h);
@@ -2241,9 +2242,10 @@ export abstract class Bird {
       const dt = yield;
       t += dt;
       this.airTime += dt;
-      const k = Math.min(1, t / hold);
+      const at = Math.min(1, t / hold);
+      const k = bounce ? ease(at) : at;
       this.pos.x = from.x + drift.x * k + slop * 0.6 * Math.sin(t * 2.3);
-      this.pos.y = from.y + drift.y * k + slop * Math.sin(t * 5.1);
+      this.pos.y = from.y + drift.y * k + slop * Math.sin(t * 5.1) + bounce * Math.sin(Math.PI * at);
       p.pitch = 0.45 + (1 - h) * 0.7;
       p.tailFan = h > 0.9 ? 0.2 : 1;
       p.tailAngle = h > 0.9 ? 0 : -0.5;
@@ -4983,6 +4985,29 @@ export abstract class Bird {
       this.pose.roll = 1.3 * Math.sin(Math.PI * t);
     });
     this.pose.roll = 0;
+  }
+
+  /**
+   * Fly a set curve in the air: `path(k)` from k = 0 to 1 over `seconds`, wings beating, the body turning along it at up
+   * to 9 radians a second. `facing`: the side it faces all the way, for a curve that runs straight up or down (left out,
+   * the way it is going). `each` runs after each frame's flying pose. For a display's dive in a J, which flyTo, steering
+   * from point to point, would loop.
+   */
+  protected *flyAlong(seconds: number, path: (k: number) => Vec, { facing, each }: { facing?: 1 | -1; each?: (k: number) => void } = {}): Script {
+    for (let t = 0; t < seconds; ) {
+      const dt = yield;
+      t += dt;
+      this.airTime += dt;
+      const k = Math.min(1, t / seconds);
+      const to = path(k);
+      this.vel = { x: (to.x - this.pos.x) / dt, y: (to.y - this.pos.y) / dt };
+      this.pos = to;
+      const { pitch } = this.pose;
+      this.flightPose(true);
+      if (facing) this.pose.facing = facing;
+      this.pose.pitch = pitch + clamp(this.pose.pitch - pitch, -9 * dt, 9 * dt);
+      each?.(k);
+    }
   }
 
   /**
