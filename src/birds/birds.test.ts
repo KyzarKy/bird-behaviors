@@ -1251,6 +1251,25 @@ describe('food in the scene', () => {
     }
   }
 
+  // Parts of the pose only one behavior moves: cut short in the middle of it, the next behavior starts without them.
+  const LEFT_BEHIND: [string, HabitatId, string, 'patter'][] = [
+    ['American Coot', 'beach', 'patter', 'patter'],
+  ];
+  for (const [name, scene, key, part] of LEFT_BEHIND)
+    it(`${name} (${scene}): ${key} cut short leaves no ${part} behind`, () =>
+      seeded(seedOf(`${name}${key}${part}`), () => {
+        const bird = make(SPECIES.find((c) => c.taxon.common === name)!, scene);
+        bird.update(1 / 60);
+        bird.perform(key);
+        for (let frames = 0; frames < 60 * 60 && bird.current && bird.pose[part] < 0.5; frames++) {
+          bird.world.step(1 / 60);
+          bird.update(1 / 60);
+        }
+        expect(bird.pose[part], 'in the middle of it').toBeGreaterThanOrEqual(0.5);
+        bird.perform('preen');
+        expect(bird.pose[part]).toBe(0);
+      }));
+
   // Under water a bird swims the way it faces. The dive helper put the body a bill's reach short of food that was
   // closer than that, so the bird rolled forward and then swam backward to it.
   for (const cls of SPECIES.filter((c) => inScene(c, 'beach'))) {
