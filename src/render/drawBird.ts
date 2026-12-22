@@ -4,8 +4,8 @@
  *
  * Expects a y-up context scaled to stage units.
  */
-import type { Bird } from '../birds/core/Bird';
-import type { Item, Look } from '../birds/core/traits';
+import { clamp, type Bird, wingReach } from '../birds/core/Bird';
+import { HELD_FISH, type Item, type Look } from '../birds/core/traits';
 
 const TAU = Math.PI * 2;
 const OUTLINE = 'rgba(0,0,0,0.35)';
@@ -40,6 +40,7 @@ const ITEMS: Record<Item, (ctx: Ctx, s: number) => void> = {
     });
     shape(ctx, '#222', () => ctx.arc(s * 0.014, -s * 0.005, s * 0.009, 0, TAU), false);
   },
+  bigFish: (ctx, s) => ITEMS.fish(ctx, s),
   meat(ctx, s) {
     shape(ctx, '#e3a26b', () => ctx.ellipse(0, -s * 0.02, s * 0.035, s * 0.025, 0, 0, TAU));
   },
@@ -152,11 +153,9 @@ function drawEpaulet(ctx: Ctx, k: Look, a: number, b: number, show: number) {
 }
 
 function drawWing(ctx: Ctx, color: string, a: number, b: number, span: number, flap: number, sweep = 0, pointed = false, feathers?: string, stripe?: string) {
-  // Swept back (a plunge-diver's dive), the tip reaches toward the tail and the wing stands less far off the body.
-  let lift = span * Math.sin(flap * 1.2) * (1 - 0.4 * sweep);
-  // A pointed wing reaches farther, its tip swept back, and narrows all the way to it: the trailing edge runs close
-  // under the leading edge instead of bowing out toward the tail.
-  const tipX = -a * 0.25 - span * ((pointed ? 0.32 : 0.14) + 0.55 * sweep);
+  // A pointed wing narrows all the way to its tip: the trailing edge runs close under the leading edge instead of
+  // bowing out toward the tail.
+  let { lift, tipX } = wingReach(a, span, flap, sweep, pointed);
   // Edge-on, a set wing still has some visible thickness.
   if (Math.abs(lift) < span * 0.1) lift = span * 0.1 * (lift < 0 ? -1 : 1);
   const outline = () => {
@@ -380,7 +379,9 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
   });
   ctx.restore();
 
-  shape(ctx, k.head, () => ctx.arc(0, 0, hr, 0, TAU));
+  // Cocked (headTilt), the back of the crown stands out.
+  const crown = 0.14 * Math.abs(p.headTilt) * hr;
+  shape(ctx, k.head, () => ctx.ellipse(-crown * 0.6, crown * 0.8, hr + crown, hr, 2.2, 0, TAU));
   if (k.crest === 'fan') {
     // A crest that grows from a thin stripe trailing behind the head (lowered) to a round disc larger than the rest of
     // the head (raised): the white (cap) is the crest itself, edged in the head colour, and widens with it. Its front
@@ -396,11 +397,22 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
       ctx.closePath();
     }, false);
   }
+  // Rolled over (headTilt), the face slides down or up the head: the eye with it, the throat out of sight or into view.
+  const slide = hr * 0.95 * (Math.sin(0.21 - p.headTilt) - Math.sin(0.21));
   if (k.throat) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, hr, 0, TAU);
+    ctx.clip();
     shape(ctx, k.throat, () => {
-      ctx.arc(0, 0, hr, -2.1, -0.15);
+      const up = slide > 0 ? 0.6 * slide : slide;
+      ctx.moveTo(hr * 0.99, up - hr * 0.15);
+      ctx.lineTo(-hr * 0.5, up - hr * 0.86);
+      ctx.lineTo(-hr * 0.5, -hr);
+      ctx.lineTo(hr, -hr);
       ctx.closePath();
     }, false);
+    ctx.restore();
   }
   if (k.eyeLine) {
     ctx.save();
@@ -451,11 +463,13 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
     });
   }
   const eye = Math.max(hr * 0.17, 0.07);
-  if (k.eyeRing) shape(ctx, k.eyeRing, () => ctx.arc(hr * 0.3, hr * 0.2, eye * 1.6, 0, TAU), false);
+  // Inside the outline, its ring too.
+  const eyeY = Math.min(hr * 0.2 + slide, hr * 0.6);
+  if (k.eyeRing) shape(ctx, k.eyeRing, () => ctx.arc(hr * 0.3, eyeY, eye * 1.6, 0, TAU), false);
   // Squinting, the lids close over the eye to a slit.
-  if (p.eyeShut) shape(ctx, k.eye, () => ctx.ellipse(hr * 0.3, hr * 0.2, eye * (1 + 0.5 * p.eyeShut), eye * (1 - 0.8 * p.eyeShut), 0, 0, TAU), false);
-  else shape(ctx, k.eye, () => ctx.arc(hr * 0.3, hr * 0.2, eye, 0, TAU), false);
-  if (k.eye !== '#111111' && !p.eyeShut) shape(ctx, '#111', () => ctx.arc(hr * 0.3, hr * 0.2, eye * 0.5, 0, TAU), false);
+  if (p.eyeShut) shape(ctx, k.eye, () => ctx.ellipse(hr * 0.3, eyeY, eye * (1 + 0.5 * p.eyeShut), eye * (1 - 0.8 * p.eyeShut), 0, 0, TAU), false);
+  else shape(ctx, k.eye, () => ctx.arc(hr * 0.3, eyeY, eye, 0, TAU), false);
+  if (k.eye !== '#111111' && !p.eyeShut) shape(ctx, '#111', () => ctx.arc(hr * 0.3, eyeY, eye * 0.5, 0, TAU), false);
 
   if (p.carry && !p.carryInFeet && !p.underfoot && !p.headTurn) {
     ctx.translate(hr * 0.75 + len * 0.9, 0);
@@ -472,14 +486,18 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
   }
 }
 
+/** How far level set wings slant along the body for each unit they stand off it. */
+const PLANK = 3.5;
+
 /** A catch in the feet: a fish head first, centered on them, the rest a bundle; `pinned` lies flat under a standing bird. */
 function drawInFeet(ctx: Ctx, item: Item, s: number, x: number, y: number, pinned = false) {
   ctx.save();
   // A fish is drawn hanging by the head, 0.27 long; the rest lying level with their tops at 0.
-  if (item === 'fish') {
-    ctx.translate(x + s * (pinned ? 0.24 : FISH * 0.135), y);
+  const fish = item === 'fish' || item === 'bigFish' ? HELD_FISH[item] : 0;
+  if (fish) {
+    ctx.translate(x + s * (fish * 0.135 + (pinned ? 0.06 : 0)), y);
     ctx.rotate(-Math.PI / 2);
-    s *= FISH;
+    s *= fish;
   } else if (pinned) ctx.translate(s * 0.06, y + s * 0.06);
   else {
     ctx.translate(x, y);
@@ -488,9 +506,6 @@ function drawInFeet(ctx: Ctx, item: Item, s: number, x: number, y: number, pinne
   drawItem(ctx, item, s);
   ctx.restore();
 }
-
-/** A fish carried in the feet against one in the bill: about a third of the bird long (8 inches for an Osprey, which takes 5-16 [BW]). */
-const FISH = 1.35;
 
 /**
  * A flying bird's two legs let down (Pose.feet) from the hip to the talons, one a little ahead of the other: feathered
@@ -687,9 +702,12 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.strokeStyle = k.legs;
     ctx.lineWidth = Math.max(0.12, L * 0.022);
     for (const [side, kick] of [[-1, p.kickFar], [1, p.kickNear]]) {
+      // One leg drawn up into the belly: the knee just shows, and the other foot stands under the body.
+      const up = side === 1 ? p.legUp || 0 : 0;
+      if (up === 1) continue;
       // Feet apart to either side of what it holds down.
-      const fx = side * (p.stride * L * 0.16 + L * (p.underfoot || (pinned && p.carry === 'fish') ? 0.075 : 0.03)) - kick * L * 0.4;
-      const fy = Math.max(0, side * p.stride) * L * 0.05 + Math.abs(kick) * L * 0.06 + (pinned ? L * 0.1 : 0);
+      const fx = side * (p.stride * L * 0.16 + L * (p.underfoot || (pinned && (p.carry === 'fish' || p.carry === 'bigFish')) ? 0.075 : 0.03)) * (1 - (p.legUp || 0)) - kick * L * 0.4;
+      const fy = Math.max(0, side * p.stride) * L * 0.05 + Math.abs(kick) * L * 0.06 + (pinned ? L * 0.1 : 0) + up * hipY * 0.9;
       ctx.beginPath();
       ctx.moveTo(hipX, hipY);
       ctx.lineTo(fx, fy);
@@ -714,10 +732,14 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = L * 0.012;
 
-  const span = k.wingSpan * L * 0.42;
+  const span = bird.wingLength;
   const open = p.wings === 'open';
   // Each wing at its own height when the bird tips or holds them out to either side (see Pose.wingTilt).
   const tilt = p.wingTilt || 0;
+  // Level set wings (FlightProfile.fromBelow) show their length as if seen from a quarter ahead too: the near one slants
+  // back and the far one forward, one long straight plank through the shoulders. Gone as the wings leave level or beat.
+  const plank = bird.flight.fromBelow && bird.airborne ? PLANK * clamp(-tilt / bird.flight.fromBelow, 0, 1) * clamp(1 - Math.abs(p.flap) / 0.4, 0, 1) : 0;
+  const slant = () => ctx.transform(1, 0, -plank, 1, plank * b * 0.25, 0);
 
   // Feet kick behind the body as it swims under water (held still by a bird that only flies there).
   if (bird.submerged) {
@@ -783,7 +805,9 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   if (open) {
     ctx.save();
     ctx.translate(a * 0.12, 0);
-    ctx.globalAlpha = 0.8;
+    slant();
+    // Seen through the air a far wing is paler; set level it is as dark as the near one, so the two read as one plank.
+    ctx.globalAlpha = plank ? 1 : 0.8;
     if (k.wingShape === 'angled' || k.wingShape === 'kinked') drawAngledWing(ctx, p.bank < 0 ? k.wing : (k.underwing ?? k.wing), a, b, span, p.flap + tilt, p.sweep, k.wingBar, k.wingShape === 'kinked');
     // The far wing shows its underside, unless the bird banks its back toward us.
     else if (p.bank < 0) drawWing(ctx, k.wing, a, b, span, p.flap + tilt, p.sweep, k.wingShape === 'pointed', undefined, k.wingStripe);
@@ -819,7 +843,8 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   ctx.clip();
   shape(ctx, k.belly, () => ctx.ellipse(a * 0.05, b * 0.7 * (p.bank - 1), a, b * (0.7 + 0.35 * p.bank), 0, 0, TAU), false);
   if (k.breast) shape(ctx, k.breast, () => ctx.arc(a * 0.62, -b * 0.2, b * 0.85, 0, TAU), false);
-  if (k.band) shape(ctx, k.band, () => ctx.rect(a * 0.3, -b, a * 0.22, b * 2), false);
+  if (k.band) shape(ctx, k.band, () => ctx.rect(a * 0.3, -b, a * (k.band2 ? 0.16 : 0.22), b * 2), false);
+  if (k.band2) shape(ctx, k.band2, () => ctx.rect(a * 0.66, -b, a * 0.15, b * 2), false);
   if (k.spots) {
     for (let i = 0; i < 7; i++) {
       shape(ctx, k.spots, () => ctx.arc(-a * 0.55 + i * a * 0.2, -b * (0.3 + 0.28 * (i % 2)), b * 0.08, 0, TAU), false);
@@ -867,8 +892,11 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   else if (k.wingShape === 'angled') drawLongFoldedWing(ctx, k, a, b);
   else if (open) {
     // Banked to show its underside, the near wing does too.
+    ctx.save();
+    slant();
     if (p.bank > 0) drawWing(ctx, k.underwing ?? k.belly, a, b, span, p.flap - tilt, p.sweep, k.wingShape === 'pointed', k.flightFeathers);
     else drawWing(ctx, k.wing, a, b, span, p.flap - tilt, p.sweep, k.wingShape === 'pointed', k.flightFeathers, k.wingStripe);
+    ctx.restore();
   } else if (p.drape > 0) drawDrapedWing(ctx, k.wing, a, b, floor, p.drape);
   else {
     shape(ctx, k.wing, () => ctx.ellipse(-a * 0.12, b * 0.12, a * 0.72, b * 0.55, -0.12, 0, TAU));

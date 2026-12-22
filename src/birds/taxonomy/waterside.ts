@@ -3,6 +3,7 @@
  * One file because each order contributes a single species.
  */
 import { Bird, clamp, rand } from '../core/Bird';
+import { STAGE } from '../core/World';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
 
 // ========================================================= Accipitriformes
@@ -66,17 +67,23 @@ export abstract class Haliaeetus extends Accipitridae {
     note: 'Fish eagles of coasts and big water. They take fish from the surface with their feet and steal from Ospreys when they can.',
   };
 
-  // Bigger and heavier than a hawk: slower wingbeats, wider turns, longer glides.
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 14, power: 0.35, agility: 0.2, glide: 0.95, flapRate: 2.5, flapDuty: 0.15, cyclePeriod: 6 };
+  // Bigger and heavier than a hawk: slower wingbeats, wider turns, longer glides, wings held flat [BW].
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 14, power: 0.35, agility: 0.2, glide: 0.95, flapRate: 2.5, flapDuty: 0.15, cyclePeriod: 6, setWing: 0, fromBelow: 0.2, wingEase: 0.15 };
 
   static override behaviors: BehaviorTable<Haliaeetus> = {
     forage: {
       eats: 'baitfish',
       label: 'Snatch a fish',
       needs: 'water',
-      cue: 'A long, shallow glide low over the water, feet swung forward at the last second, and the fish is lifted off the surface. The eagle barely gets wet. An Osprey plunges in feet-first with a splash.',
+      cue: 'Swoops down from a high perch or cruises low over the water, thrusts its feet forward and snatches the fish off the surface, usually staying dry. A fish too heavy to lift gets towed to shore as the eagle rows with its wings. An Osprey plunges in feet-first with a splash.',
     },
   };
+
+  // The circle seen a little from the side, and low enough that the whole bird, wings raised, stays in the scene.
+  override *soar(): Script {
+    const y = 32, tall = 3;
+    yield* this.soarCircles(13, { x: 46, y }, 18, { tall, rise: STAGE.top - y - tall - 1.1 * this.size });
+  }
 
   override forage(): Script {
     return this.snatchFish();
@@ -85,22 +92,33 @@ export abstract class Haliaeetus extends Accipitridae {
   *snatchFish(): Script {
     const water = this.world.habitat.water;
     if (!water) return;
-    yield* this.toPerch();
+    // "Hunts from a high perch, swooping down" [AU]: from up in the snag, a glide down and out low over the water.
+    yield* this.toPerch(['treetop', 'snag']);
     const perch = { ...this.pos };
     yield* this.lookAround(1.5);
-    // Strike far enough from the perch for a run-up, toward whichever side has open water.
-    const dir = perch.x < water.from + 20 ? 1 : -1;
-    const strike = { x: perch.x < water.from ? water.from + 18 : perch.x + dir * 20, y: 0.8 };
+    const first = clamp(this.preySpot({ x: rand(76, 84), y: 0 }).x, 76, 84);
     // The fish it has spotted, just under the surface.
-    this.aimAt({ x: strike.x, y: -0.4 });
-    // From the bluff, come down to an approach height first. From a piling the glide starts at the perch.
-    if (Math.abs(strike.x - perch.x) > 22) yield* this.flyTo({ x: strike.x - dir * 22, y: 9 }, { land: false });
-    yield* this.flyTo(strike, { land: false, glide: true });
-    this.world.burst('splash', strike.x, 0, 5);
-    this.take(Infinity, strike);
-    yield* this.flyTo({ x: clamp(strike.x + dir * 12, water.from + 2, 97), y: 8 }, { land: false });
-    yield* this.flyTo(perch);
-    for (let i = 0; i < 3; i++) yield* this.peck(1, 1.2);
+    this.aimAtFish({ x: first, y: -0.4 }, 'fish', 1);
+    yield* this.flyTo({ x: water.from - 4, y: 6 }, { land: false, glide: true });
+    yield* this.snatchAt({ x: first, y: -0.2 });
+    // Up and away with it on strong beats, back to the perch to eat.
+    this.stroke = { flapDuty: 1 };
+    yield* this.flyTo({ x: first + 10, y: 10 }, { land: false, speed: 0.8, ease: true });
+    yield* this.flyTo(perch, { speed: 0.9 });
+    this.stroke = {};
+    yield* this.eatCatch(3);
+    yield* this.lookAround(1);
+    // "Also hunts by cruising very low over sea or land" [AU]: out along the water, round, and back toward the shore.
+    yield* this.flyTo({ x: water.from + 2, y: 5 }, { land: false });
+    // Another fish shows; it passes over and turns back for it.
+    const second = rand(71, 74);
+    this.aimAtFish({ x: second, y: -0.5 }, 'bigFish', -1);
+    yield* this.flyTo({ x: 90, y: 4.5 }, { land: false, speed: 0.8 });
+    yield* this.swingRound(5, true, 0.8);
+    yield* this.snatchAt({ x: second, y: -0.2 }, { speed: 0.8 });
+    // This one is too heavy to lift: it swims, "towing the meal to shore", "rowing" with its wings [ADFG].
+    yield* this.haulAshore(water.from - 5);
+    yield* this.eatCatch(4);
     yield* this.relax();
   }
 }
@@ -110,7 +128,7 @@ export class BaldEagle extends Haliaeetus {
     rank: 'species',
     name: 'Haliaeetus leucocephalus',
     common: 'Bald Eagle',
-    note: 'Nests around Discovery Bay and sits for hours on bluff-top snags. Adults are unmistakable. The voice is the surprise: a thin, chittering whinny, not the scream films dub in.',
+    note: 'Nests in tall trees around Discovery Bay and perches in trees beside the water. Adults are unmistakable. The voice is the surprise: a thin, chittering whinny, not the scream films dub in.',
   };
 
   static override ecology: Partial<Ecology> = { scenes: { yard: 2 }, habitat: 'beach', call: 'kleek-kik-ik-ik-ik (weak and squeaky)', presence: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3] };

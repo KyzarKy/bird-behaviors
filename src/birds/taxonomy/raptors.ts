@@ -54,6 +54,8 @@ export abstract class Pandionidae extends Accipitriformes {
     if (!water) return;
     // Where it goes in: at the fish, or out where the water is deep enough to go right under.
     const x = clamp(this.preySpot({ x: water.from + rand(24, 26), y: 0 }).x, water.from + 24, water.from + 26);
+    // It comes back toward the shore to dive.
+    this.showAsHeld('fish', -1);
     // The search: one slow pass over the water high up (30 to 100 ft [WM]; heights in the scene are relative), round in
     // a level turn, and back to where it saw the fish.
     const y = this.searchHeight;

@@ -18,6 +18,8 @@ export interface TraceRow {
   speed: number;
   state: TraceState;
   pitch: number; rotation: number; roll: number; neck: number; neckExt: number; head: number; headThrust: number;
+  /** The head rolled over to turn the near eye down (positive) or the far eye down (negative): Pose.headTilt. */
+  headTilt: number;
   /** The head turned about the neck (Pose.headTurn), and how far a catch held head first has gone down (Pose.swallow). */
   headTurn: number; swallow: number;
   crouch: number; wings: 'folded' | 'open'; flap: number; facing: number; stride: number;
@@ -39,6 +41,8 @@ export interface TraceRow {
   feet: number; foot: [number, number];
   /** The near wing lowered and the far wing raised by this much flap (Pose.wingTilt): a teeter, or wings held out to either side. */
   wingTilt: number;
+  /** Where the tip of the open near wing is drawn (Bird.wingTip), null folded. */
+  wingTip: [number, number] | null;
   /** How much of the shoulder patch shows (Pose.epaulet: 0 the edge only, 1 raised in full) and how fluffed out the bird is (Pose.puff). */
   epaulet: number; puff: number;
   /** The wings lying out on the ground (Pose.drape). */
@@ -47,6 +51,10 @@ export interface TraceRow {
   speech: string | null;
   /** How far the eye is shut (Pose.eyeShut, 0..1). */
   eyeShut: number;
+  /** One leg drawn up, standing on the other (Pose.legUp, 0..1). */
+  legUp: number;
+  /** x of each egg of a nest on the ground (see World.layEggs). */
+  eggs: number[];
   /** Which side a banking bird shows (Pose.bank): 1 its underside, -1 its back. */
   bank: number;
   /** Where the front of the wave on the beach is (World.wash), or null with no waves running. */
@@ -59,6 +67,8 @@ export interface TraceRow {
   kicks: number[] | null;
   /** Where the animal this bird is after is drawn (`World.prey`, `World.chased`), null with none. */
   prey: [number, number] | null;
+  /** How many times its usual size that animal is drawn (`Prey.scale`), 0 with none. */
+  preyScale: number;
   /** Small fish in the air over the water, flicking up out of a school at the surface. */
   leaping: number;
   /** Holes cut in the bark (`World.holes`): centre x, y and size w, h of each. */
@@ -161,15 +171,15 @@ export class Tracer implements BirdTrace {
     const speed = dt > 0 ? Math.hypot(x - this.last.x, bird.pos.y - this.last.y) / dt : 0;
     this.rows.push({
       t: r2(t), x: r2(x), y: r2(bird.pos.y), depth: r2(bird.depth), alt: r2(alt), speed: r2(speed), state: s, ...pose,
-      roll: r2(p.roll), neckExt: r2(p.neckExt), headThrust: r2(p.headThrust), headTurn: r2(p.headTurn), swallow: r2(p.swallow), stride: r2(p.stride), patter: r2(p.patter),
+      roll: r2(p.roll), neckExt: r2(p.neckExt), headThrust: r2(p.headThrust), headTilt: r2(p.headTilt), headTurn: r2(p.headTurn), swallow: r2(p.swallow), stride: r2(p.stride), patter: r2(p.patter),
       inside: r2(bird.rim ? Math.max(0, bird.rim.y - bird.pos.y) : 0),
       kick: r2(Math.abs(p.kickNear) > Math.abs(p.kickFar) ? p.kickNear : p.kickFar),
       crest: r2(p.crest), tailAngle: r2(p.tailAngle), tailFan: r2(p.tailFan), beakOpen: r2(p.beakOpen),
       carry: p.carry ?? null, underfoot: p.underfoot, bill: [r2(bill.x), r2(bill.y)],
       tongue: r2(p.tongue * (bird.look.tongueReach ?? 0) * (bird.size / bird.look.length)), tongueSide: r2(p.tongueSide),
-      sweep: r2(p.sweep), feet: r2(p.feet), foot: [r2(foot.x), r2(foot.y)], throat: r2(p.throat), wingTilt: r2(p.wingTilt), epaulet: r2(p.epaulet), puff: r2(p.puff), drape: r2(p.drape), speech: p.speech, eyeShut: r2(p.eyeShut), hunch: r2(p.hunch), kicks: bird.tippedFeet?.map((f) => r2(f.y)) ?? null, bank: r2(p.bank), wash: bird.world.surf > 0 ? r2(bird.world.wash) : null,
+      sweep: r2(p.sweep), feet: r2(p.feet), foot: [r2(foot.x), r2(foot.y)], throat: r2(p.throat), wingTilt: r2(p.wingTilt), wingTip: p.wings === 'open' ? [r2(bird.wingTip().x), r2(bird.wingTip().y)] : null, epaulet: r2(p.epaulet), puff: r2(p.puff), drape: r2(p.drape), speech: p.speech, eyeShut: r2(p.eyeShut), legUp: r2(p.legUp), hunch: r2(p.hunch), kicks: bird.tippedFeet?.map((f) => r2(f.y)) ?? null, eggs: bird.world.particles.filter((q) => q.kind === 'egg').map((q) => r2(q.x)), bank: r2(p.bank), wash: bird.world.surf > 0 ? r2(bird.world.wash) : null,
       splash: r2(Math.max(0, ...bird.world.particles.filter((q) => q.kind === 'splash').map((q) => q.y))),
-      prey: at ? [r2(at.x), r2(at.y)] : null,
+      prey: at ? [r2(at.x), r2(at.y)] : null, preyScale: at ? r2(at.scale ?? 1) : 0,
       leaping: bird.world.particles.filter((q) => q.kind === 'fish').length,
       holes: bird.world.holes.map((h) => [r2(h.x), r2(h.y), r2(h.w), r2(h.h)]),
       ...chips(bird),
