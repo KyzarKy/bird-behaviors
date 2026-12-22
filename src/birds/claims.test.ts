@@ -2617,9 +2617,13 @@ describe('American Pipit (research/birds/motacillidae.md)', () => {
       expect(pecks.length).toBe(4);
       expect(new Set(rows.filter((r) => r.carry === 'insect').map((r) => r.x)).size, 'insects in the bill').toBeGreaterThan(0);
       // A run of a body length or more, much faster than its walk, ending in a peck.
-      const run = ground.filter((r) => r.speed > 12);
+      const run = ground.filter((r) => r.speed > 12 && r.t > pecks[0].t);
       expect(Math.abs(run.at(-1)!.x - run[0].x), 'runs').toBeGreaterThan(size);
       expect(pecks.some((p) => p.t > run.at(-1)!.t - 0.1 && p.t < run.at(-1)!.t + 0.5), 'and strikes').toBe(true);
+      // At an insect that shows ahead of it before it starts, and stays where it is until the bill comes down on it.
+      const before = ground.filter((r) => r.t > run[0].t - 0.3 && r.t <= run.at(-1)!.t);
+      expect(before.every((r) => r.prey && Math.abs(r.prey[0] - before[0].prey![0]) < 0.25), 'the insect shows from before the run').toBe(true);
+      expect((before[0].prey![0] - before[0].x) * run[0].facing, 'ahead of it').toBeGreaterThan(size);
     });
 
     it(`flushCalling, seed ${seed}: calls, springs up with its white-edged tail spread, bounds off, circles, and comes down in steps to where it rose`, () => {
