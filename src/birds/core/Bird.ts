@@ -3450,7 +3450,7 @@ export abstract class Bird {
       let bug = this.preySpot({ x: this.within(this.pos.x + rand(-22, 22)), y: rand(22, 42) });
       if (site) {
         // Short of the swarm's ends, to leave some of the turn back inside it.
-        const [lo, hi] = [site.x[0] + 4, site.x[1] - 4];
+        const [lo, hi] = [site.x[0] + 6, site.x[1] - 6];
         const on = this.pos.x + this.pose.facing * rand(9, 14);
         bug = this.aimAt({ x: this.airborne && on > lo && on < hi ? on : clamp(bug.x, lo, hi), y: site.y + up * rand(0.4, 0.9) * (site.spread ?? 3) });
       }
