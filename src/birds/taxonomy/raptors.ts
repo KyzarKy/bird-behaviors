@@ -797,7 +797,12 @@ export class Merlin extends Falco {
   /** A sparrow breaks from the shrub over the open lawn, doubling back at each of `turns`, and is run down near the shrub again. */
   private *chaseSparrow(turns: number[]): Script {
     const [lo, hi] = this.mealRange() ?? [44, 56];
-    yield* this.runDown(new HouseSparrow(this.world, false), { x: lo + 0.15 * (hi - lo), y: 2.5 }, [...turns, lo - rand(0, 1.5)]);
+    // One of the flock: the size and plain brown it is drawn with (smallBird in drawFood.ts).
+    const sparrow = new HouseSparrow(this.world, false, 'female');
+    const brown = '#7a5f45', pale = '#c9b89a';
+    Object.assign(sparrow.look, { body: brown, head: brown, cap: brown, wing: brown, tail: brown, belly: pale, breast: pale, eyeLine: undefined, wingBar: undefined });
+    sparrow.scale(0.65);
+    yield* this.runDown(sparrow, { x: lo + 0.15 * (hi - lo), y: 2.5 }, [...turns, lo - rand(0, 1.5)]);
     // Up over the shrub to a perch to pluck and eat it.
     yield* this.flyTo({ x: (lo + hi) / 2, y: 14 }, { land: false });
     yield* this.toPerch(['post']);
@@ -817,7 +822,7 @@ export class Merlin extends Falco {
     yield* this.toPerch(['post']);
     // Up over the clearing one way and back the other, to well above everything.
     yield* this.flyTo({ x: 40, y: 24 }, { land: false });
-    yield* this.flyTo({ x: 86, y: 46 }, { land: false });
+    yield* this.flyTo({ x: 86, y: 42 }, { land: false });
     yield* this.swingRound(5);
     const flock = this.mealRange() ?? [44, 56];
     yield* this.flyTo({ x: flock[1], y: 9 }, { land: false, speed: 1.4, hold: { sweep: 0.6, flap: 0.3 } });

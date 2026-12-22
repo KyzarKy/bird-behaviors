@@ -402,6 +402,17 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
   }
 }
 
+/** A catch in the talons at height `y`: held along the bird, or with `pinned` lying flat under its feet. */
+function drawInFeet(ctx: Ctx, item: Item, s: number, y: number, pinned = false) {
+  ctx.save();
+  ctx.translate(pinned ? s * 0.06 : 0, y);
+  // A fish is drawn hanging, the rest lying level with their tops at 0.
+  if (!pinned || item === 'fish') ctx.rotate(Math.PI / 2);
+  else ctx.translate(0, s * 0.06);
+  drawItem(ctx, item, s);
+  ctx.restore();
+}
+
 function drawTail(ctx: Ctx, k: Look, a: number, b: number, angle: number, fan: number) {
   const len = k.tailLength * 2 * a;
   const spread = Math.max(fan, k.tailShape === 'fan' ? 0.6 : 0);
@@ -487,14 +498,18 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   }
 
   // Legs stay planted while the body pitches above them.
-  if (!flying && !afloat && !bird.submerged) {
+  const standing = !flying && !afloat && !bird.submerged;
+  // A catch in the feet of a standing bird is pinned under them, where the bill comes down to it.
+  const pinned = standing && p.carry && p.carryInFeet;
+  if (pinned) drawInFeet(ctx, p.carry!, L, L * 0.05, true);
+  if (standing) {
     const hipX = -a * 0.05 * cos + b * 0.55 * sin;
     const hipY = cy - a * 0.05 * sin - b * 0.55 * cos;
     ctx.strokeStyle = k.legs;
     ctx.lineWidth = Math.max(0.12, L * 0.022);
     for (const [side, kick] of [[-1, p.kickFar], [1, p.kickNear]]) {
       const fx = side * (p.stride * L * 0.16 + L * 0.03) - kick * L * 0.4;
-      const fy = Math.max(0, side * p.stride) * L * 0.05 + Math.abs(kick) * L * 0.06;
+      const fy = Math.max(0, side * p.stride) * L * 0.05 + Math.abs(kick) * L * 0.06 + (pinned ? L * 0.1 : 0);
       ctx.beginPath();
       ctx.moveTo(hipX, hipY);
       ctx.lineTo(fx, fy);
@@ -555,13 +570,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   }
   ctx.restore();
 
-  if (p.carry && p.carryInFeet) {
-    ctx.save();
-    ctx.translate(0, -b);
-    ctx.rotate(Math.PI / 2);
-    drawItem(ctx, p.carry, L);
-    ctx.restore();
-  }
+  if (p.carry && p.carryInFeet && !pinned) drawInFeet(ctx, p.carry, L, -b);
 
   // Neck and head. The neck angle is in the bird's frame, so the head stays level when the body tips.
   const nx = a * 0.7;

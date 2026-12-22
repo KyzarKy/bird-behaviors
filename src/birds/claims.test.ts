@@ -274,6 +274,7 @@ const CLAIMS: Claim[] = [
         if (gapTo(r) > 5) off = true;
       }
       expect(swoops, 'three misses, then the catch').toBeGreaterThanOrEqual(4);
+      expect(Math.min(...run.map((r) => r.speed)), 'never stalls, even coming about').toBeGreaterThan(8);
       expect(gapTo(run[run.length - 1]), 'caught in the air, at the bird').toBeLessThan(2);
     },
   },

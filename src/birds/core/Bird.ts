@@ -2427,6 +2427,8 @@ export abstract class Bird {
     // Clinging to bark or a stem, head up or down, it strikes the bark in front of it, never down to a height: a
     // reach down would stop at once with the bill already level with the grub, taking it without a peck.
     if (this.clinging) return null;
+    // A catch pinned under its feet (see drawBird).
+    if (this.pose.carry && this.pose.carryInFeet) return this.pos.y + this.size * 0.12;
     const site = this.meal?.site;
     const b = this.billTip();
     if (site) {
@@ -3228,17 +3230,17 @@ export abstract class Bird {
    * Run down `quarry`, a smaller bird that breaks out of cover at `from`: a level chase low over the ground, `speed`
    * units a second at about `height`. The quarry jinks, doubling back at each x of `turns` in order, and is caught in
    * the feet as it reaches the last. The hunter keeps to its line `lag` seconds behind and up to `rise` above it,
-   * swooping down at it halfway along each long leg and at every turn, where it slips back underneath; it closes on set
+   * swooping down at it halfway along a long first leg and at every turn, where it slips back underneath; it closes on set
    * wings for the last swoop. Falcons, and any hawk that tail-chases birds. Starts from the air, at any distance.
    */
-  protected *runDown(quarry: Bird, from: Vec, turns: number[], { speed = 24, height = 4, rise = 3.4, lag = 0.3 }: { speed?: number; height?: number; rise?: number; lag?: number } = {}): Script {
+  protected *runDown(quarry: Bird, from: Vec, turns: number[], { speed = 24, height = 4, rise = 4.8, lag = 0.3 }: { speed?: number; height?: number; rise?: number; lag?: number } = {}): Script {
     // The quarry's line, worked out ahead so the hunter can follow it: it brakes and turns about in 0.36 s.
     const STEP = 1 / 120;
     const brake = speed / 0.18;
     const line: Vec[] = [];
     const swoops: number[] = [];
     const phase = rand(0, TAU);
-    let x = from.x, v = Math.sign(turns[0] - x) * speed, legStart = 0;
+    let x = from.x, v = Math.sign(turns[0] - x) * speed;
     const lead = Math.sign(v);
     turns.forEach((to, i) => {
       const dir = Math.sign(to - x);
@@ -3252,10 +3254,9 @@ export abstract class Bird {
         line.push({ x, y: from.y + (height + 1.2 * Math.sin(phase + t * 5.5) - from.y) * up });
       }
       const now = line.length * STEP;
-      if (now - legStart > 1) swoops.push((legStart + now) / 2);
+      if (i === 0 && now > 1) swoops.push(now / 2);
       // Over it just after it turns, where their lines cross.
       if (!last) swoops.push(now + 0.18 + lag / 2);
-      legStart = now;
     });
     const end = (line.length - 1) * STEP;
     // Before it broke cover: the hunter's own run in toward it, along the same line.
@@ -3273,11 +3274,11 @@ export abstract class Bird {
     });
     const goal = (t: number): Vec => {
       const q = at(t - lag * (1 - ease(clamp(1 - (end - t) / 0.5, 0, 1))));
-      const near = ease(Math.min(1, ...swoops.map((s) => Math.abs(t - s) / 0.45)));
+      // It pulls up hard out of a swoop, so it keeps its speed as it comes about.
+      const near = ease(Math.min(1, ...swoops.map((s) => (t < s ? (s - t) / 0.45 : (t - s) / 0.3))));
       const over = (1.5 + (rise - 1.5) * near) * ease(clamp((end - t) / 0.4, 0, 1));
-      // Down at the bird itself in a swoop, not at where it was.
-      const y = at(t).y;
-      return { x: q.x, y: y + (q.y - y) * near + over };
+      // It keeps its height over the bird itself, not over where the bird was.
+      return { x: q.x, y: at(t).y + over };
     };
     // It comes onto that line smoothly from wherever, and however fast, it was flying (a critically damped spring).
     const g0 = goal(0), g1 = goal(0.02), K = 6;
