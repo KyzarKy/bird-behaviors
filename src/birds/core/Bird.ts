@@ -1357,20 +1357,29 @@ export abstract class Bird {
 
   /**
    * One loose flock across the scene: the birds lift off within a second of the first, close up to a place each in the
-   * flock (rising and dipping in bounds of their own, if they fly in bounds), all go the same way, and come down in a row,
-   * three deep, on the open ground at the far side. Every bird must start it in the same step.
+   * flock (rising and dipping in bounds of their own, if they fly in bounds), all go the same way, and come down in a loose
+   * bunch, three deep, on the open ground at the far side. Every bird must start it in the same step.
    */
   private *crossAsOne(f: Flock): Script {
     const start = this.world.time;
     const size = Math.max(...f.birds.map((b) => b.size));
     const n = f.birds.length;
-    const i = [...f.birds].sort((a, b) => a.pos.x - b.pos.x).indexOf(this);
     const c0 = f.center();
     const [lo, hi] = this.world.habitat.land;
-    const step = Math.min(size * 0.5, (hi - lo) / 2 / n);
-    const half = (step * (n - 1)) / 2;
+    // A loose bunch, not an even row: the gaps between neighbors all differ (by the birds' own delays, which everyone can
+    // work out alike), none under MIN_GAP, and neighbors stand at different depths.
+    const order = [...f.birds].sort((a, b) => a.pos.x - b.pos.x);
+    const late = Math.max(...order.map((b) => f.delay(b)), 0.01);
+    const spots: { x: number; row: number }[] = [];
+    const i = order.indexOf(this);
+    for (const b of order) {
+      const last = spots[spots.length - 1];
+      const u = f.delay(b) / late;
+      spots.push(last ? { x: last.x + size * (MIN_GAP + 0.02 + 0.35 * u * u), row: (last.row + (u > 0.4 ? 1 : 2)) % 3 } : { x: 0, row: 0 });
+    }
+    const half = spots[n - 1].x / 2;
     const end = c0.x > (lo + hi) / 2 ? lo + half : hi - half;
-    const home = { x: end - half + i * step, y: 0 };
+    const home = { x: end - half + spots[i].x, y: 0 };
     const dir = end > c0.x ? 1 : -1;
     const place = flockPlaces(n, { x: size * 2.6, y: size })[i];
     const secs = Math.max(3.6, 1.2 + (Math.PI * Math.abs(end - c0.x)) / (1.7 * this.cruise));
@@ -1379,7 +1388,7 @@ export abstract class Bird {
     // The room goes to where they come down; until then nothing holds them (their places are worked out).
     if (f.birds[0] === this) f.moveTo(end);
     this.claim = home;
-    this.depthTo = [0, 2, 1][i % 3] * size * 0.3;
+    this.depthTo = spots[i].row * size * 0.35;
     if (!this.airborne) {
       yield* this.wait(lift);
       yield* this.takeOff({ x: end, y: 20 });
@@ -2914,13 +2923,44 @@ export abstract class Bird {
     return low === null ? { pitch: pitch - 0.55 * depth, neck: -0.6 * depth, head: -1.1 * depth } : { pitch: pitch - 0.9 * depth, neck: -1.4, head: -1.5, crouch: 0.45 };
   }
 
+  /**
+   * For a bird up on a weed (or hanging from it) after its seeds: the pose that brings the bill onto a seed head, the one
+   * that takes the least bending, a neighbor's or the one under its feet, and which way to face for it. Null if it isn't
+   * on one, or none is in reach.
+   */
+  private seedHeadInReach(): { facing: 1 | -1; pose: Partial<NumericPose> } | null {
+    if (this.meal?.kind !== 'seedHeads' || this.airborne || this.onGround || this.clinging) return null;
+    // A head holds many seeds: the one it picked at last is full again, and a flockmate's will do if there is no other.
+    this.world.restore(this);
+    const near = this.world.food.find((f) => f.kind === 'seedHeads')!.units.filter((u) => Math.hypot(u.x - this.pos.x, u.y - this.pos.y) < this.size);
+    const rest = this.restingPose();
+    let best: { facing: 1 | -1; pose: Partial<NumericPose> } | null = null;
+    let least = Infinity;
+    // Upside down it can't turn round without letting go.
+    for (const facing of this.pose.rotation === 0 ? ([this.pose.facing, -this.pose.facing] as (1 | -1)[]) : [this.pose.facing])
+      for (let bend = 0; bend <= 1.4; bend += 0.1)
+        for (let neck = 0.6; neck >= -1.5; neck -= 0.3)
+          for (let head = 0; head >= -2.4; head -= 0.2) {
+            const bent = bend * 2 + (0.6 - neck) * 0.4 - head * 0.5 + (facing === this.pose.facing ? 0 : 0.8);
+            if (bent >= least) continue;
+            const pose = { pitch: rest.pitch - bend, neck, head, crouch: 0.3 };
+            const tip = this.billWith({ ...pose, facing });
+            const hit = near.filter((u) => Math.hypot(u.x - tip.x, u.y - tip.y) < 0.3);
+            const cost = bent + (hit.every((u) => u.gone) ? 9 : 0);
+            if (hit.length && cost < least) [best, least] = [{ facing, pose }, cost];
+          }
+    return best;
+  }
+
   /** With `jab`, a short jab straight at what is in front of the bill (a gall on the stem it clings to), never down to the food's height. */
   protected *peck(times = 1, depth = 1, eat = true, jab = false): Script {
     const rest = this.restingPose();
     this.turnToFood(() => this.billTip().x);
     // Down to the food, or the ground, or what it holds in its feet: a long-legged bird reaches further.
-    const low = jab ? null : this.peckHeight();
-    const up = this.peckPose(depth, null);
+    const head = jab || !eat ? null : this.seedHeadInReach();
+    if (head) this.pose.facing = head.facing;
+    const low = jab || head ? null : this.peckHeight();
+    const up = head?.pose ?? this.peckPose(depth, null);
     const down = this.peckPose(depth, 0);
     for (let i = 0; i < times; i++) {
       // The animal shows where the bill is about to land, not where it is now: up in a plant or on bark, or no

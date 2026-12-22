@@ -3339,7 +3339,10 @@ describe('House Finch (research/birds/fringillidae.md)', () => {
       const end = birds.map((b) => b.rows[b.rows.length - 1]).sort((a, b) => a.x - b.x);
       expect(end.every((r) => r.state === 'ground'), 'down on one patch of ground').toBe(true);
       expect((end[end.length - 1].x - end[0].x) / size, 'body lengths across').toBeLessThan(birds.length * 0.5);
-      for (let k = 1; k < end.length; k++) expect((end[k].x - end[k - 1].x) / size, 'apart').toBeGreaterThan(0.4);
+      const gaps = end.slice(1).map((r, k) => (r.x - end[k].x) / size);
+      expect(Math.min(...gaps), 'apart').toBeGreaterThanOrEqual(MIN_GAP);
+      expect(Math.max(...gaps) / Math.min(...gaps), 'a loose bunch, not an even row').toBeGreaterThan(1.5);
+      expect(new Set(end.map((r) => r.depth)).size, 'rows deep').toBe(3);
       expect(Math.abs(end[7].x - birds.reduce((a, b) => a + b.rows[0].x, 0) / birds.length), 'somewhere else').toBeGreaterThan(20);
     });
 
@@ -3351,6 +3354,18 @@ describe('House Finch (research/birds/fringillidae.md)', () => {
       expect(singing.at(-1)!.t - singing[0].t, 'seconds of song').toBeGreaterThan(10);
       expect(singing.some((r) => r.beakOpen > 0.9), 'bill open').toBe(true);
     });
+});
+
+describe('Seed heads: the bill lands on one', () => {
+  // Each take off the ground is within half a head's width (0.5) of a head that is drawn there.
+  for (const [species, key] of [['House Finch', 'forage'], ['House Finch', 'feedTogether'], ['Purple Finch', 'forage'], ['Evening Grosbeak', 'forage'], ['Pine Siskin', 'forage'], ['American Goldfinch', 'forage'], ['American Goldfinch', 'feedTogether'], ['Black-headed Grosbeak', 'crackSeed']] as const)
+    for (const seed of SEEDS)
+      it(`${species} ${key}, seed ${seed}`, () => {
+        const { birds } = traceBehavior(species, 'yard', key, seed);
+        const takes = birds.flatMap((b) => b.takes).filter((k) => k.y > 2);
+        expect(takes.length, 'seeds taken on the weeds').toBeGreaterThan(0);
+        for (const k of takes) expect(Math.min(...FOOD_SITES.yard.seedHeads!.units!.map((u) => Math.hypot(u.x - k.x, u.y - k.y))), `to the nearest head at ${k.t} s`).toBeLessThan(0.5);
+      });
 });
 
 describe('Preen and stretch (Bird.preen)', () => {
