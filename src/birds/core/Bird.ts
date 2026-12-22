@@ -1439,7 +1439,7 @@ export abstract class Bird {
     const len = (n - 1) * gap;
     // Every place a little ahead of the bird that takes it, so the line forms up as they go and none turns back;
     // farther for one dropping off a perch, which needs the room to level off.
-    const ahead = order.map((b, i) => b.pos.x * dir + 4 + Math.max(0, b.pos.y - height) * 0.7 + i * gap);
+    const ahead = order.map((b, i) => b.pos.x * dir + 4 + Math.max(0, b.pos.y - height) * 0.3 + i * gap);
     const lead0 = dir * clamp(Math.max(...ahead), dir > 0 ? 3 + len : -97, dir > 0 ? 90 : -(10 + len));
     const lead1 = dir > 0 ? 97 : 3;
     const at = (lead: number, b: Bird, i: number) => {
@@ -1453,8 +1453,12 @@ export abstract class Bird {
     const land = swims ? { x: wet![1] - k * f.gap, y: 0 } : (f.destination(this) ?? this.findPerch(undefined, 'far') ?? this.groundSpot(f.course.to, 6));
     this.unison = true;
     try {
-      // The nearest go slowly (a heavy glider can), so no one is in place and off along the line ahead of the rest.
-      yield* this.flyTo(at(lead0, this, k), { land: false, speed: clamp(dist(this, k) / far, 0.25, 1) });
+      // The nearest go a little slower, so no one is in place and off along the line well ahead of the rest.
+      const to = at(lead0, this, k);
+      const speed = clamp(dist(this, k) / far, 0.8, 1);
+      // Down from a high perch it levels off a little above its place first, or its drop carries it on down below the line.
+      if (this.pos.y > to.y + 3) yield* this.flyTo({ x: this.pos.x + (to.x - this.pos.x) * 0.6, y: to.y + 2 }, { land: false, speed });
+      yield* this.flyTo(to, { land: false, speed });
       // On along the line at about half speed, slow enough for the camera to keep up, each bird keeping its place a
       // gap behind the one ahead: closing up when it has dropped back, easing off when it is too close.
       const end = at(lead1, this, k);
