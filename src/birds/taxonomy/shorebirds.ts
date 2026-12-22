@@ -1032,7 +1032,10 @@ export abstract class Actitis extends Scolopacidae {
     yield* this.toGround();
     // Too near for a stalk: off to the far end of the flat first.
     const crab = this.foodSpot(20).x;
-    if (Math.abs(crab - this.pos.x) < 9) yield* this.moveOnGround(crab < 51 ? 57.5 : 42);
+    // One it saw too near the water to stand on that side of it is stalked from inland.
+    const seen = this.takeLead();
+    const inland = !!seen && seen.x + this.groundReach > this.world.habitat.land[1];
+    if (Math.abs(crab - this.pos.x) < 9 || (inland && this.pos.x > seen.x)) yield* this.moveOnGround(crab < 51 && !inland ? 57.5 : 42);
     yield* this.stalkAndDash(20);
     yield* this.lookAround(0.7);
     yield* this.moveOnGround(this.foodSpot(5).x);
