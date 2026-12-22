@@ -229,6 +229,7 @@ Description now: "Grazes ashore in a tight flock, walking and cropping with the 
 ### Graze with lookouts (`Anatidae.feedWithLookouts`)
 Description now: "The flock grazes shoulder to shoulder while a few birds stand tall on watch. When one gives the alarm, every head comes up, and the flock often lifts off together."
 - Vigilance is individual: each bird's watching depends on its number of neighbors and its place in the flock, not on flock size [ZHAO]. Nothing read describes posted sentries.
+- Feeding posture: a goose counted as foraging has "head and neck below horizontal, bill toward or in the ground"; watching birds are "head-up" or "extreme head-up" (postures named by Lazarus 1978, who studied White-fronted Geese) [FRA, on Pink-footed and Bean Geese]. More watch at the edge of a group than in the middle [FRA]. About 11% of a mixed flock of geese, some of them this species, were watching or flying off when undisturbed [BH].
 - Postures: [LEAD: graze, head up, extreme head up; some of the flock is vigilant at any time, Lazarus 1978, Wildfowl 29:135]. [LEAD: alert = head up, neck extended, back level, not moving, Ely et al. 1999, Condor.] Back level and still is drawable.
 - Alarm: honks are used "to communicate and warn" [ADW-W]. "Every head comes up": no source found. [LEAD: Greylag flocks took off 1 to 2 s after a short low alarm call at an eagle, Wildfowl 1994], another species.
 - "Shoulder to shoulder": no source found.
@@ -248,6 +249,9 @@ Description now: "The whole flock calls as it lifts off and climbs into lines an
 - Lines and Vs, calling in flight: right [DAD, AU-W]. Wintering flocks leave night roosts before sunrise for the feeding fields [AU-W]. The whole flock calling at lift-off: no source found.
 - Verdict: right on formation; calling is sourced for flight, not for lift-off.
 - Proposed wording: "The flock lifts off, climbs into wavering lines and Vs, and calls back and forth on the way."
+
+### In the app since 2026-12-22
+The four cues follow the proposed wordings above, except: Feed leaves out "with the flock" (one bird does it alone; the flock version is Graze with lookouts), and "body still" is left out of the lookouts (only a LEAD). "For weed" is our wording for the plants it upends for: [AU-W] gives the posture and a plant diet, not which water plants. The alarm and the flock lifting off at it are not shown: no source read.
 
 ## Ruddy Duck (Oxyura jamaicensis)
 ### Flight, takeoff, flocks
@@ -337,6 +341,8 @@ All below accessed 2026-12-22.
 - [AOP] Aquarium of the Pacific, Ruddy Duck, https://www.aquariumofpacific.org/onlinelearningcenter/species/ruddy_duck
 - [CH] Christopher & Hill 1988, Proc. SEAFWA 42:520-527, https://seafwa.org/sites/default/files/journal-articles/CHRISTOPHER-520-527.pdf
 - [CB] Clark & Brennan 2024, Wilson J. Ornithol. 136:471-479, https://par.nsf.gov/servlets/purl/10612311
+- [FRA] Frafjord 2004, Vigilance in pre-nesting male geese, Ornis Norvegica 27:48-58, https://boap.uib.no/index.php/ornis/article/download/203/262/872
+- [BH] Bech-Hansen et al. 2020, Bird Conservation International 30(2), https://www.cambridge.org/core/product/4A17F4A9B1CAE94572B3BAD285D9DCC8/core-reader
 - [AAB-M] All About Birds, Mallard, Life History, https://www.allaboutbirds.org/guide/Mallard/lifehistory
 - [AAB-H] All About Birds, Harlequin Duck, Life History, https://www.allaboutbirds.org/guide/Harlequin_Duck/lifehistory
 - [AAB-RB] All About Birds, Red-breasted Merganser, Life History, https://www.allaboutbirds.org/guide/Red-breasted_Merganser/lifehistory
