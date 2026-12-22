@@ -28,7 +28,11 @@ export type FoodKind =
   | 'galls'
   | 'leafBugs'
   | 'treeBugs'
+  /** Insects on the leaves and stems of a stand of tall growth (STAND), which hides a bird working in it. */
+  | 'stemBugs'
   | 'swarm'
+  /** Insects scattered high in the open sky, above the trees' limbs. */
+  | 'skySwarm'
   | 'sandCritters'
   | 'clams'
   | 'mussels'
@@ -72,7 +76,9 @@ export const FOODS: Record<FoodKind, FoodSpec> = {
   galls: { item: 'insect' },
   leafBugs: { item: 'caterpillar', hidden: true },
   treeBugs: { item: 'caterpillar', hidden: true },
+  stemBugs: { item: 'caterpillar', hidden: true },
   swarm: { item: 'insect', onWing: true },
+  skySwarm: { item: 'insect', onWing: true },
   sandCritters: { item: 'crab', hidden: true },
   clams: { item: 'clam' },
   mussels: { item: 'meat' },
@@ -88,6 +94,13 @@ export const FOODS: Record<FoodKind, FoodSpec> = {
 
 /** How far a goldenrod stalk rises above its gall (`galls`: drawn in drawFood, perched on by the Downy). */
 export const GALL_TOP = 3.4;
+
+/**
+ * A dense stand of cattails, tall grass and weeds in the yard, on show for the birds that eat `stemBugs`: its x range,
+ * the height of the growth (taller than a small bird, and drawn over it, see drawFood), and the tops of the stiff stalks
+ * standing out of it.
+ */
+export const STAND: { x: [number, number]; h: number; stalks: Vec[] } = { x: [17, 30], h: 7, stalks: [{ x: 23.4, y: 11.5 }, { x: 27.2, y: 12.4 }] };
 
 /** Where a food is. */
 export interface FoodSite {
@@ -208,7 +221,15 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
         [72.6, 25.5], [73.6, 29.6], [76.5, 24], [77.5, 31.8], [80.5, 27.5], [82.8, 23.6], [84.4, 32], [86.2, 26.4], [89.6, 24], [90.2, 30], [93.4, 26.4], [95, 31.6],
       ].map(([x, y]) => ({ x, y })),
     },
+    // On the leaves inside the stand, low down, and the last three on its top leaves.
+    stemBugs: {
+      x: STAND.x,
+      y: 4,
+      units: [[18.3, 3.6], [19.6, 4.6], [20.8, 3.2], [22, 4.3], [23.2, 3.5], [24.4, 4.8], [25.5, 3.3], [26.7, 4.4], [27.9, 3.6], [28.9, 4.5], [20.3, 6.6], [24.2, 6.8], [28.2, 6.5]].map(([x, y]) => ({ x, y })),
+    },
     swarm: { x: [42, 52], y: 15, spread: 2.5 },
+    // High over the clearing, between the snag and the oak: where a nighthawk hunts.
+    skySwarm: { x: [32, 74], y: 38, spread: 6 },
     voles: { x: [16, 44], y: 0 },
     flock: { x: [44, 56], y: 4, spread: 4 },
     carrion: { x: [91, 95], y: 0 },

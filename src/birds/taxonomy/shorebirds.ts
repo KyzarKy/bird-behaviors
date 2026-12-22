@@ -4,6 +4,7 @@
  * Larus are defined in waterside.ts and extended here.
  */
 import { clamp, rand, type Bird } from '../core/Bird';
+import { WAVE } from '../core/World';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
 import { Charadriiformes, Laridae, Larus } from './waterside';
 
@@ -476,6 +477,11 @@ export abstract class Scolopacidae extends Charadriiformes {
   /** Quick bill thrusts per probe. A picker uses one or two, a prober many. */
   protected probeStitch = 3;
   protected probeBouts = 3;
+  /**
+   * For a bird that stitches (Dunlin): it runs between stops, and at each works the bill up and down in the mud for
+   * `seconds`, one thrust every `gap` seconds and `into` units into it, before it finds something. Unset: a walk and `probeStitch` small thrusts.
+   */
+  protected stitch: { seconds: number; gap: [number, number]; lift: number; into: number; run: number } | null = null;
 
   override forage(): Script {
     return this.probe();
@@ -488,7 +494,18 @@ export abstract class Scolopacidae extends Charadriiformes {
     yield* this.travelTo({ x, y: this.world.floorY(x) });
     const rest = this.restingPose();
     for (let i = 0; i < this.probeBouts; i++) {
-      yield* this.moveOnGround(this.mealRange(true) ? this.foodSpot(4).x : clamp(this.pos.x + rand(-4, 2), centre - 6, centre + 2));
+      const st = this.stitch;
+      const next = () => (this.mealRange(true) ? this.foodSpot(st ? 8 : 4).x : clamp(this.pos.x + rand(-4, 2), centre - 6, centre + 2));
+      let to = next();
+      // A run, not a shuffle of a step.
+      for (let k = 0; st && k < 6 && Math.abs(to - this.pos.x) < this.size * 0.6; k++) to = next();
+      yield* this.moveOnGround(to, st?.run);
+      if (st) {
+        yield* this.jabBurst(st.seconds, this.peckPose(0.7), st.gap, st.lift, false, st.into);
+        this.takeOrHide(yield* this.glimpse(), 0.35);
+        yield* this.relax(0.12);
+        continue;
+      }
       yield* this.poseTo({ pitch: rest.pitch - 0.45, neck: -0.3, head: -1 }, 0.07);
       const shown = yield* this.glimpse();
       for (let k = 0; k < this.probeStitch * 2; k++) yield* this.poseTo({ neck: k % 2 ? -0.3 : -0.55 }, 0.04);
@@ -581,34 +598,43 @@ export abstract class Calidris extends Scolopacidae {
     },
   };
 
+  /** Alone: out over the water in one level swing, and down on another stretch of the shore. */
   *wheel(): Script {
     const edge = edgeOf(this.world.habitat.water);
+    // Down a good way from where it was, on whichever side there is more beach.
+    const land = this.groundSpot(this.pos.x > edge - 18 ? edge - 27 : edge - 9, 3);
     this.say(this.ecology.call, 2);
-    // In a flock, out only as far as the flock's room goes, and back a good way from there, so the arc keeps its
-    // swing instead of both ends meeting at the room's edge.
-    const out = Math.min(edge + 15, this.box?.x[1] ?? Infinity);
-    yield* this.flyTo({ x: out, y: 5 }, { land: false, speed: 1.3 });
-    yield* this.flyTo({ x: Math.min(edge - 8, out - 15), y: 3 }, { land: false, speed: 1.3 });
-    yield* this.flyTo(this.groundSpot(edge - 12, 6));
+    // In a flock, out only as far as the flock's room goes.
+    const out = Math.min(edge + 18, this.box?.x[1] ?? Infinity);
+    yield* this.wheelThrough([{ x: out, y: 6 }, { x: land.x, y: 4 }]);
+    yield* this.flyTo(land);
     yield* this.relax();
   }
 
-  /** The flock's flight: out low over the water and back in a few tight turns, every bird keeping its place. */
+  /** The flock's flight: out over the water, level turns back and forth there, all together, and back to the shore. */
   *wheelTogether(): Script {
     const f = this.flock;
     if (!f) return yield* this.wheel();
     const edge = edgeOf(this.world.habitat.water);
-    const r = Math.sqrt(f.birds.length) * this.size * 0.6;
+    f.moveTo(edge - 22);
+    // Spread along the shore, a little unevenly; birds that ran ahead of a wave stop above where it reaches.
+    const row = this.rowSpot(edge - 40, edge - (this.landingRun ? WAVE.reach + 1 : 5), 0.6, undefined, edge - 23, 1).x;
     if (f.station(this).rank === 0) this.say(this.ecology.call, 2);
-    yield* this.flyAsOne(
-      6,
-      (j) => [{ x: edge + 8, y: 4 }, { x: edge + 22, y: 7 }, { x: edge + 12, y: 3 }, { x: edge + 26, y: 5 }, { x: edge + 6, y: 4 }, { x: edge - 6, y: 3 }][j],
-      { x: r * 1.4, y: r * 0.5 },
-      1.1,
-    );
-    yield* this.flyTo(this.groundSpot(edge - 8, f.reach / 2));
+    const h = this.wheelHeight;
+    const turns = [{ x: edge + 24, y: h }, { x: edge + 10, y: h - 1 }, { x: edge + 25, y: h + 1 }, { x: edge + 11, y: h - 1 }, { x: edge + 23, y: h }, { x: edge - 23, y: h - 1 }];
+    const through = yield* this.wheelThrough(turns, { speed: 0.95, spread: { x: 13, y: 5.5 }, ripple: 0.3 });
+    // Landing on the run: down a few steps short of its place, and on up the beach.
+    const x = row + this.landingRun;
+    // Down within a moment of each other, the ones going farthest up the beach first, so none runs through birds already standing.
+    const speed = Math.hypot(x - this.pos.x, this.pos.y) / (this.cruise * (through + 0.75 + (0.6 * (row - edge + 40)) / 35 - this.world.time));
+    yield* this.flyTo({ x, y: 0 }, { speed: clamp(speed, 0.4, 1.6) });
+    yield* this.moveOnGround(row, 2, true);
     yield* this.relax();
   }
+  /** How high over the water the middle of the flock wheels. */
+  protected wheelHeight = 9;
+  /** How far it runs on as the flock lands (wheelTogether). */
+  protected landingRun = 0;
 }
 
 export class Sanderling extends Calidris {
@@ -629,9 +655,33 @@ export class Sanderling extends Calidris {
     forage: {
       eats: 'sandCritters',
       label: 'Chase the wave edge',
-      cue: 'Races down the wet sand after a wave slides back, stabs at the tiny crabs and worms it uncovered, and sprints back up the beach ahead of the next one, legs a blur. Other sandpipers keep away from the surf.',
+      cue: 'Races down the wet sand after a wave slides back, probes and picks for the sand crabs it uncovered, and sprints back up the beach ahead of the next one, over and over, like a clockwork toy. Dunlin and Western Sandpipers do it too.',
+    },
+    wheel: {
+      label: 'Flush and wheel',
+      cue: 'Disturbed, it takes off and flies fast and low over the waves to another stretch of shore nearby, showing a bold white stripe down each wing.',
+    },
+    wheelTogether: {
+      label: 'Wheel as a flock',
+      cue: 'The flock takes off and swoops low over the waves, turning in tight coordination, the bold white wing stripes flashing, and comes down on the run in front of the surf.',
+      flock: true,
+      weight: 2,
     },
   };
+
+  protected override landingRun = 6;
+  protected override wheelHeight = 7.5;
+
+  // Its flights are over the surf, so the waves run for them too.
+  override *wheel(): Script {
+    this.world.surfers.add(this);
+    yield* super.wheel();
+  }
+
+  override *wheelTogether(): Script {
+    this.world.surfers.add(this);
+    yield* super.wheelTogether();
+  }
 
   override forage(): Script {
     return this.chaseWaves();
@@ -639,11 +689,23 @@ export class Sanderling extends Calidris {
 
   *chaseWaves(): Script {
     const edge = edgeOf(this.world.habitat.water);
-    yield* this.travelTo({ x: this.world.clampLand(edge - 3), y: 0 });
+    const w = this.world;
+    w.surfers.add(this);
+    // Just above the highest the waves reach. A step or two down the beach from the wash when it follows it.
+    const top = edge - WAVE.reach - rand(2.5, 5);
+    yield* this.travelTo({ x: w.clampLand(top), y: 0 });
+    const down = WAVE.up + WAVE.back * 0.5;
     for (let i = 0; i < 4; i++) {
-      yield* this.moveOnGround(edge + 1, 2);
+      // It turns to follow as the wave turns back.
+      while (w.waveTime < down || w.waveTime > down + 0.3) {
+        if (w.waveTime > WAVE.up && w.waveTime < down) this.pose.facing = 1;
+        yield;
+      }
+      yield* this.moveOnGround(edge - rand(3, 5), 2.4);
       yield* this.peck(1, 0.8);
-      yield* this.moveOnGround(edge - 7, 2.2);
+      while (w.waveTime > down && w.waveTime < WAVE.every - 0.55) yield* this.peck(1, 0.7, false);
+      while (w.waveTime > down) yield;
+      yield* this.moveOnGround(top, 2.6);
     }
     yield* this.relax();
   }
@@ -659,6 +721,7 @@ export class Sanderling extends Calidris {
     head: '#e8eaea',
     wing: '#9ea3a6',
     wingBar: '#f6f6f4',
+    wingStripe: '#ffffff',
     tail: '#8a8d8f',
     beak: '#171717',
     legs: '#171717',
@@ -671,16 +734,25 @@ export class Dunlin extends Calidris {
     rank: 'species',
     name: 'Calidris alpina',
     common: 'Dunlin',
-    note: 'A hunched, dull gray-brown sandpiper in winter, with a long bill that droops at the tip. The winter sandpiper flocks at Gardiner Beach and on the Discovery Bay flats, October to April. Winter flocks can be large and tight, flashing dark and white as they wheel low over the water together. The main wintering sites hold flocks of 5,000 or more; the Grays Harbor flock averages about 30,000.',
+    note: 'A hunched, dull gray-brown sandpiper in winter, with a long bill that droops at the tip. The winter sandpiper flocks at Gardiner Beach and on the Discovery Bay flats, October to April. Winter flocks can be large and tight, flashing dark and white as they wheel over the water together. The main wintering sites hold flocks of 5,000 or more; the Grays Harbor flock averages about 30,000.',
   };
 
   static override flight: Partial<FlightProfile> = { flapRate: 9 };
 
-  // The sources describe the wheeling for the Dunlin; the other Calidris here wait for a source.
+  // The sources describe flock wheeling for the Dunlin and the Sanderling; the other Calidris here wait for a source.
   static override behaviors: BehaviorTable<Dunlin> = {
+    forage: {
+      eats: 'sandCritters',
+      label: 'Probe the sand',
+      cue: 'Makes short runs over the wet sand, stopping to push the bill in several times a second in a rapid stitch, like a sewing machine, feeling for small clams, worms and tiny crustaceans. Compare where each species feeds: Western in the shallows, Dunlin at the edge, Least on the dry mud above.',
+    },
+    wheel: {
+      label: 'Flush and wheel',
+      cue: 'Flies off on rapid wingbeats, out over the water and round to the shore again, showing a white line down the middle of each upperwing and bright white underwings.',
+    },
     wheelTogether: {
       label: 'Wheel as a flock',
-      cue: 'The whole flock lifts at once and flies low and fast over the water, twisting and banking in unison, so the flock flashes dark backs, then white underwings, before it swings back in and lands together.',
+      cue: 'The whole flock lifts and flies out over the water, twisting and banking in unison. Each turn ripples through the birds, so the flock flashes dark backs, then white underwings, before it swings back in to the shore.',
       flock: true,
       weight: 2,
     },
@@ -693,10 +765,13 @@ export class Dunlin extends Calidris {
   };
 
   protected override feedOffset = -3;
-  protected override probeStitch = 6;
+  protected override probeBouts = 4;
+  protected override stitch = { seconds: 1, gap: [0.16, 0.22] as [number, number], lift: 0.5, into: 0.6, run: 1.8 };
 
   static override look: Partial<Look> = {
     length: 0.2,
+    underwing: '#fbfaf6',
+    wingStripe: '#f4f2ec',
     beakLength: 1.2,
     body: '#7d7a74',
     belly: '#f0eee8',
