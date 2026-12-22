@@ -176,7 +176,8 @@ export interface Look {
   /** Color of a throat pouch under the bill, for a pelican. */
   pouch?: string;
   beakShape: 'cone' | 'stout' | 'thin' | 'needle' | 'dagger' | 'hook' | 'chisel';
-  tailShape: 'square' | 'fan' | 'pointed' | 'forked';
+  /** 'plumes' is a short pointed tail with its long middle feathers drawn out to a thin point (a Long-tailed Duck drake's). */
+  tailShape: 'square' | 'fan' | 'pointed' | 'forked' | 'plumes';
   /** Resting tail angle above horizontal, radians. */
   tailCock: number;
   crest: 'none' | 'pointed' | 'plume' | 'comb' | 'shaggy' | 'peak' | 'fan';
@@ -209,6 +210,8 @@ export interface Look {
   /** A few dark spots on the folded wing (a Mourning Dove's). `spots` are on the underparts. */
   wingSpots?: string;
   eyeLine?: string;
+  /** A patch on the side of the head, behind and below the eye. */
+  cheek?: string;
   /** A broad mask over the eye and cheek, from the bill to the back of the head (a yellowthroat's), and the pale border along its top. */
   mask?: string;
   maskEdge?: string;

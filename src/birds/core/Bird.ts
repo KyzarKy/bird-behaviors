@@ -2714,7 +2714,8 @@ export abstract class Bird {
       if (feet) p.stride = Math.sin(kick * 12);
       if (wings) {
         p.wings = 'open';
-        p.flap = Math.sin(s * TAU * this.underwaterFlapHz);
+        p.sweep = this.underwaterFold;
+        p.flap = (1 - this.underwaterFold) * Math.sin(s * TAU * this.underwaterFlapHz);
       }
     };
     // Over and under in a forward roll: with a leap the head comes up first, without one it goes on down from where
@@ -2725,6 +2726,8 @@ export abstract class Bird {
     yield* this.tween(0.3, (t) => {
       p.pitch = pitch + (-0.9 - pitch) * t;
       p.neck = neck + (0.15 - neck) * t;
+      // Half-open wings are out already as it goes under.
+      if (wings && this.underwaterFold) Object.assign(p, { wings: 'open', sweep: this.underwaterFold, flap: (1 - this.underwaterFold) * Math.sin(Math.PI * t) });
       this.pos.y = leap * Math.sin(Math.PI * t) - 0.3 * t;
     });
     // A bird that slips under without a leap hardly leaves a ripple.
@@ -2738,7 +2741,9 @@ export abstract class Bird {
     yield* this.tween(seconds * 0.6, (t) => {
       if (fish && swim) Object.assign(fish, { x: swim.from.x + (swim.to.x - swim.from.x) * t, y: swim.from.y + (swim.to.y - swim.from.y) * t });
       this.pos.x = start.x + (bodyX - start.x) * t;
-      this.pos.y = start.y + (bodyY - start.y) * t;
+      this.pos.y = start.y + (bodyY - start.y) * (1 - (1 - t) ** this.quickUnder);
+      // Down early, it goes on along the bottom, not through it.
+      if (this.quickUnder > 1) this.pos.y = Math.max(this.pos.y, Math.min(start.y, this.world.floorY(this.pos.x) + 0.1));
       p.pitch = -0.9 + (0.9 + (reach.pitch ?? 0)) * t;
       p.neck = 0.15 + ((reach.neck ?? 0) - 0.15) * t;
       p.head = head + ((reach.head ?? 0) - head) * t;
@@ -2757,6 +2762,11 @@ export abstract class Bird {
       up = back;
       p.facing = p.facing === 1 ? -1 : 1;
     }
+    if (this.surfacesClear && this.flock?.on) {
+      up = this.clearWater(up);
+      this.claim = { x: up, y: 0 };
+      if (Math.abs(up - bodyX) > 0.3) p.facing = up > bodyX ? 1 : -1;
+    }
     yield* this.tween(seconds * 0.4, (t) => {
       this.pos.x = bodyX + (up - bodyX) * t;
       this.pos.y = bodyY * (1 - t);
@@ -2767,7 +2777,7 @@ export abstract class Bird {
     });
     this.pos = { x: up, y: 0 };
     p.stride = 0;
-    if (wings) Object.assign(p, { wings: 'folded', flap: 0 });
+    if (wings) Object.assign(p, { wings: 'folded', flap: 0, sweep: 0 });
     this.world.burst('splash', up, 0, 3);
     // Shown at the surface for a moment, then swallowed.
     if (food && this.pose.carry) this.holdTimer = 1.2;
@@ -2910,13 +2920,13 @@ export abstract class Bird {
     return 95 - x >= x - this.deepEnough ? 1 : -1;
   }
 
-  /** x, or the nearest place beside it with no flockmate on the water within MIN_GAP (a bird surfacing or settling). */
+  /** x, or the nearest place beside it with no flockmate on the water, or coming up there, within MIN_GAP (a bird surfacing or settling). */
   protected clearWater(x: number): number {
     const [lo, hi] = this.world.swimRange()!;
     const gap = MIN_GAP * this.size + 0.2;
     const mates = (this.flock?.birds ?? []).filter((b) => b !== this && !b.airborne);
     for (let d = 0; d < 30; d += 0.3) {
-      for (const at of [x + d, x - d]) if (at >= lo && at <= hi && this.inBoxX(at) === at && mates.every((b) => Math.abs(b.pos.x - at) >= gap)) return at;
+      for (const at of [x + d, x - d]) if (at >= lo && at <= hi && this.inBoxX(at) === at && mates.every((b) => Math.abs((b.submerged && b.claim ? b.claim.x : b.pos.x) - at) >= gap)) return at;
     }
     return x;
   }
@@ -2928,6 +2938,12 @@ export abstract class Bird {
   protected underwaterStroke: 'feet' | 'wings' | 'both' = 'feet';
   /** Wingbeats a second under water, for a bird that flies there. */
   protected underwaterFlapHz = 2;
+  /** How far it keeps those wings folded back as it flies there: 0 spread (auks), about 0.6 half open (a Long-tailed Duck's), and then open from the moment it goes under. */
+  protected underwaterFold = 0;
+  /** How much of the way down it makes at the start of a dive: 1 sinks steadily, above 1 is out of sight fast and levels off along the bottom, for a long dive. */
+  protected quickUnder = 1;
+  /** In a flock, comes up from a dive (diveUnder) only where there is room among the birds on the water (clearWater). */
+  protected surfacesClear = false;
   /** How far past its catch it swims before it comes up, in units: far for a bird that surfaces well away. */
   protected surfaceReach = 1.5;
 

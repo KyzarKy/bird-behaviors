@@ -3722,6 +3722,13 @@ describe('Dunlin and Sanderling', () => {
       });
 });
 
+/** Body lengths between the nearest two of `rows`, on the water (across it and out from us, Bird.depth) or in the air. */
+const nearest = (rows: Row[], size: number) => {
+  let d = Infinity;
+  rows.forEach((p, i) => rows.slice(i + 1).forEach((q) => (d = Math.min(d, Math.hypot(p.x - q.x, p.y - p.depth - q.y + q.depth)))));
+  return d / size;
+};
+
 // Mallard and the other dabblers (research/birds/anatidae.md: Ducks Unlimited, Missouri Dept. of Conservation, Audubon, Stanford).
 describe('Dabbling ducks', () => {
   /** From the water: no run, a splash from the wings, then up a body length at 70 degrees or more. */
@@ -3775,12 +3782,6 @@ describe('Dabbling ducks', () => {
         }
       });
 
-  /** Body lengths between the nearest two of `rows`, on the water (across it and out from us, Bird.depth) or in the air. */
-  const nearest = (rows: Row[], size: number) => {
-    let d = Infinity;
-    rows.forEach((p, i) => rows.slice(i + 1).forEach((q) => (d = Math.min(d, Math.hypot(p.x - q.x, p.y - p.depth - q.y + q.depth)))));
-    return d / size;
-  };
 
   for (const species of ['Mallard', 'Northern Pintail', 'Green-winged Teal', 'American Wigeon', 'Northern Shoveler'])
     for (const seed of SEEDS)
@@ -4037,4 +4038,82 @@ describe('Preen and stretch (Bird.preen)', () => {
       const end = rows[rows.length - 1];
       expect([end.puff, end.rotation, end.wings], 'then settles').toEqual([0, 0, 'folded']);
     });
+});
+
+// Long-tailed Duck (research/birds/anatidae.md: Audubon, All About Birds, Outdoor Alabama, Animal Diversity Web, Guide to Boreal Birds).
+describe('Long-tailed Duck', () => {
+  for (const seed of SEEDS) {
+    it(`forage, seed ${seed}: goes under with its wings half open, beats them and kicks, takes shellfish off the bottom, and is under far more than on top`, () => {
+      const { rows, size, takes } = traceBehavior('Long-tailed Duck', 'beach', 'forage', seed);
+      const starts = rows.flatMap((r, i) => (i && r.state === 'under' && rows[i - 1].state !== 'under' ? [i] : []));
+      expect(starts.length, 'dives').toBe(3);
+      expect(takes.length, 'shellfish taken').toBe(3);
+      expect(Math.max(...rows.map((r) => r.y)), 'no leap').toBeLessThan(0.02 * size);
+      for (const i of starts) {
+        expect(rows[i].wings, 'wings open as it goes under').toBe('open');
+        const n = rows.slice(i).findIndex((r) => r.state !== 'under');
+        const dive = rows.slice(i, i + n);
+        // The last frame or two is the surface.
+        for (const r of dive.slice(0, -2)) {
+          expect(r.wings).toBe('open');
+          expect(r.sweep, 'held half folded').toBeGreaterThan(0.5);
+          expect(Math.abs(r.flap), 'never fully spread').toBeLessThan(0.5);
+        }
+        expect(reversals(dive.map((r) => r.flap)), 'wing strokes').toBeGreaterThan(6);
+        expect(reversals(dive.map((r) => r.stride)), 'kicks').toBeGreaterThan(6);
+        expect(-Math.min(...dive.map((r) => r.y)) / size, 'depth in body lengths').toBeGreaterThan(0.35);
+      }
+      for (const { x, y } of takes) expect(y - new World(HABITATS.beach).floorY(x), 'the bill within a fifth of a body length of the bottom').toBeLessThan(0.2 * size);
+      const feeding = rows.slice(starts[0], starts[2]);
+      const under = feeding.filter((r) => r.state === 'under').length;
+      expect(under / (feeding.length - under), 'time under over time on top').toBeGreaterThan(3);
+    });
+
+    it(`yodel, seed ${seed}: several drakes crowd round a hen; each shakes his head, lifts the tail, bows and tosses his head back calling, again and again`, () => {
+      const { birds, size } = traceBehavior('Long-tailed Duck', 'beach', 'yodel', seed);
+      const calls = (b: BirdTrace) => b.rows.flatMap((r, i) => (i && r.speech && !b.rows[i - 1].speech ? [i] : []));
+      const drakes = birds.filter((b) => calls(b).length), hens = birds.filter((b) => !calls(b).length);
+      expect(drakes.length).toBeGreaterThanOrEqual(4);
+      const at = 150;
+      const mid = drakes.reduce((a, b) => a + b.rows[at].x, 0) / drakes.length;
+      const hen = hens.reduce((q, b) => (Math.abs(b.rows[at].x - mid) < Math.abs(q.rows[at].x - mid) ? b : q));
+      for (const side of [-1, 1]) expect(drakes.filter((b) => (b.rows[at].x - hen.rows[at].x) * side > 0).length, 'drakes on each side of her').toBeGreaterThanOrEqual(2);
+      for (const b of drakes) {
+        expect(Math.abs(b.rows[at].x - hen.rows[at].x) / size, 'near her').toBeLessThan(1.6);
+        const cs = calls(b);
+        expect(cs.length, 'calls').toBe(3);
+        for (const i of cs) {
+          const before = b.rows.slice(i - 45, i);
+          expect(b.rows[i].facing, 'faces her').toBe(Math.sign(hen.rows[i].x - b.rows[i].x));
+          expect(reversals(before.map((r) => r.headTurn)), 'head shaken from side to side').toBeGreaterThanOrEqual(4);
+          expect(Math.min(...before.slice(-15).map((r) => r.neck)), 'bows first').toBeLessThan(0.2);
+          const toss = b.rows.slice(i, i + 27);
+          expect(Math.max(...toss.map((r) => r.head)), 'bill to the sky').toBeGreaterThan(1.5);
+          expect(Math.max(...toss.map((r) => r.neck)), 'head back').toBeGreaterThan(Math.PI / 2);
+          expect(Math.max(...toss.map((r) => r.beakOpen))).toBeGreaterThan(0.9);
+          expect(b.rows[i].tailAngle, 'tail high').toBeGreaterThan(1);
+        }
+      }
+      const n = Math.min(...birds.map((b) => b.rows.length));
+      for (let k = 105; k < n; k++) expect(nearest(birds.map((b) => b.rows[k]), size), `gap at ${k / 30}`).toBeGreaterThan(MIN_GAP);
+    });
+  }
+
+  it('feeding in a flock: comes up clear of the others more often than not', () => {
+    let [close, all] = [0, 0];
+    for (let seed = 1; seed <= 10; seed++)
+      withRandom(seededRandom(seed), () => {
+        const f = new Flock(new (SPECIES.find((c) => c.taxon.common === 'Long-tailed Duck')!)(new World(HABITATS.beach)));
+        f.grow();
+        for (let i = 0; i < 30 * 120; i++) {
+          f.update(1 / 30);
+          for (const b of f.birds.filter((b) => b.current === 'forage' && b.afloat)) {
+            all++;
+            if (f.birds.some((o) => o !== b && o.afloat && Math.hypot(o.pos.x - b.pos.x, o.depth - b.depth) < MIN_GAP * b.size)) close++;
+          }
+        }
+      });
+    // 0.26 here; 0.61 when they came up anywhere.
+    expect(close / all, 'share of the time on top of another').toBeLessThan(0.4);
+  });
 });

@@ -424,6 +424,7 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
     ctx.stroke();
     ctx.restore();
   }
+  if (k.cheek) shape(ctx, k.cheek, () => ctx.ellipse(-hr * 0.35, -hr * 0.2, hr * 0.36, hr * 0.46, 0, 0, TAU), false);
   if (k.mask) {
     ctx.save();
     ctx.beginPath();
@@ -576,6 +577,12 @@ function drawTail(ctx: Ctx, k: Look, a: number, b: number, angle: number, fan: n
       ctx.lineTo(-len * 0.8, w1);
       ctx.lineTo(-len * 1.1, 0);
       ctx.lineTo(-len * 0.8, -w1);
+    } else if (k.tailShape === 'plumes') {
+      ctx.lineTo(-len * 0.3, w1 * 0.7);
+      ctx.lineTo(-len * 0.42, w0 * 0.5);
+      ctx.quadraticCurveTo(-len * 0.8, w0 * 0.35, -len * 1.1, w0 * 0.7);
+      ctx.quadraticCurveTo(-len * 0.8, -w0 * 0.1, -len * 0.42, -w0 * 0.3);
+      ctx.lineTo(-len * 0.3, -w1 * 0.7);
     } else if (k.tailShape === 'forked') {
       ctx.lineTo(-len, w1);
       ctx.lineTo(-len * 0.8, 0);

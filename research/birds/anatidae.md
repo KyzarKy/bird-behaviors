@@ -172,6 +172,16 @@ Description now: "The drake throws the head up and back, cocks the long tail and
 - Proposed wording: "Several drakes crowd round a hen. Each shakes his head, lifts the long tail high, then bows and tosses his head back, bill to the sky, with a rolling, musical ow-owdle-ow. The noise of a winter flock carries a long way."
 - Length of one toss: no source found (Alison 1975, Ornithol. Monogr. 18, is the primary study).
 
+### Read in the browser (All About Birds, 2026-12-22)
+- Winters on coasts and large lakes, often far offshore; eats crustaceans, mussels and small fish taken at the bottom, to 200 ft [AAB-LT]
+- Under water it flaps with partly opened wings and does not push with its feet, unlike other ducks [AAB-LT]. Others say feet too [AU-L, SDJV-L, LAP]: the app draws both
+- Social outside breeding, sometimes in mixed flocks with other diving ducks [AAB-LT]
+- Head-shaking and bill-tossing displays: males defending an arctic pond [AAB-LT]
+- Nothing on a leap at the dive or where it surfaces [AAB-LT]
+
+### In the app now (2026-12-22)
+- Both descriptions rewritten from the proposed wordings above. The leap, coming up well away and the silent scoters are gone: no source. Yodel is a flock behavior, several drakes round a hen [BOR, ADW-L].
+
 ## Red-breasted Merganser (Mergus serrator)
 ### Flight, takeoff, flocks
 - "strong and direct, is usually low over the water" [DAD]; "Direct Flight, Rapid Wingbeats" [AU-R]. Migrating flocks fly "in V-formation or lines" [AU-R]. Slender, pointed profile [DU-R].
@@ -332,5 +342,6 @@ All below accessed 2026-12-22.
 - [CB] Clark & Brennan 2024, Wilson J. Ornithol. 136:471-479, https://par.nsf.gov/servlets/purl/10612311
 - [AAB-M] All About Birds, Mallard, Life History, https://www.allaboutbirds.org/guide/Mallard/lifehistory
 - [AAB-H] All About Birds, Harlequin Duck, Life History, https://www.allaboutbirds.org/guide/Harlequin_Duck/lifehistory
+- [AAB-LT] All About Birds, Long-tailed Duck, Life History, https://www.allaboutbirds.org/guide/Long-tailed_Duck/lifehistory
 - [DU-W] Ducks Unlimited, Wings in Action, https://www.ducks.org/conservation/waterfowl-research-science/wings-in-action
 - [AU-T] [AU-P] Audubon, https://www.audubon.org/field-guide/bird/ + green-winged-teal, northern-pintail
