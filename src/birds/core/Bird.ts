@@ -3856,7 +3856,10 @@ export abstract class Bird {
     const spots = twigs.flatMap((t) => [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].map((k) => ({ x: t.x + k * half, y: t.y })));
     for (let i = 0; i < 12 && far(this.pos, to) > 0.1; i++) {
       const left = far(this.pos, to);
-      const near = left <= most ? [to] : spots.filter((q) => far(q, this.pos) > least && far(q, this.pos) < most && far(q, to) < left - 1);
+      let near = left <= most ? [to] : spots.filter((q) => far(q, this.pos) > least && far(q, this.pos) < most && far(q, to) < left - 1);
+      // Leaving a full step for the end where it can, not a shuffle.
+      const whole = near.filter((q) => far(q, to) === 0 || far(q, to) > least);
+      if (whole.length) near = whole;
       const hold = near.length ? near.reduce((a, b) => (far(b, to) < far(a, to) ? b : a)) : to;
       const d = far(hold, this.pos);
       // Too near to need the bill, or nothing to take hold of on the way.

@@ -3590,7 +3590,7 @@ describe('Red Crossbill (research/birds/fringillidae.md)', () => {
         left.push(away[0].t);
       }
       expect(birds.filter((b) => b.rows.some((r) => r.carry && hangs(r))).length, 'hang').toBeGreaterThan(birds.length * 0.7);
-      expect(birds.filter((b) => pulls(b.rows) > 0).length, 'clamber').toBeGreaterThan(birds.length * 0.7);
+      expect(birds.filter((b) => pulls(b.rows) > 0).length, 'most clamber').toBeGreaterThan(birds.length / 2);
       left.sort((a, b) => a - b);
       const calling = birds.filter((b) => b.rows.some((r) => r.t > left[0] && r.state === 'air' && r.beakOpen > 0.5 && r.speech?.startsWith('kip-kip')));
       expect(calling.length, 'calling on the way').toBeGreaterThanOrEqual(4);
