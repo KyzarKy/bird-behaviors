@@ -8,6 +8,7 @@ import { HELD_FISH, type HabitatId } from './core/traits';
 import { HABITATS, STAGE, World, type Trunk } from './core/World';
 import { FOOD_SITES, GALL_TOP, STAND, WELL } from './core/food';
 import { SPECIES } from './taxonomy';
+import { AmericanRobin } from './taxonomy/passeriformes';
 
 /**
  * Claim checks: what a behavior's description says a viewer sees, checked against the same trace the contact sheets
@@ -335,7 +336,13 @@ const CLAIMS: Claim[] = [
         expect(low.length, 'frames on the level').toBeGreaterThan(8);
         expect(Math.max(...low.map((r) => r.alt)), 'height over the open lawn').toBeLessThan(0.7 * size);
         expect(low.reduce((s, r) => s + r.speed, 0) / low.length, 'speed').toBeGreaterThan(27);
-        expect(low.every((r) => r.others.length > 0 && r.others[0][0] > hi), 'the bird is beyond the shrub').toBe(true);
+        // Every one of them, the flock's too, on the ground past the shrub until the hawk is at it.
+        const birds = (r: Row) => [r.others[0], ...r.flock];
+        expect(low.every((r) => birds(r).length === 4 && birds(r).every(([x, y]) => x > hi + 1.5 && y < 0.1)), 'the birds are beyond the shrub').toBe(true);
+        // They are all up before it is over the top, and never as close as half its length to the hawk but for the one it is after.
+        const top = run.find((r) => r.x > (lo + hi) / 2)!;
+        expect(birds(top).every(([, y]) => y > 1), 'up as it bursts over').toBe(true);
+        expect(Math.min(...run.flatMap((r) => r.flock.map(([x, y]) => Math.hypot(x - r.x, y - r.y)))), 'clear of the rest').toBeGreaterThan(0.5 * size);
         expect(Math.max(...run.filter((r) => r.x > 26).map((r) => r.alt)), 'over the shrub no higher than it must').toBeLessThan(10);
         // One line across: down, over the shrub, down. No jinks.
         expect(run.every((r) => r.facing === 1)).toBe(true);
@@ -352,19 +359,26 @@ const CLAIMS: Claim[] = [
       for (const { run, end } of all) {
         expect(Math.max(...run.slice(-5).map((r) => r.speed)), 'a burst of speed').toBeGreaterThan(40);
         if (rows[end + 3].carry) continue;
-        const [x, y] = rows[end].others[0];
-        expect(Math.hypot(x - rows[end].x, y - rows[end].y), 'the bird is well clear').toBeGreaterThan(8);
+        const grab = rows.slice(end - 12, end + 12).filter((r) => r.feet > 1);
+        expect(grab.length / 30, 'seconds with the feet thrown out').toBeGreaterThan(0.2);
+        const miss = Math.min(...grab.map((r) => Math.hypot(r.others[0][0] - r.foot[0], r.others[0][1] - r.foot[1])));
+        expect(miss, 'the feet just miss it').toBeLessThan(5);
+        expect(miss, 'it slips past them').toBeGreaterThan(1.5);
       }
     },
   },
   {
     species: 'Cooper’s Hawk', scene: 'yard', behavior: 'forage',
     claim: 'grabs a bird in its feet and carries it off to eat',
-    check: ({ rows, pecks }) => {
+    check: ({ rows, pecks, size }) => {
       const at = rows.findIndex((r) => r.carry === 'prey');
       const before = rows[at - 1];
       expect(Math.max(...rows.slice(at - 3, at + 1).map((r) => r.feet)), 'feet thrown forward').toBeGreaterThan(1.5);
-      expect(Math.hypot(before.others[0][0] - before.foot[0], before.others[0][1] - before.foot[1]), 'at the bird').toBeLessThan(4);
+      // Its middle, a third of its length over its own feet. The row before the catch is up to 1.3 units of flight short of it.
+      const robin = new AmericanRobin(new World(HABITATS.yard)).size;
+      expect(Math.hypot(before.others[0][0] - before.foot[0], before.others[0][1] + robin * 0.3 - before.foot[1]), 'the feet close on the bird where it is').toBeLessThan(2);
+      expect(Math.hypot(rows[at].foot[0] - before.foot[0], rows[at].foot[1] - before.foot[1]), 'and hold it there').toBeLessThan(3);
+      expect(rows[at].carrySize * 0.2 * size, 'the bundle is as long as the body of the bird').toBeGreaterThan(robin * 0.5);
       expect(rows[at].others.length, 'one bundle, no second bird').toBe(0);
       const perched = rows.findIndex((r, i) => i > at && r.state === 'perch');
       expect(Math.hypot(rows[perched].x - rows[at].x, rows[perched].y - rows[at].y), 'carried well away').toBeGreaterThan(15);

@@ -4,7 +4,7 @@
  * drawFoodBack goes under the bird. drawFoodFront goes over it: the cover that hides carrion.
  */
 import { GALL_TOP, STAND, WELL, type FoodKind } from '../birds/core/food';
-import { peekSpot, type FoodPatch, type Peek, type World } from '../birds/core/World';
+import { flockSpots, peekSpot, type FoodPatch, type Peek, type World } from '../birds/core/World';
 
 const TAU = Math.PI * 2;
 type Ctx = CanvasRenderingContext2D;
@@ -226,6 +226,10 @@ function drawFlock(ctx: Ctx, f: FoodPatch, world: World) {
   // 0 while settled; climbs to 1 as they burst away, and falls back to 0 as they drift in again.
   const away = f.away;
   if (away >= 1) return;
+  if (f.side) {
+    for (const q of flockSpots(f)) smallBird(ctx, q.x, q.y, q.face, sand, q.flying);
+    return;
+  }
   ctx.save();
   ctx.globalAlpha = 1 - away;
   for (const [dx, dy, face] of [[0.15, 0.2, 1], [0.5, 0.55, -1], [0.85, 0.3, 1]] as const) {

@@ -143,6 +143,8 @@ export interface Pose {
   leaves: number;
   carry: Item | null;
   carryInFeet: boolean;
+  /** What it carries in its feet drawn this many times its usual size: prey nearly as big as the bird it was. */
+  carrySize: number;
   /** What it carries is held down on the perch between its feet, to be hammered (see Bird.hammerHeld). */
   underfoot: boolean;
   speech: string | null;
@@ -371,6 +373,7 @@ export abstract class Bird {
       wings: 'folded',
       carry: null,
       carryInFeet: false,
+      carrySize: 1,
       underfoot: false,
       speech: null,
       ...this.restingPose(),
@@ -1687,7 +1690,7 @@ export abstract class Bird {
   }
 
   /** The pose the bird returns to between actions. */
-  protected restingPose(): Omit<NumericPose, 'rotation'> {
+  protected restingPose(): Omit<NumericPose, 'rotation' | 'carrySize'> {
     return {
       roll: 0,
       pitch: this.ecology.posture,
@@ -2103,7 +2106,7 @@ export abstract class Bird {
     p.head = 0;
     p.stride = p.crouch = p.sweep = 0;
     // A fish hangs below the belly in the feet; the legs draw back to that from a strike over a few frames.
-    p.feet = p.carry === 'fish' && p.carryInFeet ? HELD_FEET + (p.feet - HELD_FEET) * 0.85 : 0;
+    p.feet = p.carry === 'fish' && p.carryInFeet ? HELD_FEET + (p.feet - HELD_FEET) * 0.85 : p.carry === 'prey' ? p.feet * 0.85 : 0;
     p.wingTilt = 0;
     if (f.flapBurst && flapping) flapping = this.inBurst();
     if (flapping) {
@@ -3516,18 +3519,20 @@ export abstract class Bird {
    * `hold` seconds; Infinity holds it until the behavior lets go with hold(null).
    * peck(), diveUnder() and strikeAt() call this when they land on the food.
    */
-  protected take(hold = 0.7, at: Vec = this.takesInFeet ? this.pos : this.billTip()) {
+  protected take(hold = 0.7, at: Vec = this.takesInFeet ? this.pos : this.billTip(), size = 1) {
     if (!this.meal) return;
     this.lead = null;
     this.taken++;
     this.world.eat(this.meal.kind, at, this);
     const item = FOODS[this.meal.kind].item;
     if (item) this.hold(item, hold);
+    this.pose.carrySize = size;
   }
 
   /** Hold an item in the bill or feet for `seconds`, or let go with null. With `underfoot`, down on the perch between the feet. */
   protected hold(item: Item | null, seconds = Infinity, underfoot = false) {
     this.pose.carry = item;
+    this.pose.carrySize = 1;
     this.pose.underfoot = !!item && underfoot;
     this.pose.carryInFeet = !!item && this.takesInFeet;
     this.holdTimer = item ? seconds : 0;
@@ -4174,31 +4179,26 @@ export abstract class Bird {
 
   /**
    * `quarry`, a bird that comes down on the ground at `at` from the side `dir` points to and feeds there until a hunter
-   * coming the other way flushes it. Then either `dodge` it, up and away ahead, or `caughtBy` the feet: it rises into them as
-   * the hunter covers the last `reach` units to where it takes it, and is gone once it is taken.
+   * coming the other way flushes it: `rise(k, to)` has it `k` (0..1) of the way up from the ground to `to`, as the hunter
+   * closes in. Then either it is taken there, or it gets away: `flee` sends it on up and out of the frame ahead.
    */
   protected landQuarry(quarry: Bird, at: Vec, dir: 1 | -1) {
     const IN = 1.5;
     const rest = { ...quarry.pose, facing: dir };
     let spot = at;
-    let fled = -1;
+    let fled = Infinity;
     const clock = this.flyOther(quarry, (t) => {
-      if (fled >= 0) return { x: at.x + dir * 20 * (t - fled), y: at.y + 24 * (t - fled) };
-      const k = 1 - Math.min(1, t / IN);
-      return { x: spot.x + dir * 42 * k, y: spot.y + 14 * k * k };
+      const k = 1 - Math.min(1, t / IN), out = Math.max(0, t - fled);
+      return { x: spot.x + dir * (42 * k + 34 * out), y: spot.y + 14 * k * k + 30 * out };
     }, drawnFlapRate(quarry.flight.flapRate), (t) => {
-      quarry.airborne = t < IN || spot !== at || fled >= 0;
+      quarry.airborne = t < IN || spot !== at;
       // Pecking now and then while it stands there.
       if (!quarry.airborne) Object.assign(quarry.pose, rest, t % 1.1 > 0.8 ? { pitch: -0.5, head: -0.6 } : {});
-      else quarry.pose.wings = 'open';
+      else Object.assign(quarry.pose, { wings: 'open', facing: spot === at ? -dir : dir }, spot === at ? {} : { pitch: 0.5 });
     });
     return {
-      dodge: () => { fled = clock(); },
-      caughtBy: (mark: Vec, reach: number) => {
-        const k = clamp(1 - Math.hypot(mark.x - this.pos.x, mark.y - this.pos.y) / reach, 0, 1) ** 2;
-        const feet = this.footTip();
-        spot = { x: at.x + (feet.x - at.x) * k, y: at.y + (feet.y - quarry.size * 0.35 - at.y) * k };
-      },
+      rise: (k: number, to: Vec) => { if (k > 0) spot = { x: at.x + (to.x - at.x) * k, y: at.y + (to.y - at.y) * k }; },
+      flee: () => { fled = clock(); },
     };
   }
 

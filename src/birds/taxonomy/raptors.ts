@@ -304,9 +304,9 @@ export abstract class Accipiter extends Accipitridae {
 
   /**
    * The dash from hiding, over and over: out of the leaves and down, level at `height` toward the shrub, which stands
-   * between the hawk and a bird feeding on its far side (`quarry` makes each one), up over the top hugging it, and down on
-   * the bird in a burst of speed. The first `misses` get away, and it swings round back into cover; the last is carried
-   * off to a branch and eaten.
+   * between the hawk and the birds feeding on the ground past it (the flock, and nearest the shrub one that `quarry` makes),
+   * up over the top hugging it, and at that one feet first in a burst of speed as they all go up. The first `misses` slip
+   * past the feet, and it swings round back into cover; the last is carried off to a branch and eaten.
    */
   protected *dashFromCover(quarry: () => Bird, { misses = 2, height = 3.5 }: { misses?: number; height?: number } = {}): Script {
     for (let i = 0; i <= misses; i++) {
@@ -315,28 +315,39 @@ export abstract class Accipiter extends Accipitridae {
       const dir = this.pos.x < (lo + hi) / 2 ? 1 : -1;
       const [near, far] = dir > 0 ? [lo, hi] : [hi, lo];
       this.pose.facing = dir;
-      const prey = this.landQuarry(quarry(), { x: far + dir * 2.3, y: 0 }, dir);
-      yield* this.lookAround(i ? 1.8 : 3);
+      if (this.meal) this.world.gather(this.meal.kind, dir, this);
+      const bird = quarry();
+      const prey = this.landQuarry(bird, { x: far + dir * 2.3, y: 0 }, dir);
+      yield* this.lookAround(i ? 2 : 3);
       yield* this.poseTo({ pitch: 0.1, neck: 0.5, crouch: 0.3 }, 0.2);
       yield* this.flyTo({ x: this.pos.x + dir * 10, y: height }, { land: false });
       yield* this.flyTo({ x: near - dir * 3, y: height }, { land: false, speed: 1.2, hold: { leaves: 0 } });
+      // They all go up as it comes over the shrub. Where the feet meet the one it is after, and where that one is by then.
       this.startlePrey();
+      const strike = { feet: 2, pitch: 0.1, neck: 0.25 };
+      const tip = this.billWith({ ...strike, roll: 0, rotation: 0, facing: dir }, { x: 0, y: 0 }, false, true);
+      const meet = { x: far + dir * 2.7, y: height + 1.5 };
+      const mark = { x: meet.x - tip.x, y: meet.y - tip.y };
       const miss = i < misses;
-      if (miss) prey.dodge();
-      yield* this.flyTo({ x: (near + far) / 2, y: height + 4.5 }, { land: false, speed: 1.4 });
-      const mark = { x: far + dir * 2, y: height + 0.5 };
-      const reach = Math.hypot(mark.x - this.pos.x, mark.y - this.pos.y);
-      yield* this.alongside(this.flyTo(mark, { land: false, speed: 1.7, hold: { feet: 2 } }), () => miss || prey.caughtBy(mark, reach), { after: true });
-      this.world.burst('leaf', this.pos.x, this.pos.y, 6, dir);
+      const mid = bird.size * 0.3;
+      const to = miss ? { x: meet.x + dir * 3, y: meet.y + 2.5 } : { x: meet.x, y: meet.y - mid };
+      const from = this.pos.x;
+      const rise = () => prey.rise(clamp((this.pos.x - from) / (mark.x - from), 0, 1), to);
+      yield* this.alongside(this.flyTo({ x: near + dir * 4, y: height + 5 }, { land: false, speed: 1.3 }), rise, { after: true });
+      yield* this.alongside(this.flyTo(mark, { land: false, speed: 1.5, hold: strike }), rise, { after: true });
+      this.world.burst('leaf', meet.x, meet.y, 6, dir);
       if (miss) {
-        yield* this.flyTo({ x: this.pos.x + dir * 10, y: 12 }, { land: false });
+        // It slips out of reach over the feet, still thrown out as the hawk goes on under it.
+        prey.flee();
+        yield* this.flyTo({ x: mark.x + dir * 7, y: mark.y }, { land: false, speed: 1.1, hold: strike });
+        yield* this.flyTo({ x: mark.x + dir * 13, y: 13 }, { land: false });
         yield* this.swingRound(5);
-        // The birds are back by the next dash.
-        this.world.restore(this);
       }
     }
+    // The bird is a bundle in the feet from here on, as big as its body was.
+    const [size, at] = [this.party[0].size, this.footTip()];
     this.dismiss();
-    this.take(Infinity, { ...this.pos });
+    this.take(Infinity, at, (2.7 * size) / this.size);
     yield* this.toPerch(['branch']);
     yield* this.eatCatch();
     yield* this.relax();

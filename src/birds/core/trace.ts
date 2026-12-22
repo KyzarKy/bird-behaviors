@@ -1,5 +1,6 @@
 import type { Bird, Pose } from './Bird';
 import type { Flock } from './Flock';
+import { flockSpots } from './World';
 
 /**
  * A trace of how a bird moved through a behavior, read by the contact-sheet tool (`scripts/sheets.mjs`) and by the
@@ -75,6 +76,10 @@ export interface TraceRow {
   chipsDown: number; chipR: number;
   /** Food pieces taken and not yet back (`World.eat`), each x, y: a mussel opened and left lying as an empty shell. */
   gone: [number, number][];
+  /** Where the birds of a gathered flock are (flockSpots), empty with none. */
+  flock: [number, number][];
+  /** How big what it carries is drawn (Pose.carrySize). */
+  carrySize: number;
   /** Where the other birds in the behavior's story are (`Bird.party`): an intruder chased off, a robber's victim. Each is x, y, its cruising speed (`Bird.cruise`), its neck angle (Pose.neck: a fleeing coot's head up) and Pose.patter. */
   others: [number, number, number, number, number, number, number][];
 }
@@ -139,13 +144,13 @@ export class Tracer implements BirdTrace {
       self.pecks.push({ t: r2(self.t), n: times, depth, x: r2(bird.pos.x) });
       return yield* peck(times, depth, eat, jab);
     };
-    const e = bird as unknown as { take: (hold?: number, at?: { x: number; y: number }) => void };
+    const e = bird as unknown as { take: (hold?: number, at?: { x: number; y: number }, size?: number) => void };
     const take = e.take.bind(bird);
-    e.take = (hold, at) => {
+    e.take = (hold, at, size) => {
       const bill = bird.billTip();
       const { x, y } = at ?? bill;
       self.takes.push({ t: r2(self.t), x: r2(x), y: r2(y), gap: r2(Math.hypot(x - bill.x, y - bill.y)) });
-      take(hold, at);
+      take(hold, at, size);
     };
   }
 
@@ -182,6 +187,7 @@ export class Tracer implements BirdTrace {
       holes: bird.world.holes.map((h) => [r2(h.x), r2(h.y), r2(h.w), r2(h.h)]),
       ...chips(bird),
       gone: bird.world.food.flatMap((f) => f.units.filter((u) => u.gone).map((u): [number, number] => [r2(u.x), r2(u.y)])),
+      flock: bird.world.food.filter((f) => f.side && f.away < 1).flatMap((f) => flockSpots(f).map((q): [number, number] => [r2(q.x), r2(q.y)])), carrySize: r2(p.carrySize),
       others: bird.party.map((o) => [r2(o.pos.x), r2(o.pos.y), r2(o.cruise), r2(o.pose.neck), r2(o.pose.patter), r2(o.pose.head), r2(o.pose.crest)]),
     });
     this.last = { x, y: bird.pos.y };
