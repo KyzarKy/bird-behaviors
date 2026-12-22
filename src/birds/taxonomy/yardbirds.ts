@@ -1084,7 +1084,7 @@ export abstract class Apodidae extends Apodiformes {
     forage: {
       eats: 'swarm',
       label: 'Hawk insects',
-      cue: 'Continuous flight over the clearing, in erratic swoops with sudden turns, taking insects on the wing. The stiff wings stay out, never folding in to the body as a swallow’s do, and beat together, so fast they seem to twinkle.',
+      cue: 'Continuous flight at all heights over the clearing, in erratic swoops with sudden turns, taking insects on the wing. The stiff wings stay out, never folding in to the body as a swallow’s do, and beat together, so fast they seem to twinkle.',
     },
     roostDrop: {
       label: 'Roost circle',
@@ -1177,8 +1177,10 @@ export abstract class Apodidae extends Apodiformes {
   }
 
   *hawkInsects(): Script {
-    for (let i = 0; i < 6; i++) {
+    // Through the swarm, then off at another height, high or low, and back ("at all heights": high over the trees or low [AU, BW, NPS]).
+    for (let i = 0; i < 4; i++) {
       yield* this.sweepTo(this.preySpot(this.airSpot()), { speed: rand(0.9, 1.2) });
+      yield* this.flyTo(this.airSpot(), { land: false, speed: rand(0.9, 1.2) });
     }
   }
 
