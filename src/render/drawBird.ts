@@ -369,11 +369,22 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
       ctx.closePath();
     }, false);
   }
+  // Rolled over (headTilt), the face slides down or up the head: the eye with it, the throat out of sight or into view.
+  const slide = hr * 0.95 * (Math.sin(0.21 - p.headTilt) - Math.sin(0.21));
   if (k.throat) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, hr, 0, TAU);
+    ctx.clip();
     shape(ctx, k.throat, () => {
-      ctx.arc(0, 0, hr, -2.1, -0.15);
+      const up = slide > 0 ? 0.6 * slide : slide;
+      ctx.moveTo(hr * 0.99, up - hr * 0.15);
+      ctx.lineTo(-hr * 0.5, up - hr * 0.86);
+      ctx.lineTo(-hr * 0.5, -hr);
+      ctx.lineTo(hr, -hr);
       ctx.closePath();
     }, false);
+    ctx.restore();
   }
   if (k.eyeLine) {
     ctx.save();
@@ -424,11 +435,12 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
     });
   }
   const eye = Math.max(hr * 0.17, 0.07);
-  if (k.eyeRing) shape(ctx, k.eyeRing, () => ctx.arc(hr * 0.3, hr * 0.2, eye * 1.6, 0, TAU), false);
+  const eyeY = hr * 0.2 + slide;
+  if (k.eyeRing) shape(ctx, k.eyeRing, () => ctx.arc(hr * 0.3, eyeY, eye * 1.6, 0, TAU), false);
   // Squinting, the lids close over the eye to a slit.
-  if (p.eyeShut) shape(ctx, k.eye, () => ctx.ellipse(hr * 0.3, hr * 0.2, eye * (1 + 0.5 * p.eyeShut), eye * (1 - 0.8 * p.eyeShut), 0, 0, TAU), false);
-  else shape(ctx, k.eye, () => ctx.arc(hr * 0.3, hr * 0.2, eye, 0, TAU), false);
-  if (k.eye !== '#111111' && !p.eyeShut) shape(ctx, '#111', () => ctx.arc(hr * 0.3, hr * 0.2, eye * 0.5, 0, TAU), false);
+  if (p.eyeShut) shape(ctx, k.eye, () => ctx.ellipse(hr * 0.3, eyeY, eye * (1 + 0.5 * p.eyeShut), eye * (1 - 0.8 * p.eyeShut), 0, 0, TAU), false);
+  else shape(ctx, k.eye, () => ctx.arc(hr * 0.3, eyeY, eye, 0, TAU), false);
+  if (k.eye !== '#111111' && !p.eyeShut) shape(ctx, '#111', () => ctx.arc(hr * 0.3, eyeY, eye * 0.5, 0, TAU), false);
 
   if (p.carry && !p.carryInFeet && !p.underfoot) {
     ctx.translate(hr * 0.75 + len * 0.9, 0);

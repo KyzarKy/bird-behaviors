@@ -67,6 +67,8 @@ export interface Pose {
   /** Head angle: 0 level, negative bill-down. */
   head: number;
   headThrust: number;
+  /** The head rolled about the bill, in radians: the near eye turned down to the ground (positive) or up to the sky, the far eye then down (negative). */
+  headTilt: number;
   tailAngle: number;
   tailFan: number;
   /** 0 standing tall .. 1 sitting on its belly. */
@@ -361,7 +363,7 @@ export abstract class Bird {
     const method = (this as unknown as Record<string, unknown>)[key];
     if (typeof method !== 'function') throw new Error(`${this.constructor.name} has no behavior "${key}"`);
     const p = this.pose;
-    p.kickNear = p.kickFar = p.stride = p.headThrust = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = p.epaulet = p.puff = p.eyeShut = p.bank = 0;
+    p.kickNear = p.kickFar = p.stride = p.headThrust = p.headTilt = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = p.epaulet = p.puff = p.eyeShut = p.bank = 0;
     this.stroke = {};
     this.hold(null);
     this.world.feeders.delete(this);
@@ -1579,6 +1581,7 @@ export abstract class Bird {
       beakOpen: 0,
       tongue: 0,
       tongueSide: 0,
+      headTilt: 0,
       sweep: 0,
       throat: 0,
       stride: 0,
@@ -2583,15 +2586,14 @@ export abstract class Bird {
     return water.from + (this.look.legLength * this.size * 0.6) / SHELVE;
   }
 
-  /** Walk, run or hop to x, as the species' gait dictates. Birds that cannot walk fly. */
-  protected *moveOnGround(x: number, speedMul = 1, exact = false): Script {
+  /** Walk, run or hop to x, as the species' gait dictates, or by `gait` for one that also uses another. Birds that cannot walk fly. */
+  protected *moveOnGround(x: number, speedMul = 1, exact = false, gait = this.ecology.gait): Script {
     x = Math.min(this.inBoxX(x), this.wadeMax());
     // Not right on top of a flockmate standing there (a crowd at the water's edge would read as one bird): a step
     // or two short, back the way it came. Not with `exact`, for a spot already kept clear of the others' (rowSpot).
     const mates = exact ? [] : (this.flock?.birds.filter((b) => b !== this && b.onGround) ?? []);
     const back = x > this.pos.x ? -1 : x < this.pos.x ? 1 : this.inward;
     for (let k = 0; k < 4 && mates.some((b) => Math.abs(b.pos.x - x) < this.size * 0.2); k++) x = Math.min(this.inBoxX(x + back * rand(0.25, 0.5) * this.size), this.wadeMax());
-    const gait = this.ecology.gait;
     if (!this.onGround || gait === 'none') {
       yield* this.flyOver({ x, y: this.restY(x) });
       return;
@@ -2646,6 +2648,42 @@ export abstract class Bird {
     if (m && (this.pos.x < m[0] - 2 || this.pos.x > m[1] + 2 || !this.onGround))
       yield* this.travelTo(((x) => ({ x, y: this.restY(x) }))(this.beside(this.mealX(m), ...(this.meal?.site.stand ?? this.world.habitat.land))));
     else if (!this.onGround) yield* this.travelTo(this.groundSpot(this.pos.x, range));
+  }
+
+  /**
+   * Down to the ground about `d` short of a spot in the food, for a bird that goes the last stretch on foot: returns
+   * where to stand for the bill to come down on that spot. Less than `d` where there is no room for it, or if it already
+   * stands off from the animal it saw.
+   */
+  protected *toGroundShort(d: number): Script<number> {
+    const m = this.mealRange(true);
+    if (!m) {
+      yield* this.toGround(d);
+      return this.pos.x;
+    }
+    const off = this.groundReach;
+    const lead = this.takeLead();
+    if (lead && this.onGround && Math.abs(lead.x - this.pos.x) > off + this.size) return lead.x - Math.sign(lead.x - this.pos.x) * off;
+    const land = this.world.habitat.land;
+    const lo = Math.max(land[0], this.box?.x[0] ?? land[0]);
+    const hi = Math.min(land[1], this.box?.x[1] ?? land[1], this.wadeMax());
+    const spots = lead ? [lead.x] : Array.from({ length: 24 }, () => rand(m[0], m[1]));
+    for (; d > 1; d *= 0.8) {
+      const all = spots
+        .flatMap((b) => [1, -1].map((dir) => ({ dir, stand: b - dir * off, from: b - dir * (off + d) })))
+        .filter((w) => [w.stand, w.from].every((x) => x >= lo && x <= hi));
+      if (!all.length) continue;
+      // Along the food if there is room, rather than from outside it (in under a bush, say).
+      const along = all.filter((w) => w.from >= m[0] && w.from <= m[1]);
+      const ways = along.length ? along : all;
+      // On foot, from as near as it can; in the air, on the way it is flying, so it doesn't turn about when it lands.
+      const on = ways.filter((w) => w.dir === Math.sign(w.from - this.pos.x));
+      const way = this.onGround ? ways.reduce((a, w) => (Math.abs(w.from - this.pos.x) < Math.abs(a.from - this.pos.x) ? w : a)) : (on[0] ?? ways[0]);
+      if (!this.onGround || Math.abs(way.from - this.pos.x) > 1) yield* this.travelTo({ x: way.from, y: this.restY(way.from) });
+      return way.stand;
+    }
+    yield* this.toGround();
+    return this.pos.x;
   }
 
   /** Somewhere along the food at x range m: where the animal it saw is, if it is there. */

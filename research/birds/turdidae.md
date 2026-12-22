@@ -33,6 +33,13 @@ Description now: "Runs a few steps, stops dead and stands tall, cocks its head t
   - "Looking, not listening": wrong as an absolute. Sight is the main sense [MW97, BUT], but experiments show it also hears prey [MW97]; the 1965 sight-only view was contradicted [AUM, MW97]. The eyes-on-the-side reason is right [WC].
 - Proposed wording: "Runs or hops a few steps, stops dead and stands tall, cocks its head to one side, then stabs its bill into the lawn for a worm, or at an insect in the beach grass. The tilt brings one eye to bear on the ground, since its eyes are on the sides of its head; it mainly hunts by sight, but experiments show it can hear prey in the soil too."
 
+- Used in the app (2026-12-21): three legs of a body length or so (two run, one hopped), a dead stop after each, body upright, then the head rolled to turn one eye to the ground (`Pose.headTilt`), at the last stop one eye and then the other [WC], then the stab, into the soil for a worm. The cue says "short runs or hops" [BUT] and "an insect on the ground" [BW] in place of the unsourced "a few steps" and "beach grass". The lengths, speeds and hold times are drawing choices: no source gives numbers. Flight: closed-wing glides of about a quarter second between bursts of beats [NG]; the length is a drawing choice too.
+
+### Plumage and flocks (re-read 2026-12-21)
+- Dark gray-brown back, rusty-orange breast, white spots around the eye like a broken eye-ring, young spotted [BW]. Gray back, brick-red chest, streaks on a white chin, small white spots around the eye and usually on the tail corners; males usually blacker-headed and slightly richer in color than females; juveniles heavily spotted below [AU].
+- "About the size of a Robin" is one of Audubon's size classes for other species (its Varied Thrush page): the robin as a yardstick.
+- When not nesting it usually forages in flocks [AU]; large flocks outside the breeding season [BW]. No typical number in either; "by the hundreds" [AU]. The app shows it alone (`flockSize` 1), which fits the breeding season only: open question for the owner.
+
 ### Berry feeding (no audited unit; for a future behavior or the solitaire cue)
 - "In winter, their diet shifts to berries and other fruit"; "Outside of the breeding season, robins tend to form large flocks, often feeding in berry-producing trees" [BW].
 - "Feeds heavily on fruit, especially in winter", "mainly wild berries"; "In winter, American Robin flocks gather in wooded areas where trees or shrubs have good crops of berries"; in fall and winter "by the hundreds in roaming flocks, concentrating at sources of food" [AU]. Flocks of hundreds or thousands "track fruit resources" from communal roosts [BOW].

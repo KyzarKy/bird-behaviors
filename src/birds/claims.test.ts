@@ -2681,6 +2681,68 @@ describe('American Pipit (research/birds/motacillidae.md)', () => {
   }
 });
 
+describe('American Robin (research/birds/turdidae.md)', () => {
+  const ROBIN = 'American Robin';
+  for (const scene of ['yard', 'beach'] as const)
+    for (const seed of SEEDS)
+      it(`forage (${scene}), seed ${seed}: short runs and hops, each ending in a dead stop, tall and still, then a cocked head; at the last a stab at the food`, () => {
+        const { rows, size, takes } = traceBehavior(ROBIN, scene, 'forage', seed);
+        const start = rows.findIndex((r) => r.state === 'ground');
+        const take = rows.findIndex((r) => r.t >= takes[0].t);
+        const foot = rows.slice(start, take);
+        expect(foot.every((r) => r.wings === 'folded'), 'on foot from landing to the stab').toBe(true);
+        // The legs between stops: over a body length each, no more than a third of a second apart inside one leg (between hops).
+        const legs: Row[][] = [];
+        for (const r of foot.filter((q) => q.speed > 3)) {
+          const leg = legs.at(-1);
+          if (leg && r.t - leg.at(-1)!.t < 0.33) leg.push(r);
+          else legs.push([r]);
+        }
+        const moves = legs.filter((l) => Math.abs(l.at(-1)!.x - l[0].x) > size * 0.8).slice(-3);
+        expect(moves.length, 'three legs').toBe(3);
+        const hopped = moves.filter((l) => Math.max(...l.map((r) => r.alt)) > size * 0.08);
+        expect(hopped.length, 'one hopped').toBe(1);
+        for (const l of moves.filter((m) => m !== hopped[0])) expect(Math.max(...l.map((r) => r.speed)), 'the others run').toBeGreaterThan(size * 2);
+        moves.forEach((l, i) => {
+          const stop = foot.filter((r) => r.t > l.at(-1)!.t + 0.05 && r.t < (moves[i + 1]?.[0].t ?? Infinity) - 0.05);
+          expect(stop.every((r) => Math.abs(r.x - stop[0].x) < 0.01), 'stops dead, feet planted').toBe(true);
+          const still = stop.filter((r) => r.pitch > 0.7 && r.neck > 1.2 && r.head === 0 && r.headTilt === 0);
+          expect(still.length / 30, 'stands tall and still, seconds').toBeGreaterThan(0.4);
+          const cocked = stop.filter((r) => Math.abs(r.headTilt) > 0.6);
+          expect(cocked.length / 30, 'then cocks its head, seconds').toBeGreaterThan(0.5);
+          expect(cocked[0].t, 'after it stood').toBeGreaterThan(still[0].t);
+        });
+        // One eye and then the other before the stab, the animal in sight and staying put.
+        const last = foot.filter((r) => r.t > moves[2].at(-1)!.t && Math.abs(r.headTilt) > 0.6);
+        expect(new Set(last.map((r) => Math.sign(r.headTilt))).size, 'both eyes').toBe(2);
+        const prey = foot.filter((r) => r.prey).map((r) => r.prey![0]);
+        expect(prey.length / 30, 'the animal shows, seconds').toBeGreaterThan(1);
+        expect(Math.max(...prey) - Math.min(...prey), 'and stays put').toBeLessThan(0.3);
+        // The stab: from upright to the ground within 0.2 s, into the soil for a worm.
+        expect(takes.length).toBe(1);
+        expect(Math.max(...rows.slice(take - 6, take + 1).map((r) => r.bill[1])) - rows[take].bill[1], 'a fast stab').toBeGreaterThan(size * 0.4);
+        const low = Math.min(...rows.slice(take - 2, take + 3).map((r) => r.bill[1]));
+        if (scene === 'yard') expect(low, 'into the soil').toBeLessThan(-0.3);
+        else expect(low, 'on the ground').toBeCloseTo(0, 1);
+        expect(rows.some((r) => r.carry === (scene === 'yard' ? 'worm' : 'grasshopper'))).toBe(true);
+      });
+
+  it('fly, seeds 1-3: quick wingbeats with short closed-wing glides between', () => {
+    const shut: number[] = [];
+    for (const seed of SEEDS) {
+      const air = traceBehavior(ROBIN, 'yard', 'fly', seed).rows.filter((r) => r.state === 'air');
+      let n = 0;
+      for (const r of air) {
+        if (r.wings === 'folded') n++;
+        else if (n) shut.push(n / 30), (n = 0);
+      }
+      expect(air.filter((r) => r.wings === 'open').length / air.length, 'mostly flapping').toBeGreaterThan(0.5);
+    }
+    expect(shut.length, 'glides').toBeGreaterThanOrEqual(3);
+    expect(Math.max(...shut), 'short').toBeLessThan(0.4);
+  });
+});
+
 describe('Turns: foreshortened, never a flip', () => {
   // Owner decision 2 (notes/anim-audit/HANDOFF.md): a flying bird that comes round rolls edge-on as it turns, as in a
   // level U-turn, and swaps sides only at the narrowest. A one-frame flip from side to side mid-turn is what it replaces.
