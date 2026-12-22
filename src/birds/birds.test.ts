@@ -1151,6 +1151,32 @@ describe('food in the scene', () => {
         }
     }));
 
+  // A crab past the end of the sand is out of reach, so a plover takes one nearer. It used to try several places and settle
+  // on a crab at one while it ran to another, and the crab jumped to it or vanished.
+  for (const name of ['Killdeer', 'Black-bellied Plover', 'Semipalmated Plover'])
+    it(`${name}: the crab it settles on stays put until it is taken`, () =>
+      seeded(3, () => {
+        for (let run = 0; run < 100; run++) {
+          const bird = make(SPECIES.find((c) => c.taxon.common === name)!, 'beach');
+          const world = bird.world;
+          bird.update(1 / 60);
+          world.peek = { kind: 'sandCritters', x: 55 + Math.random() * 3, y: 0, t: 1, seconds: 2 };
+          let taken = false;
+          world.eat = () => void (taken = true);
+          bird.perform('forage');
+          let last = world.prey && { ...world.prey };
+          for (let i = 0; i < 60 * 30 && bird.current; i++) {
+            world.step(1 / 60);
+            bird.update(1 / 60);
+            if (taken) break;
+            const q = world.prey;
+            if (last) expect(q && Math.abs(q.x - last.x), `run ${run}, crab at ${last.x}`).toBeLessThan(2);
+            else if (!q) expect(world.peek, `run ${run}`).not.toBeNull();
+            last = q && { ...q };
+          }
+        }
+      }));
+
   it('puts back what a bird took once its behavior is over', () => {
     const world = new World(HABITATS.yard);
     const berries = world.food.find((f) => f.kind === 'berries')!;

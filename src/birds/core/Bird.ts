@@ -4407,7 +4407,10 @@ export abstract class Bird {
     const near = options.filter((b) => Math.abs(b - this.pos.x) <= range + off);
     const far = min ? near.filter((b) => Math.abs(b - this.pos.x) >= min + off) : near;
     const pool = far.length ? far : near.length ? near : options;
-    const b = lead && ok(lead.x) ? lead.x : pool[Math.floor(Math.random() * pool.length)] + (pieces?.length ? 0 : rand(-0.2, 0.2));
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    // Not nudged past what it can reach: an animal it settled on there would be lost when it next looks for it.
+    const nudged = pieces?.length ? pick : pick + rand(-0.2, 0.2);
+    const b = lead && ok(lead.x) ? lead.x : ok(nudged) ? nudged : pick;
     this.aimAt(lead && b === lead.x ? lead : { x: b, y: this.aimY(site) }, false);
     const x = clamp(bodyFor(b), lo, hi);
     // The jitter can leave the spot a step's width from here, too little for walking to turn the bird to it.
