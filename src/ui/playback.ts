@@ -83,6 +83,7 @@ export class Playback {
     });
     w.peek = f.peek && { ...f.peek };
     w.prey = f.prey && { ...f.prey };
+    w.chased = (f.chased ?? []).map((q) => ({ ...q }));
     w.particles = f.particles.map((p) => ({ ...p }));
     const birds = f.birds.map((b) => this.bird(b));
     if (birds.length) this.flock.birds = birds;

@@ -35,8 +35,16 @@ export interface TraceRow {
   wingTilt: number;
   /** How much of the shoulder patch shows (Pose.epaulet: 0 the edge only, 1 raised in full) and how fluffed out the bird is (Pose.puff). */
   epaulet: number; puff: number;
+  /** How far the eye is shut (Pose.eyeShut, 0..1). */
+  eyeShut: number;
+  /** Which side a banking bird shows (Pose.bank): 1 its underside, -1 its back. */
+  bank: number;
+  /** Where the front of the wave on the beach is (World.wash), or null with no waves running. */
+  wash: number | null;
   /** Top of the spray from any splash in the scene, above the water surface; 0 with none in the air. */
   splash: number;
+  /** Where the animal this bird is after is drawn (`World.prey`, `World.chased`), null with none. */
+  prey: [number, number] | null;
   /** Small fish in the air over the water, flicking up out of a school at the surface. */
   leaping: number;
   /** Holes cut in the bark (`World.holes`): centre x, y and size w, h of each. */
@@ -59,7 +67,10 @@ export interface TraceEvent extends Pick<TraceRow, 't' | 'x' | 'pitch' | 'rotati
 /** One `peck()` call: when, how many jabs, how deep (1 is a full jab), and where. */
 export interface TracePeck { t: number; n: number; depth: number; x: number }
 
-export interface BirdTrace { rows: TraceRow[]; events: TraceEvent[]; pecks: TracePeck[] }
+/** One catch or bite (`take()`): when, where, and how far the bill tip was from it. */
+export interface TraceTake { t: number; x: number; y: number; gap: number }
+
+export interface BirdTrace { rows: TraceRow[]; events: TraceEvent[]; pecks: TracePeck[]; takes: TraceTake[] }
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
@@ -89,6 +100,7 @@ export class Tracer implements BirdTrace {
   rows: TraceRow[] = [];
   events: TraceEvent[] = [];
   pecks: TracePeck[] = [];
+  takes: TraceTake[] = [];
   private state: TraceState;
   private peakAlt = -Infinity;
   private last: { x: number; y: number };
@@ -104,6 +116,14 @@ export class Tracer implements BirdTrace {
     b.peck = function* (times = 1, depth = 1, eat = true, jab = false) {
       self.pecks.push({ t: r2(self.t), n: times, depth, x: r2(bird.pos.x) });
       return yield* peck(times, depth, eat, jab);
+    };
+    const e = bird as unknown as { take: (hold?: number, at?: { x: number; y: number }) => void };
+    const take = e.take.bind(bird);
+    e.take = (hold, at) => {
+      const bill = bird.billTip();
+      const { x, y } = at ?? bill;
+      self.takes.push({ t: r2(self.t), x: r2(x), y: r2(y), gap: r2(Math.hypot(x - bill.x, y - bill.y)) });
+      take(hold, at);
     };
   }
 
@@ -121,6 +141,8 @@ export class Tracer implements BirdTrace {
     }
     this.peakAlt = Math.max(this.peakAlt, alt);
     const bill = bird.billTip();
+    const w = bird.world;
+    const at = w.chased.find((q) => q.by === bird) ?? (w.prey?.by === bird ? w.prey : null);
     const dt = this.rows.length ? t - this.rows[this.rows.length - 1].t : 0;
     const speed = dt > 0 ? Math.hypot(x - this.last.x, bird.pos.y - this.last.y) / dt : 0;
     this.rows.push({
@@ -131,8 +153,9 @@ export class Tracer implements BirdTrace {
       crest: r2(p.crest), tailAngle: r2(p.tailAngle), tailFan: r2(p.tailFan), beakOpen: r2(p.beakOpen),
       carry: p.carry ?? null, underfoot: p.underfoot, bill: [r2(bill.x), r2(bill.y)],
       tongue: r2(p.tongue * (bird.look.tongueReach ?? 0) * (bird.size / bird.look.length)), tongueSide: r2(p.tongueSide),
-      sweep: r2(p.sweep), throat: r2(p.throat), wingTilt: r2(p.wingTilt), epaulet: r2(p.epaulet), puff: r2(p.puff),
+      sweep: r2(p.sweep), throat: r2(p.throat), wingTilt: r2(p.wingTilt), epaulet: r2(p.epaulet), puff: r2(p.puff), eyeShut: r2(p.eyeShut), bank: r2(p.bank), wash: bird.world.surf > 0 ? r2(bird.world.wash) : null,
       splash: r2(Math.max(0, ...bird.world.particles.filter((q) => q.kind === 'splash').map((q) => q.y))),
+      prey: at ? [r2(at.x), r2(at.y)] : null,
       leaping: bird.world.particles.filter((q) => q.kind === 'fish').length,
       holes: bird.world.holes.map((h) => [r2(h.x), r2(h.y), r2(h.w), r2(h.h)]),
       ...chips(bird),
@@ -143,7 +166,7 @@ export class Tracer implements BirdTrace {
   }
 
   toJSON(): BirdTrace {
-    return { rows: this.rows, events: this.events, pecks: this.pecks };
+    return { rows: this.rows, events: this.events, pecks: this.pecks, takes: this.takes };
   }
 }
 

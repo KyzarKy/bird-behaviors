@@ -873,7 +873,8 @@ describe('food in the scene', () => {
   // neighbor, a robber chases the bird carrying the fish. Flock feeders feed alone until the scene has a flock setting.
   // The sapsucker guards its wells: another bird comes in and is chased off (research/birds/picidae.md, AAB life history).
   // A coot comes up with weed and a neighbour chases it, trying to snatch it (research/birds/rallidae.md, TR13).
-  const NEEDS_OTHERS = new Set(['Cedar Waxwing:forage', 'American Coot:forage', 'Parasitic Jaeger:forage', 'Heermann’s Gull:pirate', 'Red-breasted Sapsucker:forage']);
+  // A Merlin runs a small bird down in a chase, following every turn it makes (research/birds/falconidae.md, SOD, RSPB).
+  const NEEDS_OTHERS = new Set(['Merlin:forage', 'Merlin:lowChase', 'Cedar Waxwing:forage', 'American Coot:forage', 'Parasitic Jaeger:forage', 'Heermann’s Gull:pirate', 'Red-breasted Sapsucker:forage']);
 
   // Every feeding behavior ends with the bird eating: it takes its food at least once, always where that food is,
   // and holds the catch in its bill or feet unless there is nothing to show (nectar, sap, plankton, carrion).
@@ -1047,6 +1048,8 @@ describe('food in the scene', () => {
     galls: /gall|larva/i,
     leafBugs: /insect|caterpillar|bug|spider|aphid/i,
     treeBugs: /insect|caterpillar|bug|spider/i,
+    stemBugs: /insect|caterpillar|bug|spider|aphid/i,
+    skySwarm: /insect|moth|beetle/i,
     swarm: /insect|gnat|midge|fl(y|ies)|moth|bug/i,
     sandCritters: /crab|amphipod|worm|crustacean|invertebrate|sand flea|hopper/i,
     clams: /clam|shell/i,

@@ -3,7 +3,7 @@
  * Expects a y-up context in stage units.
  * drawFoodBack goes under the bird. drawFoodFront goes over it: the cover that hides carrion.
  */
-import { GALL_TOP, WELL, type FoodKind } from '../birds/core/food';
+import { GALL_TOP, STAND, WELL, type FoodKind } from '../birds/core/food';
 import { peekSpot, type FoodPatch, type Peek, type World } from '../birds/core/World';
 
 const TAU = Math.PI * 2;
@@ -88,13 +88,15 @@ const BACK: Record<FoodKind, Draw> = {
     ctx.ellipse((f.site.x[0] + f.site.x[1]) / 2, 0, 1.4, 0.8, 0, 0, Math.PI);
     ctx.fill();
   },
+  skySwarm: (ctx, f, world) => BACK.swarm(ctx, f, world),
   swarm(ctx, f, world) {
     // The cloud fills the site exactly, so a bird hawking anywhere in the site is in the swarm.
     const mid = (f.site.x[0] + f.site.x[1]) / 2;
     const wide = (f.site.x[1] - f.site.x[0]) / 2 - 0.6;
     const tall = (f.site.spread ?? 3) - 0.4;
     ctx.fillStyle = 'rgba(40,40,40,0.55)';
-    for (let i = 0; i < 9; i++) {
+    const n = Math.round((wide / 4.4) * 9);
+    for (let i = 0; i < n; i++) {
       const x = mid + Math.sin(world.time * 0.7 + i * 2.1) * wide + Math.sin(world.time * 3.1 + i) * 0.6;
       const y = f.site.y + Math.cos(world.time * 0.9 + i * 1.7) * tall + Math.sin(world.time * 4 + i * 3) * 0.4;
       dot(ctx, x, y, 0.09);
@@ -158,6 +160,29 @@ const BACK: Record<FoodKind, Draw> = {
   barkBugs: nothing,
   leafBugs: nothing,
   treeBugs: nothing,
+  stemBugs(ctx, f) {
+    // The shaded back of the stand, and the cattail stalks a bird comes up to the top of.
+    const [lo, hi] = STAND.x;
+    tufts(ctx, lo, hi, '#3f6b35', STAND.h, 0.3, 0.4);
+    // A leaf arching over to each place an insect sits.
+    ctx.strokeStyle = '#6f9446';
+    ctx.lineWidth = 0.32;
+    for (const u of f.units) {
+      ctx.beginPath();
+      ctx.moveTo(u.x + 1, 0);
+      ctx.quadraticCurveTo(u.x + 1, u.y * 1.1, u.x - 0.5, u.y - 0.15);
+      ctx.stroke();
+    }
+    for (const s of STAND.stalks) {
+      ctx.strokeStyle = '#7d7a45';
+      ctx.lineWidth = 0.24;
+      line(ctx, s.x + 0.3, 0, s.x, s.y);
+      ctx.save();
+      ctx.translate(s.x + 0.05, s.y - 1.7);
+      oval(ctx, '#6e4524', 0.38, 1.1);
+      ctx.restore();
+    }
+  },
   sandCritters: nothing,
   minnows: nothing,
   baitfish: nothing,
@@ -166,12 +191,12 @@ const BACK: Record<FoodKind, Draw> = {
 
 export function drawFoodBack(ctx: Ctx, world: World) {
   for (const f of world.food) BACK[f.kind](ctx, f, world);
-  const q = world.prey;
-  const prey = q && PREY[q.kind];
-  if (q && prey) {
+  for (const q of [world.prey, ...world.chased]) {
+    const prey = q && PREY[q.kind];
+    if (!q || !prey) continue;
     ctx.save();
     ctx.translate(q.x, q.y);
-    prey(ctx, world.time, world);
+    prey(ctx, world.time, world, q.facing);
     ctx.restore();
   }
   const p = world.peek;
@@ -203,6 +228,12 @@ function drawFlock(ctx: Ctx, f: FoodPatch, world: World) {
 }
 
 export function drawFoodFront(ctx: Ctx, world: World) {
+  if (world.food.some((f) => f.kind === 'stemBugs')) {
+    // The near side of the stand, over a bird in it: it shows only between the blades.
+    const [lo, hi] = STAND.x;
+    tufts(ctx, lo - 0.4, hi + 0.2, '#55853f', STAND.h, 0.62, 0.36);
+    tufts(ctx, lo - 0.1, hi + 0.4, '#7a9a4c', STAND.h * 0.85, 0.83, 0.3);
+  }
   const carrion = world.food.find((f) => f.kind === 'carrion');
   if (!carrion) return;
   const [lo, hi] = carrion.site.x;
@@ -219,9 +250,9 @@ export function drawFoodFront(ctx: Ctx, world: World) {
 }
 
 /** A grass tussock: blades fanning up from the ground. */
-function tufts(ctx: Ctx, lo: number, hi: number, color: string, height: number, step = 0.45) {
+function tufts(ctx: Ctx, lo: number, hi: number, color: string, height: number, step = 0.45, width = 0.16) {
   ctx.strokeStyle = color;
-  ctx.lineWidth = 0.16;
+  ctx.lineWidth = width;
   for (let x = lo, i = 0; x < hi; x += step, i++) {
     const h = height * (0.55 + ((i * 7) % 5) * 0.1);
     const lean = (((i * 3) % 5) - 2) * 0.25;
@@ -291,6 +322,7 @@ export const PEEKS: Partial<Record<FoodKind, PeekDraw>> = {
     caterpillar(ctx, t);
   },
   treeBugs: (ctx, p, t, world) => PEEKS.leafBugs!(ctx, p, t, world),
+  stemBugs: (ctx, p, t, world) => PEEKS.leafBugs!(ctx, p, t, world),
   ants(ctx, p, t) {
     // A file of ants out of the hill, or along the log.
     for (let i = 0; i < 5; i++) {
@@ -343,7 +375,7 @@ export const PEEKS: Partial<Record<FoodKind, PeekDraw>> = {
   },
 };
 
-type PreyDraw = (ctx: Ctx, time: number, world: World) => void;
+type PreyDraw = (ctx: Ctx, time: number, world: World, facing?: 1 | -1) => void;
 
 /**
  * The one animal a bird is hunting, drawn where it is (the context is already moved there) until the
@@ -387,6 +419,7 @@ export const PREY: Partial<Record<FoodKind, PreyDraw>> = {
     caterpillar(ctx, time * 0.2);
   },
   treeBugs: (ctx, time, world) => PREY.leafBugs!(ctx, time, world),
+  stemBugs: (ctx, time, world) => PREY.leafBugs!(ctx, time, world),
   ants(ctx, time) {
     ctx.translate(Math.sin(time * 2) * 0.4, 0.12);
     ctx.scale(2, 2);
@@ -403,8 +436,8 @@ export const PREY: Partial<Record<FoodKind, PreyDraw>> = {
     ctx.scale(3, 3);
     fly(ctx, time * 40);
   },
-  minnows: (ctx, time) => fish(ctx, time, 1),
-  baitfish: (ctx, time) => fish(ctx, time, 1.2),
+  minnows: (ctx, time, _w, facing) => fish(ctx, time, 1, facing),
+  baitfish: (ctx, time, _w, facing) => fish(ctx, time, 1.2, facing),
   voles(ctx, time) {
     ctx.translate(Math.sin(time * 1.2) * 0.4, 0.3);
     ctx.scale(2, 2);
@@ -417,10 +450,10 @@ export const PREY: Partial<Record<FoodKind, PreyDraw>> = {
   },
 };
 
-/** A small silver fish swimming, its tail beating. */
-function fish(ctx: Ctx, time: number, length: number) {
-  ctx.translate(Math.sin(time * 1.3) * 0.5, Math.sin(time * 2.1) * 0.15);
-  ctx.scale(Math.cos(time * 1.3) > 0 ? length : -length, length);
+/** A small silver fish, its tail beating: milling about, or with `facing` swimming straight that way. */
+function fish(ctx: Ctx, time: number, length: number, facing?: number) {
+  if (!facing) ctx.translate(Math.sin(time * 1.3) * 0.5, Math.sin(time * 2.1) * 0.15);
+  ctx.scale((facing ?? Math.cos(time * 1.3)) > 0 ? length : -length, length);
   const beat = Math.sin(time * 14) * 0.12;
   oval(ctx, '#c9d3da', 0.5, 0.16);
   oval(ctx, '#7f8e99', 0.42, 0.06, -0.02, 0.07);

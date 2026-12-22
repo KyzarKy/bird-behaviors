@@ -29,7 +29,11 @@ export type FoodKind =
   | 'galls'
   | 'leafBugs'
   | 'treeBugs'
+  /** Insects on the leaves and stems of a stand of tall growth (STAND), which hides a bird working in it. */
+  | 'stemBugs'
   | 'swarm'
+  /** Insects scattered high in the open sky, above the trees' limbs. */
+  | 'skySwarm'
   | 'sandCritters'
   | 'clams'
   | 'mussels'
@@ -74,7 +78,9 @@ export const FOODS: Record<FoodKind, FoodSpec> = {
   galls: { item: 'insect' },
   leafBugs: { item: 'caterpillar', hidden: true },
   treeBugs: { item: 'caterpillar', hidden: true },
+  stemBugs: { item: 'caterpillar', hidden: true },
   swarm: { item: 'insect', onWing: true },
+  skySwarm: { item: 'insect', onWing: true },
   sandCritters: { item: 'crab', hidden: true },
   clams: { item: 'clam' },
   mussels: { item: 'meat' },
@@ -90,6 +96,13 @@ export const FOODS: Record<FoodKind, FoodSpec> = {
 
 /** How far a goldenrod stalk rises above its gall (`galls`: drawn in drawFood, perched on by the Downy). */
 export const GALL_TOP = 3.4;
+
+/**
+ * A dense stand of cattails, tall grass and weeds in the yard, on show for the birds that eat `stemBugs`: its x range,
+ * the height of the growth (taller than a small bird, and drawn over it, see drawFood), and the tops of the stiff stalks
+ * standing out of it.
+ */
+export const STAND: { x: [number, number]; h: number; stalks: Vec[] } = { x: [17, 30], h: 7, stalks: [{ x: 23.4, y: 11.5 }, { x: 27.2, y: 12.4 }] };
 
 /** Where a food is. */
 export interface FoodSite {
@@ -195,7 +208,7 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     leafBugs: {
       x: [44, 98],
       y: 18,
-      units: [[70.6, 16.5], [71.9, 17], [74.4, 20.6], [75.8, 21.2], [96.6, 18.5], [97.8, 18.9], [79, 21.6], [92.5, 23.6], [45.2, 3.6], [46.5, 5.4], [50.5, 6.8], [54, 4.4]].map(([x, y]) => ({ x, y })),
+      units: [[70.6, 16.5], [71.9, 17], [74.4, 20.6], [75.8, 21.2], [96.6, 20.3], [97.8, 19.5], [79, 21.6], [92.5, 23.6], [45.2, 3.6], [46.5, 5.4], [50.5, 6.8], [54, 4.4]].map(([x, y]) => ({ x, y })),
     },
     // Through whole trees, for a flock working from one to the next (chickadees; research/birds/paridae.md): on the fir at
     // the tips of its needles, mostly down its open side, where a bird hanging there shows; under the bark of the snag's
@@ -209,11 +222,19 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
         [4.8, 16.5], [5, 20.8], [4.8, 26.5], [6.8, 33], [9, 11.2], [12.8, 10.6],
         [33.6, 24.7], [35.2, 25.7], [36.8, 26.6],
         [71.9, 17], [70.6, 16.5], [74.4, 20.6], [83.4, 16.7], [80.8, 17.7], [78.2, 18.8], [75.8, 19.9],
-        [88.6, 19], [91.2, 20.4], [93.8, 21.9], [96.6, 18.5], [97.4, 24.5],
+        [88.6, 19], [91.2, 20.4], [93.8, 21.9], [96.6, 20.3], [97.4, 24.5],
         [72.6, 25.5], [73.6, 29.6], [76.5, 24], [77.5, 31.8], [80.5, 27.5], [82.8, 23.6], [84.4, 32], [86.2, 26.4], [89.6, 24], [90.2, 30], [93.4, 26.4], [95, 31.6],
       ].map(([x, y]) => ({ x, y })),
     },
+    // On the leaves inside the stand, low down, and the last three on its top leaves.
+    stemBugs: {
+      x: STAND.x,
+      y: 4,
+      units: [[18.3, 3.6], [19.6, 4.6], [20.8, 3.2], [22, 4.3], [23.2, 3.5], [24.4, 4.8], [25.5, 3.3], [26.7, 4.4], [27.9, 3.6], [28.9, 4.5], [20.3, 6.6], [24.2, 6.8], [28.2, 6.5]].map(([x, y]) => ({ x, y })),
+    },
     swarm: { x: [42, 52], y: 15, spread: 2.5 },
+    // High over the clearing, between the snag and the oak: where a nighthawk hunts.
+    skySwarm: { x: [32, 74], y: 38, spread: 6 },
     voles: { x: [16, 44], y: 0 },
     flock: { x: [44, 56], y: 4, spread: 4 },
     carrion: { x: [91, 95], y: 0 },
