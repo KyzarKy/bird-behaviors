@@ -23,6 +23,8 @@ export type Item =
   | 'worm'
   | 'clam'
   | 'mussel'
+  /** A mussel's meat, snipped out of its shell (the shell stays where it was). */
+  | 'meat'
   | 'crab'
   | 'fish'
   | 'insect'
