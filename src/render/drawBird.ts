@@ -136,7 +136,7 @@ export function drawItem(ctx: Ctx, kind: Item | string, s: number) {
   ctx.restore();
 }
 
-function drawWing(ctx: Ctx, color: string, a: number, b: number, span: number, flap: number, sweep = 0, pointed = false) {
+function drawWing(ctx: Ctx, color: string, a: number, b: number, span: number, flap: number, sweep = 0, pointed = false, feathers?: string) {
   // Swept back (a plunge-diver's dive), the tip reaches toward the tail and the wing stands less far off the body.
   let lift = span * Math.sin(flap * 1.2) * (1 - 0.4 * sweep);
   // A pointed wing reaches farther, its tip swept back, and narrows all the way to it: the trailing edge runs close
@@ -144,13 +144,31 @@ function drawWing(ctx: Ctx, color: string, a: number, b: number, span: number, f
   const tipX = -a * 0.25 - span * ((pointed ? 0.32 : 0.14) + 0.55 * sweep);
   // Edge-on, a set wing still has some visible thickness.
   if (Math.abs(lift) < span * 0.1) lift = span * 0.1 * (lift < 0 ? -1 : 1);
-  shape(ctx, color, () => {
+  const outline = () => {
     ctx.moveTo(a * 0.5, b * 0.25);
     ctx.quadraticCurveTo(a * 0.35, lift * 0.9 + b * 0.25, tipX, lift + b * 0.25);
     if (pointed) ctx.quadraticCurveTo(-a * 0.15, lift * 0.62 + b * 0.25, -a * 0.45, b * 0.25);
     else ctx.quadraticCurveTo(-a * 0.75, lift * 0.4 + b * 0.25, -a * 0.65, b * 0.25);
     ctx.closePath();
-  });
+  };
+  if (!feathers) return shape(ctx, color, outline);
+  // Two-toned: pale flight feathers along the whole trailing half and the tip, dark linings along the leading edge.
+  shape(ctx, feathers, outline);
+  ctx.save();
+  ctx.beginPath();
+  outline();
+  ctx.clip();
+  shape(ctx, color, () => {
+    // Out past the leading edge (the clip trims it), in to the wing's middle and back along it to the body.
+    ctx.moveTo(a * 0.6, b * 0.25);
+    ctx.lineTo(a * 0.6, lift * 1.5 + b * 0.25);
+    ctx.lineTo(tipX * 0.75, lift * 1.5 + b * 0.25);
+    ctx.lineTo(tipX * 0.7, lift * 0.8 + b * 0.25);
+    ctx.quadraticCurveTo(-a * 0.25, lift * 0.55 + b * 0.25, -a * 0.2, b * 0.25);
+    ctx.closePath();
+  }, false);
+  ctx.restore();
+  shape(ctx, 'transparent', outline);
 }
 
 function drawHead(ctx: Ctx, bird: Bird, hr: number) {
@@ -370,6 +388,8 @@ export function drawBird(ctx: Ctx, bird: Bird) {
 
   const span = k.wingSpan * L * 0.42;
   const open = p.wings === 'open';
+  // Each wing at its own height when the bird tips or holds them out to either side (see Pose.wingTilt).
+  const tilt = p.wingTilt || 0;
 
   if (flying && k.legsTrail) {
     ctx.save();
@@ -386,7 +406,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.save();
     ctx.translate(a * 0.12, 0);
     ctx.globalAlpha = 0.8;
-    drawWing(ctx, k.underwing ?? k.wing, a, b, span, p.flap, p.sweep, k.wingShape === 'pointed');
+    drawWing(ctx, k.underwing ?? k.wing, a, b, span, p.flap + tilt, p.sweep, k.wingShape === 'pointed', k.flightFeathers);
     ctx.restore();
   }
 
@@ -435,7 +455,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   ctx.restore();
 
   if (open) {
-    drawWing(ctx, k.wing, a, b, span, p.flap, p.sweep, k.wingShape === 'pointed');
+    drawWing(ctx, k.wing, a, b, span, p.flap - tilt, p.sweep, k.wingShape === 'pointed', k.flightFeathers);
   } else {
     shape(ctx, k.wing, () => ctx.ellipse(-a * 0.12, b * 0.12, a * 0.72, b * 0.55, -0.12, 0, TAU));
     if (k.wingBar) {
