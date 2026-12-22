@@ -3161,7 +3161,7 @@ export abstract class Bird {
 
   /**
    * Pries in the ground: the shut bill goes `into` of its length into the soil, then opens there, which widens the hole
-   * (World.cut), and what it was after shows in the hole and is taken. Starlings; blackbirds and meadowlarks do it too.
+   * (World.cut), the head tips to bring the eye to it, and what it was after shows in the hole, is taken and swallowed. Starlings; blackbirds and meadowlarks do it too.
    */
   protected *pryOpen({ into = 0.45, look = 0.45 }: { into?: number; look?: number } = {}): Script {
     this.turnToFood(() => this.pos.x + this.pose.facing * this.groundReach);
@@ -3185,10 +3185,12 @@ export abstract class Bird {
     // Drawn small enough to stay down in the hole.
     const food = [this.world.prey, ...this.world.chased].find((q) => q?.by === this);
     if (food) food.scale = 0.4;
+    yield* this.poseTo({ headTilt: 0.6 }, 0.12);
     yield* this.wait(look);
-    yield* this.poseTo({ beakOpen: 0 }, 0.1);
+    yield* this.poseTo({ beakOpen: 0, headTilt: 0 }, 0.1);
     this.takeOrHide(true);
-    yield* this.relax(0.2);
+    if (this.pose.carry) yield* this.swallow();
+    else yield* this.relax(0.2);
   }
 
   /**

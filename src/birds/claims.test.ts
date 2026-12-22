@@ -3269,6 +3269,7 @@ describe('European Starling (research/birds/sturnidae.md)', () => {
     expect(shut.every((r) => !r.prey), `${who}: no food in view before it opens`).toBe(true);
     const seen = probe.slice(wide).filter((r) => r.prey && Math.abs(r.prey[0] - r.bill[0]) < 0.5 && r.prey[1] < 0 && r.beakOpen > 0.9);
     expect(seen.length / 30, `${who}: looks into the hole at it, seconds`).toBeGreaterThan(0.2);
+    expect(Math.max(...seen.map((r) => r.headTilt)), `${who}: the head tipped to look`).toBeGreaterThan(0.5);
   };
 
   for (const seed of SEEDS) {
@@ -3279,6 +3280,10 @@ describe('European Starling (research/birds/sturnidae.md)', () => {
         expect(all.length).toBe(3);
         all.forEach((p, i) => pries(p, `probe ${i}`));
         expect(takes.length).toBe(3);
+        // Each is swallowed standing, the head back, not carried off on the walk.
+        const gulps = rows.filter((r, i) => i && !r.carry && rows[i - 1].carry);
+        expect(gulps.length, 'swallows').toBe(3);
+        expect(gulps.every((r) => r.head > 0.2 && !r.stride), 'head back, standing').toBe(true);
         const ground = rows.filter((r) => r.state === 'ground');
         expect(ground.every((r) => r.y < 0.05), 'never hops').toBe(true);
         const fast = ground.filter((r) => r.speed > size * 1.5 && r.stride);
