@@ -695,6 +695,86 @@ const CLAIMS: Claim[] = [
       expect(grazing.length, 'grass in the bill, ashore').toBeGreaterThan(0);
     },
   },
+  // Common Nighthawk (research/birds/caprimulgidae.md).
+  {
+    species: 'Common Nighthawk', scene: 'yard', behavior: 'forage',
+    claim: 'High, in bounding zigzags; uneven fast-slow bursts of beats between short glides; darts after each insect and scoops it up in its wide mouth',
+    check({ rows }) {
+      const look = SPECIES.find((c) => c.taxon.common === 'Common Nighthawk')!;
+      expect(new look(new World(HABITATS.yard)).look.wingShape, 'long, pointed, angled wings').toBe('angled');
+      const takes = rows.flatMap((r, i) => (r.carry && !rows[i - 1]?.carry ? [i] : []));
+      expect(takes.length, 'insects taken').toBeGreaterThanOrEqual(5);
+      for (const i of takes) expect(rows[i].beakOpen, `mouth open at ${rows[i].t}`).toBeGreaterThan(0.8);
+      expect(rows.some((r, i) => i > takes[0] && r.state === 'air' && r.beakOpen === 0), 'shut between insects').toBe(true);
+      const hunt = rows.slice(takes[0], takes[takes.length - 1] + 1);
+      // Above the snag's limb and the oak's, most of the time over the snag's top.
+      expect(Math.min(...hunt.map((r) => r.y)), 'high').toBeGreaterThan(26);
+      // Zigzags: the path turns from climbing to dropping, or back, by several units, again and again.
+      let turns = 0, from = hunt[0].y, way = 0;
+      for (const r of hunt) {
+        if (way >= 0 ? r.y > from : r.y < from) from = r.y;
+        else if (Math.abs(r.y - from) > 3) { way = Math.sign(r.y - from); from = r.y; turns++; }
+      }
+      expect(turns, 'up and down').toBeGreaterThanOrEqual(5);
+      // Glides: the wings held set a moment. Beats: the time from one top of the stroke to the next, within a burst.
+      const glides: number[] = [], beats: number[] = [];
+      let still = 0, top = -1;
+      hunt.forEach((r, i) => {
+        if (i && r.flap === 0.12 && hunt[i - 1].flap === 0.12) { still++; top = -1; }
+        else {
+          if (still > 2) glides.push(still / 30);
+          still = 0;
+          if (i && i < hunt.length - 1 && r.flap > 0.6 && r.flap >= hunt[i - 1].flap && r.flap > hunt[i + 1].flap) {
+            if (top >= 0) beats.push((i - top) / 30);
+            top = i;
+          }
+        }
+      });
+      expect(glides.length, 'glides').toBeGreaterThanOrEqual(3);
+      expect(Math.max(...glides), 'short glides, seconds').toBeLessThan(1.2);
+      expect(Math.max(...beats) / Math.min(...beats), 'slow beats against fast ones').toBeGreaterThan(1.8);
+    },
+  },
+  {
+    species: 'Common Nighthawk', scene: 'yard', behavior: 'roostStill',
+    claim: 'Squats lengthwise along a limb, head sunk into the shoulders, eyes squeezed nearly shut, still',
+    check({ rows }) {
+      const roost = rows.filter((r) => r.eyeShut === 0.85);
+      expect(roost.length / 30, 'eyes nearly shut, seconds').toBeGreaterThan(3.5);
+      const { x, y, pitch, facing } = roost[0];
+      const limb = HABITATS.yard.limbs.find(([x1, y1, x2, y2]) => x > Math.min(x1, x2) && x < Math.max(x1, x2) && Math.abs(y1 + ((y2 - y1) * (x - x1)) / (x2 - x1) - y) < 0.8);
+      expect(limb, 'on a limb, not at its tip').toBeDefined();
+      expect(pitch * facing, 'in line with it').toBeCloseTo(Math.atan((limb![3] - limb![1]) / (limb![2] - limb![0])), 1);
+      for (const r of roost) {
+        expect([r.x, r.y, r.pitch, r.wings], 'motionless').toEqual([x, y, pitch, 'folded']);
+        expect(r.crouch, 'squatting').toBe(1);
+        expect(r.neckExt, 'head sunk in').toBe(0);
+        expect(r.headThrust, 'head drawn back').toBeLessThan(0);
+      }
+    },
+  },
+  {
+    species: 'Common Nighthawk', scene: 'yard', behavior: 'boomDive',
+    claim: 'Circles high on stiff, choppy wingbeats, dives steeply toward the ground, flexes the wings sharply downward near the bottom and swoops back up',
+    check({ rows }) {
+      const low = rows.reduce((m, r, i) => (r.state === 'air' && r.y < rows[m].y && rows.slice(0, i).some((q) => q.y > 42) ? i : m), rows.findIndex((r) => r.y > 42));
+      const top = rows.slice(0, low).reduce((m, r, i) => (r.y > 42 ? i : m), 0);
+      const circling = rows.slice(0, top).filter((r) => r.y > 42);
+      expect(circling.length / 30, 'high up before the dive, seconds').toBeGreaterThan(2.5);
+      const flaps = circling.slice(10, -10).map((r) => r.flap);
+      expect(Math.max(...flaps) - Math.min(...flaps), 'a short, stiff stroke').toBeLessThan(1);
+      const beats = flaps.filter((f, i) => i > 0 && Math.sign(f - 0.07) !== Math.sign(flaps[i - 1] - 0.07)).length / 2;
+      expect(beats / (flaps.length / 30), 'quick, choppy beats a second').toBeGreaterThan(5);
+      // Down: nearly straight, wings held and not beating.
+      const dive = rows.slice(top + 5, low).filter((r) => r.y > 12);
+      expect(Math.atan2(dive[0].y - dive[dive.length - 1].y, Math.abs(dive[0].x - dive[dive.length - 1].x)), 'steep').toBeGreaterThan(1.2);
+      expect(new Set(dive.map((r) => r.flap)).size, 'wings set').toBe(1);
+      expect(rows[low].y, 'near the ground').toBeLessThan(7);
+      // The flex, within a quarter of a second of the bottom, then up again.
+      expect(Math.min(...rows.slice(low - 3, low + 8).map((r) => r.flap)), 'wings flexed down').toBeLessThan(-1);
+      expect(Math.max(...rows.slice(low, low + 45).map((r) => r.y)), 'swoops back up').toBeGreaterThan(25);
+    },
+  },
   // Vaux's Swift (research/birds/apodidae.md).
   {
     species: "Vaux's Swift", scene: 'yard', behavior: 'forage',

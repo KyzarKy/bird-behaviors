@@ -61,6 +61,8 @@ export interface FlightProfile {
   flapRate: number;
   /** How far the wings swing in a beat, as a share of a full beat (unset: 1). A swift's stiff wings flap from the hand, in a short, shallow beat. */
   flapDepth?: number;
+  /** 0 steady .. 0.8: how unevenly it beats, bursts of beats running fast and slow by turns, and the glides between them longer and shorter. */
+  flapJitter?: number;
   /** Fraction of each flap/rest cycle spent flapping. 1 is continuous flapping. */
   flapDuty: number;
   /** Seconds per flap/rest cycle. */
@@ -139,8 +141,12 @@ export interface Look {
   tongueReach?: number;
   /** Colour of the inside of the mouth, shown in the gape when the bill opens (a guillemot's scarlet). Unset: not drawn. */
   mouth?: string;
-  /** Outline of the open wing: unset is the broad default; 'pointed' is long and tapering to a point swept back (a large gull's). */
-  wingShape?: 'pointed';
+  /** A wide mouth split far back under the eye (a nightjar's): how far it opens, in radians, up and down each. Drawn in the `mouth` colour. Unset: only the bill opens. */
+  gape?: number;
+  /** Outline of the open wing: unset is the broad default; 'pointed' is long and tapering to a point swept back (a large gull's);
+   * 'angled' is long and pointed with a bend at the wrist (a nighthawk's), `wingBar` crossing its outer part, and folds
+   * back over the tail. */
+  wingShape?: 'pointed' | 'angled';
   /** Color of a throat pouch under the bill, for a pelican. */
   pouch?: string;
   beakShape: 'cone' | 'stout' | 'thin' | 'needle' | 'dagger' | 'hook' | 'chisel';

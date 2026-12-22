@@ -28,6 +28,8 @@ export type FoodKind =
   | 'galls'
   | 'leafBugs'
   | 'swarm'
+  /** Insects scattered high in the open sky, above the trees' limbs. */
+  | 'skySwarm'
   | 'sandCritters'
   | 'clams'
   | 'mussels'
@@ -71,6 +73,7 @@ export const FOODS: Record<FoodKind, FoodSpec> = {
   galls: { item: 'insect' },
   leafBugs: { item: 'caterpillar', hidden: true },
   swarm: { item: 'insect', onWing: true },
+  skySwarm: { item: 'insect', onWing: true },
   sandCritters: { item: 'crab', hidden: true },
   clams: { item: 'clam' },
   mussels: { item: 'meat' },
@@ -191,6 +194,8 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
       units: [[70.6, 16.5], [71.9, 17], [74.4, 20.6], [75.8, 21.2], [96.6, 18.5], [97.8, 18.9], [79, 21.6], [92.5, 23.6], [45.2, 3.6], [46.5, 5.4], [50.5, 6.8], [54, 4.4]].map(([x, y]) => ({ x, y })),
     },
     swarm: { x: [42, 52], y: 15, spread: 2.5 },
+    // High over the clearing, between the snag and the oak: where a nighthawk hunts.
+    skySwarm: { x: [34, 72], y: 38, spread: 6 },
     voles: { x: [16, 44], y: 0 },
     flock: { x: [44, 56], y: 4, spread: 4 },
     carrion: { x: [91, 95], y: 0 },

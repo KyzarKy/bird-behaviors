@@ -1297,8 +1297,10 @@ export abstract class Caprimulgidae extends Caprimulgiformes {
     braking: 0.3,
     glide: 0.7,
     flapRate: 5,
-    flapDuty: 0.55,
-    cyclePeriod: 0.7,
+    // Uneven, fast-slow bursts of beats between short glides [AU, AU-NJ, MDC in research/birds/caprimulgidae.md].
+    flapDuty: 0.65,
+    cyclePeriod: 1,
+    flapJitter: 0.7,
   };
 
   static override look: Partial<Look> = {
@@ -1311,17 +1313,20 @@ export abstract class Caprimulgidae extends Caprimulgiformes {
     beakShape: 'cone',
     beakLength: 0.3,
     tailShape: 'forked',
+    wingShape: 'angled',
+    gape: 0.9,
+    mouth: '#4a2a2a',
   };
 
   static override behaviors: BehaviorTable<Caprimulgidae> = {
     forage: {
-      eats: 'swarm',
+      eats: 'skySwarm',
       label: 'Hawk insects',
-      cue: 'Erratic and high, in loose bounding turns on long, pointed, slightly bent wings. Wings are quicker and more irregular than a gull’s, and the bird twists to chase each insect.',
+      cue: 'Erratic and high, in jerky, bounding zigzags on long, pointed, angled wings. Quick wingbeats come in uneven fast-slow bursts between short glides, and the bird darts after each insect to scoop it up in its wide mouth.',
     },
     roostStill: {
       label: 'Roost on a branch',
-      cue: 'Sits lengthwise along a limb, not across it as other birds do, eyes nearly shut. It is nearly invisible and almost never seen this way.',
+      cue: 'Squats lengthwise along a limb, not across it as most birds do, head sunk into the shoulders and wingtips over the tail, eyes squeezed nearly shut. It looks like part of the branch.',
     },
   };
 
@@ -1330,17 +1335,15 @@ export abstract class Caprimulgidae extends Caprimulgiformes {
   }
 
   *hawkInsects(): Script {
-    for (let i = 0; i < 7; i++) {
-      yield* this.sweepTo(this.preySpot({ x: this.within(this.pos.x + rand(-22, 22)), y: rand(22, 42) }), { speed: rand(0.9, 1.3) });
-    }
-    yield* this.toPerch();
+    yield* this.zigzagHunt(9);
+    yield* this.gaping(this.toPerch(), null);
     yield* this.relax();
   }
 
   *roostStill(): Script {
-    yield* this.toPerch(undefined, 'any');
-    yield* this.poseTo({ crouch: 0.5, neck: 0.6 }, 0.5);
-    yield* this.wait(rand(3, 5));
+    yield* this.lieAlongLimb();
+    yield* this.poseTo({ neck: 0, neckExt: 0, headThrust: -0.35, eyeShut: 0.85 }, 0.6);
+    yield* this.wait(rand(4, 6));
     yield* this.relax();
   }
 }
@@ -1353,20 +1356,29 @@ export abstract class Chordeiles extends Caprimulgidae {
     note: 'Nightjars that hunt in the air at dusk instead of from the ground. The males dive in display, and the wing feathers make the noise.',
   };
 
+  // Hovers a moment high up in the male's display [AU].
+  static override flight: Partial<FlightProfile> = { hover: 0.3 };
+
   static override behaviors: BehaviorTable<Chordeiles> = {
     boomDive: {
       label: 'Booming dive',
-      cue: 'The male climbs high, folds the wings and falls steeply, then turns up at the bottom with a deep whoosh from the wing feathers. The bird is a dot at the top of the dive, so watch the sky.',
+      cue: 'The male circles high on stiff, choppy wingbeats, then dives steeply toward the ground. Near the bottom he flexes the wings sharply downward and swoops back up, and air rushing through the wingtip feathers makes a deep whoosh.',
     },
   };
 
   *boomDive(): Script {
-    const dir = this.inward;
-    const x = (n: number) => this.within(this.pos.x + dir * n);
-    yield* this.flyTo({ x: x(8), y: 44 }, { land: false });
-    yield* this.flyTo({ x: x(20), y: 14 }, { land: false, speed: 2.2 });
+    // Over the open lawn left of the yard's shrub, with room to swoop up to the right.
+    const center = { x: rand(26, 30), y: this.sky - 2 };
+    this.stroke = { flapRate: 8, flapDepth: 0.45 };
+    yield* this.soarCircles(2.6, center, 7, { rise: 0, flapping: true });
+    yield* this.hoverFor(0.8);
+    this.stroke = {};
+    // Down with the wings set, not beating; then they flex down as brakes and he swings up [AU, AU-MAG, NA].
+    const x = this.pos.x;
+    yield* this.flyTo({ x: x + 4, y: 7 }, { land: false, speed: 2.2, hold: { pitch: -1.35, flap: 0.5, sweep: 0.35 } });
     this.say('BWOOOM', 1.4);
-    yield* this.flyTo({ x: x(30), y: 30 }, { land: false, speed: 1.4 });
+    yield* this.flyTo({ x: x + 14, y: 12 }, { land: false, speed: 1.5, hold: { flap: -1.1 } });
+    yield* this.flyTo({ x: x + 24, y: 34 }, { land: false, speed: 1.2 });
     yield* this.toPerch();
     yield* this.relax();
   }
@@ -1388,7 +1400,7 @@ export class CommonNighthawk extends Chordeiles {
   static override look: Partial<Look> = {
     length: 0.24,
     body: '#4b4238',
-    belly: '#d8cdb8',
+    belly: '#a3957f',
     head: '#4b4238',
     throat: '#f5f3ee',
     spots: '#3a322a',
