@@ -95,6 +95,8 @@ export interface Pose {
   swallow: number;
   tailAngle: number;
   tailFan: number;
+  /** The tail swung to one side, in radians: 0 straight back, positive toward us (it shows foreshortened, the tip lower), negative away. */
+  tailSway: number;
   /** 0 standing tall .. 1 sitting on its belly. */
   crouch: number;
   crest: number;
@@ -400,7 +402,7 @@ export abstract class Bird {
     const method = (this as unknown as Record<string, unknown>)[key];
     if (typeof method !== 'function') throw new Error(`${this.constructor.name} has no behavior "${key}"`);
     const p = this.pose;
-    p.kickNear = p.kickFar = p.stride = p.headThrust = p.headTilt = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = p.epaulet = p.puff = p.drape = p.eyeShut = p.legUp = p.bank = 0;
+    p.kickNear = p.kickFar = p.stride = p.headThrust = p.headTilt = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = p.epaulet = p.puff = p.drape = p.eyeShut = p.legUp = p.bank = p.tailSway = 0;
     this.stroke = {};
     this.rowing = false;
     this.bobbing.size = 1;
@@ -1808,6 +1810,7 @@ export abstract class Bird {
       carryTurn: 0,
       tailAngle: this.look.tailCock,
       tailFan: 0,
+      tailSway: 0,
       crouch: 0,
       crest: 0,
       beakOpen: 0,
@@ -4454,6 +4457,45 @@ export abstract class Bird {
     }
     yield* this.poseTo({ neck: 0.9, head: 0.1, headTurn: 0 }, 0.18);
     yield* this.wait(0.25);
+  }
+
+  /** Perched: how far toward the pose `to` it bends for the bill to come `into` below the wood, whose top is at `top(x)` (a sloping limb). */
+  protected bentTo(to: Partial<NumericPose>, top: (x: number) => number, into = 0): Partial<NumericPose> {
+    const rest = this.restingPose() as Record<string, number>;
+    const at = (k: number) => Object.fromEntries(Object.entries(to).map(([key, v]) => [key, rest[key] + (v - rest[key]) * k])) as Partial<NumericPose>;
+    let k = 0;
+    // The turn of the head is part of the pose at every step, not something it bends into.
+    const pose = () => (to.headTurn === undefined ? at(k) : { ...at(k), headTurn: to.headTurn });
+    for (let tip = this.billWith(pose()); k < 1 && tip.y > top(tip.x) - into; tip = this.billWith(pose())) k += 0.02;
+    return pose();
+  }
+
+  /**
+   * Wipe the bill on the perch: bent down to it (`down`, the pose that brings the bill onto the wood), `strokes` quick
+   * drags along it, one side of the bill and then the other.
+   */
+  protected *wipeBill(strokes: number, down: Partial<NumericPose>): Script {
+    yield* this.poseTo({ ...down, headThrust: 0.6, headTurn: 0.2 }, 0.15);
+    for (let i = 0; i < strokes; i++) {
+      const out = i % 2 === 1;
+      yield* this.poseTo({ headThrust: out ? 0.6 : -0.6, headTurn: out ? 0.2 : 1 }, 0.12);
+    }
+    yield* this.relax();
+  }
+
+  /** Swing the tail from side to side `swings` times, `sway` radians either way (Pose.tailSway), spread by `fan`, then straight back again. */
+  protected *swingTail(swings: number, { sway = 0.9, fan = 0, seconds = 0.16 }: { sway?: number; fan?: number; seconds?: number } = {}): Script {
+    for (let i = 0; i < swings; i++) yield* this.poseTo({ tailSway: i % 2 ? -sway : sway, tailFan: fan }, i ? seconds : seconds / 2);
+    yield* this.poseTo({ tailSway: 0, tailFan: 0 }, seconds / 2);
+  }
+
+  /** Turn leaves over on the ground with the bill: down under them, then a quick flick up that sends `leaves` off it. */
+  protected *flipLeaves(leaves = 3): Script {
+    yield* this.reachDown(this.peckPose(1, 0), 0.1, this.world.floorY(this.pos.x));
+    const at = this.billTip();
+    this.world.burst('leaf', at.x, at.y + 0.2, leaves, this.pose.facing);
+    yield* this.poseTo({ neck: 0.1, head: -0.3, crouch: 0.2 }, 0.08);
+    yield* this.wait(0.15);
   }
 
   /** Flip a catch into the air, end over end, catch it by the head and swallow it head first, the tail last to go. */

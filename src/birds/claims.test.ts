@@ -3669,3 +3669,64 @@ describe('Preen and stretch (Bird.preen)', () => {
       expect([end.puff, end.rotation, end.wings], 'then settles').toEqual([0, 0, 'folded']);
     });
 });
+
+// research/birds/troglodytidae.md
+describe('Bewick’s Wren', () => {
+  const oak = HABITATS.yard.trunks.find((t) => t.x === 86)!;
+  // How far the bill tip is above the top of the nearest of the oak's side limbs it is over.
+  const overLimb = ([x, y]: [number, number]) =>
+    Math.min(...HABITATS.yard.limbs.filter(([x1, , x2]) => x1 === oak.x && (x - x1) * (x2 - x1) > 0 && Math.abs(x - x1) <= Math.abs(x2 - x1) && Math.abs(x2 - x1) > 5)
+      .map(([x1, y1, x2, y2, w]) => y - (y1 + ((y2 - y1) * (x - x1)) / (x2 - x1) + w / 2)).sort((a, b) => Math.abs(a) - Math.abs(b)).slice(0, 1));
+
+  for (const seed of SEEDS)
+    it(`forage, seed ${seed}: hops in the litter flipping leaves, then up a trunk and along a branch, probing the bark; tail cocked`, () => {
+      const { rows, takes, size } = traceBehavior('Bewick’s Wren', 'yard', 'forage', seed);
+      const ground = takes.filter((k) => k.y < 0.5), bark = takes.filter((k) => k.y > 2);
+      expect(ground.length, 'takes in the litter').toBe(3);
+      // Each litter stop: the bill down on the leaves (the flip), up, and down again to peck twice.
+      const down = rows.filter((r, i) => r.t < ground[2].t + 1 && r.state === 'ground' && r.bill[1] < 0.3 && rows[i - 1]?.bill[1] >= 0.3);
+      expect(down.length, 'bill down: a flip and two pecks a stop').toBeGreaterThanOrEqual(8);
+      const hops = rows.filter((r, i) => r.t < ground[2].t && r.t > ground[0].t && r.alt > 0.05 && rows[i - 1].alt <= 0.05);
+      expect(hops.length, 'hops between stops').toBeGreaterThanOrEqual(2);
+      expect(bark.length, 'takes on the trunk').toBe(3);
+      for (const k of bark) expect(oak.width / 2 - Math.abs(k.x - oak.x), 'bill into the bark').toBeGreaterThan(0.1);
+      expect(bark[2].y - bark[0].y, 'climbs').toBeGreaterThan(size * 0.7);
+      expect(new Set(bark.map((k) => Math.sign(k.x - oak.x))).size, 'both sides of the trunk').toBe(2);
+      const limb = rows.filter((r) => r.t > bark[2].t && r.state === 'perch' && r.rotation === 0);
+      expect(Math.max(...limb.map((r) => r.x)) - Math.min(...limb.map((r) => r.x)), 'along the branch').toBeGreaterThan(size * 0.7);
+      const probes = limb.filter((r, i) => i && !r.carry && r.headTurn === 0 && overLimb(r.bill) < -0.2 && overLimb(limb[i - 1].bill) >= -0.2);
+      expect(probes.length, 'probes in the branch').toBe(2);
+      const still = rows.filter((r) => r.state !== 'air');
+      expect(still.filter((r) => r.tailAngle >= 0.5).length / still.length, 'tail cocked').toBeGreaterThan(0.95);
+    });
+
+  for (const seed of SEEDS)
+    it(`forage, seed ${seed}: beats a catch against a branch, swallows it and wipes its bill on the wood`, () => {
+      const { rows, takes } = traceBehavior('Bewick’s Wren', 'yard', 'forage', seed);
+      const on = rows.filter((r) => r.t > takes[takes.length - 1].t && r.state === 'perch' && r.rotation === 0);
+      const held = on.filter((r) => r.carry === 'insect'), after = on.filter((r) => !r.carry);
+      const hit = held.map((r) => Math.abs(overLimb(r.bill)) < 0.2);
+      expect(hit.filter((h, i) => h && !hit[i - 1]).length, 'blows on the wood').toBe(4);
+      expect(held[held.length - 1].head, 'head up to swallow').toBeGreaterThan(0.4);
+      const wipe = after.filter((r) => r.headTurn > 0.15);
+      expect(reversals(wipe.map((r) => r.headThrust)), 'strokes to and fro').toBeGreaterThanOrEqual(5);
+      expect(Math.max(...wipe.slice(3, -6).map((r) => Math.abs(overLimb(r.bill)))), 'bill at the wood').toBeLessThan(0.8);
+    });
+
+  for (const seed of SEEDS)
+    it(`tailFlick, seed ${seed}: the tail cocked, wagged from side to side, fanned in some bouts and not in others`, () => {
+      const { rows } = traceBehavior('Bewick’s Wren', 'yard', 'tailFlick', seed);
+      const wag = rows.filter((r) => Math.abs(r.tailSway) > 0.9);
+      expect(wag.filter((r, i) => i && Math.sign(r.tailSway) !== Math.sign(wag[i - 1].tailSway)).length, 'swings from one side to the other').toBeGreaterThanOrEqual(20);
+      expect(Math.min(...wag.map((r) => r.tailAngle)), 'cocked').toBeGreaterThan(0.7);
+      expect(wag.some((r) => r.tailFan > 0.95) && wag.some((r) => r.tailFan === 0), 'some fanned, some not').toBe(true);
+    });
+
+  for (const seed of SEEDS)
+    it(`sing, seed ${seed}: from a perch, bill open`, () => {
+      const { rows } = traceBehavior('Bewick’s Wren', 'yard', 'sing', seed);
+      const song = rows.filter((r) => r.speech?.startsWith('\u266a'));
+      expect(song.every((r) => r.state === 'perch'), 'perched').toBe(true);
+      expect(song.filter((r) => r.beakOpen > 0.9).length, 'bill open').toBeGreaterThan(5);
+    });
+});

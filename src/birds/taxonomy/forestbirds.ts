@@ -5,6 +5,7 @@
  */
 import { clamp, rand } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants, Vec } from '../core/traits';
+import type { Trunk } from '../core/World';
 import { Passeriformes, RedBreastedNuthatch, Turdidae } from './passeriformes';
 
 /** Open-and-close the bill n times, the same gesture `sing` uses. */
@@ -515,22 +516,101 @@ export abstract class Thryomanes extends Troglodytidae {
     rank: 'genus',
     name: 'Thryomanes',
     common: 'Bewick’s wren',
-    note: 'One species. Long-tailed and white-browed, favoring dry brush rather than the ferns the winter wren likes.',
+    note: 'One species. Long-tailed and white-browed, a bird of thickets and brush.',
   };
 
   static override behaviors: BehaviorTable<Thryomanes> = {
+    forage: {
+      eats: ['litterBugs', 'barkBugs'],
+      label: 'Flip leaves and probe bark',
+      cue: 'Hops through the leaf litter, flipping leaves with its bill, and climbs about on trunks and branches, probing bark crevices for insects and spiders, its long tail often cocked. It beats a catch against a branch, swallows it whole and wipes its bill on the wood.',
+    },
+    sing: {
+      label: 'Sing',
+      cue: 'The male sings from a perch to defend his territory and attract a mate: a loud, melodious song with a bubbly warble, a little like a Song Sparrow’s.',
+    },
     tailFlick: {
       label: 'Flick the tail sideways',
-      cue: 'The long tail is swung from side to side and fanned, flashing white corners. A Pacific Wren holds its short tail straight up and bobs the whole body instead.',
+      cue: 'Often cocks its long tail and wags it from side to side, sometimes fanning the feathers, which shows the small white corners.',
     },
   };
 
+  override *forage(): Script {
+    // On the bark first if the animal it saw is there.
+    const barkFirst = this.meal?.kind === 'barkBugs' && !!this.takeLead();
+    if (!barkFirst) yield* this.turnLitter();
+    this.feedOn('barkBugs');
+    const at = yield* this.climbBark();
+    if (at) yield* this.workLimb(at);
+    if (barkFirst) yield* this.turnLitter();
+    yield* this.relax();
+  }
+
+  /** Short hops through the litter, leaves turned over at each stop. */
+  private *turnLitter(): Script {
+    if (this.meal?.kind !== 'litterBugs') this.feedOn('litterBugs');
+    yield* this.travelTo(this.foodSpot(4));
+    for (let i = 0; i < 3; i++) {
+      yield* this.moveOnGround(this.foodSpot(4, this.size * 0.8).x, 1.5);
+      yield* this.flipLeaves();
+      yield* this.peck(2);
+      yield* this.wait(rand(0.1, 0.3));
+    }
+  }
+
+  /** Up a trunk in hitches, a probe into the bark after every two and once round to the other side; the last catch stays in the bill. */
+  private *climbBark(): Script<{ trunk: Trunk; side: 1 | -1 } | null> {
+    // The one its prey is on, else the nearest.
+    const near = [...this.world.habitat.trunks].filter((t) => t.climb).sort((a, b) => Math.abs(a.x - this.pos.x) - Math.abs(b.x - this.pos.x))[0];
+    const trunk = this.takeLead() ? this.findTrunk() : near;
+    if (!trunk?.climb) return null;
+    const [bottom, top] = trunk.climb;
+    const step = Math.min(this.size * 0.35, (top - bottom - 2) / 6);
+    let side = yield* this.flyToTrunk(trunk, bottom + 1, true);
+    for (let i = 0; i < 3; i++) {
+      for (let k = 0; k < 2; k++) {
+        yield* this.hitch(step);
+        yield* this.wait(0.12);
+      }
+      if (i === 1) side = yield* this.hitch(0, trunk);
+      // Bill into the bark. The last time one jab, so the catch is still in the bill after it.
+      yield* this.peck(i < 2 ? 2 : 1, 1.15);
+    }
+    this.hold(this.pose.carry);
+    return { trunk, side };
+  }
+
+  /** Out onto the limb on that side with the catch: beaten on the wood and swallowed, the bill wiped, then on along the limb, probing it. */
+  private *workLimb({ trunk, side }: { trunk: Trunk; side: 1 | -1 }): Script {
+    const limb = this.world.habitat.limbs.find(([x1, , x2]) => Math.abs(x1 - trunk.x) < 1 && Math.sign(x2 - x1) === side);
+    if (!limb) return;
+    const [x1, y1, x2, y2, w] = limb;
+    const on = (d: number): Vec => ({ x: x1 + side * d, y: y1 + ((y2 - y1) * d) / Math.abs(x2 - x1) + w / 2 });
+    const start = trunk.width / 2 + this.size * 0.4;
+    yield* this.flyTo(on(start));
+    const down = { pitch: -0.45, neck: -0.9, head: -1.3 };
+    const top = (x: number) => on(Math.abs(x - x1)).y;
+    yield* this.whackCatch(4, this.bentTo({ ...down, headTurn: 1 }, top));
+    yield* this.swallowCatch();
+    yield* this.relax();
+    yield* this.wipeBill(6, this.bentTo(down, top));
+    for (let i = 1; i <= 4; i++) {
+      yield* this.clamber(on(start + i * this.size * 0.22));
+      if (i % 2 === 0) {
+        yield* this.poseTo(this.bentTo(down, top, 0.4), 0.1);
+        yield* this.wait(0.25);
+        yield* this.relax(0.12);
+      }
+    }
+  }
+
   *tailFlick(): Script {
     yield* this.toPerch(['shrub', 'twig']);
-    for (let i = 0; i < 6; i++) {
-      yield* this.poseTo({ tailFan: 1, tailAngle: this.look.tailCock + 0.25 }, 0.06);
-      yield* this.poseTo({ tailFan: 0, tailAngle: this.look.tailCock - 0.1 }, 0.09);
-      yield* this.wait(rand(0.2, 0.6));
+    yield* this.poseTo({ tailAngle: this.look.tailCock + 0.3 }, 0.2);
+    // Bouts of wagging, every other one with the tail fanned.
+    for (let i = 0; i < 4; i++) {
+      yield* this.swingTail(6, { sway: 1.05, fan: i % 2 });
+      yield* this.wait(rand(0.3, 0.7));
     }
     yield* this.relax();
   }
@@ -541,7 +621,7 @@ export class BewicksWren extends Thryomanes {
     rank: 'species',
     name: 'Thryomanes bewickii',
     common: 'Bewick’s Wren',
-    note: 'Brown above and gray-white below, with a bold white eyebrow and a long, white-cornered tail. Scarce on the Miller Peninsula, where it keeps to dry thickets and brush piles; more regular on the drier ground toward Sequim.',
+    note: 'Brown above and gray-white below, with a bold white eyebrow and a long tail with small white corners. Lives all year in thickets, shrubby edges and open woods at low elevations. Usually alone outside the breeding season.',
   };
 
   static override ecology: Partial<Ecology> = {
@@ -556,7 +636,7 @@ export class BewicksWren extends Thryomanes {
   static override look: Partial<Look> = {
     length: 0.13,
     tailLength: 0.75,
-    tailShape: 'fan',
+    tailCorners: '#f4f1ea',
     tailCock: 0.5,
     beakLength: 0.8,
     body: '#7a6048',

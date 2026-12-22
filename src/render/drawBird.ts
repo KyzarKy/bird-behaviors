@@ -561,7 +561,7 @@ function drawFlyingLegs(ctx: Ctx, bird: Bird) {
   ctx.restore();
 }
 
-function drawTail(ctx: Ctx, k: Look, a: number, b: number, angle: number, fan: number) {
+function drawTail(ctx: Ctx, k: Look, a: number, b: number, angle: number, fan: number, sway = 0) {
   const len = k.tailLength * 2 * a;
   const spread = Math.max(fan, k.tailShape === 'fan' ? 0.6 : 0);
   const w0 = b * 0.3;
@@ -569,6 +569,8 @@ function drawTail(ctx: Ctx, k: Look, a: number, b: number, angle: number, fan: n
   ctx.save();
   ctx.translate(-a * 0.8, b * 0.1);
   ctx.rotate(-angle);
+  // Swung to the side it is foreshortened, and seen from a little above its tip comes lower toward us, higher away.
+  if (sway) ctx.transform(Math.cos(sway), 0.28 * Math.sin(sway), 0, 1, 0, 0);
   const outline = () => {
     ctx.moveTo(0, w0);
     if (k.tailShape === 'pointed') {
@@ -596,6 +598,16 @@ function drawTail(ctx: Ctx, k: Look, a: number, b: number, angle: number, fan: n
         ctx.lineTo(-end, s * w1);
         ctx.lineTo(-end, s * w1 * 0.6);
         ctx.lineTo(0, s * w0 * 0.75);
+        ctx.closePath();
+      }, false);
+    shape(ctx, 'transparent', outline);
+  }
+  if (k.tailCorners) {
+    for (const s of [1, -1])
+      shape(ctx, k.tailCorners, () => {
+        ctx.moveTo(-len, s * w1);
+        ctx.lineTo(-len, s * w1 * 0.45);
+        ctx.lineTo(-len * 0.8, s * (w0 + (w1 - w0) * 0.8));
         ctx.closePath();
       }, false);
     shape(ctx, 'transparent', outline);
@@ -790,7 +802,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.restore();
   }
 
-  drawTail(ctx, k, a, b, p.tailAngle, p.tailFan);
+  drawTail(ctx, k, a, b, p.tailAngle, p.tailFan, p.tailSway);
   if (flying && p.feet > 0.05) drawFlyingLegs(ctx, bird);
 
   // Lying on its belly, the ground is this far below the body's middle.

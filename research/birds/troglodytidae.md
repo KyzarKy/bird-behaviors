@@ -32,6 +32,14 @@ Description now: "The long tail is swung from side to side and fanned, flashing 
 - Often cocks the long tail and wags it from side to side, sometimes fanning it [AAB].
 - Males sing against each other from perches about 20 ft apart [AAB].
 
+### Range, habitat, plumage (BirdWeb and Audubon re-read 2026-12-22)
+- Common year-round at lower elevations throughout western Washington, mostly permanent residents; Pacific Northwest Coast and Puget Trough: common all year [BW]. In the west often very common in dry thickets and open woods [AU]. Nothing read on the Miller Peninsula or Sequim itself.
+- Shrubby areas along clearcuts, rivers, wetlands, parks; a mix of shrubs and open woodland is ideal [BW].
+- Usually solitary outside the breeding season; pairs often forage together while breeding [BW]. Sexes alike [AU].
+- Diet mostly insects (beetles, ants, wasps, bugs, caterpillars, grasshoppers), many spiders, some berries and seeds [AU].
+- Song reminiscent of a Song Sparrow [AU]. Neither page describes the posture or perch of a singing bird.
+- Cocked tail "by no means diagnostic of wrens" [BW].
+
 ### Still open
 - Song posture (head, tail), perch height: no source read. All About Birds /sounds and /id not read.
 - ML video: singing posture (head, tail quiver).

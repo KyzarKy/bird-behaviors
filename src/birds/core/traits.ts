@@ -193,6 +193,8 @@ export interface Look {
   tailBand?: string;
   /** The outer tail feathers, down both edges of the tail (a pipit's white), widest when the tail is spread. Unset: like the rest. */
   tailEdge?: string;
+  /** Only the outer tips of the tail (a Bewick's Wren's small white corners), widest when the tail is spread. Unset: like the rest. */
+  tailCorners?: string;
   beak: string;
   legs: string;
   eye: string;

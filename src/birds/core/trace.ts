@@ -31,7 +31,7 @@ export interface TraceRow {
   inside: number;
   /** The foot raked furthest back or reached furthest forward (kickNear, kickFar: -1..1): a scratch. */
   kick: number;
-  crest: number; tailAngle: number; tailFan: number; beakOpen: number; carry: Pose['carry'];
+  crest: number; tailAngle: number; tailFan: number; tailSway: number; beakOpen: number; carry: Pose['carry'];
   /** What it carries is held down between its feet (Pose.underfoot). */
   underfoot: boolean;
   bill: [number, number];
@@ -174,7 +174,7 @@ export class Tracer implements BirdTrace {
       roll: r2(p.roll), neckExt: r2(p.neckExt), headThrust: r2(p.headThrust), headTilt: r2(p.headTilt), headTurn: r2(p.headTurn), swallow: r2(p.swallow), carryTurn: r2(p.carryTurn), stride: r2(p.stride), patter: r2(p.patter),
       inside: r2(bird.rim ? Math.max(0, bird.rim.y - bird.pos.y) : 0),
       kick: r2(Math.abs(p.kickNear) > Math.abs(p.kickFar) ? p.kickNear : p.kickFar),
-      crest: r2(p.crest), tailAngle: r2(p.tailAngle), tailFan: r2(p.tailFan), beakOpen: r2(p.beakOpen),
+      crest: r2(p.crest), tailAngle: r2(p.tailAngle), tailFan: r2(p.tailFan), tailSway: r2(p.tailSway), beakOpen: r2(p.beakOpen),
       carry: p.carry ?? null, underfoot: p.underfoot, bill: [r2(bill.x), r2(bill.y)],
       tongue: r2(p.tongue * (bird.look.tongueReach ?? 0) * (bird.size / bird.look.length)), tongueSide: r2(p.tongueSide),
       sweep: r2(p.sweep), feet: r2(p.feet), foot: [r2(foot.x), r2(foot.y)], throat: r2(p.throat), wingTilt: r2(p.wingTilt), wingTip: p.wings === 'open' ? [r2(bird.wingTip().x), r2(bird.wingTip().y)] : null, epaulet: r2(p.epaulet), puff: r2(p.puff), drape: r2(p.drape), speech: p.speech, eyeShut: r2(p.eyeShut), legUp: r2(p.legUp), eggs: bird.world.particles.filter((q) => q.kind === 'egg').map((q) => r2(q.x)), bank: r2(p.bank), wash: bird.world.surf > 0 ? r2(bird.world.wash) : null,
