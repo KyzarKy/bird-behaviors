@@ -747,10 +747,7 @@ export abstract class Rallidae extends Gruiformes {
         if (Math.abs(this.pos.x - over) < 4) {
           // Up a little way off, then back to its place in the pack, not onto a neighbour's.
           const home = this.pos.x;
-          // Comes up on the side with more room, so it never surfaces on a neighbour (MIN_GAP).
-          const others = (this.flock?.birds ?? []).filter((b) => b !== this).map((b) => b.pos.x - home);
-          const room = (side: number) => Math.min(Infinity, ...others.filter((d) => d * side > 0).map(Math.abs));
-          yield* this.diveUnder(1.4, (room(1) >= room(-1) ? 1 : -1) * rand(1, 2));
+          yield* this.diveUnder(1.4, this.surfaceBeside());
           yield* this.moveOnGround(home, 1, true);
         } else for (let k = 0; k < 4; k++) {
           this.world.burst('splash', this.pos.x, 0, 4, this.pose.facing);

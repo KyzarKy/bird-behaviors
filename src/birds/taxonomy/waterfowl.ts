@@ -1075,6 +1075,7 @@ export abstract class Lophodytes extends Anatidae {
       cue: 'Swims with its head underwater, looking for prey, then dives after small fish in clear, shallow water.',
     },
     crestFan: {
+      needs: 'water',
       label: 'Fan the crest',
       cue: 'Courting a hen, with other drakes around her, the drake fans the crest into a big round white disc edged in black, larger than the rest of the head, shaking his head; lowered, it trails behind as a thin white stripe. Then he jerks the head back until it touches his back, crest raised, with a froglike croak, and the hen bobs her head.',
     },

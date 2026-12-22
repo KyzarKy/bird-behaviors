@@ -856,7 +856,7 @@ export abstract class Icteridae extends Passeriformes {
     },
     rollFeed: {
       // Seeds on the lawn in the yard: winter flocks, on seeds then, feed on open ground [AAB].
-      eats: { yard: 'fallenSeed', beach: 'wrack' },
+      eats: { yard: 'lawnSeed', beach: 'wrack' },
       label: 'Roll across the field',
       cue: 'A feeding flock walks across the grass picking up insects, worms and seeds (or along the beach wrack), and birds at the back keep flying over the rest to land in front, so the flock rolls along the ground.',
       feeding: true,

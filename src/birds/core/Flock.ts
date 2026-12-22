@@ -13,8 +13,6 @@ export const FLOCK_CAP = 30;
  */
 export const CROWD = 3;
 
-/** The closest birds squeeze up in a row, in body lengths: overlapping, but each still showing. */
-
 /** Juveniles drawn this much smaller than adults in a flock, so they stand out at flock zoom (real ones are nearly full grown). */
 export const JUVENILE_SCALE = 0.82;
 

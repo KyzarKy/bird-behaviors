@@ -61,6 +61,7 @@ const BACK: Record<FoodKind, Draw> = {
     }
   },
   fallenSeed: (ctx, f) => units(ctx, f, (r) => oval(ctx, '#6b5536', 0.16 * r, 0.1 * r)),
+  lawnSeed: (ctx, f) => units(ctx, f, (r) => oval(ctx, '#6b5536', 0.16 * r, 0.1 * r)),
   // The flowers themselves are the nectar.
   nectar: nothing,
   grass(ctx, f, world) {

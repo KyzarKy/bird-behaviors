@@ -694,10 +694,14 @@ const CLAIMS: Claim[] = [
   // Vaux's Swift (research/birds/apodidae.md).
   {
     species: "Vaux's Swift", scene: 'yard', behavior: 'forage',
-    claim: 'Continuous flight in erratic swoops with sudden turns, taking insects on the wing; the stiff wings stay out and beat fast, together',
+    claim: 'Continuous flight at all heights in erratic swoops with sudden turns, taking insects on the wing; the stiff wings stay out and beat fast, together',
     check({ rows }) {
       expect(rows.every((r) => r.state === 'air' && r.wings === 'open'), 'on the wing the whole time, wings out').toBe(true);
       expect(rows.some((r) => r.carry !== null), 'takes insects').toBe(true);
+      // Once it is hunting, not only on the way in.
+      const ys = rows.slice(rows.findIndex((r) => r.carry !== null)).map((r) => r.y);
+      expect(Math.max(...ys), 'high').toBeGreaterThan(26);
+      expect(Math.min(...ys), 'low').toBeLessThan(15);
       // Sudden turns: it heads the other way several times.
       const turns = rows.filter((r, i) => i > 0 && r.facing !== rows[i - 1].facing).length;
       expect(turns, 'sudden turns').toBeGreaterThanOrEqual(3);
@@ -1785,15 +1789,15 @@ const CLAIMS: Claim[] = [
     species: 'Red-winged Blackbird', scene: 'yard', behavior: 'rollFeed',
     claim: 'A feeding flock walks across the grass picking up seeds, so the flock rolls along the ground',
     check({ birds, size }) {
-      const worms = FOOD_SITES.yard.fallenSeed!.x;
+      const seed = FOOD_SITES.yard.lawnSeed!.x;
       const brush = HABITATS.yard.brush!.x;
       const fed = Math.max(...birds.map((b) => b.pecks[0]?.t ?? Infinity));
       expect(fed, 'every bird feeds').toBeLessThan(Infinity);
       const rows = (b: Trace['birds'][number]) => b.rows.filter((r) => r.t >= fed);
-      // On the worms, and short of the brush under the shrub, where it would be hidden.
+      // On the seed, and short of the brush under the shrub, where it would be hidden.
       for (const b of birds)
         for (const r of rows(b).filter((q) => q.state === 'ground'))
-          expect(r.x >= worms[0] - 0.5 && r.x <= Math.min(worms[1], brush[0] - size * 0.5), `on the worms at ${r.t} s, x ${r.x}`).toBe(true);
+          expect(r.x >= seed[0] - 0.5 && r.x <= Math.min(seed[1], brush[0] - size * 0.5), `on the seed at ${r.t} s, x ${r.x}`).toBe(true);
       // One way along it, the leaps going on all through the run: never more than 3 s without one.
       const leaps = birds.flatMap((b) => rows(b).filter((r, i, a) => r.state === 'air' && i > 0 && a[i - 1].state !== 'air').map((r) => {
         const land = b.rows.find((q) => q.t > r.t && q.state !== 'air')!;
