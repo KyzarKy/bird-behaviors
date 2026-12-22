@@ -59,7 +59,10 @@ export interface TraceEvent extends Pick<TraceRow, 't' | 'x' | 'pitch' | 'rotati
 /** One `peck()` call: when, how many jabs, how deep (1 is a full jab), and where. */
 export interface TracePeck { t: number; n: number; depth: number; x: number }
 
-export interface BirdTrace { rows: TraceRow[]; events: TraceEvent[]; pecks: TracePeck[] }
+/** One catch or bite (`take()`): when, where, and how far the bill tip was from it. */
+export interface TraceTake { t: number; x: number; y: number; gap: number }
+
+export interface BirdTrace { rows: TraceRow[]; events: TraceEvent[]; pecks: TracePeck[]; takes: TraceTake[] }
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
@@ -89,6 +92,7 @@ export class Tracer implements BirdTrace {
   rows: TraceRow[] = [];
   events: TraceEvent[] = [];
   pecks: TracePeck[] = [];
+  takes: TraceTake[] = [];
   private state: TraceState;
   private peakAlt = -Infinity;
   private last: { x: number; y: number };
@@ -104,6 +108,14 @@ export class Tracer implements BirdTrace {
     b.peck = function* (times = 1, depth = 1, eat = true, jab = false) {
       self.pecks.push({ t: r2(self.t), n: times, depth, x: r2(bird.pos.x) });
       return yield* peck(times, depth, eat, jab);
+    };
+    const e = bird as unknown as { take: (hold?: number, at?: { x: number; y: number }) => void };
+    const take = e.take.bind(bird);
+    e.take = (hold, at) => {
+      const bill = bird.billTip();
+      const { x, y } = at ?? bill;
+      self.takes.push({ t: r2(self.t), x: r2(x), y: r2(y), gap: r2(Math.hypot(x - bill.x, y - bill.y)) });
+      take(hold, at);
     };
   }
 
@@ -143,7 +155,7 @@ export class Tracer implements BirdTrace {
   }
 
   toJSON(): BirdTrace {
-    return { rows: this.rows, events: this.events, pecks: this.pecks };
+    return { rows: this.rows, events: this.events, pecks: this.pecks, takes: this.takes };
   }
 }
 

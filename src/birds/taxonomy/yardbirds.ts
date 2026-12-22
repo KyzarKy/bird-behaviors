@@ -1301,6 +1301,8 @@ export abstract class Caprimulgidae extends Caprimulgiformes {
     flapDuty: 0.65,
     cyclePeriod: 1,
     flapJitter: 0.7,
+    // Set wings are drawn a little raised, so the long bent wing shows from the side in a glide.
+    setWing: 0.4,
   };
 
   static override look: Partial<Look> = {
@@ -1356,9 +1358,6 @@ export abstract class Chordeiles extends Caprimulgidae {
     note: 'Nightjars that hunt in the air at dusk instead of from the ground. The males dive in display, and the wing feathers make the noise.',
   };
 
-  // Hovers a moment high up in the male's display [AU].
-  static override flight: Partial<FlightProfile> = { hover: 0.3 };
-
   static override behaviors: BehaviorTable<Chordeiles> = {
     boomDive: {
       label: 'Booming dive',
@@ -1368,14 +1367,14 @@ export abstract class Chordeiles extends Caprimulgidae {
 
   *boomDive(): Script {
     // Over the open lawn left of the yard's shrub, with room to swoop up to the right.
-    const center = { x: rand(26, 30), y: this.sky - 2 };
+    const center = { x: rand(26, 30), y: this.sky - 4 };
     this.stroke = { flapRate: 8, flapDepth: 0.45 };
-    yield* this.soarCircles(2.6, center, 7, { rise: 0, flapping: true });
-    yield* this.hoverFor(0.8);
+    // Two and a quarter times round, to the top of the circle, and straight over it into the dive at speed.
+    yield* this.soarCircles((4.5 * Math.PI * 7) / (this.cruise * 0.8), center, 7, { rise: 0, flapping: true, tall: 3 });
     this.stroke = {};
     // Down with the wings set, not beating; then they flex down as brakes and he swings up [AU, AU-MAG, NA].
     const x = this.pos.x;
-    yield* this.flyTo({ x: x + 4, y: 7 }, { land: false, speed: 2.2, hold: { pitch: -1.35, flap: 0.5, sweep: 0.35 } });
+    yield* this.flyTo({ x: x + 5, y: 7 }, { land: false, speed: 2.2, hold: { pitch: -1.35, flap: 0.5, sweep: 0.35 } });
     this.say('BWOOOM', 1.4);
     yield* this.flyTo({ x: x + 14, y: 12 }, { land: false, speed: 1.5, hold: { flap: -1.1 } });
     yield* this.flyTo({ x: x + 24, y: 34 }, { land: false, speed: 1.2 });

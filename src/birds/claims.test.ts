@@ -699,12 +699,13 @@ const CLAIMS: Claim[] = [
   {
     species: 'Common Nighthawk', scene: 'yard', behavior: 'forage',
     claim: 'High, in bounding zigzags; uneven fast-slow bursts of beats between short glides; darts after each insect and scoops it up in its wide mouth',
-    check({ rows }) {
+    check({ rows, takes: caught }) {
       const look = SPECIES.find((c) => c.taxon.common === 'Common Nighthawk')!;
       expect(new look(new World(HABITATS.yard)).look.wingShape, 'long, pointed, angled wings').toBe('angled');
       const takes = rows.flatMap((r, i) => (r.carry && !rows[i - 1]?.carry ? [i] : []));
       expect(takes.length, 'insects taken').toBeGreaterThanOrEqual(5);
       for (const i of takes) expect(rows[i].beakOpen, `mouth open at ${rows[i].t}`).toBeGreaterThan(0.8);
+      for (const c of caught) expect(c.gap, `bill at the insect at ${c.t}`).toBeLessThan(0.3);
       expect(rows.some((r, i) => i > takes[0] && r.state === 'air' && r.beakOpen === 0), 'shut between insects').toBe(true);
       const hunt = rows.slice(takes[0], takes[takes.length - 1] + 1);
       // Above the snag's limb and the oak's, most of the time over the snag's top.
@@ -720,7 +721,7 @@ const CLAIMS: Claim[] = [
       const glides: number[] = [], beats: number[] = [];
       let still = 0, top = -1;
       hunt.forEach((r, i) => {
-        if (i && r.flap === 0.12 && hunt[i - 1].flap === 0.12) { still++; top = -1; }
+        if (i && r.flap === 0.4 && hunt[i - 1].flap === 0.4) { still++; top = -1; }
         else {
           if (still > 2) glides.push(still / 30);
           still = 0;
