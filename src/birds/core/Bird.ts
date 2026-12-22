@@ -312,8 +312,8 @@ export abstract class Bird {
   private met = 0;
   /** The tail wag (see wagTail): seconds into the present pump (below 0, the pause before it) and pumps left till the next pause. */
   private wag = { t: 0, left: 3 };
-  /** The rear bob (see bobRear): its clock, its size (0..1, easing in after a landing), and what it added to the pose last frame. */
-  private bobbing = { t: 0, ease: 0, pitch: 0, crouch: 0, tailAngle: 0 };
+  /** The rear bob (see bobRear): its clock, how much of it shows now (`ease`, moving to `size`: 1, or less for a bird keeping low), and what it added to the pose last frame. */
+  private bobbing = { t: 0, ease: 0, size: 1, pitch: 0, crouch: 0, tailAngle: 0 };
 
   /**
    * `stock` false is a bird that only plays a part in another's behavior, such as the tern a jaeger robs: it leaves the scene's food alone.
@@ -360,6 +360,7 @@ export abstract class Bird {
     const p = this.pose;
     p.kickNear = p.kickFar = p.stride = p.headThrust = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = p.epaulet = p.puff = p.eyeShut = p.bank = 0;
     this.stroke = {};
+    this.bobbing.size = 1;
     this.hold(null);
     this.world.feeders.delete(this);
     this.world.restore(this);
@@ -656,7 +657,7 @@ export abstract class Bird {
     const p = this.pose;
     if (this.airborne || this.afloat || this.submerged || this.clinging) return void (b.ease = 0);
     b.t += dt;
-    b.ease = Math.min(1, b.ease + dt / 0.2);
+    b.ease += clamp(b.size - b.ease, -dt / 0.2, dt / 0.2);
     const head = this.headPoint().y;
     b.pitch = reach * b.ease * Math.sin(b.t * REAR_BOBS * TAU);
     b.tailAngle = -1.2 * b.pitch;
@@ -2761,23 +2762,30 @@ export abstract class Bird {
   /**
    * Hunts an animal it has seen some way off on the ground: crouched
    * low (`stance`) it stalks at `slow` times its walk, then dashes the last `dash` body lengths at `fast` times and grabs it. The animal
-   * shows from before it starts until it is taken.
+   * shows from before it starts until it is taken. A bird that bobs its rear (Ecology.rearBob) bobs less while it is low.
    */
-  protected *stalkAndDash(range: number, { dash = 0.9, slow = 0.3, fast = 3.5, stance = { crouch: 0.55, pitch: 0, neck: 0.2 } }: { dash?: number; slow?: number; fast?: number; stance?: Partial<NumericPose> } = {}): Script {
+  protected *stalkAndDash(range: number, { dash = 1.3, slow = 0.3, fast = 3.5, stance = { crouch: 0.55, pitch: 0, neck: 0.2 } }: { dash?: number; slow?: number; fast?: number; stance?: Partial<NumericPose> } = {}): Script {
     // The farthest of a few, for room to stalk (the one it saw in a peek is every one of them).
     const far = (x: number) => Math.abs(x - this.pos.x);
     const x = Array.from({ length: 12 }, () => this.foodSpot(range).x).reduce((a, b) => (far(b) > far(a) ? b : a));
     // One nearer than that it still stalks part of the way.
-    const run = Math.min(this.size * dash, far(x) * 0.6);
+    const run = Math.min(this.size * dash, far(x) * 0.8);
     const dir = x > this.pos.x ? 1 : -1;
     this.reveal({ x: x + dir * this.groundReach, y: this.restY(x) });
     this.pose.facing = dir;
     yield* this.wait(0.3);
+    this.bobbing.size = 0.3;
     yield* this.poseTo(stance, 0.3);
     yield* this.moveOnGround(x - dir * run, slow);
     yield* this.wait(0.25);
     yield* this.moveOnGround(x, fast);
-    yield* this.reachDown(this.peckPose(), 0.09, this.peckHeight() ?? -Infinity);
+    this.bobbing.size = 1;
+    yield* this.seize();
+  }
+
+  /** Takes the animal it has had in sight (see reveal) with one quick jab, down to `low`. */
+  protected *seize(low = this.peckHeight() ?? -Infinity): Script {
+    yield* this.reachDown(this.peckPose(), 0.09, low);
     this.aimAt(this.billTip());
     this.takeOrHide(true);
     yield* this.wait(0.05);

@@ -987,10 +987,12 @@ export abstract class Actitis extends Scolopacidae {
   /** Up and down the water's edge with short stops. The rear bobs all along (ecology.rearBob). */
   *teeter(): Script {
     const edge = edgeOf(this.world.habitat.water);
-    for (let i = 0; i < 4; i++) {
-      const x = i % 2 ? edge - rand(7, 10) : edge - rand(0, 1);
+    for (let i = 0; i < 6; i++) {
+      // Between the wet sand and the shallows.
+      const x = i % 2 ? this.wadeMax() - rand(0, 0.5) : edge - rand(1.5, 2.5);
       yield* this.travelTo({ x, y: this.restY(x) });
-      yield* this.lookAround(rand(0.4, 0.8));
+      // The head held still, so that only the rear is seen to move.
+      yield* this.wait(rand(0.5, 0.9));
     }
     yield* this.relax();
   }
@@ -1030,16 +1032,20 @@ export abstract class Actitis extends Scolopacidae {
     yield* this.toGround();
     // Too near for a stalk: off to the far end of the flat first.
     const crab = this.foodSpot(20).x;
-    if (Math.abs(crab - this.pos.x) < 8) yield* this.moveOnGround(crab < 50 ? 55 : 44);
+    if (Math.abs(crab - this.pos.x) < 9) yield* this.moveOnGround(crab < 51 ? 57.5 : 42);
     yield* this.stalkAndDash(20);
     yield* this.lookAround(0.7);
     yield* this.moveOnGround(this.foodSpot(5).x);
     yield* this.peck();
     yield* this.lookAround(0.5);
-    yield* this.moveOnGround(edgeOf(this.world.habitat.water) + 0.5);
+    // One on the bottom of the shallows: it sees it, wades out to it and plucks it.
+    const x = this.wadeMax();
+    const at = x + this.groundReach;
+    this.reveal({ x: at, y: this.world.floorY(at) });
     this.pose.facing = 1;
-    yield* this.peck();
-    yield* this.relax();
+    yield* this.wait(0.3);
+    yield* this.moveOnGround(x);
+    yield* this.seize(this.world.floorY(at));
   }
 }
 

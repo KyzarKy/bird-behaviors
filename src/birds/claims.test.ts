@@ -2663,16 +2663,20 @@ describe('Spotted Sandpiper (research/birds/scolopacidae.md)', () => {
   const rear = (r: Row, size: number) => bodyY(r, size) - 0.27 * size * Math.sin(r.pitch);
   const front = (r: Row, size: number) => bodyY(r, size) + 0.27 * 0.7 * size * Math.sin(r.pitch);
   const bodyY = (r: Row, size: number) => r.y + 0.22 * size * (1 - r.crouch);
+  /** On its feet, on the sand or in the shallows. */
+  const onFeet = (r: Row) => r.state === 'ground' || r.state === 'wading';
   const swing = (v: number[]) => Math.max(...v) - Math.min(...v);
   /** The rear goes up and down in every half second it is on its feet, while the front half stays much stiller. */
   const teeters = (rows: Row[], size: number) => {
-    const spans = rows.map((_, i) => rows.slice(i, i + 15)).filter((s) => s.length === 15 && s.every((r) => r.state === 'ground'));
+    const spans = rows.map((_, i) => rows.slice(i, i + 15)).filter((s) => s.length === 15 && s.every((r) => onFeet(r)));
     // Past the first moment on its feet, as the bob starts up after a landing.
-    const all = spans.filter((s) => rows.some((r) => r.state === 'ground' && r.t < s[0].t - 0.3 && r.t > s[0].t - 0.4));
+    const all = spans.filter((s) => rows.some((r) => onFeet(r) && r.t < s[0].t - 0.3 && r.t > s[0].t - 0.4));
     expect(all.length).toBeGreaterThan(60);
     for (const s of all) {
-      expect(swing(s.map((r) => rear(r, size))) / size, `rear moves at ${s[0].t}`).toBeGreaterThan(0.05);
-      expect(swing(s.map((r) => r.tailAngle)), `tail moves at ${s[0].t}`).toBeGreaterThan(0.3);
+      // Less, but still, while it crouches to stalk.
+      const least = s.some((r) => r.neck < 0.9 && r.crouch > 0.3) ? 0.25 : 1;
+      expect(swing(s.map((r) => rear(r, size))) / size, `rear moves at ${s[0].t}`).toBeGreaterThan(0.05 * least);
+      expect(swing(s.map((r) => r.tailAngle)), `tail moves at ${s[0].t}`).toBeGreaterThan(0.3 * least);
     }
     // While the pose under the bob holds still (standing or walking upright), the front is the still half.
     const upright = all.filter((s) => s.every((r) => r.neck === s[0].neck && r.neck > 0.9 && r.y === s[0].y));
@@ -2685,12 +2689,15 @@ describe('Spotted Sandpiper (research/birds/scolopacidae.md)', () => {
     it(`teeter, seed ${seed}: bobs its rear and tail constantly, walking the water's edge and standing, nodding as it walks`, () => {
       const { rows, size } = traceBehavior(SPOTTED, 'beach', 'teeter', seed);
       teeters(rows, size);
-      const walking = rows.filter((r) => r.state === 'ground' && r.speed > 1);
+      const walking = rows.filter((r) => onFeet(r) && r.speed > 1);
       expect(walking.length / 30, 'seconds walking').toBeGreaterThan(3);
       expect(swing(walking.map((r) => r.headThrust)), 'nods').toBeGreaterThan(0.7);
       const xs = walking.map((r) => r.x);
-      expect(Math.min(...xs), "stays by the water's edge").toBeGreaterThan(47);
-      expect(Math.max(...xs)).toBeGreaterThan(56);
+      expect(Math.min(...xs), "stays within half a body length of the water's edge, or in it").toBeGreaterThan(58 - size / 2);
+      expect(Math.max(...xs)).toBeGreaterThan(59);
+      const still = rows.filter((r, i) => i > 0 && onFeet(r) && r.speed === 0 && rows[i - 1].speed === 0 && r.head === 0);
+      const steps = still.map((r) => r.bill[1] - r.y);
+      expect(swing(steps), 'the bill holds its height while the rear bobs').toBeLessThan(0.4);
     });
 
     it(`forage, seed ${seed}: teeters all along, picks insects and crabs off the ground and the shallows, stalks and dashes, and snaps an insect out of the air`, () => {
@@ -2699,18 +2706,22 @@ describe('Spotted Sandpiper (research/birds/scolopacidae.md)', () => {
       expect(takes.length).toBe(6);
       expect(new Set(rows.map((r) => r.carry).filter(Boolean))).toEqual(new Set(['insect', 'crab']));
       expect(takes.filter((k) => k.y > 4).length, 'one out of the air').toBe(1);
-      expect(rows.some((r) => r.state === 'ground' && r.prey && r.prey[1] > 4), 'which flew in').toBe(true);
-      expect(takes.filter((k) => k.y < 0.5 && k.x > 58).length, 'one from the shallows').toBe(1);
+      expect(rows.some((r) => onFeet(r) && r.prey && r.prey[1] > 4), 'which flew in').toBe(true);
+      expect(takes.filter((k) => k.y < -0.4 && k.x > 60).length, 'one from the shallows').toBe(1);
+      const wade = takes.at(-1)!;
+      expect(rows.filter((r) => r.t < wade.t && r.t > wade.t - 0.8 && r.prey && r.prey[1] < -0.4).length / 30, 'in sight before it is taken').toBeGreaterThan(0.6);
+      expect(rows.find((r) => r.t >= wade.t)!.y, 'standing in the water').toBeLessThan(-0.5);
       for (const k of takes) expect(k.gap).toBeLessThan(0.5);
       // Low and slow (under half its walk), then at once a dash at over twice its walk, with the crab in sight all along.
-      const dash = rows.filter((r) => r.state === 'ground' && r.speed > 6 && r.prey);
+      const dash = rows.filter((r) => onFeet(r) && r.speed > 6 && r.prey);
       expect(Math.max(...dash.map((r) => r.speed)), 'fast').toBeGreaterThan(12);
-      expect(Math.abs(dash.at(-1)!.x - dash[0].x), 'dashes').toBeGreaterThan(size * 0.4);
-      const stalk = rows.filter((r) => r.t < dash[0].t && r.t > dash[0].t - 1.4 && r.speed > 0.5);
+      expect(Math.abs(dash.at(-1)!.x - dash[0].x), 'dashes over a body length').toBeGreaterThan(size);
+      const stalk = rows.filter((r) => r.t < dash[0].t && r.t > dash[0].t - 1.2 && r.speed > 0.5);
       expect(stalk.length / 30, 'seconds of stalking').toBeGreaterThan(0.5);
       for (const r of stalk) {
         expect(r.speed).toBeLessThan(2.5);
-        expect(r.crouch, 'crouched').toBeGreaterThan(0.35);
+        expect(r.crouch, 'crouched, low and steady').toBeGreaterThan(0.45);
+        expect(r.crouch).toBeLessThan(0.65);
         expect(r.facing, 'toward the crab').toBe(dash[0].facing);
       }
       for (const r of rows.filter((r) => r.t >= stalk[0].t && r.t <= dash.at(-1)!.t)) expect(r.prey, 'the crab in sight').not.toBeNull();
