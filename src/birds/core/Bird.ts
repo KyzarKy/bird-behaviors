@@ -317,7 +317,7 @@ export abstract class Bird {
     const method = (this as unknown as Record<string, unknown>)[key];
     if (typeof method !== 'function') throw new Error(`${this.constructor.name} has no behavior "${key}"`);
     const p = this.pose;
-    p.kickNear = p.kickFar = p.stride = p.headThrust = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = 0;
+    p.kickNear = p.kickFar = p.stride = p.headThrust = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = 0;
     this.hold(null);
     this.world.feeders.delete(this);
     this.world.restore(this);
@@ -1788,6 +1788,17 @@ export abstract class Bird {
   get submerged(): boolean {
     const water = this.world.habitat.water;
     return this.ecology.swims && !this.airborne && !!water && this.pos.x > water.from && this.pos.y < -0.05;
+  }
+
+  /**
+   * How far to the side to come up from a dive made at its own place in a raft: on the side with more room, and only as
+   * far as the gap leaves, so it never surfaces on a neighbour (MIN_GAP).
+   */
+  protected surfaceBeside(): number {
+    const others = (this.flock?.birds ?? []).filter((b) => b !== this).map((b) => b.pos.x - this.pos.x);
+    const room = (side: number) => Math.min(Infinity, ...others.filter((d) => d * side > 0).map(Math.abs));
+    const side = room(1) >= room(-1) ? 1 : -1;
+    return side * Math.min(rand(1, 2), Math.max(0, room(side) - (MIN_GAP * this.size + 0.1)));
   }
 
   /**
