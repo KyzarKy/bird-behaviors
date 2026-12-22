@@ -173,6 +173,9 @@ export interface Look {
   band?: string;
   spots?: string;
   eyeLine?: string;
+  /** A broad mask over the eye and cheek, from the bill to the back of the head (a yellowthroat's), and the pale border along its top. */
+  mask?: string;
+  maskEdge?: string;
   eyeRing?: string;
   wingBar?: string;
   /** A shoulder patch on the wing (a Red-winged Blackbird's red), shown as much as `Pose.epaulet` says. */

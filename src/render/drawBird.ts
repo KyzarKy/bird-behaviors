@@ -370,6 +370,25 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
     ctx.stroke();
     ctx.restore();
   }
+  if (k.mask) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, hr, 0, TAU);
+    ctx.clip();
+    // The same shape twice, the pale one higher, so it shows as a border along the top.
+    for (const [color, up] of [[k.maskEdge, 0.24], [k.mask, 0]] as const) {
+      if (!color) continue;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(hr * 1.1, hr * (0.42 + up));
+      ctx.quadraticCurveTo(0, hr * (0.62 + up), -hr * 0.75, hr * (0.25 + up));
+      ctx.quadraticCurveTo(-hr * 0.85, -hr * 0.35, -hr * 0.2, -hr * 0.42);
+      ctx.lineTo(hr * 1.1, -hr * 0.2);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
   if (k.crest === 'plume') {
     ctx.save();
     ctx.strokeStyle = '#1c1c1c';

@@ -1062,7 +1062,9 @@ const CLAIMS: Claim[] = [
       expect(i, 'a take in the air').toBeGreaterThan(0);
       const hover = rows.slice(i - 20, i);
       expect(hover.every((r) => r.state === 'air' && r.wings === 'open' && Math.hypot(r.x - rows[i].x, r.y - rows[i].y) < size * 0.6), 'in place, on beating wings').toBe(true);
-      expect(Math.min(...FOOD_SITES.yard.stemBugs!.units!.map((u) => Math.hypot(u.x - rows[i].bill[0], u.y - rows[i].bill[1]))), 'bill on the leaf').toBeLessThan(0.8);
+      // The bill at one leaf for the last 0.3 s before it takes the insect, not only at the take.
+      const off = (r: Row) => Math.min(...FOOD_SITES.yard.stemBugs!.units!.map((u) => Math.hypot(u.x - r.bill[0], u.y - r.bill[1])));
+      expect(Math.max(...rows.slice(i - 9, i + 1).map(off)), 'bill at the leaf').toBeLessThan(0.7);
       const flips = rows.filter((r, k) => k > 0 && r.state === 'air' && rows[k - 1].state === 'air' && r.facing !== rows[k - 1].facing);
       expect(flips.length, 'no flip in the air').toBe(0);
     },
@@ -1074,6 +1076,8 @@ const CLAIMS: Claim[] = [
       const covered = (r: Row) => r.state === 'perch' && r.x > STAND.x[0] && r.x < STAND.x[1] && r.y < STAND.h - size * 0.6;
       const up = rows.findIndex((r) => STAND.stalks.some((s) => Math.hypot(r.x - s.x, r.y - s.y) < 0.1));
       expect(rows.slice(0, up).filter(covered).length / 30, 'in the cover first').toBeGreaterThan(1.5);
+      const calls = rows.slice(0, up).filter((r, i, a) => covered(r) && r.beakOpen > 0.7 && !(a[i - 1]?.beakOpen > 0.7));
+      expect(calls.length, 'its call gives it away from inside the cover').toBeGreaterThanOrEqual(3);
       const down = up + rows.slice(up).findIndex(covered);
       const top = rows.slice(up, down).filter((r) => r.state === 'perch');
       expect(top.filter((r, i) => r.beakOpen > 0.8 && !(top[i - 1]?.beakOpen > 0.8)).length, 'sings from the top').toBeGreaterThanOrEqual(8);
@@ -1094,8 +1098,11 @@ const CLAIMS: Claim[] = [
       expect(rows[peak].y, 'well above it').toBeGreaterThan(STAND.h + size * 3);
       const notes = rows.slice(from, peak).filter((r, i, a) => r.beakOpen > 0.8 && !(a[i - 1]?.beakOpen > 0.8));
       expect(notes.length, 'singing on the way up').toBeGreaterThanOrEqual(5);
+      const near = rows.slice(from, to).filter((r) => r.y > rows[peak].y - 2 && r.beakOpen > 0).length;
+      expect(near / 30, 'a burst of song at the top').toBeGreaterThan(0.8);
+      expect(Math.abs(rows[peak].x - rows[from].x), 'an arc, not straight up').toBeGreaterThan(size * 0.8);
       expect(rows.slice(peak, to).filter((r) => r.y < rows[peak].y - 2).every((r) => r.beakOpen === 0), 'silent on the way down').toBe(true);
-      expect(Math.abs(rows[to].x - rows[from].x), 'back where it started').toBeLessThan(size);
+      expect(rows[to].x > STAND.x[0] && rows[to].x < STAND.x[1], 'back into the same cover').toBe(true);
       expect(rows[to].y).toBeLessThan(STAND.h - size * 0.6);
     },
   },
