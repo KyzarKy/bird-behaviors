@@ -103,6 +103,7 @@ export function peekSpot(p: Peek, _habitat: Habitat): Vec {
       // From one of its places in the bark (see `World.place`), a little way up the trunk.
       return { x: p.x + 0.3, y: p.y + 1.5 * t };
     case 'leafBugs':
+    case 'stemBugs':
       return { x: p.x - 0.4 + 0.6 * t, y: p.y };
     case 'sandCritters':
       return { x: p.x + 2 * t, y: p.y };

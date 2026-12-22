@@ -3,7 +3,7 @@
  * Expects a y-up context in stage units.
  * drawFoodBack goes under the bird. drawFoodFront goes over it: the cover that hides carrion.
  */
-import { GALL_TOP, WELL, type FoodKind } from '../birds/core/food';
+import { GALL_TOP, STAND, WELL, type FoodKind } from '../birds/core/food';
 import { peekSpot, type FoodPatch, type Peek, type World } from '../birds/core/World';
 
 const TAU = Math.PI * 2;
@@ -158,6 +158,20 @@ const BACK: Record<FoodKind, Draw> = {
   litterBugs: nothing,
   barkBugs: nothing,
   leafBugs: nothing,
+  stemBugs(ctx) {
+    // The shaded back of the stand, and the cattail stalks a bird comes up to the top of.
+    const [lo, hi] = STAND.x;
+    tufts(ctx, lo, hi, '#3f6b35', STAND.h, 0.3, 0.4);
+    for (const s of STAND.stalks) {
+      ctx.strokeStyle = '#7d7a45';
+      ctx.lineWidth = 0.24;
+      line(ctx, s.x + 0.3, 0, s.x, s.y);
+      ctx.save();
+      ctx.translate(s.x + 0.05, s.y - 1.7);
+      oval(ctx, '#6e4524', 0.38, 1.1);
+      ctx.restore();
+    }
+  },
   sandCritters: nothing,
   minnows: nothing,
   baitfish: nothing,
@@ -203,6 +217,12 @@ function drawFlock(ctx: Ctx, f: FoodPatch, world: World) {
 }
 
 export function drawFoodFront(ctx: Ctx, world: World) {
+  if (world.food.some((f) => f.kind === 'stemBugs')) {
+    // The near side of the stand, over a bird in it: it shows only between the blades.
+    const [lo, hi] = STAND.x;
+    tufts(ctx, lo - 0.4, hi + 0.2, '#55853f', STAND.h, 0.62, 0.36);
+    tufts(ctx, lo - 0.1, hi + 0.4, '#7a9a4c', STAND.h * 0.85, 0.83, 0.3);
+  }
   const carrion = world.food.find((f) => f.kind === 'carrion');
   if (!carrion) return;
   const [lo, hi] = carrion.site.x;
@@ -219,9 +239,9 @@ export function drawFoodFront(ctx: Ctx, world: World) {
 }
 
 /** A grass tussock: blades fanning up from the ground. */
-function tufts(ctx: Ctx, lo: number, hi: number, color: string, height: number, step = 0.45) {
+function tufts(ctx: Ctx, lo: number, hi: number, color: string, height: number, step = 0.45, width = 0.16) {
   ctx.strokeStyle = color;
-  ctx.lineWidth = 0.16;
+  ctx.lineWidth = width;
   for (let x = lo, i = 0; x < hi; x += step, i++) {
     const h = height * (0.55 + ((i * 7) % 5) * 0.1);
     const lean = (((i * 3) % 5) - 2) * 0.25;
@@ -287,6 +307,7 @@ export const PEEKS: Partial<Record<FoodKind, PeekDraw>> = {
     big(ctx, s.x, s.y);
     caterpillar(ctx, t);
   },
+  stemBugs: (ctx, p, t, world) => PEEKS.leafBugs!(ctx, p, t, world),
   ants(ctx, p, t) {
     // A file of ants out of the hill, or along the log.
     for (let i = 0; i < 5; i++) {
@@ -379,6 +400,7 @@ export const PREY: Partial<Record<FoodKind, PreyDraw>> = {
     ctx.scale(2, 2);
     caterpillar(ctx, time * 0.2);
   },
+  stemBugs: (ctx, time, world) => PREY.leafBugs!(ctx, time, world),
   ants(ctx, time) {
     ctx.translate(Math.sin(time * 2) * 0.4, 0.12);
     ctx.scale(2, 2);

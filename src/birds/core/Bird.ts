@@ -2896,6 +2896,19 @@ export abstract class Bird {
     return { ...this.pickPiece(ok) };
   }
 
+  /** One hop to `to` within the plant it is in, up, down or across, without taking off. */
+  protected *clamber(to: Vec): Script {
+    const p = this.pose;
+    const from = { ...this.pos };
+    if (Math.abs(to.x - from.x) > 0.3) p.facing = to.x > from.x ? 1 : -1;
+    if (p.rotation !== 0) yield* this.poseTo({ rotation: 0 }, 0.12);
+    yield* this.tween(0.15 + Math.hypot(to.x - from.x, to.y - from.y) * 0.06, (t) => {
+      this.pos.x = from.x + (to.x - from.x) * t;
+      this.pos.y = from.y + (to.y - from.y) * t + this.size * 0.1 * Math.sin(Math.PI * t);
+      p.crouch = 0.3 * Math.sin(Math.PI * t);
+    });
+  }
+
   /**
    * Pick food from a plant or a twig: a berry, a cone, a caterpillar under a leaf. The bird lands where
    * its bill, in pose `reach`, is on the piece at `at`, swings upside down first if it `hang`s, works at
@@ -2909,14 +2922,7 @@ export abstract class Bird {
     if (this.airborne || gap > Math.max(4, this.size * 1.5)) yield* this.flyTo(feet);
     else if (gap > 0.3) {
       // Within the same plant it clambers across rather than taking off.
-      const from = { ...this.pos };
-      if (Math.abs(feet.x - from.x) > 0.3) p.facing = feet.x > from.x ? 1 : -1;
-      if (p.rotation !== 0) yield* this.poseTo({ rotation: 0 }, 0.12);
-      yield* this.tween(0.15 + gap * 0.06, (t) => {
-        this.pos.x = from.x + (feet.x - from.x) * t;
-        this.pos.y = from.y + (feet.y - from.y) * t + this.size * 0.1 * Math.sin(Math.PI * t);
-        p.crouch = 0.3 * Math.sin(Math.PI * t);
-      });
+      yield* this.clamber(feet);
     }
     p.facing = f;
     // A reach that sets the wings (half open for balance, hanging) opens them, whatever landing folded them.

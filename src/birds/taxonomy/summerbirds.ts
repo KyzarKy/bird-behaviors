@@ -1,5 +1,6 @@
 import { rand } from '../core/Bird';
-import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants } from '../core/traits';
+import { STAND } from '../core/food';
+import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
 import { Contopus, Passeriformes, Tyrannidae } from './passeriformes';
 
 // Summer songbirds of the Miller Peninsula: swallows, warblers, tanagers, grosbeaks and the
@@ -541,39 +542,109 @@ export abstract class Geothlypis extends Parulidae {
     rank: 'genus',
     name: 'Geothlypis',
     common: 'Yellowthroats',
-    note: 'Marsh and thicket warblers that keep close to the ground in dense cover. They are heard far more than seen, and males pop up to sing.',
+    note: 'Marsh and thicket warblers that keep close to the ground in dense cover. Males come up onto a tall stalk to sing.',
   };
 
   static override behaviors: BehaviorTable<Geothlypis> = {
     forage: {
-      eats: 'grassBugs',
+      eats: 'stemBugs',
       label: 'Glean low',
-      cue: 'Works low through grass and weeds, mostly out of sight, hopping and picking insects off stems near the ground.',
+      cue: 'Works low through grass, weeds and wet thickets, mostly out of sight, hopping and picking insects off leaves and stems near the ground, now and then hovering a moment to take one.',
     },
     popUp: {
       label: 'Pop up and sing',
-      cue: 'Skulks in the low cover, then flies up to an open post or twig, throws its head back to sing, and drops straight back in. The song is the best way to find one.',
+      cue: 'Skulks in the low cover, then comes up to the top of a tall stalk or twig to sing, and soon drops back out of sight. Now and then he sings in flight instead, rising well above the cover with a burst of call notes and garbled song, then dropping silently back in. The rough call note often gives him away.',
     },
   };
 
+  // Hovers only briefly, to take an insect off a leaf (research/birds/parulidae.md).
+  static override flight: Partial<FlightProfile> = { hover: 0.3 };
   static override ecology: Partial<Ecology> = { perches: ['shrub', 'post'] };
-
-  protected override gleanPerches: PerchKind[] = ['shrub'];
   protected override pace = 0.8;
 
-  *popUp(): Script {
-    yield* this.toPerch(['shrub']);
-    yield* this.lookAround(1);
-    yield* this.toPerch(['post', 'twig'], 'any');
-    yield* this.poseTo({ pitch: this.restingPose().pitch + 0.25, neck: 1.2, head: 0.45 }, 0.2);
-    this.say(`♪ ${this.ecology.song ?? this.ecology.call}`, 2.6);
-    for (let i = 0; i < 5; i++) {
-      yield* this.poseTo({ beakOpen: 1 }, 0.1);
-      yield* this.poseTo({ beakOpen: 0.2 }, 0.14);
+  /** In among the stems of the stand: from leaf to leaf in short hops, then up for a moment's hover at a top leaf, and back in. */
+  override *glean(): Script {
+    const reach = { pitch: this.restingPose().pitch + 0.1, neck: 0.7, head: 0.2 };
+    const leaves = this.world.food.find((f) => f.kind === 'stemBugs')?.units ?? [];
+    const free = (top: boolean) => leaves.filter((u) => !u.gone && u.y > 6 === top);
+    const pick = <V>(list: V[]): V | undefined => list[Math.floor(Math.random() * list.length)];
+    // The one it saw, or any low one; then each a hop or so from the last.
+    const seen = this.pieceInReach(reach);
+    let at = seen && seen.y < 6 ? seen : pick(free(false));
+    if (!at) return yield* super.glean();
+    for (let i = 0; i < 7 && at; i++) {
+      yield* this.reachFor(at, reach, { hold: 0.5 });
+      yield* this.poseTo({ ...this.restingPose(), tailAngle: this.look.tailCock + 0.5 }, 0.12);
+      yield* this.wait(rand(0.3, 0.7) * this.pace);
+      if (i === 3) {
+        // A top leaf a little way off, so it is already facing it when it gets there.
+        const from = this.pos.x;
+        yield* this.hoverAt(pick(free(true).filter((u) => Math.abs(u.x - from) > this.size * 0.7))!);
+      }
+      const x = this.pos.x;
+      const near = free(false).filter((u) => Math.abs(u.x - x) > 1 && Math.abs(u.x - x) < 5);
+      at = pick(near.length ? near : free(false));
     }
-    yield* this.poseTo({ beakOpen: 0 }, 0.1);
     yield* this.relax();
-    yield* this.toPerch(['shrub']);
+  }
+
+  /** Up out of the cover to hover a moment at `leaf`, take what is on it, and drop back in. */
+  private *hoverAt(leaf: Vec): Script {
+    const side = leaf.x > this.pos.x ? 1 : -1;
+    this.pose.facing = side;
+    yield* this.flyTo({ x: leaf.x - side * this.size * 0.55, y: leaf.y + 0.6 }, { land: false });
+    this.aimAt(leaf);
+    yield* this.hoverFor(0.5, { aim: -0.5 });
+    const bill = this.billTip();
+    yield* this.hoverFor(0.3, { aim: -0.5, drift: { x: leaf.x - bill.x, y: leaf.y - bill.y } });
+    this.take(0.6, leaf);
+    yield* this.hoverFor(0.2, { aim: -0.2 });
+    yield* this.dropIn(leaf.x - side * 3);
+  }
+
+  /** Down into the cover at x, on a stem low among the leaves, out of sight. */
+  private dropIn(x: number): Script<boolean> {
+    return this.flyTo({ x, y: 1.4 }, { glide: true });
+  }
+
+  *popUp(): Script {
+    const stalk = STAND.stalks[Math.floor(Math.random() * STAND.stalks.length)];
+    const under = { x: stalk.x + 0.2, y: 1.4 };
+    const hidden = this.pos.x > STAND.x[0] && this.pos.x < STAND.x[1] && this.pos.y < 3 && !this.airborne;
+    const start = { x: stalk.x - rand(3, 4), y: 1.4 };
+    if (hidden) yield* this.clamber(start);
+    else yield* this.flyTo(start);
+    yield* this.lookAround(0.7);
+    this.say(this.ecology.call, 1.2);
+    yield* this.poseTo({ beakOpen: 0.8 }, 0.08);
+    yield* this.poseTo({ beakOpen: 0 }, 0.1);
+    yield* this.wait(0.8);
+    // Up the stalk in hops to its top, a song, and back down in.
+    yield* this.clamber(under);
+    for (let i = 1; i <= 4; i++) {
+      yield* this.clamber({ x: under.x + ((stalk.x - under.x) * i) / 4, y: under.y + ((stalk.y - under.y) * i) / 4 });
+      yield* this.wait(0.08);
+    }
+    yield* this.poseTo({ pitch: this.restingPose().pitch + 0.25, neck: 1.2, head: 0.3 }, 0.2);
+    for (let phrase = 0; phrase < 2; phrase++) {
+      this.say(`♪ ${this.ecology.song ?? this.ecology.call}`, 2);
+      yield* this.singNotes(6);
+      yield* this.wait(0.6);
+    }
+    const back = stalk.x - 1.8;
+    yield* this.dropIn(back);
+    yield* this.relax();
+    yield* this.wait(rand(1, 1.6));
+    // The flight song: up from the cover singing, the song over at the top, then a silent drop to where it started.
+    this.say('♪ tchep-tchep-wich-tchep-wichity', 1.8);
+    let t = 0;
+    const sing = (dt: number) => void (this.pose.beakOpen = Math.sin((t += dt) * 26) > 0 ? 1 : 0.2);
+    yield* this.alongside(this.flyTo({ x: back + 1, y: STAND.h + 19 }, { land: false, speed: 0.75 }), sing, { after: true });
+    yield* this.alongside(this.hoverFor(0.4), sing, { after: true });
+    this.pose.beakOpen = 0;
+    yield* this.dropIn(back);
+    yield* this.relax();
+    yield* this.wait(0.8);
   }
 }
 
@@ -582,7 +653,7 @@ export class CommonYellowthroat extends Geothlypis {
     rank: 'species',
     name: 'Geothlypis trichas',
     common: 'Common Yellowthroat',
-    note: 'Males wear a black bandit mask over a bright yellow throat; females are plain olive with a pale eye-ring. In wet thickets and tall grass near Gardiner and Discovery Bay from late April to September.',
+    note: 'Males wear a black bandit mask with a white border above it, over a bright yellow throat; females are plain olive with a yellow throat and no mask. In wet thickets and tall grass near Gardiner and Discovery Bay from early April to late September.',
   };
 
   static override ecology: Partial<Ecology> = {

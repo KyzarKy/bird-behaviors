@@ -6,7 +6,7 @@ import { seededRandom, withRandom } from './core/seed';
 import { runTraced, type BirdTrace } from './core/trace';
 import type { HabitatId } from './core/traits';
 import { HABITATS, World, type Trunk } from './core/World';
-import { FOOD_SITES, GALL_TOP, WELL } from './core/food';
+import { FOOD_SITES, GALL_TOP, STAND, WELL } from './core/food';
 import { SPECIES } from './taxonomy';
 
 /**
@@ -1028,6 +1028,75 @@ const CLAIMS: Claim[] = [
       const last = rows.at(-1)!;
       expect(last.state === 'ground' && last.x > brush.x[0] && last.x < brush.x[1], 'back under the brush').toBe(true);
       expect(last.crest, 'crown down again').toBe(0);
+    },
+  },
+  // Common Yellowthroat (research/birds/parulidae.md).
+  {
+    species: 'Common Yellowthroat', scene: 'yard', behavior: 'forage',
+    claim: 'Works low through the growth, mostly out of sight, hopping and picking insects off leaves and stems near the ground',
+    check({ rows, size }) {
+      const work = rows.slice(rows.findIndex((r) => r.state === 'perch' && r.x < STAND.x[1]));
+      // Hidden: its back below the top of the growth drawn over it (the feet a body's height, 0.6 of its length, under that).
+      const hidden = work.filter((r) => r.x > STAND.x[0] && r.x < STAND.x[1] && r.y < STAND.h - size * 0.6);
+      expect(hidden.length / work.length, 'mostly out of sight').toBeGreaterThan(0.75);
+      const takes = rows.filter((r, i) => r.carry && !rows[i - 1]?.carry);
+      expect(takes.length, 'insect after insect').toBeGreaterThanOrEqual(6);
+      const low = takes.filter((r) => r.state === 'perch');
+      expect(low.length).toBeGreaterThanOrEqual(5);
+      const leaves = FOOD_SITES.yard.stemBugs!.units!;
+      for (const r of low) {
+        expect(r.bill[1], `${r.t}: near the ground`).toBeLessThan(size * 1.2);
+        expect(Math.min(...leaves.map((u) => Math.hypot(u.x - r.bill[0], u.y - r.bill[1]))), `${r.t}: bill on a leaf`).toBeLessThan(0.5);
+      }
+      // Hops: from leaf to leaf without opening the wings.
+      const hops = work.filter((r, i) => i > 0 && r.state === 'perch' && r.speed > 3 && work[i - 1].speed <= 3);
+      expect(hops.length, 'hops').toBeGreaterThanOrEqual(4);
+      expect(hops.every((r) => r.wings === 'folded'), 'wings shut').toBe(true);
+    },
+  },
+  {
+    species: 'Common Yellowthroat', scene: 'yard', behavior: 'forage',
+    claim: 'Now and then hovers a moment to take an insect',
+    check({ rows, size }) {
+      const i = rows.findIndex((r, k) => r.state === 'air' && r.carry && !rows[k - 1].carry);
+      expect(i, 'a take in the air').toBeGreaterThan(0);
+      const hover = rows.slice(i - 20, i);
+      expect(hover.every((r) => r.state === 'air' && r.wings === 'open' && Math.hypot(r.x - rows[i].x, r.y - rows[i].y) < size * 0.6), 'in place, on beating wings').toBe(true);
+      expect(Math.min(...FOOD_SITES.yard.stemBugs!.units!.map((u) => Math.hypot(u.x - rows[i].bill[0], u.y - rows[i].bill[1]))), 'bill on the leaf').toBeLessThan(0.8);
+      const flips = rows.filter((r, k) => k > 0 && r.state === 'air' && rows[k - 1].state === 'air' && r.facing !== rows[k - 1].facing);
+      expect(flips.length, 'no flip in the air').toBe(0);
+    },
+  },
+  {
+    species: 'Common Yellowthroat', scene: 'yard', behavior: 'popUp',
+    claim: 'Skulks in the low cover, comes up to the top of a tall stalk to sing, and soon drops back out of sight',
+    check({ rows, size }) {
+      const covered = (r: Row) => r.state === 'perch' && r.x > STAND.x[0] && r.x < STAND.x[1] && r.y < STAND.h - size * 0.6;
+      const up = rows.findIndex((r) => STAND.stalks.some((s) => Math.hypot(r.x - s.x, r.y - s.y) < 0.1));
+      expect(rows.slice(0, up).filter(covered).length / 30, 'in the cover first').toBeGreaterThan(1.5);
+      const down = up + rows.slice(up).findIndex(covered);
+      const top = rows.slice(up, down).filter((r) => r.state === 'perch');
+      expect(top.filter((r, i) => r.beakOpen > 0.8 && !(top[i - 1]?.beakOpen > 0.8)).length, 'sings from the top').toBeGreaterThanOrEqual(8);
+      expect((down - up) / 30, 'soon back down').toBeLessThan(7);
+      expect(covered(rows.at(-1)!), 'ends out of sight').toBe(true);
+    },
+  },
+  {
+    species: 'Common Yellowthroat', scene: 'yard', behavior: 'popUp',
+    claim: 'Sings in flight, rising well above the cover, then drops silently back in',
+    check({ rows, size }) {
+      const peak = rows.reduce((b, r, i) => (r.y > rows[b].y ? i : b), 0);
+      let from = peak;
+      while (rows[from - 1].state === 'air') from--;
+      let to = peak;
+      while (rows[to].state === 'air') to++;
+      expect(rows[from].y, 'up out of the cover').toBeLessThan(STAND.h);
+      expect(rows[peak].y, 'well above it').toBeGreaterThan(STAND.h + size * 3);
+      const notes = rows.slice(from, peak).filter((r, i, a) => r.beakOpen > 0.8 && !(a[i - 1]?.beakOpen > 0.8));
+      expect(notes.length, 'singing on the way up').toBeGreaterThanOrEqual(5);
+      expect(rows.slice(peak, to).filter((r) => r.y < rows[peak].y - 2).every((r) => r.beakOpen === 0), 'silent on the way down').toBe(true);
+      expect(Math.abs(rows[to].x - rows[from].x), 'back where it started').toBeLessThan(size);
+      expect(rows[to].y).toBeLessThan(STAND.h - size * 0.6);
     },
   },
   // Glaucous-winged Gull (research/birds/laridae.md).
