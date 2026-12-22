@@ -2409,15 +2409,21 @@ export abstract class Bird {
     const under = -(this.frame.b * 1.85 + 0.2);
     // The nearest in it can swim all the way under with its bill toward the shore.
     const near = this.deepEnough + bill;
-    const swim = (x: number, facing: number, y: number) => Math.max(y, floorY.call(this.world, Math.min(x, x + facing * bill)) + 0.6);
+    // How deep the body swims at x: the bill, a little above it, from half its limit down, as far as the bottom leaves room.
+    const billUp = this.frame.b * 1.15;
+    const swim = (x: number, facing: number) => {
+      const bed = floorY.call(this.world, Math.min(x, x + facing * bill)) + 0.6;
+      if (lane) return Math.max(bed, lane.deep ? -this.diveDepth : under);
+      const top = -this.diveDepth * 0.5 - billUp;
+      return Math.max(bed, rand(Math.min(top, Math.max(bed, -this.diveDepth * 0.9 - billUp)), top));
+    };
     // Out as far as leaves the fish water ahead and the catch in the school.
     const turns = dir > 0 ? [near + 1, 95 - bill] : [near, m[1] - bill - 1];
     const out = lane ? turns[0] + (turns[1] - turns[0]) * lane.at : dir > 0 ? clamp(Math.max(x0 + reach, m[0] + bill + 3), near + 1, 95 - bill) : clamp(Math.min(x0 - reach, m[1] - bill - 3), near, hi);
     const turnBack = lane ? 2.5 : 5;
     const back = dir > 0 ? Math.max(out - turnBack, Math.min(out, Math.max(near, m[0] + bill))) : Math.min(out + turnBack, Math.max(out, m[1] - bill));
-    const deep = () => (lane ? (lane.deep ? -this.diveDepth : under) : Math.min(under, -rand(this.diveDepth * 0.5, this.diveDepth * 0.9)));
-    const yOut = swim(out, dir, deep());
-    const yBack = swim(back, -dir, deep());
+    const yOut = swim(out, dir);
+    const yBack = swim(back, -dir);
     p.facing = dir as 1 | -1;
     const wet = (x: number, y: number) => clamp(y, floorY.call(this.world, x) + 0.5, -0.8);
     const first = seen ?? { x: x0 + dir * (bill + 6), y: wet(x0 + dir * (bill + 6), under - 1) };
@@ -2507,7 +2513,7 @@ export abstract class Bird {
   }
 
   /** Where the water gets deep enough to swim all the way under. */
-  private get deepEnough(): number {
+  protected get deepEnough(): number {
     return this.world.habitat.water!.from + (this.frame.b * 1.85 + 0.8) / SHELVE;
   }
 

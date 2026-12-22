@@ -549,13 +549,14 @@ export abstract class Aechmophorus extends Podicipedidae {
   protected override runUp = 14;
 
   *rush(): Script {
-    const water = this.world.habitat.water;
-    if (!water) return;
+    if (!this.world.habitat.water) return;
     yield* this.toWater();
     const p = this.pose;
-    const dir = this.pos.x < 76 ? 1 : -1;
     const x0 = this.pos.x;
-    const to = clamp(x0 + dir * 14, water.from + 3, 96);
+    // The way with more room, ending where the water is deep enough to dive on ahead.
+    const near = this.deepEnough + 3;
+    const dir = 96 - x0 >= x0 - near ? 1 : -1;
+    const to = clamp(x0 + dir * 14, near, 96);
     p.facing = dir;
     this.say(this.ecology.call, 2);
     yield* this.poseTo({ neck: 1.3, neckExt: 1.2, pitch: 0.55, head: 0.3 }, 0.4);
