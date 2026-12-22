@@ -2631,6 +2631,53 @@ const CLAIMS: Claim[] = [
     },
   },
   {
+    species: 'Caspian Tern', scene: 'beach', behavior: 'forage',
+    claim: 'patrols high over the water with its bill angled down, stops to hover for a moment over a fish',
+    check({ rows, size }) {
+      const fan = rows.filter((r) => r.tailFan === 1);
+      const from = rows.indexOf(fan[0]);
+      const patrol = rows.slice(0, from).filter((r) => r.x > 66 && r.y > 2 * size);
+      expect(patrol.length / 30, 'seconds on patrol').toBeGreaterThan(2);
+      expect(patrol.filter((r) => r.head < -0.6).length / patrol.length, 'bill down').toBeGreaterThan(0.9);
+      expect(new Set(patrol.map((r) => r.facing)).size, 'out and back').toBe(2);
+      const hover = fan[fan.length - 1].t - fan[0].t;
+      expect(hover, 'hovers').toBeGreaterThan(1);
+      expect(hover, 'only for a moment').toBeLessThan(2.5);
+      expect(fan.every((r) => r.speed < 5 && r.head < -0.9 && r.prey), 'in place, looking down at a fish').toBe(true);
+      expect(Math.abs(fan[0].x - fan[0].prey![0]), 'over it').toBeLessThan(size);
+    },
+  },
+  {
+    species: 'Caspian Tern', scene: 'beach', behavior: 'forage',
+    claim: 'then flexes its wings and drops headfirst, usually going right under',
+    check({ rows, size }) {
+      const under = rows.findIndex((r) => r.state === 'under');
+      const last = rows[under - 1];
+      expect(last.pitch, 'body head down').toBeLessThan(-1);
+      expect(last.head, 'bill down').toBeLessThan(-1);
+      expect(last.bill[1], 'the bill goes in first').toBeLessThan(last.y);
+      const drop = rows.slice(under - 10, under);
+      expect(drop.every((r) => r.wings === 'open' && r.sweep > 0.3 && r.sweep < 0.8), 'wings bent, neither spread nor shut').toBe(true);
+      expect(Math.min(...rows.map((r) => r.alt)) / size, 'back and tail under').toBeLessThan(-0.45);
+      checkSeized(rows);
+    },
+  },
+  {
+    species: 'Caspian Tern', scene: 'beach', behavior: 'forage',
+    claim: 'swallows most fish in flight, soon after the catch',
+    check({ rows }) {
+      const took = rows.findIndex((r) => r.carry === 'fish');
+      const gone = rows.findIndex((r, i) => i > took && !r.carry);
+      expect(rows[gone].state, 'still flying').toBe('air');
+      expect(rows[gone].alt).toBeGreaterThan(4);
+      expect(rows[gone].t - rows[took].t, 'soon').toBeLessThan(3);
+      const gulp = rows.slice(took, gone).filter((r) => r.swallow > 0);
+      expect(gulp.length / 30, 'going down head first').toBeGreaterThan(0.6);
+      expect(gulp.every((r) => r.state === 'air' && r.head > 0.4), 'bill up').toBe(true);
+      expect(Math.max(...gulp.map((r) => r.swallow))).toBeGreaterThan(0.9);
+    },
+  },
+  {
     species: 'Belted Kingfisher', scene: 'beach', behavior: 'forage',
     claim: 'sits staring down, then drops headfirst and goes right under',
     check({ rows, size }) {

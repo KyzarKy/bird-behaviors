@@ -20,6 +20,13 @@ Description now: "Patrols with the bill angled down, stops to hover for a moment
 - Proposed wording (optional): "...then flexes its wings and drops headfirst, usually going right under. ..."
 - "A gull never dives from the air like this": no source found. BW only says terns dive headfirst and swim less than gulls. Unsupported as "never".
 
+### Plumage, size, season
+- Largest tern: "about the size of gulls" [ADW]; "larger than many gulls", about a Herring Gull [AU]. 47-54 cm [ADW].
+- Full black cap, streaked white outside breeding and in juveniles [BW, ADW]; short crest [AU].
+- Bill large, bright coral red [ADW], sometimes with a dark mark at the tip [ADW]; underside of the wingtips blackish [AU, ADW].
+- Puget Trough: rare March, common April-August, fairly common September, rare October [BW].
+- "Usually eat their prey as soon as it is captured" [ADW].
+
 ### Flock size and spacing
 - "Less gregarious than other terns" [BW]; mostly in "relatively small groups" [ADW]; nests in colonies, sometimes isolated pairs [AU]; migrates alone or in flocks [ADW].
 - Nest territories about 0.5-1.5 square m [ADW]. No source found for foraging spacing.

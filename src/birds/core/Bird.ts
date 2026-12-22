@@ -4025,13 +4025,14 @@ export abstract class Bird {
     this.pose.facing = f;
     yield* this.alongside(this.poseTo(entry, 0.06), swim);
     if (under) {
-      // In, and on down until the tail is under too, the body levelling as it goes, clear of the bottom.
+      // In, and on down until the tail is under too, the body levelling as it goes, clear of the bottom, and wings held
+      // part open drawn back along it, so their tips go under with it.
       splashUp();
-      const from = this.pos.y, p0 = this.pose.pitch, h0 = this.pose.head;
+      const from = this.pos.y, p0 = this.pose.pitch, h0 = this.pose.head, flap = this.pose.flap, sweep = this.pose.sweep;
       this.vel = { x: 0, y: 0 };
       yield* this.alongside(this.tween(0.25, (t) => {
         this.pos.y = from + (sunk.y - from) * t;
-        Object.assign(this.pose, { pitch: p0 + (sunk.pose.pitch - p0) * t, head: h0 + (sunk.pose.head - h0) * t });
+        Object.assign(this.pose, { pitch: p0 + (sunk.pose.pitch - p0) * t, head: h0 + (sunk.pose.head - h0) * t, flap: flap * (1 - t), sweep: sweep + (1 - sweep) * t });
       }), swim);
     }
     // The last of the way to wherever the bill really went in: just under the surface, if the shallows kept the bill
@@ -4509,6 +4510,46 @@ export abstract class Bird {
     yield* this.poseTo({ neck: 1.2, head: 0.5 }, 0.15);
     yield* this.wait(0.5);
     this.hold(null);
+  }
+
+  /** Fly `main` with the head bent down to `aim`, eased in over a moment: a bird searching the water below it. */
+  protected *billDown(main: Script<unknown>, aim: number): Script {
+    let head = this.pose.head;
+    yield* this.alongside(main, (dt) => {
+      head += (aim - head) * Math.min(1, dt * 6);
+      this.pose.head = head;
+    }, { after: true });
+  }
+
+  /**
+   * Swallow the catch in the bill while `main` flies on: `after` seconds in, the head comes up, the catch is turned to
+   * lie along the bill and goes down in `gulps`. `main` has to last long enough (after + 0.35 + 0.3 * gulps seconds).
+   */
+  protected *swallowInFlight(main: Script<unknown>, { after = 0.4, gulps = 3 }: { after?: number; gulps?: number } = {}): Script {
+    const p = this.pose;
+    this.hold(p.carry);
+    const TURN = 0.35;
+    let t = -after;
+    yield* this.alongside(main, (dt) => {
+      t += dt;
+      if (t < 0) return;
+      const up = ease(Math.min(1, t / TURN));
+      const g = (t - TURN) / 0.3;
+      const back = g > gulps ? Math.max(0, 1 - (g - gulps) * 1.5) : 1;
+      p.head = 0.6 * up * back;
+      p.neck += 0.35 * up * back;
+      if (!p.carry) return;
+      if (g >= gulps) {
+        this.hold(null);
+        p.swallow = p.carryTurn = p.beakOpen = 0;
+      } else if (g >= 0) {
+        p.carryTurn = 0;
+        p.swallow = Math.max(0.01, (Math.floor(g) + Math.min(1, (g % 1) * 2)) / gulps);
+        p.beakOpen = 0.35 * Math.sin(Math.PI * (g % 1));
+      } else p.carryTurn = (Math.PI / 2) * up;
+    }, { after: true });
+    this.hold(null);
+    p.swallow = p.carryTurn = p.beakOpen = 0;
   }
 
   /**
