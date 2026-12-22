@@ -35,12 +35,18 @@ Description now: "A long, shallow glide low over the water, feet swung forward a
 - "At the last second" (timing of the feet): no source found.
 - Verdict on the description: incomplete. Feet forward right [BW]; lifted off the surface right [TPF]; barely gets wet right [NPR-WDFW]; "long, shallow glide" unsourced (sources say "swoops down" from a perch [AU, BW] or cruises low [AU]); "at the last second" unsourced. Osprey contrast belongs to pandionidae.md.
 - Proposed wording (pending browser and video): "Swoops down from a high perch or cruises low over the water, thrusts its feet forward and snatches the fish off the surface, usually staying dry. A fish too heavy to lift gets towed to shore as the eagle rows with its wings. An Osprey plunges in feet-first with a splash."
+- Rowing: an eagle with a heavy fish is "laboriously rowing to shore with its wings", "a clumsy swimming style, but it works"; it usually makes it, though some drown far out; "They can let go", so the talons don't lock [ADFG-343].
+- 2026-12-21: the cue now has the proposed wording. The app shows both approaches in one run: a swoop from the snag with a fish it lifts to the perch, then a low cruise and a heavy fish rowed ashore. No source read says what the eagle does with the fish on the shore; the app has it feed there.
 
 ### Piracy (genus note, no audited unit)
 Note now (waterside.ts:66): "Fish eagles of coasts and big water. They take fish from the surface with their feet and steal from Ospreys when they can."
 - Steals food "from other eagles or avian raptors such as the Osprey" [AU]; "Sometimes they steal food from other raptors" [BW]; "pirating food from other species when it can" [BOW]; "will also occasionally pirate, or steal, fish from Ospreys or other piscivorous, or fish-eating, birds" [TPF].
 - Drawable sequence: a pair of eagles at Lake Sonoma "forced the Osprey to drop the trout on the ground"; the larger female "immediately seized the fish and flew away" (described as cooperative kleptoparasitism, 2013) [USACE]. One case; no source read describes the chase in the air (heights, dives, midair catch).
 - Verdict on the note: right [AU, BW, BOW, TPF]. "Take fish from the surface with their feet" right [TPF, BW]. Nothing to change. Drawing a chase would need video for posture and path.
+
+### Voice and perches (species note)
+- Rapid chatter compared to a laugh, high-pitched whistles; the film scream is a Red-tailed Hawk's: search summary only, of centerofthewest.org, MDC and news pages (2026-12-21) [lead only]. BirdWeb has nothing on the voice.
+- "perching in trees adjacent to water"; nests "in tall trees or on cliffs"; common breeder in western Washington, "especially in the San Juans and other northern Puget Trough islands" [BW]. No source read for Discovery Bay itself, or for "sits for hours on bluff-top snags" (dropped 2026-12-21).
 
 ### Carrion
 - Sometimes a scavenger, taking prey "as carrion"; "Lands on the ground to feed on carrion" [AU]; when scavenging "often seen on the ground or on the bank of a river" [BW]. (App rule: keep it unnamed and hidden.)
@@ -58,5 +64,6 @@ Note now (waterside.ts:66): "Fish eagles of coasts and big water. They take fish
 - [ADFG] Alaska Department of Fish and Game, Bald Eagle, https://www.adfg.alaska.gov/index.cfm?adfg=baldeagle.main, accessed 2026-12-10
 - [TPF] The Peregrine Fund, Bald Eagle, https://peregrinefund.org/explore-raptors-species/eagles/bald-eagle, accessed 2026-12-10
 - [USACE] Randy Gon, U.S. Army Corps of Engineers, "Raptors Witnessed Cooperatively Hunting at Lake Sonoma", 2014-03-20, https://www.army.mil/article/122302/Raptors_Witnessed_Cooperatively_Hunting_at_Lake_Sonoma, accessed 2026-12-10
+- [ADFG-343] Alaska Fish & Wildlife News, article 343, https://www.adfg.alaska.gov/index.cfm?adfg=wildlifenews.view_article&articles_id=343, accessed 2026-12-21 (read through a fetch summary)
 - [NPR-WDFW] Merrit Kennedy, NPR via MPR News, "Bald eagle caught elegantly ... swimming?", 2019-06-14, quoting WDFW biologist Jim Watson, https://www.mprnews.org/story/2019/06/14/npr-bald-eagle-caught-elegantly-swimming, accessed 2026-12-10
 - [WP-lead] Wikipedia, Bald eagle, https://en.wikipedia.org/wiki/Bald_eagle, accessed 2026-12-10 (leads only; primaries Terres and Sibley not read)
