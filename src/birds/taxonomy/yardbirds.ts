@@ -1036,16 +1036,21 @@ export abstract class Columba extends Columbidae {
     const step = Math.min(1.4 * S, (hi - lo - 1.5 * S) / 2);
     const back = 1.5 * S + 2 * step;
     const from = side > 0 ? clamp(this.pos.x, lo, hi - back) : clamp(this.pos.x, lo + back, hi);
+    // In a flock the pair is a step nearer to us than the rest, so no bird stands on another.
+    const row = this.flock ? 0.35 * S : 0;
+    this.depthTo = row;
     if (Math.abs(from - this.pos.x) > 0.3) yield* this.travelTo({ x: from, y: 0 });
     let goal = this.pos.x + side * 1.5 * S;
     let over = false;
     const until = this.world.time + 25;
     const [hen] = this.joinedBy(1, function* (b): Script {
+      b.depthTo = row;
       if (!b.onGround) yield* b.flyTo({ x: goal, y: 0 }, { ease: true });
       while (!over && him.current === b.current && b.world.time < until) {
         if (Math.abs(b.pos.x - goal) > 0.3) yield* b.moveOnGround(goal, 1, true);
         else yield* b.wait(0.1);
       }
+      b.depthTo = 0;
       yield* b.relax();
     }, { edge: () => side, variants: ['adult'] });
     const near = () => !hen || (hen.onGround && Math.abs(hen.pos.x - goal) < 0.5);
@@ -1067,6 +1072,7 @@ export abstract class Columba extends Columbidae {
       for (let t = 0; t < 2 && !near(); t += 0.1) yield* this.wait(0.1);
     }
     over = true;
+    this.depthTo = 0;
     yield* this.relax(0.4);
     if (!this.flock) yield* this.partyLeaves();
     yield* this.relax();
