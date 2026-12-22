@@ -2938,7 +2938,8 @@ export abstract class Bird {
     let least = Infinity;
     // Upside down it can't turn round without letting go.
     for (const facing of this.pose.rotation === 0 ? ([this.pose.facing, -this.pose.facing] as (1 | -1)[]) : [this.pose.facing])
-      for (let bend = 0; bend <= 1.4; bend += 0.1)
+      // Far enough to curl right up to the head its own feet are on: hanging, there may be no other in reach.
+      for (let bend = 0; bend <= 2; bend += 0.1)
         for (let neck = 0.6; neck >= -1.5; neck -= 0.3)
           for (let head = 0; head >= -2.4; head -= 0.2) {
             const bent = bend * 2 + (0.6 - neck) * 0.4 - head * 0.5 + (facing === this.pose.facing ? 0 : 0.8);
