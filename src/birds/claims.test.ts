@@ -73,6 +73,17 @@ function bouts(rows: Trace['rows']) {
 
 type Row = Trace['rows'][number];
 
+/** A Belted Kingfisher's dive ends at the fish: it is there when the bill arrives, taken at once, and carried off facing the way it flies. */
+function checkSeized(rows: Row[]) {
+  const wet = rows.findIndex((r) => r.state === 'under');
+  const took = rows.findIndex((r) => r.carry === 'fish');
+  expect(rows[took].t - rows[wet].t, 'seconds from entry to catch').toBeLessThan(0.6);
+  const [px, py] = rows[wet].prey!, [bx, by] = rows[took].bill;
+  expect(Math.hypot(px - bx, py - by), 'the fish waits where the bill comes').toBeLessThan(0.7);
+  const leaving = rows.slice(took).filter((r, i, all) => i && r.state === 'air' && (r.x - all[i - 1].x) * r.facing < -0.05);
+  expect(leaving.length, 'frames flying backward').toBe(0);
+}
+
 /** A Belted Kingfisher's catch, back on the perch: whacked on the wood, flipped, swallowed head first. */
 function checkFishEaten({ rows, size }: Trace) {
   const back = rows.slice(rows.map((r) => r.state).lastIndexOf('air') + 1);
@@ -2283,6 +2294,7 @@ const CLAIMS: Claim[] = [
       expect(rows[under].pitch, 'body head down').toBeLessThan(-1);
       expect(rows[under].head, 'bill down').toBeLessThan(-1);
       expect(rows.slice(drop, under).some((r) => r.wings === 'folded' && r.alt > 1), 'wings folded').toBe(true);
+      checkSeized(rows);
       // The back, a third of a body length above the feet, and the crest are under too.
       expect(Math.min(...rows.map((r) => r.alt)) / size).toBeLessThan(-0.45);
     },
@@ -2311,34 +2323,43 @@ const CLAIMS: Claim[] = [
       expect(drop.filter((r) => r.wings === 'folded').length / drop.length, 'wings folded for most of the drop').toBeGreaterThan(0.6);
       expect(rows[under].pitch, 'headfirst').toBeLessThan(-1);
       expect(rows[under].head).toBeLessThan(-1);
+      checkSeized(rows);
       checkFishEaten(trace);
     },
   },
   {
     species: 'Belted Kingfisher', scene: 'beach', behavior: 'patrol',
-    claim: 'flies low and direct along the shore in uneven bursts, two or three wingbeats then a short glide',
+    claim: 'flies low and direct along the shore in uneven bursts, two or three wingbeats then a short glide, rattling as it goes',
     check({ rows, size }) {
       const low = rows.filter((r) => r.state === 'air' && r.alt / size < 0.8);
-      expect(low.length / 30, 'seconds low over the water').toBeGreaterThan(3.5);
-      const bursts: { n: number; secs: number }[] = [];
-      const glides: number[] = [];
+      expect(low.length / 30, 'seconds low (it may start from either post)').toBeGreaterThan(1.8);
       const air = rows.filter((r) => r.state === 'air');
-      for (let i = 0; i < air.length; ) {
-        const gliding = air[i].flap === 0.35;
-        let j = i;
-        while (j < air.length && (air[j].flap === 0.35) === gliding) j++;
-        // Whole ones only, not the takeoff's or the landing's.
-        if (i && j < air.length) {
-          if (gliding) glides.push((j - i) / 30);
-          else bursts.push({ n: (reversals(air.slice(i, j).map((r) => r.flap)) + 1) / 2, secs: (j - i) / 30 });
-        }
-        i = j;
-      }
-      expect(bursts.length, 'bursts').toBeGreaterThanOrEqual(5);
-      const typical = bursts.filter((b) => b.n >= 1.5 && b.n <= 3.5).length / bursts.length;
-      expect(typical, 'two or three beats a burst').toBeGreaterThanOrEqual(0.7);
-      expect(Math.max(...glides), 'short glides').toBeLessThan(0.5);
-      expect(Math.max(...bursts.map((b) => b.secs)) / Math.min(...bursts.map((b) => b.secs)), 'uneven').toBeGreaterThan(1.3);
+      // Glides: the wings held set. Everything between two of them is a burst; whole ones only, not the takeoff's or the landing's.
+      const glides: { from: number; to: number }[] = [];
+      air.forEach((r, i) => {
+        if (r.flap !== 0.35) return;
+        const last = glides[glides.length - 1];
+        if (last && last.to === i - 1) last.to = i;
+        else glides.push({ from: i, to: i });
+      });
+      const held = glides.filter((g) => g.to - g.from >= 3);
+      const bursts = held.slice(1).map((g, k) => air.slice(held[k].to, g.from + 1).map((r) => r.flap));
+      expect(bursts.length, 'bursts').toBeGreaterThanOrEqual(3);
+      // One dip below level to a beat.
+      for (const b of bursts) expect([2, 3], 'beats in a burst').toContain(b.filter((flap, i) => i && flap < 0 && b[i - 1] >= 0).length);
+      const secs = held.filter((g) => g.to < air.length - 1).map((g) => (g.to - g.from + 1) / 30);
+      expect(Math.min(...secs), 'glides that read, seconds').toBeGreaterThan(0.2);
+      expect(Math.max(...secs), 'short glides').toBeLessThan(0.65);
+      const uneven = (xs: number[]) => Math.max(...xs) / Math.min(...xs);
+      expect(Math.max(uneven(bursts.map((b) => b.length)), uneven(secs)), 'uneven bursts or glides').toBeGreaterThan(1.2);
+      // One long run: across most of the scene, turning at most once.
+      const xs = air.map((r) => r.x);
+      expect(Math.max(...xs) - Math.min(...xs), 'a long run').toBeGreaterThan(65);
+      expect(air.filter((r, i) => i && r.facing !== air[i - 1].facing).length, 'turns').toBeLessThanOrEqual(1);
+      // Rattling: the bill open and chattering for most of the flight, start to end.
+      const open = air.filter((r) => r.beakOpen > 0.2);
+      expect(open.length / air.length, 'bill open').toBeGreaterThan(0.7);
+      expect(open[open.length - 1].t - open[0].t, 'as it goes').toBeGreaterThan(3.5);
     },
   },
 ];

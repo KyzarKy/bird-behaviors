@@ -709,13 +709,12 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   drawHead(ctx, bird, hr);
   ctx.restore();
   if (p.headTurn && p.carry && !p.carryInFeet && !p.underfoot) {
-    // Swung round with a turned head, the catch goes to the other side with the bill but isn't foreshortened with it.
+    // Swung round with a turned head, the catch goes over with the bill but isn't foreshortened with it.
     const [tip, turned] = [hr * 0.75 + k.beakLength * hr * 2 * 0.9, Math.cos(p.headTurn)];
     ctx.save();
     ctx.translate(hx, hy);
     ctx.rotate(-p.pitch);
     ctx.translate(tip * Math.cos(p.head) * turned, tip * Math.sin(p.head));
-    ctx.scale(turned < 0 ? -1 : 1, 1);
     ctx.rotate(p.head);
     drawItem(ctx, p.carry, L);
     ctx.restore();

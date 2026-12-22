@@ -63,6 +63,12 @@ export interface FlightProfile {
   flapDepth?: number;
   /** 0 steady .. 0.8: how unevenly it beats, bursts of beats running fast and slow by turns, and the glides between them longer and shorter. */
   flapJitter?: number;
+  /**
+   * Counted bursts instead of a steady cycle: the fewest and most beats in one, each burst beating at its own speed and
+   * followed by a glide of its own length, about `cyclePeriod * (1 - flapDuty)` seconds. For a bird flying on its own,
+   * not in unison.
+   */
+  flapBurst?: [number, number];
   /** Fraction of each flap/rest cycle spent flapping. 1 is continuous flapping. */
   flapDuty: number;
   /** Seconds per flap/rest cycle. */

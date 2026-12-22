@@ -20,7 +20,7 @@ Any class may declare a partial `static flight` table. An instance merges those 
 | | hover | braking | glide | flapDuty | Set mostly by |
 | --- | --- | --- | --- | --- | --- |
 | Anna's Hummingbird | 1 | 1 | 0.05 | 1 | `Trochilidae` |
-| Belted Kingfisher | 0.55 | 0.35 | 0.2 | 0.65 | `Alcedinidae` |
+| Belted Kingfisher | 0.55 | 0.35 | 0.2 | 0.5, bursts of 2-3 beats | `Alcedinidae` |
 | Bald Eagle | 0 | 0.25 | 0.95 | 0.15 | `Accipitridae`, `Haliaeetus` |
 | Northern Flicker | 0 | 0.5 | 0.1 | 0.45, wings shut | `Picidae` |
 | Chicken | 0 | 0.3 | 0.1 | 1 | `Galliformes`, `Chicken` |

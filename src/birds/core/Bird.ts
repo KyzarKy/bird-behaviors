@@ -1685,7 +1685,7 @@ export abstract class Bird {
       // In unison the clock alone says when to flap, so a bird that starts a leg a moment after the rest, or nears
       // the end of one first, keeps in step; only coming down does it beat its wings on its own. An erratic flier's
       // rhythm (flapJitter) runs on through its short darts the same way.
-      const flapping = glide ? dist < 3 && land : (!cruising && (land || !(this.unison || f.flapJitter))) || phase < f.flapDuty;
+      const flapping = glide ? dist < 3 && land : f.flapBurst ? this.inBurst() : (!cruising && (land || !(this.unison || f.flapJitter))) || phase < f.flapDuty;
 
       // Brake early enough to arrive under control: poor brakers need a long approach.
       const now = pace ? cruise * pace() : cruise;
@@ -1762,6 +1762,21 @@ export abstract class Bird {
     const t = this.unison ? this.world.time : this.airTime;
     // Uneven beats: the clock runs fast and slow by turns (never backward while flapJitter is under 0.8).
     return t + (this.flight.flapJitter ?? 0) * (0.11 * Math.sin(t * 5.3) + 0.07 * Math.sin(t * 8.9 + 1));
+  }
+
+  /** The burst of beats (`flapBurst`) it is in, or in the glide after: when it began, its beats a second, when it ends and the next begins. */
+  private burst = { from: 0, rate: 0, end: 0, next: 0 };
+
+  /** Whether a bird with `flapBurst` is beating its wings now, starting the next burst when it is due. */
+  private inBurst(): boolean {
+    const { flapBurst: [lo, hi] = [1, 1], flapRate, cyclePeriod, flapDuty } = this.flight;
+    const t = this.airTime;
+    if (t >= this.burst.next || t < this.burst.from) {
+      const rate = drawnFlapRate(flapRate) * rand(0.7, 1);
+      const end = t + (lo + Math.floor(Math.random() * (hi - lo + 1))) / rate;
+      this.burst = { from: t, rate, end, next: end + cyclePeriod * (1 - flapDuty) * rand(0.75, 1.35) };
+    }
+    return t < this.burst.end;
   }
 
   /** A wingbeat of its own for the running behavior, in place of the species' (a display's stiff, choppy beats). */
@@ -1947,9 +1962,10 @@ export abstract class Bird {
     p.head = 0;
     p.stride = p.crouch = p.sweep = 0;
     p.wingTilt = 0;
+    if (f.flapBurst && flapping) flapping = this.inBurst();
     if (flapping) {
       p.wings = 'open';
-      p.flap = this.beat(this.flightClock);
+      p.flap = f.flapBurst ? Math.sin((this.airTime - this.burst.from) * TAU * this.burst.rate) : this.beat(this.flightClock);
     } else if (f.restPose === 'folded') {
       p.wings = 'folded';
     } else {
@@ -3459,14 +3475,15 @@ export abstract class Bird {
    * bursting back out into the air (a swimmer only).
    *
    * With `shut` in `fold`, the wings close right against the body once they have swung back. `under` goes right under (ENGINE.md M1): it moves out to where the
-   * water is deep enough, goes on down below the surface, levelling, meets the fish there, and swims up before it bursts out.
+   * water is deep enough, goes on down below the surface, levelling, takes the fish there (pick it with pickFish, so that it is there), and
+   * swims up before it bursts out, turning on the way to face `exit`, the x it leaves toward.
    */
   protected *plungeAt(
     x: number,
-    { speed = 1.6, depth = 1.2, miss = false, fold, splash = 0, surface = false, under = false }: {
+    { speed = 1.6, depth = 1.2, miss = false, fold, splash = 0, surface = false, under = false, exit = null }: {
       speed?: number; depth?: number; miss?: boolean;
       fold?: { sweep: number; raise: number; pitch: number; twist: number; shut?: boolean };
-      splash?: number; surface?: boolean; under?: boolean;
+      splash?: number; surface?: boolean; under?: boolean; exit?: number | null;
     } = {},
   ): Script {
     // The body drops at x, head down, the bill going in a little ahead of it; in shallows too thin for the bill to
@@ -3511,10 +3528,8 @@ export abstract class Bird {
     const shown = this.world.prey;
     if (shown && this.lead && Math.hypot(shown.x - this.lead.x, shown.y - this.lead.y) < 0.01) miss = false;
     const fish = shown ?? (this.meal ? this.aimAt({ x, y: -0.6 }) && this.world.prey : null);
-    // Going under, it swims to where the bill comes to it down there, the body levelled, clear of the bottom.
-    const sunk = { x: body.x, y: Math.max(-this.size * 0.65, this.world.floorY(body.x) + this.size * 0.15) };
-    const levelled = { pitch: dive.pitch! * 0.3, head: -0.3, neck: dive.neck! };
-    const meet = under ? this.billWith(levelled, sunk, false) : { x, y: -0.6 };
+    const sunk = this.sunkAt(body.x, f);
+    const meet = under ? sunk.bill : { x, y: -0.6 };
     const swim = (dt: number) => {
       if (!fish) return;
       const k = Math.min(1, dt * 6);
@@ -3555,14 +3570,14 @@ export abstract class Bird {
       this.vel = { x: 0, y: 0 };
       yield* this.alongside(this.tween(0.25, (t) => {
         this.pos.y = from + (sunk.y - from) * t;
-        Object.assign(this.pose, { pitch: p0 + (levelled.pitch - p0) * t, head: h0 + (levelled.head - h0) * t });
+        Object.assign(this.pose, { pitch: p0 + (sunk.pose.pitch - p0) * t, head: h0 + (sunk.pose.head - h0) * t });
       }), swim);
     }
     // The last of the way to wherever the bill really went in: just under the surface, if the shallows kept the bill
     // from going deeper.
     const bill = this.billTip();
     const at = under ? bill : { x: bill.x, y: clamp(bill.y, -0.6, -0.3) };
-    if (fish) {
+    if (fish && !(under && Math.hypot(at.x - fish.x, at.y - fish.y) < 0.3)) {
       const from = { x: fish.x, y: fish.y };
       yield* this.tween(Math.max(0.1, Math.hypot(at.x - from.x, at.y - from.y) / 10), (t) => Object.assign(fish, { x: from.x + (at.x - from.x) * t, y: from.y + (at.y - from.y) * t }));
     }
@@ -3570,7 +3585,7 @@ export abstract class Bird {
     else if (!under) this.world.burst('splash', body.x, 0, 12);
     // Held head-down in the water while it grabs, so the bill stays on the fish.
     const held = { ...this.pose };
-    yield* this.alongside(this.wait(0.35), () => Object.assign(this.pose, held));
+    yield* this.alongside(this.wait(under ? 0.05 : 0.35), () => Object.assign(this.pose, held));
     if (!miss) this.take(Infinity, at);
     // A missed fish gets away.
     else if (fish) this.world.prey = this.lead = null;
@@ -3588,15 +3603,44 @@ export abstract class Bird {
     }
     if (under) {
       // Turns up and swims for the surface.
-      const from = this.pos.y, p0 = this.pose.pitch;
+      const from = this.pos.y, p0 = this.pose.pitch, h0 = this.pose.head;
       this.pose.sweep = 0;
+      if (exit !== null && Math.abs(exit - this.pos.x) > 0.5) this.pose.facing = exit > this.pos.x ? 1 : -1;
       yield* this.tween(0.3, (t) => {
         this.pos.y = from * (1 - t);
-        Object.assign(this.pose, { pitch: p0 + (0.8 - p0) * t, head: 0.3 * t });
+        Object.assign(this.pose, { pitch: p0 + (0.8 - p0) * t, head: h0 + (0.3 - h0) * t });
       });
     }
-    this.vel = { x: 0, y: 8 };
+    this.vel = { x: under ? 4 * this.pose.facing : 0, y: 8 };
     this.world.burst('splash', body.x, 0, 6);
+  }
+
+  /** Where a plungeAt dive with `under` that goes in at `x` facing `f` ends: the body levelled below the surface, clear of the bottom, and the bill, where the fish has to be. */
+  private sunkAt(x: number, f: 1 | -1) {
+    const pose = { pitch: -0.4, head: -0.3, neck: 0.25 };
+    const y = Math.max(-this.size * 0.65, this.world.floorY(x) + this.size * 0.15);
+    return { y, pose, bill: this.billWith({ ...pose, facing: f }, { x, y }, false) };
+  }
+
+  /** Pick a fish for a dive with `under`, facing `f` and going in between `lo` and `hi`: the one it saw, or one its bill can come right down to. Returns where to go in. */
+  protected pickFish(f: 1 | -1, lo: number, hi: number): number {
+    const seen = this.takeLead();
+    const x = seen ? clamp(seen.x - (this.sunkAt(hi, f).bill.x - hi), lo, hi) : rand(lo, hi);
+    this.aimAt(seen ?? this.sunkAt(x, f).bill);
+    return x;
+  }
+
+  /** Watch the fish while `main` runs, before diving at it from `x` facing `f`: one out of the bill's reach swims up into it. */
+  protected *watchFish(x: number, f: 1 | -1, main: Script<unknown>): Script {
+    const { bill } = this.sunkAt(x, f);
+    yield* this.alongside(main, (dt) => {
+      const fish = this.world.prey;
+      if (!fish) return;
+      const d = Math.hypot(bill.x - fish.x, bill.y - fish.y);
+      const k = Math.min(1, (5 * dt) / (d || 1));
+      fish.x += (bill.x - fish.x) * k;
+      fish.y += (bill.y - fish.y) * k;
+    });
   }
 
   /**
@@ -3851,7 +3895,7 @@ export abstract class Bird {
     for (let i = 0; i < blows; i++) {
       yield* this.poseTo({ neck: 1.1, head: 0.35, headTurn: 0.5, crest: 0.6 }, 0.16);
       yield* this.poseTo(down, 0.1);
-      yield* this.wait(0.09);
+      yield* this.wait(0.12);
     }
     yield* this.poseTo({ neck: 0.9, head: 0.1, headTurn: 0 }, 0.18);
     yield* this.wait(0.25);
@@ -3889,6 +3933,18 @@ export abstract class Bird {
     this.hold(null);
     this.pose.swallow = 0;
     yield* this.poseTo({ head: 0.3, beakOpen: 0 }, 0.2);
+  }
+
+  /** Call all the while `main` runs, a flight above all: rattle after rattle, the bill chattering open, with a breath between. */
+  protected *callThrough(main: Script<unknown>, { rattle = 1.5, breath = 0.35 }: { rattle?: number; breath?: number } = {}): Script {
+    let t = 0;
+    yield* this.alongside(main, (dt) => {
+      t += dt;
+      const on = t % (rattle + breath) < rattle;
+      this.pose.beakOpen = on ? 0.6 + 0.35 * Math.sin(t * TAU * 9) : 0;
+      if (on) this.say(this.ecology.call, 0.2);
+    }, { after: true });
+    this.pose.beakOpen = 0;
   }
 
   /** Swallow what it came up with, head back. */
