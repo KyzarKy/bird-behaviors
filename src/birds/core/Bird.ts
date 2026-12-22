@@ -123,9 +123,6 @@ export interface FlyOpts {
 
 type PerchPick = 'near' | 'far' | 'any';
 
-/** Where a bird of a rolling flock is walking to (see rollAcross). */
-const walkingTo = new WeakMap<Bird, number>();
-
 /**
  * Class Aves. Everything every bird can do lives here, written once and
  * driven by the trait tables, so a hummingbird and an eagle run the same
@@ -289,6 +286,8 @@ export abstract class Bird {
   claim: Vec | null = null;
   /** The piece of food this bird last picked to go for (see preySpot), so flockmates pick others. */
   private aim: Vec | null = null;
+  /** Where a bird of a rolling flock is walking to (see rollAcross). */
+  private walkingTo: number | null = null;
 
   /**
    * `stock` false is a bird that only plays a part in another's behavior, such as the tern a jaeger robs: it leaves the scene's food alone.
@@ -332,7 +331,7 @@ export abstract class Bird {
     const method = (this as unknown as Record<string, unknown>)[key];
     if (typeof method !== 'function') throw new Error(`${this.constructor.name} has no behavior "${key}"`);
     const p = this.pose;
-    p.kickNear = p.kickFar = p.stride = p.headThrust = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = 0;
+    p.kickNear = p.kickFar = p.stride = p.headThrust = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = p.epaulet = p.puff = 0;
     this.hold(null);
     this.world.feeders.delete(this);
     this.world.restore(this);
@@ -341,6 +340,7 @@ export abstract class Bird {
     this.rim = null;
     this.current = this.last = key;
     this.aim = null;
+    this.walkingTo = null;
     const spec = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec;
     this.foods = spec ? foodsIn(spec, this.world.habitat.id) : [];
     // Feeding ends any peek, and none start until it is over. An animal of a kind the bird eats that
@@ -689,7 +689,7 @@ export abstract class Bird {
         this.claim = { x: Math.min(front + ahead, end * dir) * dir, y: 0 };
         const up = size * 1.3;
         const opts = { land: false, ease: true };
-        const lead = () => Math.max(...f.birds.filter((o) => o !== this && o.onGround).map((o) => (walkingTo.get(o) ?? o.pos.x) * dir));
+        const lead = () => Math.max(...f.birds.filter((o) => o !== this && o.onGround).map((o) => (o.walkingTo ?? o.pos.x) * dir));
         const over = (yield* this.flyTo({ x: this.pos.x + dir * size * 0.3, y: up }, opts)) && (yield* this.flyTo({ x: front * dir, y: up }, opts)) && (yield* this.flyTo({ x: lead() * dir, y: up }, opts));
         const x = Math.min(lead() + ahead, end * dir) * dir;
         this.claim = { x, y: 0 };
@@ -704,9 +704,9 @@ export abstract class Bird {
         // In a big flock on a short strip the leader feeds where it is and only the leaps take the front on.
         if ((x - this.pos.x) * dir > 0.2 && (next < Infinity || ahead >= size * landing)) {
           // Where it is going, for a leaper to land in front of.
-          walkingTo.set(this, x);
+          this.walkingTo = x;
           yield* this.moveOnGround(x);
-          walkingTo.delete(this);
+          this.walkingTo = null;
         }
       }
       if (Math.max(...spots()) + ahead > end * dir) break;
