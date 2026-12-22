@@ -1378,17 +1378,12 @@ describe('flock mode reaches every behavior', () => {
   // stops among other places, see Flock.stops), gets each of them started by some bird within 20 minutes. One still
   // out of reach is listed here, `species (scene): key`, until its bird's PR fixes it; the list must match exactly,
   // so a fix takes its line off. A species that feeds only alone would go here too, with its source.
-  // Three kinds left (2026-12-12): a hidden food wider than a frame (caterpillars along the oak, x 44-98: the room
-  // has to hold all of a hidden animal's site), fish out on the water for a flock that never moves off the shore, and
+  // Two kinds left (2026-12-21): fish out on the water for a flock that never moves off the shore, and
   // a gull's piracy, which needs a tern with a fish.
   const EXPECTED_OUT_OF_REACH: string[] = [
-    'Black-capped Chickadee (yard): forage',
     'Bonaparte’s Gull (beach): skimDips',
-    'Bushtit (yard): forage',
     'Caspian Tern (beach): forage',
-    'Chestnut-backed Chickadee (yard): forage',
     'Common Tern (beach): forage',
-    'Golden-crowned Kinglet (yard): forage',
     'Heermann’s Gull (beach): pirate',
     'Short-billed (Mew) Gull (beach): dipFeed',
   ];

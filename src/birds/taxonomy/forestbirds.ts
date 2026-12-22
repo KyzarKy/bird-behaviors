@@ -108,7 +108,7 @@ export class ChestnutBackedChickadee extends Poecile {
     rank: 'species',
     name: 'Poecile rufescens',
     common: 'Chestnut-backed Chickadee',
-    note: 'The chickadee of wet Pacific conifer forest. Rich chestnut back and flanks and a dark brown cap. Its call is higher, faster and buzzier than a Black-capped’s.',
+    note: 'The chickadee of wet Pacific conifer forest. Rich chestnut back and flanks and a dark brown cap. Its call is higher, faster and buzzier than a Black-capped’s. In winter they roam in groups of about six to 12, often with kinglets and nuthatches.',
   };
 
   static override ecology: Partial<Ecology> = {
