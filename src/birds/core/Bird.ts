@@ -294,7 +294,7 @@ export abstract class Bird {
    */
   private lead: Vec | null = null;
   /** Where the bird would like to feed first: the animal it picked out, else one still held in a peek of the kind it eats. */
-  private takeLead(): Vec | null {
+  protected takeLead(): Vec | null {
     const p = this.world.peek;
     return this.lead ?? (p?.held && p.kind === this.meal?.kind ? peekSpot(p, this.world.habitat) : null);
   }
