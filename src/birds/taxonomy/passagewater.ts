@@ -1330,12 +1330,17 @@ export abstract class Synthliboramphus extends Alcidae {
   static override behaviors: BehaviorTable<Synthliboramphus> = {
     scurry: {
       label: 'Scurry and flush',
-      cue: 'When a boat or an eagle approaches, runs across the water with the wings whirring and then skims off just above the waves. A Marbled Murrelet flushes with a similar run but climbs and flies off higher.',
+      // alcidae.md (Ancient Murrelet second pass): takes off directly from the water [AU-ANMU], rapid wingbeats
+      // [AU-ANMU], flies low over the sea [HKBWS]; Marbled also flies off low when approached [AU-MAMU, BW-MAMU].
+      // No source for a boat or eagle as the trigger, a run across the water, or "whirring".
+      cue: 'When approached, it takes off straight from the water on rapidly beating wings and flies off low and direct over the sea. A Marbled Murrelet flushed by a boat also flies off low.',
     },
     raftTogether: {
       label: 'Raft together',
       needs: 'water',
-      cue: 'Small flocks sit close together on the water, diving and resurfacing as a group.',
+      // Small groups or flocks of up to 30 [HKBWS, BW-ANMU]; "sometimes dive nearly simultaneously" [AAB-ANMU-LH].
+      // No source for resurfacing together or for close spacing.
+      cue: 'Small flocks sit together on the water. When feeding they sometimes dive at almost the same moment.',
       flock: true,
     },
   };
@@ -1344,22 +1349,36 @@ export abstract class Synthliboramphus extends Alcidae {
     const water = this.world.habitat.water;
     if (!water) return;
     yield* this.toWater();
-    const p = this.pose;
-    const dir = this.pos.x < 75 ? 1 : -1;
-    const x0 = this.pos.x;
-    const to = clamp(x0 + dir * 10, water.from + 2, 96);
-    p.facing = dir;
-    p.wings = 'open';
-    yield* this.tween(1.4, (t) => {
-      this.pos.x = x0 + (to - x0) * t;
-      p.flap = Math.sin(t * 56);
-      p.stride = Math.sin(t * 40);
-      p.pitch = 0.25;
-      if (Math.random() < 0.3) this.world.burst('splash', this.pos.x, 0, 1, -dir);
-    });
-    yield* this.flyTo({ x: this.within(to + dir * 20, 2), y: 1.8 }, { land: false });
+    // Straight up off the water with no run [AU-ANMU], then low and direct over the sea [HKBWS].
+    // Off over the water the way there is more of it, never over the land.
+    const [lo, hi] = [water.from + 2, 96];
+    const dir = hi - this.pos.x >= this.pos.x - lo ? 1 : -1;
+    yield* this.flyTo({ x: clamp(this.pos.x + dir * 30, lo, hi), y: this.size * 0.8 }, { land: false });
     yield* this.toWater();
     yield* this.relax();
+  }
+
+  /**
+   * Feeding rounds on the water: each bird dives on its own, except in one round of three, when they all go under
+   * at almost the same moment ("sometimes dive nearly simultaneously" [AAB-ANMU-LH]).
+   */
+  override *raftTogether(): Script {
+    const start = this.world.time;
+    // A body length apart where there is room; a full flock on the beach water packs to about a quarter of that (no source gives the spacing).
+    yield* super.raftTogether(false, { spacing: 1, then: () => this.feedRounds(start) });
+  }
+
+  private *feedRounds(start: number): Script {
+    const home = this.pos.x;
+    // In one of the two rounds one by one, a bird may sit it out, so the flock doesn't move in lockstep.
+    const skip = Math.random() < 0.3 ? (Math.random() < 0.5 ? 0 : 2) : -1;
+    for (const [k, at] of [8, 15, 22].entries()) {
+      if (k === skip) continue;
+      const when = start + at + (k === 1 ? rand(0, 0.3) : rand(-2.5, 2.5));
+      yield* this.wait(Math.max(0, when - this.world.time));
+      yield* this.diveUnder(this.diveTime, this.surfaceBeside(), this.diveLeap);
+      yield* this.moveOnGround(home, 1, true);
+    }
   }
 }
 

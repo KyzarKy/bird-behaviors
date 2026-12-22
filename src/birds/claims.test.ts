@@ -1875,6 +1875,38 @@ const CLAIMS: Claim[] = [
       expect(apart(birds, inShrub, size), 'nearest two in the shrub, body lengths').toBeGreaterThanOrEqual(MIN_GAP);
     },
   },
+  {
+    species: 'Ancient Murrelet', scene: 'beach', behavior: 'scurry',
+    claim: 'Takes off straight from the water on rapidly beating wings and flies off low and direct over the sea',
+    check({ rows, size }) {
+      const up = rows.findIndex((r) => r.state === 'air');
+      expect(up, 'takes off').toBeGreaterThan(0);
+      // No run first: still on the water for the last second and a half before it lifts off, no feet pattering.
+      const before = rows.slice(0, up).filter((r) => r.t >= rows[up].t - 1.5);
+      const xs = before.map((r) => r.x);
+      expect((Math.max(...xs) - Math.min(...xs)) / size, 'no run across the water, body lengths').toBeLessThanOrEqual(1);
+      expect(before.every((r) => r.patter === 0), 'no pattering').toBe(true);
+      const air = rows.filter((r) => r.state === 'air');
+      expect(Math.max(...air.map((r) => r.alt)) / size, 'low, under a body length and a half up').toBeLessThanOrEqual(1.5);
+      // Direct: one way only, never doubling back.
+      const dx = Math.sign(air.at(-1)!.x - air[0].x);
+      expect(air.every((r, i) => i === 0 || (r.x - air[i - 1].x) * dx >= -0.01), 'direct').toBe(true);
+      expect(Math.abs(air.at(-1)!.x - air[0].x) / size, 'flies off').toBeGreaterThanOrEqual(3);
+    },
+  },
+  {
+    species: 'Ancient Murrelet', scene: 'beach', behavior: 'raftTogether',
+    claim: 'When feeding they sometimes dive at almost the same moment',
+    check({ birds }) {
+      // Each bird's dives (afloat to under); a round in which every bird goes under within 0.6 s of the first bird's
+      // dive, and another round in which they don't.
+      const dives = birds.map((b) => b.rows.filter((r, i) => i > 0 && r.state === 'under' && b.rows[i - 1].state !== 'under').map((r) => r.t));
+      for (const d of dives) expect(d.length, 'each bird dives to feed').toBeGreaterThanOrEqual(2);
+      const all = (t: number) => dives.every((d) => d.some((u) => Math.abs(u - t) <= 0.6));
+      expect(dives[0].filter(all).length, 'a round when all go under at almost the same moment').toBeGreaterThanOrEqual(1);
+      expect(dives[0].some((t) => !all(t)), 'other rounds one by one ("sometimes")').toBe(true);
+    },
+  },
 ];
 
 /** Frames with all of a flock but one at `where`. */
