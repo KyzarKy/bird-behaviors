@@ -5,7 +5,7 @@
  */
 import { clamp, rand } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants, Vec } from '../core/traits';
-import { Passeriformes, Poecile, Turdidae } from './passeriformes';
+import { Passeriformes, RedBreastedNuthatch, Turdidae } from './passeriformes';
 
 /** Open-and-close the bill n times, the same gesture `sing` uses. */
 function* trill(bird: { pose: { beakOpen: number } }, poseTo: (to: { beakOpen: number }, s: number) => Script, n: number): Script {
@@ -17,6 +17,114 @@ function* trill(bird: { pose: { beakOpen: number } }, poseTo: (to: { beakOpen: n
 }
 
 // ================================================================== Paridae
+
+export abstract class Paridae extends Passeriformes {
+  static override taxon: Taxon = {
+    rank: 'family',
+    name: 'Paridae',
+    common: 'Chickadees and titmice',
+    note: 'Tiny, round, restless acrobats that never sit still, with strong feet for hanging at any angle. The core of every winter mixed flock.',
+  };
+
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 7, agility: 0.85, flapRate: 25, flapDuty: 0.5, cyclePeriod: 0.34 };
+  static override ecology: Partial<Ecology> = { flockSize: 6, perches: ['branch', 'twig', 'shrub'] };
+  static override look: Partial<Look> = { build: 0.75, headSize: 1.15, beakLength: 0.3, tailLength: 0.55 };
+
+  static override behaviors: BehaviorTable<Paridae> = {
+    forage: {
+      eats: 'leafBugs',
+      label: 'Glean upside down',
+      cue: 'Flits to the very tip of a twig and swings underneath it to pick caterpillars and insect eggs from the buds. Few other birds this size feed hanging by their feet.',
+    },
+    seedHammer: {
+      eats: 'cones',
+      label: 'Hammer open a seed',
+      feeding: true,
+      cue: 'Takes a conifer seed to a branch, holds it between its feet and hammers it open with its bill.',
+    },
+    feedTogether: {
+      eats: 'treeBugs',
+      label: 'Move through the trees together',
+      cue: 'In winter small flocks, often joined by kinglets and nuthatches, work through the trees together, calling to keep in touch as they hang from twigs and pick insects from needles, twigs and bark, then make short flights on to the next tree.',
+      feeding: true,
+      flock: true,
+    },
+  };
+
+  override forage(): Script {
+    return this.hangGlean();
+  }
+
+  *hangGlean(): Script {
+    for (let visit = 0; visit < 2; visit++) if (!(yield* this.hangAtTwig())) break;
+    yield* this.toPerch(['branch']);
+    yield* this.relax();
+  }
+
+  /** One visit to a twig tip: under it, the head curled up to the leaf, then upright again. False if no piece is free. */
+  protected *hangAtTwig(): Script<boolean> {
+    const reach = { neck: 0.2, head: -0.8 };
+    const leaf = this.pieceInReach(reach, true);
+    if (!leaf) return false;
+    yield* this.reachFor(leaf, reach, { hang: true, bites: Math.ceil(rand(2, 4)), hold: 0.5 });
+    yield* this.wait(rand(0.3, 0.6));
+    yield* this.poseTo({ rotation: 0 }, 0.18);
+    yield* this.wait(0.2);
+    return true;
+  }
+
+  /** Two kinglets and a nuthatch: the commonest company of a winter chickadee flock (research/birds/paridae.md). */
+  override *feedTogether(): Script {
+    const guests = () => [new GoldenCrownedKinglet(this.world, false), new GoldenCrownedKinglet(this.world, false, 'female'), new RedBreastedNuthatch(this.world, false)];
+    yield* this.treeToTree(() => this.hangAtTwig(), { guests });
+  }
+
+  *seedHammer(): Script {
+    // A seed out of a cone on the fir, and off to a branch to hammer it open.
+    const reach = { pitch: -0.2, neck: 0.1, head: -0.6 };
+    const cone = this.pieceInReach(reach);
+    if (!cone) return yield* this.settle();
+    yield* this.reachFor(cone, reach, { bites: 3, hold: Infinity });
+    yield* this.wait(0.2);
+    yield* this.toPerch(['branch']);
+    yield* this.hammerHeld({ pitch: -0.4, neck: -1.5, head: -2.1 });
+    yield* this.relax();
+  }
+}
+
+export abstract class Poecile extends Paridae {
+  static override taxon: Taxon = {
+    rank: 'genus',
+    name: 'Poecile',
+    common: 'Chickadees',
+    note: 'Dark cap, dark bib, white cheek. The call names the bird, and more “dee” notes on the end mean a more dangerous predator nearby.',
+  };
+
+  static override look: Partial<Look> = { head: '#f4f1ea', throat: '#1d1a18', beak: '#111111', legs: '#4a4f57' };
+}
+
+export class ChestnutBackedChickadee extends Poecile {
+  static override taxon: Taxon = {
+    rank: 'species',
+    name: 'Poecile rufescens',
+    common: 'Chestnut-backed Chickadee',
+    note: 'The chickadee of wet Pacific conifer forest. Rich chestnut back and flanks and a dark brown cap. Its call is higher, faster and buzzier than a Black-capped’s.',
+  };
+
+  static override ecology: Partial<Ecology> = {
+    // Alaska's chickadees roam in winter groups of six to 12 (Alaska Department of Fish and Game).
+    flockSize: 12, call: 'tsick-a-zee-zee', song: 'thin, buzzy chips (no whistled song)', presence: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3] };
+
+  static override look: Partial<Look> = {
+    length: 0.12,
+    body: '#8a4b2a',
+    belly: '#ece7dd',
+    cap: '#3b2a22',
+    wing: '#6b6e72',
+    tail: '#5d6064',
+  };
+}
+
 
 export class BlackCappedChickadee extends Poecile {
   static override taxon: Taxon = {
@@ -59,7 +167,9 @@ export class BlackCappedChickadee extends Poecile {
       this.say('♪ fee-bee', 1.6);
       yield* this.poseTo({ beakOpen: 0.7, head: 0.6 }, 0.1);
       yield* this.wait(0.45);
-      yield* this.poseTo({ head: 0.35 }, 0.08);
+      // The bill all but shuts between the two notes: two whistles, not one that slides.
+      yield* this.poseTo({ beakOpen: 0.1 }, 0.05);
+      yield* this.poseTo({ beakOpen: 0.7, head: 0.35 }, 0.08);
       yield* this.wait(0.45);
       yield* this.poseTo({ beakOpen: 0, head: 0.5 }, 0.1);
       yield* this.wait(0.9);

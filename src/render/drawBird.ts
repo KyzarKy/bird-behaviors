@@ -332,7 +332,7 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
   shape(ctx, k.eye, () => ctx.arc(hr * 0.3, hr * 0.2, eye, 0, TAU), false);
   if (k.eye !== '#111111') shape(ctx, '#111', () => ctx.arc(hr * 0.3, hr * 0.2, eye * 0.5, 0, TAU), false);
 
-  if (p.carry && !p.carryInFeet) {
+  if (p.carry && !p.carryInFeet && !p.underfoot) {
     ctx.translate(hr * 0.75 + len * 0.9, 0);
     drawItem(ctx, p.carry, bird.size);
   }
@@ -437,6 +437,13 @@ export function drawBird(ctx: Ctx, bird: Bird) {
       ctx.moveTo(fx - L * 0.03, fy);
       ctx.lineTo(fx + L * 0.09, fy);
       ctx.stroke();
+    }
+    // Held down between the feet, standing a little proud of the perch.
+    if (p.carry && p.underfoot) {
+      ctx.save();
+      ctx.translate(L * 0.09, L * 0.03);
+      drawItem(ctx, p.carry, L * 1.4);
+      ctx.restore();
     }
   }
 

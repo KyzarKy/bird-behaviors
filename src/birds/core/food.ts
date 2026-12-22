@@ -27,6 +27,7 @@ export type FoodKind =
   | 'barkBugs'
   | 'galls'
   | 'leafBugs'
+  | 'treeBugs'
   | 'swarm'
   | 'sandCritters'
   | 'clams'
@@ -70,6 +71,7 @@ export const FOODS: Record<FoodKind, FoodSpec> = {
   // The gall is drawn on its stem and stays there; the bird digs out the larva inside.
   galls: { item: 'insect' },
   leafBugs: { item: 'caterpillar', hidden: true },
+  treeBugs: { item: 'caterpillar', hidden: true },
   swarm: { item: 'insect', onWing: true },
   sandCritters: { item: 'crab', hidden: true },
   clams: { item: 'clam' },
@@ -189,6 +191,22 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
       x: [44, 98],
       y: 18,
       units: [[70.6, 16.5], [71.9, 17], [74.4, 20.6], [75.8, 21.2], [96.6, 18.5], [97.8, 18.9], [79, 21.6], [92.5, 23.6], [45.2, 3.6], [46.5, 5.4], [50.5, 6.8], [54, 4.4]].map(([x, y]) => ({ x, y })),
+    },
+    // Through whole trees, for a flock working from one to the next (chickadees; research/birds/paridae.md): on the fir at
+    // the tips of its needles, mostly down its open side, where a bird hanging there shows; under the bark of the snag's
+    // limb; and on the oak under its low limbs and through its crown. A food of its own, so the birds that take leafBugs
+    // keep to the low limbs and the shrub.
+    treeBugs: {
+      x: [4, 98],
+      y: 23,
+      units: [
+        [16.8, 11.6], [18.9, 13.4], [20.2, 15.6], [20.7, 18], [20.4, 20.6], [19.4, 23], [18.6, 25.4], [18.4, 27.8], [17.6, 30.2], [17.6, 32.4], [17, 34.8], [15.4, 37],
+        [4.8, 16.5], [5, 20.8], [4.8, 26.5], [6.8, 33], [9, 11.2], [12.8, 10.6],
+        [33.6, 24.7], [35.2, 25.7], [36.8, 26.6],
+        [71.9, 17], [70.6, 16.5], [74.4, 20.6], [83.4, 16.7], [80.8, 17.7], [78.2, 18.8], [75.8, 19.9],
+        [88.6, 19], [91.2, 20.4], [93.8, 21.9], [96.6, 18.5], [97.4, 24.5],
+        [72.6, 25.5], [73.6, 29.6], [76.5, 24], [77.5, 31.8], [80.5, 27.5], [82.8, 23.6], [84.4, 32], [86.2, 26.4], [89.6, 24], [90.2, 30], [93.4, 26.4], [95, 31.6],
+      ].map(([x, y]) => ({ x, y })),
     },
     swarm: { x: [42, 52], y: 15, spread: 2.5 },
     voles: { x: [16, 44], y: 0 },

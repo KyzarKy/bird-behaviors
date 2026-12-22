@@ -1,7 +1,7 @@
 import { foodsIn, FOODS, type FoodKind, type FoodSite, type FoodSpec } from './food';
 import { behaviorsOf, resolveTraits, variantsOf, type BirdClass } from './reflect';
 import type { BehaviorTable, Ecology, FlightProfile, Item, Look, PerchKind, Script, Taxon, Variant, Variants, Vec } from './traits';
-import { FRAME, type Box, type Flock } from './Flock';
+import { Flock, FRAME, type Box } from './Flock';
 import { recorder } from './record';
 import { DEEP, peekSpot, SHELVE, STAGE, type Perch, type Trunk, type World } from './World';
 
@@ -103,6 +103,8 @@ export interface Pose {
   puff: number;
   carry: Item | null;
   carryInFeet: boolean;
+  /** What it carries is held down on the perch between its feet, to be hammered (see Bird.hammerHeld). */
+  underfoot: boolean;
   speech: string | null;
 }
 
@@ -310,6 +312,7 @@ export abstract class Bird {
       wings: 'folded',
       carry: null,
       carryInFeet: false,
+      underfoot: false,
       speech: null,
       ...this.restingPose(),
     };
@@ -335,8 +338,7 @@ export abstract class Bird {
     this.hold(null);
     this.world.feeders.delete(this);
     this.world.restore(this);
-    this.others = null;
-    this.party = [];
+    this.dismiss();
     this.rim = null;
     this.current = this.last = key;
     this.aim = null;
@@ -480,7 +482,7 @@ export abstract class Bird {
   /**
    * The part of `site` in the box: what a bird in a flock feeds from. Null if too little of it is there, or it is
    * too high or low, or too narrow for a run through it (food taken on the wing), or the food is a hidden animal
-   * that could show anywhere along the site and the site is not all in the box.
+   * that could show anywhere along the site (it has no places of its own) and the site is not all in the box.
    */
   private boxSite(site: FoodSite, { hidden, onWing }: Partial<FoodSpec> = {}): FoodSite | null {
     const b = this.box;
@@ -489,7 +491,7 @@ export abstract class Bird {
     const hi = Math.min(site.x[1], b.x[1]);
     const y = site.onBottom ? -DEEP : site.y;
     // No slack above: the box's top already leaves just the room a bird's head takes in the frame.
-    if (hi - lo < (onWing ? 10 : 3) || y < b.y[0] - 3 || y > b.y[1] || (hidden && (lo > site.x[0] || hi < site.x[1]))) return null;
+    if (hi - lo < (onWing ? 10 : 3) || y < b.y[0] - 3 || y > b.y[1] || (hidden && !site.units && (lo > site.x[0] || hi < site.x[1]))) return null;
     const stand: [number, number] | undefined = site.stand && [Math.max(lo, site.stand[0]), Math.min(hi, site.stand[1])];
     if (stand && stand[1] - stand[0] < 2) return null;
     const units = site.units?.filter((u) => u.x >= lo && u.x <= hi && u.y <= b.y[1]);
@@ -547,8 +549,7 @@ export abstract class Bird {
       if (this.current) {
         this.hold(null);
         this.world.restore(this);
-        this.others = null;
-        this.party = [];
+        this.dismiss();
       }
       this.meal = this.lead = this.aim = null;
       this.foods = [];
@@ -737,6 +738,100 @@ export abstract class Bird {
     if (!f || f.birds[0] !== this || !units?.length) return;
     const mid = (v: number[]) => v.sort((a, b) => a - b)[v.length >> 1];
     f.moveTo(mid(units.map((u) => u.x)), mid(units.map((u) => u.y)));
+  }
+
+  /** The other birds in the behavior's story go, and with them whatever they were feeding on. */
+  dismiss() {
+    for (const o of this.party) {
+      this.world.feeders.delete(o);
+      this.world.restore(o);
+    }
+    this.others = null;
+    this.party = [];
+  }
+
+  /** The middle of each tree a food in pieces is in, left to right: pieces over 15 apart are in different trees. */
+  private groves(): Vec[] {
+    const units = [...(this.world.food.find((k) => k.kind === this.meal?.kind)?.units ?? [])].sort((a, b) => a.x - b.x);
+    const trees: Vec[][] = [];
+    units.forEach((u, i) => (i && u.x - units[i - 1].x < 15 ? trees[trees.length - 1].push(u) : trees.push([u])));
+    const mid = (v: number[]) => (Math.min(...v) + Math.max(...v)) / 2;
+    return trees.map((t) => ({ x: mid(t.map((u) => u.x)), y: mid(t.map((u) => u.y)) }));
+  }
+
+  /**
+   * A flock working through the trees: `seconds` in each of `trees`, the nearest first, every bird making `visit` after
+   * visit (false when nothing is free) with a contact call every third one, and each flying on to the next tree as it
+   * finishes where it is. The flock's first bird moves the room (see Flock.moveTo). `guests`, birds of other species
+   * that travel with it, come in from the near edge, forage their own way in the flock's room, and leave at the end.
+   */
+  protected *treeToTree(visit: () => Script<boolean>, { seconds = 9, trees = 2, guests }: { seconds?: number; trees?: number; guests?: () => Bird[] } = {}): Script {
+    const f = this.flock;
+    if (!f) return void (yield* visit());
+    const start = this.world.time;
+    const me = f.birds.indexOf(this);
+    const away = () => this.party.forEach((g) => {
+        const to = { x: g.pos.x < STAGE.width / 2 ? -15 : STAGE.width + 15, y: g.pos.y + 2 };
+        g.script = (function* (): Script {
+          yield* g.flyTo(to, { land: false });
+        })();
+      });
+    let mixed: Flock | null = null;
+    if (me === 0) {
+      const c = f.center().x;
+      const route = this.groves().sort((a, b) => Math.abs(a.x - c) - Math.abs(b.x - c)).slice(0, trees);
+      let leg = -1;
+      const go = () => {
+        f.moveTo(route[++leg].x, route[leg].y);
+        if (mixed) mixed.area = f.area;
+        for (const g of this.party) this.forageAlong(g);
+      };
+      go();
+      this.party = guests?.() ?? [];
+      if (this.party.length) {
+        // Guests keep to the flock's room and clear of its birds, but the flock is not theirs to lead or count.
+        mixed = new Flock(this.party[0]);
+        mixed.birds = [...this.party, ...f.birds];
+        mixed.area = f.area;
+        const left = route[0].x < STAGE.width / 2;
+        this.party.forEach((g, i) => {
+          g.flock = mixed;
+          g.pos = { x: left ? -11 - 3 * i : STAGE.width + 11 + 3 * i, y: route[0].y + 3 * (i - 1) };
+          g.pose.facing = left ? 1 : -1;
+          g.airborne = true;
+          this.forageAlong(g);
+        });
+      }
+      this.others = (dt) => {
+        if (leg < route.length - 1 && this.world.time - start >= seconds * (leg + 1)) go();
+        for (const g of this.party) {
+          if (mixed!.away && offStage(g)) continue;
+          g.update(dt);
+          if (!g.current && !mixed!.away) this.forageAlong(g);
+        }
+      };
+    }
+    yield* this.wait(this.stagger * 1.5 + 0.05);
+    for (let i = me; this.world.time - start < seconds * trees; i++) {
+      const fed = yield* visit();
+      if (i % 3 === 0) yield* this.callOut();
+      if (!fed) {
+        if (!this.inBox(this.pos)) yield* this.toPerch();
+        yield* this.lookAround(0.5);
+      }
+    }
+    if (mixed) {
+      (mixed as Flock).away = true;
+      away();
+      for (let t = 0; t < 6 && !this.party.every(offStage); t += 0.25) yield* this.wait(0.25);
+    }
+    yield* this.relax();
+  }
+
+  /** Sets `guest` foraging its own way, a gleaner on the pieces of this bird's food in the room (see treeToTree). */
+  private forageAlong(guest: Bird) {
+    guest.perform('forage');
+    if (guest.meal && this.meal) guest.meal = guest.mealOf(this.meal.kind);
   }
 
   /** How this bird feeds when the whole flock feeds together (see feedTogether): its own forage, unless that needs a partner. */
@@ -2644,7 +2739,11 @@ export abstract class Bird {
    * insects in the bark), and with `next`, not the one it is on.
    */
   protected findTrunk(next = false): Trunk | null {
-    const trunks = this.world.habitat.trunks.filter((t) => t.climb);
+    const all = this.world.habitat.trunks.filter((t) => t.climb);
+    // In a flock, one in its room, bark and all, if there is one.
+    const box = this.box;
+    const inRoom = box ? all.filter((t) => t.x >= box.x[0] && t.x <= box.x[1] && t.climb![1] >= box.y[0] + 1) : [];
+    const trunks = inRoom.length ? inRoom : all;
     const m = this.mealRange();
     const fed = m ? trunks.filter((t) => t.x >= m[0] - 3 && t.x <= m[1] + 3) : [];
     const pick = (ts: Trunk[]) => ts[Math.floor(Math.random() * ts.length)];
@@ -2730,9 +2829,10 @@ export abstract class Bird {
     if (item) this.hold(item, hold);
   }
 
-  /** Hold an item in the bill or feet for `seconds`, or let go with null. */
-  protected hold(item: Item | null, seconds = Infinity) {
+  /** Hold an item in the bill or feet for `seconds`, or let go with null. With `underfoot`, down on the perch between the feet. */
+  protected hold(item: Item | null, seconds = Infinity, underfoot = false) {
     this.pose.carry = item;
+    this.pose.underfoot = !!item && underfoot;
     this.pose.carryInFeet = !!item && this.takesInFeet;
     this.holdTimer = item ? seconds : 0;
   }
@@ -3187,6 +3287,35 @@ export abstract class Bird {
       yield* this.wait(0.25);
     }
     this.hold(null);
+  }
+
+  /**
+   * Put what it carries in the bill down on the perch between its feet and hammer it open: `bursts` of `blows`, the bill
+   * coming down on it each time in the pose `strike` (the one in which this bird's bill reaches its own feet), a look
+   * round after each, then the kernel swallowed. Chickadees; titmice and jays hold a seed or an acorn the same way.
+   */
+  protected *hammerHeld(strike: Partial<NumericPose>, { bursts = 3, blows = 5 }: { bursts?: number; blows?: number } = {}): Script {
+    const item = this.pose.carry;
+    if (!item) return;
+    const rest = this.restingPose() as Record<string, number>;
+    // Drawn back from the seed between blows, still bent over it.
+    const back = Object.fromEntries(Object.entries(strike).map(([k, v]) => [k, v + (rest[k] - v) * 0.35]));
+    yield* this.poseTo(strike, 0.25);
+    this.hold(item, Infinity, true);
+    yield* this.wait(0.2);
+    for (let i = 0; i < bursts; i++) {
+      for (let hit = 0; hit < blows; hit++) {
+        yield* this.poseTo(back, 0.07);
+        yield* this.poseTo(strike, 0.05);
+      }
+      const at = this.billTip();
+      this.world.burst('chip', at.x, at.y, 2, 0, { speed: 0.5 });
+      yield* this.relax(0.15);
+      yield* this.lookAround(0.5);
+    }
+    // Picks the kernel out and swallows it.
+    yield* this.poseTo(strike, 0.15);
+    yield* this.swallowCatch();
   }
 
   /** Swallow what it came up with, head back. */

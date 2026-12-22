@@ -514,114 +514,6 @@ export class AmericanRobin extends Turdus {
   };
 }
 
-// ================================================================== Paridae
-
-export abstract class Paridae extends Passeriformes {
-  static override taxon: Taxon = {
-    rank: 'family',
-    name: 'Paridae',
-    common: 'Chickadees and titmice',
-    note: 'Tiny, round, restless acrobats that never sit still, with strong feet for hanging at any angle. The core of every winter mixed flock.',
-  };
-
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 7, agility: 0.85, flapRate: 25, flapDuty: 0.5, cyclePeriod: 0.34 };
-  static override ecology: Partial<Ecology> = { flockSize: 6, perches: ['branch', 'twig', 'shrub'] };
-  static override look: Partial<Look> = { build: 0.75, headSize: 1.15, beakLength: 0.3, tailLength: 0.55 };
-
-  static override behaviors: BehaviorTable<Paridae> = {
-    forage: {
-      eats: 'leafBugs',
-      label: 'Glean upside down',
-      cue: 'Flits to the very tip of a twig and swings underneath it to pick caterpillars and insect eggs from the buds. Few other birds this size feed hanging by their feet.',
-    },
-    seedHammer: {
-      eats: 'seedHeads',
-      label: 'Hammer open a seed',
-      feeding: true,
-      cue: 'Takes one seed and leaves. On a branch it pins the seed under both feet and hammers it open with its bill; it never sits on a seed head cracking seeds like a finch.',
-    },
-    feedTogether: {
-      eats: 'leafBugs',
-      label: 'Move through the trees together',
-      cue: 'Winter flocks work through the trees together, birds spread out a little, calling back and forth as they hang from twigs and pick insects from the bark, then drift on to the next tree.',
-      feeding: true,
-      flock: true,
-    },
-  };
-
-  override forage(): Script {
-    return this.hangGlean();
-  }
-
-  *hangGlean(): Script {
-    // Under the twig tip, the head curled up to the leaf.
-    const reach = { neck: 0.2, head: -0.8 };
-    for (let visit = 0; visit < 2; visit++) {
-      const leaf = this.pieceInReach(reach, true);
-      if (!leaf) break;
-      yield* this.reachFor(leaf, reach, { hang: true, bites: Math.ceil(rand(2, 4)), hold: 0.5 });
-      yield* this.wait(rand(0.3, 0.6));
-      yield* this.poseTo({ rotation: 0 }, 0.18);
-      yield* this.wait(0.2);
-    }
-    yield* this.toPerch(['branch']);
-    yield* this.relax();
-  }
-
-  *seedHammer(): Script {
-    // Onto a seed head, take one seed, and off to a branch to hammer it open.
-    yield* this.travelTo(this.preySpot(this.findPerch(['shrub']) ?? this.groundSpot(this.pos.x, 8)));
-    yield* this.peck(1);
-    this.hold(this.pose.carry);
-    yield* this.wait(0.2);
-    yield* this.toPerch(['branch']);
-    this.hold(null);
-    for (let i = 0; i < 3; i++) {
-      for (let hit = 0; hit < 5; hit++) {
-        yield* this.poseTo({ pitch: -0.5, neck: -0.9, head: -1.4 }, 0.05);
-        yield* this.poseTo({ pitch: -0.2, neck: -0.2, head: -0.9 }, 0.05);
-      }
-      this.world.burst('chip', this.pos.x, this.pos.y, 2);
-      yield* this.relax(0.1);
-      yield* this.lookAround(0.5);
-    }
-    yield* this.relax();
-  }
-}
-
-export abstract class Poecile extends Paridae {
-  static override taxon: Taxon = {
-    rank: 'genus',
-    name: 'Poecile',
-    common: 'Chickadees',
-    note: 'Dark cap, dark bib, white cheek. The call names the bird, and more “dee” notes on the end mean a more dangerous predator nearby.',
-  };
-
-  static override look: Partial<Look> = { head: '#f4f1ea', throat: '#1d1a18', beak: '#111111', legs: '#4a4f57' };
-}
-
-export class ChestnutBackedChickadee extends Poecile {
-  static override taxon: Taxon = {
-    rank: 'species',
-    name: 'Poecile rufescens',
-    common: 'Chestnut-backed Chickadee',
-    note: 'The chickadee of wet Pacific conifer forest. Rich chestnut back and flanks and a dark brown cap. Its call is higher, faster and buzzier than a Black-capped’s.',
-  };
-
-  static override ecology: Partial<Ecology> = {
-    // Alaska's chickadees roam in winter groups of six to 12 (Alaska Department of Fish and Game).
-    flockSize: 12, call: 'tsick-a-zee-zee', song: 'thin, buzzy chips (no whistled song)', presence: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3] };
-
-  static override look: Partial<Look> = {
-    length: 0.12,
-    body: '#8a4b2a',
-    belly: '#ece7dd',
-    cap: '#3b2a22',
-    wing: '#6b6e72',
-    tail: '#5d6064',
-  };
-}
-
 // ================================================================= Sittidae
 
 export abstract class Sittidae extends Passeriformes {
@@ -657,7 +549,9 @@ export abstract class Sittidae extends Passeriformes {
   *creepDown(): Script {
     const trunk = this.findTrunk();
     if (!trunk?.climb) return;
-    const [bottom, top] = trunk.climb;
+    const [foot, top] = trunk.climb;
+    // Along with a flock, not far down out of its room.
+    const bottom = this.box ? Math.max(foot, this.box.y[0] - this.size - 2) : foot;
     yield* this.flyToTrunk(trunk, top - 1, false);
     for (let step = 0; this.pos.y > bottom + 2; step++) {
       const y0 = this.pos.y;

@@ -4,7 +4,6 @@ import { CaliforniaQuail, Chicken } from './galliformes';
 import {
   AmericanCrow,
   AmericanRobin,
-  ChestnutBackedChickadee,
   CommonRaven,
   OliveSidedFlycatcher,
   RedBreastedNuthatch,
@@ -17,6 +16,7 @@ import {
   BrownCreeper,
   Bushtit,
   CedarWaxwing,
+  ChestnutBackedChickadee,
   GoldenCrownedKinglet,
   HermitThrush,
   HuttonsVireo,

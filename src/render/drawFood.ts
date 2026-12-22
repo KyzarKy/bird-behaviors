@@ -156,6 +156,7 @@ const BACK: Record<FoodKind, Draw> = {
   litterBugs: nothing,
   barkBugs: nothing,
   leafBugs: nothing,
+  treeBugs: nothing,
   sandCritters: nothing,
   minnows: nothing,
   baitfish: nothing,
@@ -285,6 +286,7 @@ export const PEEKS: Partial<Record<FoodKind, PeekDraw>> = {
     big(ctx, s.x, s.y);
     caterpillar(ctx, t);
   },
+  treeBugs: (ctx, p, t, world) => PEEKS.leafBugs!(ctx, p, t, world),
   ants(ctx, p, t) {
     // A file of ants out of the hill, or along the log.
     for (let i = 0; i < 5; i++) {
@@ -377,6 +379,7 @@ export const PREY: Partial<Record<FoodKind, PreyDraw>> = {
     ctx.scale(2, 2);
     caterpillar(ctx, time * 0.2);
   },
+  treeBugs: (ctx, time, world) => PREY.leafBugs!(ctx, time, world),
   ants(ctx, time) {
     ctx.translate(Math.sin(time * 2) * 0.4, 0.12);
     ctx.scale(2, 2);

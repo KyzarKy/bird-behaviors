@@ -24,6 +24,8 @@ export interface TraceRow {
   /** The foot raked furthest back or reached furthest forward (kickNear, kickFar: -1..1): a scratch. */
   kick: number;
   crest: number; tailAngle: number; tailFan: number; beakOpen: number; carry: Pose['carry'];
+  /** What it carries is held down between its feet (Pose.underfoot). */
+  underfoot: boolean;
   bill: [number, number];
   /** Tongue out past the bill tip, in stage units (straight-line, so a side swing reads a little shorter), and its swing. */
   tongue: number; tongueSide: number;
@@ -127,7 +129,7 @@ export class Tracer implements BirdTrace {
       inside: r2(bird.rim ? Math.max(0, bird.rim.y - bird.pos.y) : 0),
       kick: r2(Math.abs(p.kickNear) > Math.abs(p.kickFar) ? p.kickNear : p.kickFar),
       crest: r2(p.crest), tailAngle: r2(p.tailAngle), tailFan: r2(p.tailFan), beakOpen: r2(p.beakOpen),
-      carry: p.carry ?? null, bill: [r2(bill.x), r2(bill.y)],
+      carry: p.carry ?? null, underfoot: p.underfoot, bill: [r2(bill.x), r2(bill.y)],
       tongue: r2(p.tongue * (bird.look.tongueReach ?? 0) * (bird.size / bird.look.length)), tongueSide: r2(p.tongueSide),
       sweep: r2(p.sweep), throat: r2(p.throat), wingTilt: r2(p.wingTilt), epaulet: r2(p.epaulet), puff: r2(p.puff),
       splash: r2(Math.max(0, ...bird.world.particles.filter((q) => q.kind === 'splash').map((q) => q.y))),

@@ -2149,6 +2149,60 @@ describe('trace', () => {
   });
 });
 
+describe('Chickadees (research/birds/paridae.md)', () => {
+  for (const species of ['Chestnut-backed Chickadee', 'Black-capped Chickadee'])
+    for (const seed of SEEDS) {
+      it(`${species} (yard) seedHammer, seed ${seed}: takes a conifer seed to a branch, holds it between its feet and hammers it open with its bill`, () => {
+        const { rows, size } = traceBehavior(species, 'yard', 'seedHammer', seed);
+        const got = rows.findIndex((r) => r.carry === 'seed');
+        const [cone] = rows[got].gone;
+        expect(FOOD_SITES.yard.cones!.units!.some((u) => Math.hypot(u.x - cone[0], u.y - cone[1]) < 0.1), 'out of a cone').toBe(true);
+        expect(Math.hypot(rows[got].bill[0] - cone[0], rows[got].bill[1] - cone[1]), 'with its bill').toBeLessThan(1);
+        const held = rows.filter((r) => r.underfoot);
+        expect(held.length / 30, 'seconds it is held under the feet').toBeGreaterThan(3);
+        expect(held.every((r) => r.state === 'perch' && r.carry === 'seed' && r.x === held[0].x)).toBe(true);
+        expect(HABITATS.yard.perches.some((q) => q.kind === 'branch' && Math.hypot(q.x - held[0].x, q.y - held[0].y) < 1), 'on a branch').toBe(true);
+        // Blow after blow, the bill tip down to the seed at its feet from clear above it.
+        const at = (r: Row) => Math.hypot(r.bill[0] - r.x, r.bill[1] - r.y) < size * 0.16;
+        const blows = held.filter((r, i) => at(r) && i > 0 && !at(held[i - 1])).length;
+        expect(blows, 'blows on the seed').toBeGreaterThanOrEqual(12);
+      });
+
+      it(`${species} (yard) feedTogether, seed ${seed}: with kinglets and a nuthatch, hanging, calling, needles, twigs and bark, then on to the next tree`, () => {
+        const { birds, rows } = traceBehavior(species, 'yard', 'feedTogether', seed);
+        expect(birds.length).toBe(12);
+        const [fir, oak] = [(x: number) => x < 45, (x: number) => x > 60];
+        for (const [i, b] of birds.entries())
+          for (const tree of [fir, oak]) expect(b.rows.filter((r) => Math.abs(r.rotation) > 3 && tree(r.x)).length / 30, `bird ${i} hangs in each tree, seconds`).toBeGreaterThan(0.5);
+        // Everyone leaves the first tree for the second, and nobody goes back.
+        for (const b of birds) {
+          const hung = b.rows.filter((r) => Math.abs(r.rotation) > 3).map((r) => fir(r.x));
+          expect(hung.filter((v, i) => i > 0 && v !== hung[i - 1]).length, 'moves on once').toBe(1);
+        }
+        const calls = birds.map((b) => b.rows.filter((r, i) => r.beakOpen === 1 && b.rows[i - 1].beakOpen < 1).map((r) => r.t));
+        expect(calls.filter((c) => c.length).length, 'birds that call').toBeGreaterThanOrEqual(9);
+        expect(calls.flat().filter((t) => t < 11).length, 'calls in the first tree').toBeGreaterThanOrEqual(4);
+        expect(calls.flat().filter((t) => t >= 11).length, 'calls in the second').toBeGreaterThanOrEqual(4);
+        const taken = birds.flatMap((b) => b.rows.flatMap((r) => r.gone));
+        expect(taken.some(([x]) => x < 22), 'from the needles').toBe(true);
+        expect(taken.some(([x]) => x > 33 && x < 38), 'from the bark of the snag').toBe(true);
+        expect(taken.some(([x, y]) => x > 69 && y < 22), 'from the oak twigs').toBe(true);
+        // Two kinglets and a nuthatch, near the flock in both trees, gone past the edge at the end.
+        for (const k of [0, 1, 2])
+          for (const tree of [fir, oak]) expect(rows.filter((r) => r.others[k] && tree(r.others[k][0]) && r.others[k][0] > 0 && r.others[k][0] < 100).length / 30, `guest ${k} in each tree, seconds`).toBeGreaterThan(4);
+        const last = rows.filter((r) => r.others.length).at(-1)!.others;
+        expect(last.every(([x]) => x < -9 || x > 109), 'the guests have left').toBe(true);
+      });
+    }
+
+  for (const seed of SEEDS)
+    it(`Black-capped Chickadee (yard) feeBee, seed ${seed}: two whistled notes, the second a step lower`, () => {
+      const { rows } = traceBehavior('Black-capped Chickadee', 'yard', 'feeBee', seed);
+      const notes = rows.filter((r, i) => i > 0 && r.beakOpen >= 0.5 && rows[i - 1].beakOpen < 0.5).length;
+      expect(notes, 'three phrases of two notes').toBe(6);
+    });
+});
+
 describe('Turns: foreshortened, never a flip', () => {
   // Owner decision 2 (notes/anim-audit/HANDOFF.md): a flying bird that comes round rolls edge-on as it turns, as in a
   // level U-turn, and swaps sides only at the narrowest. A one-frame flip from side to side mid-turn is what it replaces.
