@@ -1,5 +1,5 @@
 import { Bird, rand } from '../core/Bird';
-import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
+import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants } from '../core/traits';
 
 export abstract class Passeriformes extends Bird {
   static override taxon: Taxon = {
@@ -224,9 +224,10 @@ export class AmericanCrow extends Corvus {
     rank: 'species',
     name: 'Corvus brachyrhynchos',
     common: 'American Crow',
-    note: 'The beach crows of Puget Sound were once split as “Northwestern Crow.” Square tail, steady rowing flight with no soaring, and a plain caw. Outside the nesting season they feed in loose flocks and gather at big shared roosts each night. Winter roosts sometimes number in the hundreds of thousands.',
+    note: 'The beach crows of Puget Sound were once split as “Northwestern Crow.” Square tail, steady rowing flight with no soaring, and a plain caw. Outside the nesting season they feed in loose flocks and gather at big shared roosts each night. Winter roosts sometimes number in the hundreds of thousands. Feeding groups are mostly families of 2–6, sometimes 10–100.',
   };
 
+  // Feeding groups of 2-6, sometimes 10-100 (Langley 2014).
   static override ecology: Partial<Ecology> = { flockSize: 20, scenes: { yard: 3 }, habitat: 'beach', call: 'caw! caw! caw!', presence: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3] };
   static override look: Partial<Look> = { length: 0.45 };
 
@@ -236,25 +237,39 @@ export class AmericanCrow extends Corvus {
       label: 'Drop a clam on the rocks',
       feeding: true,
       needs: 'rocks',
-      cue: 'Digs a clam at the tideline, flies straight up over rock or pavement, lets go, and follows it down. If it does not break, it goes higher.',
+      // [AU, BW] drop hard-shelled prey on rock; [ZA78] almost vertical climb, a dip before release, a dive after it,
+      // 4.36 drops a shell on average, higher over successive drops (research/birds/corvidae.md).
+      cue: 'Picks up a shellfish at the tideline, flies almost straight up over rock, dips a little and lets go, then dives after it. It drops the same shell again and again until it breaks, often a little higher each time.',
     },
     feedTogether: {
-      eats: { yard: 'grassBugs', beach: 'wrack' },
+      // Earthworms and insects [AAB-OV]; under the seaweed for amphipods on the beach [WB84]; 1-2 lookouts with a third
+      // of winter flocks [KK83]. "Loose", "walks across" and where the lookouts sit have no source (research/birds/corvidae.md).
+      eats: { yard: ['grassBugs', 'worms'], beach: ['wrack', 'grassBugs'] },
       label: 'Feed as a flock',
-      cue: 'A loose group walks across a field or beach together, picking up insects and turning over seaweed for sand hoppers, while one or two birds watch from a perch above.',
+      cue: 'A group feeds on the ground in a field or on a beach, picking up earthworms and insects and poking under seaweed for sand hoppers. Often one or two birds keep watch as lookouts while the rest feed.',
       feeding: true,
       flock: true,
     },
     flyTogether: {
       label: 'Stream to the evening roost',
-      cue: 'Late in the day crows fly in loose, straggling streams toward a shared night roost, calling as they go, small groups joining from every direction.',
-      // The roost is somewhere else: the flock flies off out of the scene, and is back after a while.
+      // [LA14, CR17] staging, then uneven arrival from every direction; winter roosts [AU, BW, AAB-OV]. Calling in
+      // flight on the way has no source (research/birds/corvidae.md).
+      cue: 'Late in the day, crows gather in trees or on open ground near the roost, then fly in in loose, uneven streams, small groups joining from every direction until the trees fill. Mostly a winter sight.',
+      // The flock flies off out of the scene to gather, and comes back to the roost trees in groups (see awayGroups).
       leaves: true,
     },
   };
 
+  protected override awayGroups = 3;
+  protected override awayRoost: PerchKind[] = ['treetop', 'branch', 'snag'];
+
   dropShellfish(): Script {
-    return this.dropOnRocks();
+    // About two body lengths higher each drop, all three within the stage; 5.23 m mean [ZA78] does not fit the stage.
+    return this.dropOnRocks({ drops: 3, rise: 6, dip: 1.5, straightUp: true });
+  }
+
+  protected override feedInFlock(): Script {
+    return this.feedWithSentinels(this.flock && this.flock.birds.length >= 8 ? 2 : 1, ['log', 'rock', 'post', 'shrub'], 1.2);
   }
 }
 
