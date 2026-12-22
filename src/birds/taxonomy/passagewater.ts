@@ -5,6 +5,7 @@
  * and families that none of those files has: coots, jaegers and pelicans.
  */
 import { Bird, clamp, rand } from '../core/Bird';
+import type { FoodKind } from '../core/food';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
 import { Anatidae, Branta, SPRING_CUE, TIGHT } from './waterfowl';
 import { Alcidae, Charadrius, Scolopacidae } from './shorebirds';
@@ -461,6 +462,7 @@ export abstract class Anser extends Anatidae {
   }
 
   *flyover(): Script {
+    if (this.flock?.away) return yield* this.travelInFormation(['off', 'pass', 'line'], this.altitude, 0.3);
     const dir = this.inward;
     this.say(this.ecology.call, 4);
     yield* this.flyTo({ x: this.mid, y: this.altitude }, { land: false });
@@ -529,7 +531,65 @@ export class GreaterWhiteFrontedGoose extends Anser {
     presence: [0, 0, 1, 2, 1, 0, 0, 0, 1, 2, 1, 0],
   };
 
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 14, flapRate: 4.5 };
+  // Cruising 17.8 m/s on average [PEN].
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 18, flapRate: 4.5 };
+
+  // Cues and their sources: research/birds/anatidae.md.
+  static override behaviors: BehaviorTable<GreaterWhiteFrontedGoose> = {
+    forage: {
+      eats: ['grass', 'fallenSeed', 'eelgrass'],
+      label: 'Feed',
+      cue: 'Walks over short grass with its head down, cropping new growth and picking up fallen seed. In shallow water it upends for weed like a dabbling duck, tail up and head straight down.',
+    },
+    flyover: {
+      label: 'Fly over, calling',
+      cue: 'A wavering line or a V crosses overhead, gabbling and laughing the whole way in high-pitched voices, and keeps going.',
+      flock: true,
+      leaves: true,
+    },
+    feedWithLookouts: {
+      eats: 'grass',
+      label: 'Graze with lookouts',
+      cue: 'The flock grazes together, and at any moment some birds have stopped to look, neck stretched up, before they go back to feeding while others look up.',
+      feeding: true,
+      flock: true,
+    },
+    flyInFormation: {
+      label: 'Take off in a V, calling',
+      cue: 'The flock lifts off, climbs into wavering lines and Vs, and calls back and forth on the way.',
+      flock: true,
+      weight: 2,
+      leaves: true,
+    },
+  };
+
+  /** Ashore and on the water, starting where it is; a flock only where its room has the food. */
+  override *forage(): Script {
+    const afloat = this.afloat;
+    const wet = this.canReach('eelgrass');
+    if (wet && afloat) yield* this.upendFor('eelgrass');
+    if (this.canReach('grass')) {
+      this.feedOn('grass');
+      yield* this.travelTo(this.foodSpot(4));
+      yield* this.crop(this.grazeBites);
+    }
+    if (this.canReach('fallenSeed')) {
+      this.feedOn('fallenSeed');
+      yield* this.crop(3);
+    }
+    yield* this.relax(0.3);
+    if (wet && !afloat) yield* this.upendFor('eelgrass');
+  }
+
+  /** Tail up and head straight down. */
+  protected override get tipAngle(): number {
+    return 1.4;
+  }
+
+  private *upendFor(plants: FoodKind): Script {
+    this.feedOn(plants);
+    yield* this.tipUp(2, true);
+  }
 
   static override look: Partial<Look> = {
     length: 0.72,

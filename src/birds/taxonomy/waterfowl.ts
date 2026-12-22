@@ -81,28 +81,42 @@ export abstract class Anatidae extends Anseriformes {
     return 16;
   }
 
-  /** Off in formation, the first bird calling. Listed by the geese and swans, which fly in Vs and lines. */
+  /** Off in formation, the first bird calling; all of them, off and back across the whole scene, with `leaves`. Listed by the geese and swans, which fly in Vs and lines. */
   *flyInFormation(): Script {
+    if (this.flock?.away) return yield* this.travelInFormation(['up', 'line'], this.formationHeight);
     yield* this.settle();
     if (this.flock?.station(this).rank === 0) this.say(this.ecology.call, 2);
     yield* this.formationFlight(this.formation, this.formationHeight);
   }
 
-  /** Feed with the flock, every fourth bird or so standing heads-up on watch for a while first. Listed by the geese. */
+  /** Feed with the flock, about a quarter of the birds at a time breaking off to look round with the neck stretched up, by turns. Listed by the geese. */
   *feedWithLookouts(): Script {
-    const st = this.flock?.station(this);
-    if (st && st.rank % 4 === 1) {
-      const rest = this.restingPose();
-      // It keeps watch from among the flock, at the food, not from wherever it was when the flock moved over to it:
-      // ashore, or out on the water with food there (Brant on eelgrass).
-      if (this.mealRange(true)) yield* this.travelTo(this.foodSpot(4));
-      else if (this.mealRange()) yield* this.toWater();
-      yield* this.settle();
-      yield* this.poseTo({ neck: rest.neck + 0.3, neckExt: rest.neckExt + 0.15, head: 0 }, 0.3);
-      yield* this.lookAround(rand(3, 6));
-      yield* this.relax();
-    }
-    yield* this.forage();
+    const TURN = 3;
+    // The first look up is after the flock has come over to the food and settled to it.
+    const start = this.world.time + 3.5;
+    const mine = start + ((this.flock?.station(this).rank ?? 0) % 4) * TURN;
+    const rest = this.restingPose();
+    const ashore = this.mealRange(true);
+    if (ashore) {
+      // A row over the food, a neck's reach past either end of it, and on foot exactly to its place.
+      const reach = this.groundReach;
+      const spot = this.rowSpot(this.world.clampLand(ashore[0] - reach), this.world.clampLand(ashore[1] + reach), 0.5, undefined, (ashore[0] + ashore[1]) / 2);
+      // Three deep, so a lookout shows over the feeding birds beside it.
+      this.depthTo = ([...this.group].sort((a, b) => a.pos.x - b.pos.x).indexOf(this) % 3) * this.size * 0.2;
+      yield* this.travelTo({ x: spot.x, y: 0 });
+      yield* this.moveOnGround(spot.x, 1, true);
+      this.pose.facing = spot.x > (ashore[0] + ashore[1]) / 2 ? -1 : 1;
+    } else yield* this.toWater();
+    const feed = function* (this: Anatidae, until: number): Script {
+      while (this.world.time < until) yield* ashore ? this.crop(1) : this.tipUp(1);
+    };
+    yield* feed.call(this, mine);
+    yield* this.settle();
+    yield* this.poseTo({ ...rest, neck: rest.neck + 0.35, neckExt: rest.neckExt + 0.3, head: 0 }, 0.3);
+    yield* this.lookAround(TURN + rand(0, 0.8));
+    yield* this.relax();
+    yield* feed.call(this, Math.max(start + 4 * TURN, this.world.time + 1.5));
+    yield* this.relax();
   }
 
   /**
