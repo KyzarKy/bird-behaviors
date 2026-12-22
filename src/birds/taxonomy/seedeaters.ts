@@ -1245,7 +1245,7 @@ export abstract class Passeridae extends Passeriformes {
       cue: 'Scrapes a hollow in dry, bare soil with its feet, settles in belly first, and flicks dust over its back with its wings. Then it shakes hard and the dust flies. Several bathe together, and the shallow hollows remain.',
     },
     feedTogether: {
-      eats: 'fallenSeed',
+      eats: 'lawnSeed',
       label: 'Feed as a flock',
       cue: 'The flock hops and pecks together for fallen seed, and crowded birds squabble over it. Startled, the flock bursts up and dives into the nearest bushes.',
       feeding: true,
@@ -1286,6 +1286,7 @@ export abstract class Passeridae extends Passeriformes {
   }
 
   protected override fliesAsOne = true;
+  protected override flockLevel = 1.5;
 
   /** A hop or two within `range` body lengths of `home` and a peck or two there. Another's helper (`eats` false) leaves the seed for the bird whose behavior it is. */
   private *hopAndPeck(home: number, range = 1, eats = true): Script {
@@ -1300,12 +1301,16 @@ export abstract class Passeridae extends Passeriformes {
    */
   protected *threaten(rival: Bird, hold = 0.6): Script {
     const dir = rival.pos.x > this.pos.x ? 1 : -1;
-    yield* this.moveOnGround(rival.pos.x - dir * this.size * 1.05, 1.2, true);
+    yield* this.moveOnGround(rival.pos.x - dir * this.size * 1.2, 1.2, true);
     this.pose.facing = dir;
     yield* this.poseTo({ pitch: 0, neck: 0.15, neckExt: 2, head: 0, crouch: 0.35, tailAngle: 0.55 }, 0.12);
     this.pose.wings = 'open';
     yield* this.poseTo({ flap: -0.45, sweep: -0.3 }, 0.12);
-    yield* this.wait(hold);
+    // Closing in on it as it threatens.
+    const x0 = this.pos.x;
+    yield* this.tween(hold, (t) => {
+      this.pos.x = x0 + dir * this.size * 0.2 * t;
+    });
     yield* this.poseTo({ flap: 0.75, tailFan: 1, beakOpen: 1 }, 0.12);
     yield* this.wait(hold);
     yield* this.moveOnGround(this.pos.x + dir * this.size * 0.5, 1.4, true);
@@ -1370,40 +1375,42 @@ export abstract class Passeridae extends Passeriformes {
     }
     over = true;
     yield* this.relax();
-    yield* this.partyLeaves();
+    yield* this.partyLeaves(() => this.hopAndPeck(home, 0.7));
+    yield* this.relax();
   }
 
-  /** Spread over the seed three deep, hopping and pecking; two pairs squabble; then, startled, all up into the shrub at once. */
+  /** Spread over the lawn three deep, hopping and pecking; two pairs squabble, one after the other; then, startled, all up into the shrub at once. */
   override *feedTogether(): Script {
     const f = this.flock;
-    const seed = this.world.site('fallenSeed');
+    const seed = this.world.site('lawnSeed');
     if (!f || !seed) {
       yield* this.toGround();
       for (let i = 0; i < 3; i++) yield* this.hopAndPeck(this.foodSpot(this.size * 1.5).x, 0.5);
       return yield* this.relax();
     }
-    const [lo, hi] = seed.x;
+    // Clear of the shrub, so they are seen to fly into it.
+    const [lo, hi] = [seed.x[0], seed.x[1] - this.size * 0.4];
     if (f.birds[0] === this) f.moveTo((lo + hi) / 2);
     const order = [...f.birds].sort((a, b) => a.pos.x - b.pos.x);
     const place = order.indexOf(this);
     const n = order.length;
     // Every bird's room has moved before any sets off, and with it the seed it can reach.
     yield* this.wait(0.05 + this.stagger);
-    this.feedOn('fallenSeed');
+    this.feedOn('lawnSeed');
     const home = lo + ((hi - lo) * (place + 0.5)) / n;
-    // The front row stands well clear of the two behind it.
-    this.depthTo = [0, 0.28, 0.62][place % 3] * this.size;
+    this.depthTo = [0, 0.4, 0.8][place % 3] * this.size;
     yield* this.travelTo({ x: home, y: 0 });
     const feed = () => this.hopAndPeck(home, 0.38);
     for (let i = 0; i < 3; i++) yield* feed();
     yield* this.regroup(() => this.peck());
-    // In the front row the middle two each drive the bird at the end off, outward, where there is room; the two rows behind stop and watch.
-    if (place === 5 && order[2]) yield* this.threaten(order[2], 1);
-    else if (place === 8 && order[11]) yield* this.threaten(order[11], 1);
-    else if (place === 2 && order[5]) yield* this.giveWay(order[5]);
-    else if (place === 11) yield* this.giveWay(order[8]);
-    else yield* this.lookAround(3.2);
-    for (let i = 0; i < 2; i++) yield* feed();
+    // In the front row the middle two, one after the other, each drive the bird at the end off, outward, where there is room; the rest feed on.
+    for (const [by, at] of [[5, 2], [8, 11]]) {
+      if (place === by && order[at]) yield* this.threaten(order[at]);
+      else if (place === at) yield* this.giveWay(order[by]);
+      else for (let i = 0; i < 2; i++) yield* feed();
+      yield* this.regroup(() => this.peck());
+    }
+    yield* feed();
     yield* this.regroup(() => this.peck());
     // Startled: heads up, and gone.
     yield* this.poseTo({ neck: 1.4, neckExt: 1.3 }, 0.08);
@@ -1418,7 +1425,7 @@ export abstract class Passeridae extends Passeriformes {
     const seat = this.flock ? this.flock.seat(this, ['shrub'], 12, this.size * 0.6, false, true) : this.findPerch(['shrub'], 'near');
     if (seat) yield* this.flyTo(seat, { speed });
     else yield* this.toPerch(['shrub']);
-    yield* this.poseTo({ cover: this.peeks() ? 0.6 : 1 }, 0.25);
+    yield* this.poseTo({ cover: this.peeks() ? 0.7 : 1 }, 0.25);
   }
 
   /** Whether this bird is one of the few of the flock in view in the shrub: up to four, clear of one another. */
@@ -1435,7 +1442,8 @@ export abstract class Passeridae extends Passeriformes {
 
   /** Several at a bare patch, a hollow each. */
   *dustBath(): Script {
-    const step = this.size * 1.1;
+    const w = this.world;
+    const step = this.size * 1.35;
     // The bare soil, or as much of it as the flock's room takes in; with none there, bare ground of their own making.
     const [lo, hi] = this.world.habitat.bare ?? [0, 0];
     const [a, b] = [Math.max(lo, this.box?.x[0] ?? lo) + this.size * 0.3, Math.min(hi, this.box?.x[1] ?? hi) - this.size * 0.3];
@@ -1444,13 +1452,19 @@ export abstract class Passeridae extends Passeriformes {
     this.joinedBy(2, function* (o, i): Script {
       bathing++;
       o.depthTo = (i + 1) * o.size * 0.12;
-      yield* o.wait(0.1 + 0.4 * i);
+      yield* o.wait(i ? 0 : 1.5);
       yield* o.bathe(o.world.clampLand(mid + (i ? 1 : -1) * step));
+      // Outward, away from the one still bathing.
+      yield* o.offHollow(i ? 1 : -1);
       bathing--;
-    });
+      yield* o.lookAround(1.5);
+      yield* o.relax();
+    }, { edge: (i) => (i ? 1 : -1) });
     yield* this.bathe(mid);
-    // Until the others are done, their hollows left beside its own.
-    for (let t = 0; t < 6 && bathing; t += 0.25) yield* this.wait(0.25);
+    // It stays where it is, clear of the others, until they are done; then their hollows are left beside its own.
+    for (const until = w.time + 6; w.time < until && bathing; ) yield* this.lookAround(0.3);
+    yield* this.offHollow(1);
+    yield* this.lookAround(1.5);
     yield* this.partyLeaves();
     yield* this.relax();
   }
@@ -1505,10 +1519,12 @@ export abstract class Passeridae extends Passeriformes {
       puff = 0.05;
       w.burst('dust', this.pos.x + rand(-0.35, 0.35) * this.size, this.size * rand(0.3, 0.6), 5, 0, { speed: 1.5, r: rand(0.15, 0.4) });
     });
-    // Off to one side: the hollow stays behind it.
-    yield* this.moveOnGround(this.within(x0 + this.size * 0.55, 3), 1, true);
-    yield* this.lookAround(1.5);
-    yield* this.relax();
+    this.pos.x = x0;
+  }
+
+  /** Hops off to one side of its hollow, which stays behind it. */
+  private *offHollow(dir: 1 | -1): Script {
+    yield* this.moveOnGround(this.within(this.pos.x + dir * this.size * 0.55, 3), 1, true);
   }
 
   /** Into the shrub together, out of sight, and chirping; then all fall silent for a while before they start again. */

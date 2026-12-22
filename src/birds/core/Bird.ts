@@ -1358,6 +1358,8 @@ export abstract class Bird {
 
   /** Whether the flock moves off as one loose flock, all in the air together, and comes down on one patch of ground (see crossAsOne), instead of each bird flying to a spot of its own. */
   protected fliesAsOne = false;
+  /** The height, in body lengths, such a flock keeps level at all the way across (a low, straight flier); null: over in a shallow arc. */
+  protected flockLevel: number | null = null;
 
   /**
    * One loose flock across the scene: the birds lift off within a second of the first, close up to a place each in the
@@ -1386,7 +1388,7 @@ export abstract class Bird {
     this.depthTo = [0, 2, 1][i % 3] * size * 0.3;
     if (!this.airborne) {
       yield* this.wait(lift);
-      yield* this.takeOff({ x: end, y: 20 });
+      yield* this.takeOff({ x: end, y: this.flockLevel === null ? 20 : size * this.flockLevel });
     }
     const from = { ...this.pos };
     const left = this.world.time - start;
@@ -1404,7 +1406,8 @@ export abstract class Bird {
       const wave = phase < flapDuty ? smooth(phase / flapDuty) : 1 - smooth((phase - flapDuty) / (1 - flapDuty));
       const joined = smooth((t - left) / 1.1);
       const landing = smooth((t - down + 1.2) / 1.2);
-      const at = { x: c0.x + (end - c0.x) * s + place.x, y: c0.y * (1 - s) + size * 2.8 * Math.sin(Math.PI * s) + place.y + bound * (wave - 0.5) };
+      const course = this.flockLevel === null ? c0.y * (1 - s) + size * 2.8 * Math.sin(Math.PI * s) : size * this.flockLevel;
+      const at = { x: c0.x + (end - c0.x) * s + place.x, y: course + place.y + bound * (wave - 0.5) };
       // One that set off ahead of the rest flies on slowly until they are up with it, never back to them (only to its own place, if it is past that).
       const togo = (home.x - this.pos.x) * dir;
       const slowest = togo < 0 ? -Infinity : Math.min(0.25 * this.cruise * dt, togo);
@@ -4001,8 +4004,8 @@ export abstract class Bird {
     return birds;
   }
 
-  /** The birds drawn for this behavior (see joinedBy) fly off one after another past the nearer edge, while this one looks round. */
-  protected *partyLeaves(): Script {
+  /** The birds drawn for this behavior (see joinedBy) fly off one after another past the nearer edge, while this one looks round, or goes on doing `meanwhile`. */
+  protected *partyLeaves(meanwhile: () => Script = () => this.lookAround(0.5)): Script {
     this.party.forEach((b, i) => {
       b.current = this.current;
       b.script = (function* (): Script {
@@ -4014,7 +4017,7 @@ export abstract class Bird {
         yield* b.wait(Infinity);
       })();
     });
-    for (let t = 0; t < 7 && !this.party.every(offStage); t += 0.25) yield* this.wait(0.25);
+    for (const until = this.world.time + 7; this.world.time < until && !this.party.every(offStage); ) yield* meanwhile();
   }
 
   /**

@@ -1421,6 +1421,7 @@ const CLAIMS: Claim[] = [
       expect(hops.length, 'hops a viewer can see').toBeGreaterThanOrEqual(6);
       expect(Math.max(...down.map((r) => r.x)) - Math.min(...down.map((r) => r.x)), 'gets about').toBeGreaterThan(size * 0.7);
       expect(takes.length, 'seeds').toBeGreaterThanOrEqual(4);
+      expect(hops[hops.length - 1].t, 'on to the end').toBeGreaterThan(rows[rows.length - 1].t - 3);
     },
   },
   {
@@ -1447,7 +1448,7 @@ const CLAIMS: Claim[] = [
     claim: 'Scrapes a hollow in bare soil with its feet, settles in belly first, flicks dust over its back, then shakes hard',
     check({ rows, size }) {
       const bare = HABITATS.yard.bare!;
-      const dug = rows.findIndex((r) => r.scrapes.some((s) => s[2] === 1));
+      const dug = rows.findIndex((r) => r.scrapes.some((s) => s[2] === 1 && Math.abs(s[0] - r.x) < 1));
       const rakes = rows.slice(0, dug + 2).filter((r, i, all) => i && r.kick > 0.6 && all[i - 1].kick <= 0.6);
       expect(rakes.length, 'digs with its feet').toBeGreaterThanOrEqual(6);
       expect(rows[dug].x > bare[0] && rows[dug].x < bare[1], 'on the bare soil').toBe(true);
@@ -1467,6 +1468,9 @@ const CLAIMS: Claim[] = [
     species: 'House Sparrow', scene: 'yard', behavior: 'dustBath',
     claim: 'Several bathe together, and the shallow hollows remain',
     check({ rows, size }) {
+      // Never one bird in front of another, coming, bathing or shaking.
+      const near = rows.filter((r) => r.state !== 'air').flatMap((r) => r.others.filter((o) => o[1] < 0.5).map((o) => Math.abs(o[0] - r.x)));
+      expect(Math.min(...near) / size, 'apart').toBeGreaterThan(0.75);
       const last = rows.filter((r) => r.others.length).pop()!;
       expect(last.scrapes.length, 'and after they have gone').toBe(3);
       expect(last.others.length === 2 && last.others.every((o) => o[0] < 0 || o[0] > 100), 'the others fly off').toBe(true);
@@ -1486,16 +1490,24 @@ const CLAIMS: Claim[] = [
       expect(Math.max(...up) - Math.min(...up), 'seconds from the first up to the last').toBeLessThan(0.4);
       const shrub = HABITATS.yard.perches.find((p) => p.kind === 'shrub')!;
       let threats = 0;
+      const posturing: number[][] = [];
       birds.forEach((b, i) => {
         const fed = b.rows.slice(0, flush[i]);
         expect(b.pecks.length, 'pecks').toBeGreaterThanOrEqual(3);
         expect(fed.some((r) => r.state === 'perch' && r.alt / size > 0.15 && r.alt / size < 0.3), 'hops').toBe(true);
         if (fed.some((r) => r.wings === 'open' && r.state === 'ground' && r.flap > 0.7 && r.beakOpen > 0.9)) threats++;
+        const shown = fed.filter((r) => r.wings === 'open' && r.state === 'ground').map((r) => r.t);
+        if (shown.length) posturing.push([shown[0], shown[shown.length - 1]]);
+        expect(Math.abs(b.rows[flush[i]].x - shrub.x) / size, 'from out in the open').toBeGreaterThan(1.5);
         const end = b.rows[b.rows.length - 1];
         expect(Math.abs(end.x - shrub.x), 'in the shrub').toBeLessThan(9);
         expect(end.cover, 'in among its leaves').toBeGreaterThanOrEqual(0.6);
       });
       expect(threats, 'squabbles').toBe(2);
+      posturing.sort((a, b) => a[0] - b[0]);
+      expect(posturing.length).toBe(2);
+      expect(posturing[1][0], 'one at a time').toBeGreaterThan(posturing[0][1]);
+      for (const [from, to] of posturing) expect(to - from, 'short').toBeLessThan(2.5);
       // No two feeding birds read as one: apart along the seed or in depth.
       expect(mergedFor(birds.map((b) => b.rows.slice(60, Math.min(...flush)).map((r) => ({ x: r.x, y: r.y - r.depth, down: r.state !== 'air' }))), size), 'longest two are drawn as one, seconds').toBeLessThan(0.4);
     },
@@ -1510,6 +1522,13 @@ const CLAIMS: Claim[] = [
       const ways = air.map((a) => Math.sign(a[a.length - 1].x - a[0].x));
       expect(ways.filter((w) => w === ways[0]).length, 'all the same way').toBeGreaterThanOrEqual(birds.length - 2);
       expect(air.every((a) => a.every((r) => r.wings === 'open')), 'wings beating').toBe(true);
+      // Straight: once up, and until it comes down, each bird keeps one height, low over the ground.
+      for (const a of air) {
+        const mid = a.filter((r) => r.t > a[0].t + 1.2 && r.t < a[a.length - 1].t - 1.4).map((r) => r.y / size);
+        expect(mid.length / 30, 'seconds across').toBeGreaterThan(0.35);
+        expect(Math.max(...mid) - Math.min(...mid), 'level').toBeLessThan(0.35);
+        expect(Math.max(...mid), 'low').toBeLessThan(2.7);
+      }
       const down = birds.map((b) => b.rows[b.rows.length - 1]).sort((a, b) => a.x - b.x);
       expect(down.every((r) => r.state === 'ground'), 'down on the ground').toBe(true);
       expect(Math.max(...down.map((r, k) => (k ? r.x - down[k - 1].x : 0))) / size, 'as one group').toBeLessThan(1);
