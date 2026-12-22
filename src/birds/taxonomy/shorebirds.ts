@@ -61,11 +61,9 @@ export abstract class Charadriidae extends Charadriiformes {
     const far = (x: number) => Math.abs(x - this.pos.x);
     const least = this.size * 0.9;
     for (let i = 0; i < this.runCount; i++) {
-      // The first place a run away that comes up, else the farthest of them.
-      const spot = () => {
-        const options = Array.from({ length: 8 }, () => this.foodSpot(this.runLength).x);
-        return options.find((q) => far(q) >= least) ?? options.reduce((a, b) => (far(b) > far(a) ? b : a));
-      };
+      // A place a run away, if there is one. Drawn once: each draw may settle on an animal it saw, so of several the
+      // bird could run to one and have its eye on another.
+      const spot = () => this.foodSpot(this.runLength, least).x;
       let x = spot();
       const m = this.mealRange(true);
       if (m && far(x) < least) {

@@ -8,10 +8,12 @@
  * ones that feed another way override `forage()`: the Zonotrichia crowned
  * sparrows hop and peck, and the Savannah Sparrow runs.
  */
-import { clamp, MIN_GAP, rand, type Bird } from '../core/Bird';
+import { type Bird, clamp, type FlyOpts, MIN_GAP, rand } from '../core/Bird';
 import { STAGE } from '../core/World';
 import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
 import { Passerellidae, Passeriformes } from './passeriformes';
+
+const TAU = Math.PI * 2;
 
 // ============================================================ Passerellidae
 
@@ -1216,54 +1218,327 @@ export abstract class Passeridae extends Passeriformes {
     note: 'Not related to the New World sparrows, only similar in looks. Stocky, thick-billed, social birds that live around people.',
   };
 
-  static override ecology: Partial<Ecology> = { flockSize: 12, perches: ['post', 'branch', 'shrub'] };
+  // Straight, with constant flapping and no gliding; usually low (research/birds/passeridae.md: ADW, NZ).
+  static override flight: Partial<FlightProfile> = { flapDuty: 1 };
+  static override ecology: Partial<Ecology> = { flockSize: 12, perches: ['post', 'branch', 'shrub'], hop: [0.8, 0.22] };
   static override look: Partial<Look> = { build: 0.75, beakLength: 0.4 };
 
   static override behaviors: BehaviorTable<Passeridae> = {
+    fly: {
+      label: 'Fly to a new spot',
+      cue: 'Flies low and straight, beating its wings all the way without a glide. A finch rises and dips.',
+      weight: 2,
+    },
+    flyTogether: {
+      label: 'Fly off together',
+      cue: 'The flock flies off together on a straight line, wings beating all the way, and lands again as a group.',
+      flock: true,
+      weight: 2,
+    },
     forage: {
       eats: 'fallenSeed',
       label: 'Hop and peck seeds',
-      cue: 'Hops about on the ground in a chattering group, picking up fallen seed and squabbling over it. Never far from buildings.',
+      cue: 'Hops about on the ground in a group, picking up fallen grass and weed seed and squabbling over it. A bird threatens another with its body level, head pushed forward, wings half open and tail up, then lifts the wings, fans the tail and opens its bill. Never far from buildings.',
     },
     dustBath: {
       label: 'Dust-bathe',
-      cue: 'Squats on bare ground, flutters the wings and shuffles in a cloud of dust. It does this in groups, and the shallow dents it makes remain.',
+      cue: 'Scrapes a hollow in dry, bare soil with its feet, settles in belly first, and flicks dust over its back with its wings. Then it shakes hard and the dust flies. Several bathe together, and the shallow hollows remain.',
     },
     feedTogether: {
-      eats: 'fallenSeed',
+      eats: 'lawnSeed',
       label: 'Feed as a flock',
-      cue: 'The flock hops and pecks together for fallen seed, chirping constantly, and flies up into the nearest hedge all at once when startled.',
+      cue: 'The flock hops and pecks together for fallen seed, and crowded birds squabble over it. Startled, the flock bursts up and dives into the nearest bushes.',
       feeding: true,
       flock: true,
       weight: 2,
     },
     chorus: {
       label: 'Chirp together in a hedge',
-      cue: 'The flock gathers inside a dense shrub and chirps together for minutes at a time, a loud social chorus that is heard long before the birds are seen.',
+      cue: 'At midday and toward evening the flock gathers inside a dense shrub and chirps together, often for an hour or more. You hear them long before you see them, and they fall silent if you come close.',
       flock: true,
+    },
+    sing: {
+      label: 'Sing',
+      cue: 'The song is a plain chirp, repeated. There is no phrase to learn.',
+    },
+    call: {
+      label: 'Call',
+      cue: 'Simple chirps, given all year by both sexes.',
+      weight: 3,
     },
   };
 
-  *dustBath(): Script {
-    yield* this.toGround(6);
-    this.pose.wings = 'open';
-    yield* this.poseTo({ crouch: 0.8, pitch: -0.1 }, 0.2);
-    for (let i = 0; i < 8; i++) {
-      yield* this.poseTo({ flap: i % 2 ? 0.7 : -0.5, roll: i % 2 ? 0.3 : -0.3 }, 0.1);
-      this.world.burst('dust', this.pos.x, 0.3, 3);
-    }
-    this.pose.wings = 'folded';
-    yield* this.relax(0.2);
-    for (let i = 0; i < 3; i++) {
-      yield* this.poseTo({ pitch: 0.3, tailFan: 0.8 }, 0.05);
-      yield* this.poseTo({ pitch: 0, tailFan: 0.2 }, 0.05);
-    }
+  /** Low: a longish flight to a low place runs level just over the ground, not up over an arc; from a tree it comes down to that first. */
+  protected override *flyOver(target: Vec, opts: FlyOpts = {}): Script<boolean> {
+    const dir = Math.sign(target.x - this.pos.x);
+    const down = Math.max(6, this.pos.y * 0.9);
+    if (target.y < 10 && Math.abs(target.x - this.pos.x) > down + 12)
+      for (const x of [this.pos.x + dir * down, target.x - dir * 6]) if (!(yield* this.flyTo({ x, y: 7 }, { ...opts, land: false }))) return false;
+    return yield* super.flyOver(target, opts);
+  }
+
+  /** Alone, across the scene to a low perch or the ground; in a flock, wherever there is room for it. */
+  override *fly(): Script {
+    if (this.flock) return yield* super.fly();
+    const low = this.pos.y < 10 ? this.findPerch(['shrub', 'post'], 'far') : null;
+    yield* this.flyOver(low && Math.abs(low.x - this.pos.x) > 25 ? low : this.groundSpot(this.mid + this.inward * 30, 6));
     yield* this.relax();
   }
 
-  /** Into the shrubs, a perch each, chirping. */
+  protected override fliesAsOne = true;
+  protected override flockLevel = 1.5;
+
+  /** A hop or two within `range` body lengths of `home` and a peck or two there. Another's helper (`eats` false) leaves the seed for the bird whose behavior it is. */
+  private *hopAndPeck(home: number, range = 1, eats = true): Script {
+    const side = this.pos.x > home ? -1 : 1;
+    yield* this.moveOnGround(this.world.clampLand(home + side * rand(0.6, 1) * range * this.size), 1, true);
+    yield* this.peck(Math.ceil(rand(1, 3)), 1, eats);
+  }
+
+  /**
+   * The threat over a seed (All About Birds): body level, head pushed forward, wings partly spread, tail up; then
+   * stronger, wings lifted, tail fanned, bill open; and a hop at `rival`.
+   */
+  protected *threaten(rival: Bird, hold = 0.6): Script {
+    const dir = rival.pos.x > this.pos.x ? 1 : -1;
+    yield* this.moveOnGround(rival.pos.x - dir * this.size * 1.2, 1.2, true);
+    this.pose.facing = dir;
+    yield* this.poseTo({ pitch: 0, neck: 0.15, neckExt: 2, head: 0, crouch: 0.35, tailAngle: 0.55 }, 0.12);
+    this.pose.wings = 'open';
+    yield* this.poseTo({ flap: -0.45, sweep: -0.3 }, 0.12);
+    // Closing in on it as it threatens.
+    const x0 = this.pos.x;
+    yield* this.tween(hold, (t) => {
+      this.pos.x = x0 + dir * this.size * 0.2 * t;
+    });
+    yield* this.poseTo({ flap: 0.75, tailFan: 1, beakOpen: 1 }, 0.12);
+    yield* this.wait(hold);
+    yield* this.moveOnGround(this.pos.x + dir * this.size * 0.5, 1.4, true);
+    yield* this.wait(0.15);
+    yield* this.relax(0.15);
+  }
+
+  /** The other side of a squabble: it shrinks down from the threat, backs off as the wings go up, then turns and flutters off. */
+  protected *giveWay(to: Bird): Script {
+    const away = this.pos.x > to.pos.x ? 1 : -1;
+    this.pose.facing = -away as 1 | -1;
+    // Until the other is in front of it and threatening.
+    for (let t = 0; t < 4 && to.pose.wings !== 'open' && to.current === this.current; t += 0.05) yield* this.wait(0.05);
+    yield* this.poseTo({ pitch: 0.3, neck: 0.5, neckExt: 0.3, crouch: 0.8 }, 0.15);
+    for (let t = 0; t < 4 && to.pose.flap <= 0.6 && to.current === this.current; t += 0.05) yield* this.wait(0.05);
+    // A hop back, still facing it.
+    const x0 = this.pos.x;
+    yield* this.tween(0.18, (t) => {
+      this.pos = { x: x0 + away * this.size * 0.3 * t, y: this.size * 0.12 * Math.sin(Math.PI * t) };
+    });
+    yield* this.wait(0.12);
+    yield* this.relax(0.05);
+    yield* this.flyOver({ x: this.within(this.pos.x + away * this.size * 1.8, 4), y: 0 }, { speed: 1.1 });
+    yield* this.lookAround(0.8);
+  }
+
+  /** In a group: others come down to feed beside it, and it drives one off a seed. */
+  override *forage(): Script {
+    // On the open part of the seed, beside the shrub, not in under it.
+    const [lo, hi] = this.mealRange(true) ?? [this.pos.x, this.pos.x];
+    const home = clamp((this.world.habitat.brush?.x[0] ?? this.pos.x) - this.size * 0.55, lo, hi);
+    yield* this.travelTo({ x: home, y: 0 });
+    let squabble: 'no' | 'wanted' | 'on' = 'no';
+    let over = false;
+    const until = this.world.time + 25;
+    const lead = this;
+    const mates = this.joinedBy(4, function* (b, i): Script {
+      // The one it squabbles with out in the open, the rest along the seed; in rows apart in depth.
+      const spot = lead.within(home + [-1.6, 1.25, 2.05, 2.85][i] * lead.size, 4);
+      b.depthTo = [0.3, 0.3, 0.6, 0.3][i] * b.size;
+      if (!b.onGround) b.depth = b.depthTo;
+      yield* b.wait([0, 0, 0.5, 1][i]);
+      yield* b.flyTo({ x: spot, y: 0 });
+      while (!over && lead.current === b.current && b.world.time < until) {
+        if (i === 0 && squabble === 'wanted') {
+          squabble = 'on';
+          yield* b.giveWay(lead);
+          squabble = 'no';
+        } else yield* b.hopAndPeck(spot, 0.4, false);
+        yield* b.wait(rand(0.1, 0.5));
+      }
+      yield* b.relax();
+    }, { edge: (i) => (i ? 1 : -1) });
+    for (let round = 0; round < 4; round++) {
+      yield* this.hopAndPeck(home, 0.7);
+      if (round !== 1 || !mates.length) continue;
+      squabble = 'wanted';
+      for (let t = 0; t < 4 && squabble !== ('on' as string); t += 0.1) yield* this.wait(0.1);
+      if (squabble === ('on' as string)) yield* this.threaten(mates[0]);
+      // The seed it won.
+      yield* this.peck(2);
+    }
+    over = true;
+    yield* this.relax();
+    yield* this.partyLeaves(() => this.hopAndPeck(home, 0.7));
+    yield* this.relax();
+  }
+
+  /** Spread over the lawn three deep, hopping and pecking; two pairs squabble, one after the other; then, startled, all up into the shrub at once. */
+  override *feedTogether(): Script {
+    const f = this.flock;
+    const seed = this.world.site('lawnSeed');
+    if (!f || !seed) {
+      yield* this.toGround();
+      for (let i = 0; i < 3; i++) yield* this.hopAndPeck(this.foodSpot(this.size * 1.5).x, 0.5);
+      return yield* this.relax();
+    }
+    // Clear of the shrub, so they are seen to fly into it.
+    const [lo, hi] = [seed.x[0], seed.x[1] - this.size * 0.4];
+    if (f.birds[0] === this) f.moveTo((lo + hi) / 2);
+    const order = [...f.birds].sort((a, b) => a.pos.x - b.pos.x);
+    const place = order.indexOf(this);
+    const n = order.length;
+    // Every bird's room has moved before any sets off, and with it the seed it can reach.
+    yield* this.wait(0.05 + this.stagger);
+    this.feedOn('lawnSeed');
+    const home = lo + ((hi - lo) * (place + 0.5)) / n;
+    this.depthTo = [0, 0.4, 0.8][place % 3] * this.size;
+    yield* this.travelTo({ x: home, y: 0 });
+    const feed = () => this.hopAndPeck(home, 0.38);
+    for (let i = 0; i < 3; i++) yield* feed();
+    yield* this.regroup(() => this.peck());
+    // In the front row the middle two, one after the other, each drive the bird at the end off, outward, where there is room; the rest feed on.
+    for (const [by, at] of [[5, 2], [8, 11]]) {
+      if (place === by && order[at]) yield* this.threaten(order[at]);
+      else if (place === at) yield* this.giveWay(order[by]);
+      else for (let i = 0; i < 2; i++) yield* feed();
+      yield* this.regroup(() => this.peck());
+    }
+    yield* feed();
+    yield* this.regroup(() => this.peck());
+    // Startled: heads up, and gone.
+    yield* this.poseTo({ neck: 1.4, neckExt: 1.3 }, 0.08);
+    yield* this.wait(0.25 + rand(0, 0.15));
+    yield* this.intoShrub(1.3);
+    yield* this.lookAround(1.5);
+    yield* this.relax();
+  }
+
+  /** With the whole flock into the nearest dense shrub, in among its leaves, most out of sight and a few looking out. */
+  protected *intoShrub(speed = 1): Script {
+    const seat = this.flock ? this.flock.seat(this, ['shrub'], 12, this.size * 0.45, false, true) : this.findPerch(['shrub'], 'near');
+    // On its seat among the leaves, no longer in a row in front of them.
+    this.depthTo = 0;
+    if (seat) yield* this.flyTo(seat, { speed });
+    else yield* this.toPerch(['shrub']);
+    yield* this.poseTo({ cover: this.peeks() ? 0.7 : 1 }, 0.25);
+  }
+
+  /** Whether this bird is one of the few of the flock in view in the shrub: up to four, clear of one another. */
+  private peeks(): boolean {
+    const seen: Vec[] = [];
+    for (const b of this.flock?.birds ?? [this]) {
+      const at = b.claim ?? b.pos;
+      if (seen.length === 4 || seen.some((q) => Math.hypot(q.x - at.x, q.y - at.y) < this.size * 0.85)) continue;
+      if (b === this) return true;
+      seen.push(at);
+    }
+    return false;
+  }
+
+  /** Several at a bare patch, a hollow each. */
+  *dustBath(): Script {
+    const w = this.world;
+    const step = this.size * 1.35;
+    // The bare soil, or as much of it as the flock's room takes in; with none there, bare ground of their own making.
+    const [lo, hi] = this.world.habitat.bare ?? [0, 0];
+    const [a, b] = [Math.max(lo, this.box?.x[0] ?? lo) + this.size * 0.3, Math.min(hi, this.box?.x[1] ?? hi) - this.size * 0.3];
+    const mid = b - a > step ? clamp((a + b) / 2, a, b) : this.inBoxX(this.pos.x);
+    let bathing = 0;
+    this.joinedBy(2, function* (o, i): Script {
+      bathing++;
+      o.depthTo = (i + 1) * o.size * 0.12;
+      yield* o.wait(i ? 0 : 1.5);
+      yield* o.bathe(o.world.clampLand(mid + (i ? 1 : -1) * step));
+      // Outward, away from the one still bathing.
+      yield* o.offHollow(i ? 1 : -1);
+      bathing--;
+      yield* o.lookAround(1.5);
+      yield* o.relax();
+    }, { edge: (i) => (i ? 1 : -1) });
+    yield* this.bathe(mid);
+    // It stays where it is, clear of the others, until they are done; then their hollows are left beside its own.
+    for (const until = w.time + 6; w.time < until && bathing; ) yield* this.lookAround(0.3);
+    yield* this.offHollow(1);
+    yield* this.lookAround(1.5);
+    yield* this.partyLeaves();
+    yield* this.relax();
+  }
+
+  /** One bird's dust bath at `x` (research/birds/passeridae.md: OMW-D, NWF, SPI, DUST). */
+  private *bathe(x: number): Script {
+    const p = this.pose;
+    const w = this.world;
+    const rest = this.restingPose();
+    if (this.onGround && Math.abs(x - this.pos.x) < 12) yield* this.moveOnGround(x, 1, true);
+    else yield* this.flyTo({ x, y: 0 });
+    // Digs with its feet, the earth flying out behind.
+    const hollow = w.scrape(this.pos.x, this.size * 0.9, this.depth);
+    for (let i = 0; i < 8; i++) {
+      const foot = i % 2 ? 'kickNear' : 'kickFar';
+      yield* this.poseTo({ [foot]: -0.4, pitch: -0.15, crouch: 0.25 }, 0.06);
+      yield* this.poseTo({ [foot]: 0.9 }, 0.08);
+      w.burst('dust', this.pos.x - p.facing * this.size * 0.25, 0.1, 3, -0.5 * p.facing, { speed: 0.8 });
+      hollow.deep = (i + 1) / 8;
+      yield* this.poseTo({ [foot]: 0 }, 0.06);
+    }
+    // Belly down, tail and flight feathers fanned.
+    yield* this.poseTo({ crouch: 1, pitch: -0.05, tailFan: 1, puff: 0.5 }, 0.25);
+    p.wings = 'open';
+    const x0 = this.pos.x;
+    for (let bout = 0; bout < 4; bout++) {
+      const flicks = 1 + rand(0, 0.3);
+      for (let t = 0, puff = 0; t < flicks; ) {
+        const dt = yield;
+        t += dt;
+        // Wings scoop low and flick up over the back, the body rolling and wriggling with them; the head goes down into the dust.
+        p.flap = -0.1 + 0.7 * Math.sin(t * TAU * 4.5);
+        p.roll = 0.45 * Math.sin(t * TAU * 2.2);
+        p.pitch = -0.05 + 0.2 * Math.sin(t * TAU * 1.5);
+        p.neck = bout % 2 ? 0.1 : 0.7;
+        p.head = bout % 2 ? -0.7 : 0;
+        this.pos.x = x0 + 0.06 * this.size * Math.sin(t * TAU * 2.2);
+        if ((puff -= dt) < 0) {
+          puff = 0.07;
+          w.burst('dust', this.pos.x - p.facing * rand(-0.1, 0.4) * this.size, 0.3, 3, -0.15 * p.facing, { speed: 1.25, r: rand(0.15, 0.4) });
+        }
+      }
+      yield* this.poseTo({ flap: -0.35, roll: 0, pitch: -0.05 }, 0.08);
+      yield* this.wait(rand(0.1, 0.35));
+    }
+    // Up on its feet, and shakes like a wet dog.
+    p.wings = 'folded';
+    yield* this.poseTo({ crouch: 0, pitch: rest.pitch, neck: rest.neck, head: 0, puff: 1, flap: 0, tailFan: 0.4 }, 0.25);
+    let puff = 0;
+    yield* this.alongside(this.rouse(0.9), (dt) => {
+      if (!p.sweep || (puff -= dt) > 0) return;
+      puff = 0.05;
+      w.burst('dust', this.pos.x + rand(-0.35, 0.35) * this.size, this.size * rand(0.3, 0.6), 5, 0, { speed: 1.5, r: rand(0.15, 0.4) });
+    });
+    this.pos.x = x0;
+  }
+
+  /** Hops off to one side of its hollow, which stays behind it. */
+  private *offHollow(dir: 1 | -1): Script {
+    yield* this.moveOnGround(this.within(this.pos.x + dir * this.size * 0.55, 3), 1, true);
+  }
+
+  /** Into the shrub together, out of sight, and chirping; then all fall silent for a while before they start again. */
   *chorus(): Script {
-    return yield* this.chorusIn(['shrub', 'branch', 'twig']);
+    yield* this.wait(this.stagger * 1.5);
+    yield* this.intoShrub();
+    yield* this.callBursts(12, [0.15, 0.7]);
+    yield* this.regroup(() => this.callBursts(1, [0.15, 0.7]));
+    this.pose.speech = null;
+    yield* this.lookAround(2.5);
+    yield* this.callBursts(3, [0.2, 1]);
+    yield* this.relax();
   }
 }
 
@@ -1281,7 +1556,7 @@ export class HouseSparrow extends Passer {
     rank: 'species',
     name: 'Passer domesticus',
     common: 'House Sparrow',
-    note: 'The male has a gray crown, black bib and chestnut nape; the female is plain buff with a pale eyebrow. Scarce on the Miller Peninsula and around Gardiner, regular near farms and buildings toward Sequim, in the weedy edges of yards and around grain spilled at farms. Flocks gather in dense shrubs and chirp together noisily.',
+    note: 'The male has a gray crown, black bib and chestnut nape; the female is plain buff with a pale eyebrow. Scarce on the Miller Peninsula and around Gardiner, regular near farms and buildings toward Sequim and in the weedy edges of yards. About 10 to 20 birds feed, preen, dust-bathe and roost together, and gather in dense shrubs to chirp.',
   };
 
   static override ecology: Partial<Ecology> = {

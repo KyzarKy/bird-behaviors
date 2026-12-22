@@ -4,10 +4,17 @@
  * grazing), and the shared feeding routines live on Anatidae and read per-class
  * numbers, so a teal and a swan upend by the same code and look nothing alike.
  */
-import { Bird, clamp, rand } from '../core/Bird';
-import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
+import { Bird, clamp, LANE, rand } from '../core/Bird';
+import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants, Vec } from '../core/traits';
 
 type Feeding = 'dabble' | 'dive' | 'graze';
+
+/** Half the width and height of a flock in the air (see Anatidae.airSpread), for the ducks that fly in a tight bunch. */
+export const TIGHT = { x: 9, y: 4.5 };
+
+/** How a flock of dabbling ducks takes off. Mallards, pintails and wigeon fly in loose groups, teal and shovelers in small tight bunches. */
+export const SPRING_CUE = (flock: 'loose group' | 'tight bunch') =>
+  `The flock springs almost straight up off the water with no run, wings smacking the surface, and climbs away in a ${flock}.`;
 
 // ============================================================= Anseriformes
 
@@ -62,7 +69,7 @@ export abstract class Anatidae extends Anseriformes {
     takeoffRun: {
       label: 'Take off from the water',
       needs: 'water',
-      cue: 'Dabbling ducks spring almost straight up. Diving ducks, geese and swans have to patter along the surface, flapping hard, before they lift. The heavier the bird, the longer the run.',
+      cue: 'Dabbling ducks spring almost straight up. Diving ducks, geese and swans have to patter along the surface, flapping hard, before they lift. The heavier a bird is for its wings, the longer the run.',
     },
   };
 
@@ -134,6 +141,41 @@ export abstract class Anatidae extends Anseriformes {
   /** Stage units of surface run before it leaves the water. */
   protected runUp = 8;
 
+  /** Half the width and height of the flock in the air after it springs up: a loose group (see TIGHT). */
+  protected airSpread: Vec = { x: 16, y: 7.5 };
+
+  /**
+   * Dabbling ducks off the water: up one just after another, on climbing as they go away across the scene and back
+   * over it, then round and down on the water again, or to food elsewhere (a wigeon's grass) if that is where they are
+   * bound. From the land they go as other flocks do.
+   */
+  override *flyTogether(): Script {
+    const f = this.flock;
+    const wet = this.world.swimRange();
+    if (!f || !this.springUp || !wet || f.birds.filter((b) => b.afloat).length * 2 < f.birds.length) return yield* super.flyTogether();
+    const from = { x: f.center().x, y: 0.5 * this.springUp * f.lead.size };
+    const at = this.world.time + 0.3;
+    const rank = [...f.birds].sort((a, b) => a.pos.x - b.pos.x).indexOf(this);
+    // Where each comes down: a row, in the order they are in now.
+    let dest = f.foodBound ? f.destination(this) : null;
+    if (!dest) {
+      f.moveTo((wet[0] + wet[1]) / 2);
+      const [lo, hi] = this.box!.x;
+      dest = { x: this.rowSpot(Math.max(lo, wet[0]), Math.min(hi, wet[1]), f.gap / this.size, undefined, (wet[0] + wet[1]) / 2).x, y: 0 };
+    }
+    // The front bird first, so none has to pass through one still rising.
+    yield* this.wait((rank * 0.6) / f.birds.length + rand(0, 0.03));
+    const away = { x: 22, y: 27 };
+    if (!this.airborne) yield* this.takeOff(away);
+    // The last leg heads for where they come down, and stops halfway.
+    const last = dest.x < 50 ? [{ x: 24, y: 6 }] : [{ x: 24, y: 32 }, { x: 80, y: 6 }];
+    // The turn runs through the flock front to back, so that at no moment most of them are edge-on.
+    yield* this.wheelThrough([away, { x: 78, y: 37 }, ...last], { speed: 0.75, spread: this.airSpread, ripple: 0.045 * this.airSpread.x, joins: { at, from, rank } });
+    if (f.foodBound) f.depart();
+    yield* this.flyTo(dest, { ease: true });
+    yield* this.relax();
+  }
+
   override *forage(): Script {
     if (this.feeding === 'dive') yield* this.diveBout();
     else if (this.feeding === 'graze') yield* this.grazeOnLand();
@@ -151,6 +193,10 @@ export abstract class Anatidae extends Anseriformes {
     const x0 = this.pos.x;
     const to = clamp(x0 + dir * this.runUp, water.from + 2, 96);
     const secs = 0.25 + 0.08 * this.runUp;
+    if (this.springUp) {
+      yield* this.flyTo({ x: this.within(x0 + dir * 8, 2), y: 2 * this.size }, { land: false });
+      return yield* this.toWater();
+    }
     p.wings = 'open';
     yield* this.tween(secs, (t) => {
       this.pos.x = x0 + (to - x0) * t;
@@ -209,11 +255,11 @@ export abstract class Anas extends Anatidae {
   static override behaviors: BehaviorTable<Anas> = {
     forage: {
       label: 'Dabble and tip up',
-      cue: 'Stern in the air, head and neck under, feet paddling to hold position while it pulls up seeds, weed and small snails from the bottom. It reaches only as far as its neck allows, so the length of the upended stretch of body tells long-necked Pintails from short-necked Teal. A diving duck never does this.',
+      cue: 'Stern in the air, head and neck under, feet paddling to hold position while it pulls up seeds, weed and small snails from the bottom. It reaches only as far as its neck allows: a short-necked teal feeds in a few inches of water. Most diving ducks go right under instead.',
     },
     flyTogether: {
       label: 'Spring up together',
-      cue: 'When startled, the whole flock springs straight up off the water at once, with no run, and climbs away in a tight bunch.',
+      cue: SPRING_CUE('loose group'),
     },
     courtGroup: {
       label: 'Court in a group',
@@ -223,36 +269,139 @@ export abstract class Anas extends Anatidae {
     },
   };
 
-  protected override runUp = 2;
+  protected override springUp = 1;
+  protected override twoLanes = true;
 
-  /** Drakes display, one after another and in bursts; hens and young nod. */
+  /** Bottoms straight up, whatever the length of the neck. */
+  protected override get tipAngle(): number {
+    return 1.4;
+  }
+
+  override *forage(): Script {
+    yield* this.tipUp(3, true);
+  }
+
+  /**
+   * The hens in a row, swimming to and fro with the neck stretched low by turns, and the drakes on a ring round them: past
+   * the hens in front, round the end and back behind them (see depth). They stop three times, each in a gap of the hens' row,
+   * and display toward a hen one after another.
+   */
   *courtGroup(): Script {
+    const water = this.world.habitat.water;
+    if (!water) return;
+    // Every bird works out the same places, before any of them moves.
+    const drake = this.variant === 'adult';
+    const birds = [...this.group].sort((p, q) => p.pos.x - q.pos.x);
+    const mine = birds.filter((b) => (b.variant === 'adult') === drake);
+    const hens = drake ? birds.length - mine.length : mine.length;
+    const size = Math.max(...birds.map((b) => b.size));
+    const box = this.box?.x ?? [0, 100];
+    const [lo, hi] = [Math.max(water.from + 5, box[0]), Math.min(95, box[1])];
+    const mid = (lo + hi) / 2;
+    const wide = (hi - lo) / 2;
+    const lane = LANE * size;
+    // Everyone's place along the water when the drakes stop, evenly spaced over it, the hens' spread among the drakes'.
+    const across = birds.map((_, k) => (birds.length > 1 ? (2 * k) / (birds.length - 1) - 1 : 0));
+    const hensAt = Array.from({ length: hens }, (_, k) => across[Math.floor(((k + 0.5) * birds.length) / hens)]);
+    // The ring: out in the front and back lanes well before it comes to the end of the hens' row.
+    const steep = 1.4 / Math.sin(Math.acos(Math.min(0.9, Math.max(0, ...hensAt))));
+    const ring = (a: number) => ({ x: mid + wide * Math.cos(a), depth: -lane - lane * clamp(steep * Math.sin(a), -1, 1) });
+    const j = mine.indexOf(this);
+    const start = this.world.time;
+    // One drake starts to display every `STEP` seconds, so no more than two are at it at once.
+    const drakes = birds.length - hens;
+    const STEP = 0.8;
+    const [GATHER, SHOW, SWIM] = [3, 2 + STEP * (drakes - 1), 4.5];
     yield* this.toWater();
-    yield* this.wait(this.stagger * 2);
-    const rest = this.restingPose();
-    if (this.variant !== 'adult') {
-      for (let i = 0; i < 4; i++) {
-        yield* this.wait(rand(0.8, 2));
-        yield* this.poseTo({ neck: rest.neck + 0.15, head: -0.35 }, 0.15);
-        yield* this.poseTo({ neck: rest.neck, head: 0 }, 0.2);
+    const p = this.pose;
+    if (!drake) {
+      const slot = mid + wide * hensAt[j];
+      // As far as leaves her clear of the drakes on either side.
+      const roam = clamp((2 * wide) / (birds.length - 1) - 0.27 * size, 0.05 * size, 0.25 * size);
+      yield* this.swimAcross(slot, -lane, 2);
+      const end = start + GATHER + 3 * SHOW + 2 * SWIM;
+      const from = this.world.time;
+      const rest = this.restingPose();
+      while (this.world.time < end) {
+        const dt = yield;
+        const t = this.world.time - from;
+        // To and fro with the row; every other hen low, then the rest, so no neck is stretched over the next hen's back for long.
+        const x = slot + roam * Math.sin(0.9 * t) * Math.min(1, t);
+        if (Math.abs(x - this.pos.x) > 0.01) p.facing = x > this.pos.x ? 1 : -1;
+        this.pos.x = x;
+        p.stride = Math.sin(t * 5);
+        const low = (t + (j % 2) * 4) % 8 < 4.4;
+        const k = Math.min(1, 6 * dt);
+        p.pitch += ((low ? 0 : rest.pitch) - p.pitch) * k;
+        p.neck += ((low ? 0 : rest.neck) - p.neck) * k;
+        p.neckExt += ((low ? 1.4 : 1) - p.neckExt) * k;
+        // Nodding back and forth as she goes.
+        p.headThrust = low ? 0.35 * Math.sin(t * 9) : 0;
       }
-      return yield* this.relax();
+      p.stride = p.headThrust = 0;
+      return yield* this.relax(0.4);
     }
+    // Their places as angles on the ring, in front of the hens and behind them by turns, taken in the order the drakes are in.
+    const angles = across.filter((u) => !hensAt.includes(u)).map((u, i) => (i % 2 ? 2 * Math.PI - Math.acos(u) : (u < 0 && i === 0 ? 0 : 2 * Math.PI) + Math.acos(u)));
+    const round = [...angles].sort((a, b) => a - b);
+    let k = round.indexOf(angles[j]);
+    const stop = (n: number) => round[n % drakes] + 2 * Math.PI * Math.floor(n / drakes);
+    let at = stop(k);
+    const turn = Math.max(1, Math.round(drakes * 0.4));
+    const first = ring(at);
+    yield* this.swimAcross(first.x, first.depth, 2);
     for (let i = 0; i < 3; i++) {
-      yield* this.wait(rand(0.5, 2.5));
-      // The grunt-whistle: bill dipped, then a rear-up that flicks water forward off the bill.
-      yield* this.poseTo({ pitch: -0.15, neck: rest.neck - 0.3, head: -1 }, 0.15);
-      this.world.burst('splash', this.billTip().x, 0, 3, this.pose.facing);
-      yield* this.poseTo({ pitch: 0.45, neck: rest.neck + 0.35, head: 0.3 }, 0.2);
-      this.say('a sharp whistle', 1);
-      yield* this.relax(0.3);
-      yield* this.wait(rand(0.5, 1.5));
-      // Head-up-tail-up.
-      yield* this.poseTo({ pitch: 0.1, neck: rest.neck + 0.5, head: 0.4, tailAngle: 0.8 }, 0.25);
-      yield* this.wait(0.6);
-      yield* this.relax(0.3);
+      yield* this.wait(Math.max(0, start + GATHER + i * (SHOW + SWIM) + STEP * (k % drakes) - this.world.time) + rand(0, 0.2));
+      p.facing = this.towardHen();
+      yield* (i + j) % 2 ? this.headUpTailUp() : this.gruntWhistle();
+      yield* this.wait(Math.max(0, start + GATHER + i * (SHOW + SWIM) + SHOW - this.world.time));
+      if (i === 2) break;
+      const a0 = at;
+      at = stop((k += turn));
+      const x0 = this.pos.x;
+      let gone = 0;
+      yield* this.tween(SWIM, (t) => {
+        const q = ring(a0 + (at - a0) * t);
+        if (Math.abs(q.x - this.pos.x) > 0.02) p.facing = q.x > this.pos.x ? 1 : -1;
+        gone += Math.abs(q.x - this.pos.x);
+        this.pos.x = q.x;
+        this.depth = this.depthTo = q.depth;
+        p.stride = Math.sin((gone * 2 * Math.PI) / this.size + x0);
+      });
+      p.stride = 0;
     }
     yield* this.relax();
+  }
+
+  /** The way a drake turns to display: toward a hen ahead of him, and away from the nearest drake he would splash. */
+  private towardHen(): 1 | -1 {
+    const clear = ([1, -1] as const).map((dir) => {
+      const ahead = (drakes: boolean) =>
+        Math.min(Infinity, ...this.group.filter((b) => b !== this && (b.variant === 'adult') === drakes).map((b) => (b.pos.x - this.pos.x) * dir).filter((d) => d > 0.2 * this.size));
+      return ahead(false) < 2 * this.size ? Math.min(100, ahead(true)) : -1;
+    });
+    return clear[0] === clear[1] ? this.pose.facing : clear[0] > clear[1] ? 1 : -1;
+  }
+
+  /** Bill dipped, a sudden rear-up that flicks water off it the way the bird faces, then a grunt as it settles. */
+  private *gruntWhistle(): Script {
+    const rest = this.restingPose();
+    yield* this.poseTo({ pitch: -0.15, neck: rest.neck - 0.9, head: -1.2 }, 0.2);
+    yield* this.poseTo({ pitch: 0.95, neck: 1.5, head: -0.5 }, 0.2);
+    const bill = this.billTip();
+    this.world.burst('splash', bill.x, bill.y - this.depth, 7, this.pose.facing);
+    this.say('a sharp whistle', 0.7);
+    yield* this.wait(0.35);
+    yield* this.relax(0.4);
+    this.say('a low grunt', 0.8);
+    yield* this.wait(0.8);
+  }
+
+  private *headUpTailUp(): Script {
+    yield* this.poseTo({ pitch: 0.1, neck: 1.6, neckExt: 1.9, head: 0.35, tailAngle: 1.35, hunch: 1 }, 0.2);
+    this.say('a sharp call', 0.8);
+    yield* this.wait(0.8);
+    yield* this.relax(0.3);
   }
 }
 
@@ -261,7 +410,7 @@ export class Mallard extends Anas {
     rank: 'species',
     name: 'Anas platyrhynchos',
     common: 'Mallard',
-    note: 'Drake: green head, white collar, chestnut breast, yellow bill, curled black tail feathers. Hen: mottled brown with an orange bill. Along the shore of Discovery Bay and the Gardiner Beach creek mouth all year, often tame. From fall through winter, groups of drakes court the hens together, and a startled flock springs straight up off the water.',
+    note: 'Drake: green head, white collar, chestnut breast, yellow bill, curled black tail feathers. Hen: mottled brown with an orange bill. Along the shore of Discovery Bay and the Gardiner Beach creek mouth all year, often tame. From fall into spring, groups of drakes court the hens together, and a flock springs almost straight up off the water.',
   };
 
   static override ecology: Partial<Ecology> = {
@@ -270,6 +419,15 @@ export class Mallard extends Anas {
   };
 
   static override flight: Partial<FlightProfile> = { flapRate: 5, cruiseSpeed: 15 };
+
+  static override behaviors: BehaviorTable<Mallard> = {
+    courtGroup: {
+      label: 'Court in a group',
+      needs: 'water',
+      cue: 'From fall into spring, four or five drakes swim round the hens and display. Each dips his bill, rears up with a whistle and flicks a spray of water toward a hen, then grunts as he settles, or jerks his head and tail up high with a sharp call. A hen eggs them on, swimming with her neck stretched low over the water.',
+      flock: true,
+    },
+  };
 
   static override look: Partial<Look> = {
     length: 0.58,
@@ -376,8 +534,11 @@ export class GreenWingedTeal extends Anas {
   };
 
   protected override reach = 0.5;
-  // Teal jump almost vertically; the run is a hop.
-  protected override runUp = 0.5;
+  protected override airSpread = TIGHT;
+
+  static override behaviors: BehaviorTable<GreenWingedTeal> = {
+    flyTogether: { label: 'Spring up together', cue: SPRING_CUE('tight bunch') },
+  };
 }
 
 export abstract class Mareca extends Anatidae {
@@ -403,11 +564,11 @@ export abstract class Mareca extends Anatidae {
     },
     flyTogether: {
       label: 'Spring up together',
-      cue: 'When startled, the whole flock springs straight up off the water at once, with no run, and climbs away in a tight bunch.',
+      cue: SPRING_CUE('loose group'),
     },
   };
 
-  protected override runUp = 3;
+  protected override springUp = 1;
   protected override grazeBites = 5;
 
   graze(): Script {

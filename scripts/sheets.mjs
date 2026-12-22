@@ -178,14 +178,16 @@ for (const [name, scene, key] of todo) {
         // the words up a while after, and a flock's would pile up, so the birds calling at that moment can't be told.
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.font = '600 9px sans-serif';
-        for (const b of birds) {
+        for (const b of birds.flatMap((o) => [o, ...o.party])) {
           // A call shows while the bill is open; a sound that is not its voice (a nighthawk's wing boom) for as long as it lasts.
           const voice = [b.ecology.call, b.ecology.song].includes(b.pose.speech) || b.pose.speech?.startsWith('\u266a');
           if (!b.pose.speech || (voice && b.pose.beakOpen < 0.2)) continue;
           const sung = b.pose.speech.startsWith('\u266a') || b.pose.speech === b.ecology.song;
-          const word = sung ? (b.pose.speech.match(/^\u266a+/)?.[0] ?? '\u266a') : b.pose.speech.split(/[ ,(!]/)[0];
+          const word = sung ? (b.pose.speech.match(/^\u266a+/)?.[0] ?? '\u266a') : b.pose.speech.replace(/^an? /, '').split(/[ ,(!]/)[0];
           const bw = ctx.measureText(word).width + 6;
-          const sx = W / 2 + (b.pos.x - cx) * k - bw / 2, sy = H / 2 - (b.pos.y + b.size * 0.9 - cy) * k - 12;
+          const mid = W / 2 + (b.pos.x - cx) * k;
+          // Kept whole at the edge of the frame while the bird is in it.
+          const sx = mid > 0 && mid < W ? Math.max(2, Math.min(W - bw - 2, mid - bw / 2)) : mid - bw / 2, sy = H / 2 - (b.pos.y + b.size * 0.9 - cy) * k - 12;
           ctx.fillStyle = 'rgba(255,255,255,0.9)';
           ctx.strokeStyle = 'rgba(0,0,0,0.4)';
           ctx.lineWidth = 1;
@@ -254,10 +256,11 @@ for (const [name, scene, key] of todo) {
       overlay(mctx, 1 / mk, Infinity);
       caption(mctx, `map: ${takes.length} take(s)${backward > 0.1 ? `, BACKWARD ${backward.toFixed(1)}s` : ''}${peek ? `, peek ${peek}` : ''}`);
 
-      // 29 frames at most: take frames (up to 20, so a long run still shows its end), then evenly spaced fill.
+      // 29 frames at most: take frames (up to 14), then evenly spaced fill.
       const takeFrames = frames.filter((f) => f.take);
-      const keep = new Set(takeFrames.filter((_, i) => i % Math.ceil(takeFrames.length / 20) === 0));
-      for (let i = 0; keep.size < Math.min(29, frames.length) && i < 29; i++) keep.add(frames[Math.round((i * (frames.length - 1)) / 28)]);
+      const keep = new Set(takeFrames.filter((_, i) => i % Math.ceil(takeFrames.length / 14) === 0));
+      const fill = 29 - keep.size;
+      for (let i = 0; i < fill; i++) keep.add(frames[Math.round((i * (frames.length - 1)) / (fill - 1))]);
       const pick = [{ c: map }, ...frames.filter((f) => keep.has(f)).slice(0, 29)];
       const cols = 6, gridRows = Math.ceil(pick.length / cols);
       const sheet = document.createElement('canvas');
