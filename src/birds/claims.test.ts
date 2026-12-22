@@ -474,6 +474,15 @@ const CLAIMS: Claim[] = [
       }
     },
   },
+  {
+    species: 'Bald Eagle', scene: 'beach', behavior: 'forage',
+    claim: 'The wings ease between beating and the level glide, never in one frame',
+    check({ rows }) {
+      const steps = rows.slice(1).flatMap((r, i) => (r.state === 'air' && r.wings === 'open' && rows[i].wings === 'open' ? [Math.abs(r.wingTilt - rows[i].wingTilt)] : []));
+      expect(steps.filter((d) => d > 0.01).length, 'goes between the two').toBeGreaterThan(8);
+      expect(Math.max(...steps), 'a little at a time').toBeLessThan(0.08);
+    },
+  },
   ...(['beach', 'yard'] as const).map((scene): Claim => ({
     species: 'Bald Eagle', scene, behavior: 'soar',
     claim: 'Wide circles without flapping, the wings flat as a plank: one straight line, not raised in a V, not teetering',
@@ -513,6 +522,19 @@ const CLAIMS: Claim[] = [
       expect(hung.every((r) => r.speed < 5 && r.wings === 'open'), 'in one place').toBe(true);
       expect(Math.max(...hung.map((r) => r.x)) - Math.min(...hung.map((r) => r.x))).toBeLessThan(size / 2);
       expect(hung.every((r) => r.y - r.foot[1] > 0.2 * size), 'legs hanging').toBe(true);
+    },
+  },
+  {
+    species: 'Osprey', scene: 'beach', behavior: 'forage',
+    claim: 'The fish is as big in the water as it is in the feet, and lies the same way',
+    check({ rows, size }) {
+      const { top, hit } = ospreyDive(rows);
+      const before = rows.slice(top, hit);
+      expect(before.every((r) => r.prey && Math.abs(r.preyScale * 1.5 - 0.3 * HELD_FISH.fish * size) < 0.05), 'its held size all the way down').toBe(true);
+      // The fish faces the shore (plungeDive), as the bird does when it takes it.
+      expect(rows[hit].facing).toBe(-1);
+      const [px, py] = rows[hit - 1].prey!, [fx, fy] = rows[hit].foot;
+      expect(Math.hypot(px - fx, py - fy), 'taken where it shows').toBeLessThan(1.5);
     },
   },
   {

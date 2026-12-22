@@ -88,6 +88,8 @@ export interface FlightProfile {
   setWing?: number;
   /** Set wings drawn as if seen a little from below and ahead: the near one this much up and slanting back, the far one as much down and forward (PLANK in drawBird), so level wings (setWing 0) show as one long straight line, not edge-on. */
   fromBelow?: number;
+  /** Seconds the wings take to ease between beating and set, either way (unset: at once). */
+  wingEase?: number;
   /** How far it tips from side to side on set wings, as `wingTilt` (0 steady). The rocking is irregular, as if unsteady. */
   teeter?: number;
 }

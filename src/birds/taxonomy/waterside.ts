@@ -68,7 +68,7 @@ export abstract class Haliaeetus extends Accipitridae {
   };
 
   // Bigger and heavier than a hawk: slower wingbeats, wider turns, longer glides, wings held flat [BW].
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 14, power: 0.35, agility: 0.2, glide: 0.95, flapRate: 2.5, flapDuty: 0.15, cyclePeriod: 6, setWing: 0, fromBelow: 0.2 };
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 14, power: 0.35, agility: 0.2, glide: 0.95, flapRate: 2.5, flapDuty: 0.15, cyclePeriod: 6, setWing: 0, fromBelow: 0.2, wingEase: 0.15 };
 
   static override behaviors: BehaviorTable<Haliaeetus> = {
     forage: {

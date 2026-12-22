@@ -1895,6 +1895,7 @@ export abstract class Bird {
       p.wings = beat ? 'open' : 'folded';
       p.pitch = 0.05 + (tall && 0.7 * Math.atan2(tall * Math.cos(angle), radius * Math.max(0.35, Math.abs(Math.sin(angle))))) + (bounds ? 0.7 * Math.atan2(vy, Math.max(4, Math.abs(this.vel.x))) : 0);
       p.neck = 0.25;
+      const was = { ...p };
       const flapNow = flapping || (f.glide < 0.7 && t % 3 < 0.7);
       if (flapNow) {
         p.flap = this.beat(this.airTime);
@@ -1902,6 +1903,7 @@ export abstract class Bird {
       } else if (f.setWing !== undefined) this.setWings();
       // Banking through the turn shows first the top of the wings, then the underside.
       else p.flap = 0.25 + 0.45 * Math.cos(angle);
+      this.easeWings(was, flapNow);
       // A roll the wings set (a teeter) shows unless the turn rolls it further.
       if (Math.abs(p.roll) < edge) p.roll = edge;
       this.adjustFlightPose();
@@ -1929,6 +1931,7 @@ export abstract class Bird {
   private flightPose(flapping: boolean) {
     const p = this.pose;
     const f = this.flight;
+    const was = { ...p };
     // It turns to face the other way only once it is really going that way. Climbing or dropping steeply, a
     // little drift to either side would flip it back and forth.
     if (Math.abs(this.vel.x) > Math.max(1, 0.5 * Math.hypot(this.vel.x, this.vel.y))) p.facing = this.vel.x > 0 ? 1 : -1;
@@ -1951,6 +1954,7 @@ export abstract class Bird {
       if (f.setWing !== undefined) this.setWings();
       else p.flap = 0.12;
     }
+    this.easeWings(was, flapping);
     this.adjustFlightPose();
   }
 
@@ -1967,6 +1971,23 @@ export abstract class Bird {
     this.pose.wingTilt = tilt - (f.fromBelow ?? 0);
     // The body rolls with the wings (drawn edge-on a little, see drawBird).
     if (f.teeter) this.pose.roll = 0.6 * tilt;
+  }
+
+  /** The last change between beating and set wings: when, and how far the wings then were from where they go. */
+  private wingChange = { beating: true, at: -Infinity, flap: 0, wingTilt: 0 };
+
+  /** Carries the wings over from the last frame's pose `was` when they go from beating to set or back, over `wingEase`. */
+  private easeWings(was: Pose, beating: boolean) {
+    const secs = this.flight.wingEase;
+    if (!secs) return;
+    const p = this.pose, now = this.world.time;
+    if (was.wings !== 'open') this.wingChange = { beating, at: -Infinity, flap: 0, wingTilt: 0 };
+    else if (beating !== this.wingChange.beating) this.wingChange = { beating, at: now, flap: was.flap - p.flap, wingTilt: was.wingTilt - p.wingTilt };
+    const c = this.wingChange;
+    const left = 1 - (now - c.at) / secs;
+    if (left <= 0) return;
+    p.flap += c.flap * left;
+    p.wingTilt += c.wingTilt * left;
   }
 
   private touchDown() {
@@ -3816,6 +3837,11 @@ export abstract class Bird {
    */
   protected aimAtFish(at: Vec, item: 'fish' | 'bigFish', dir: 1 | -1) {
     this.aimAt(at);
+    this.showAsHeld(item, dir);
+  }
+
+  /** The fish it is after, wherever it is now, drawn as aimAtFish does. */
+  protected showAsHeld(item: 'fish' | 'bigFish', dir: 1 | -1) {
     // The fish in the water is 1.5 units long at scale 1 (drawFood), a held one 0.3 of the bird times HELD_FISH.
     if (this.world.prey) Object.assign(this.world.prey, { scale: (0.3 * HELD_FISH[item] * this.size) / 1.5, facing: dir });
   }
