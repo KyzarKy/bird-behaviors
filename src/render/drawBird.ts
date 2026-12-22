@@ -429,7 +429,8 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.strokeStyle = k.legs;
     ctx.lineWidth = Math.max(0.12, L * 0.022);
     for (const [side, kick] of [[-1, p.kickFar], [1, p.kickNear]]) {
-      const fx = side * (p.stride * L * 0.16 + L * 0.03) - kick * L * 0.4;
+      // Feet apart to either side of what it holds down.
+      const fx = side * (p.stride * L * 0.16 + L * (p.underfoot ? 0.075 : 0.03)) - kick * L * 0.4;
       const fy = Math.max(0, side * p.stride) * L * 0.05 + Math.abs(kick) * L * 0.06;
       ctx.beginPath();
       ctx.moveTo(hipX, hipY);
@@ -438,10 +439,10 @@ export function drawBird(ctx: Ctx, bird: Bird) {
       ctx.lineTo(fx + L * 0.09, fy);
       ctx.stroke();
     }
-    // Held down between the feet, standing a little proud of the perch.
+    // Held down between the feet, on the perch.
     if (p.carry && p.underfoot) {
       ctx.save();
-      ctx.translate(L * 0.09, L * 0.03);
+      ctx.translate(L * 0.01, L * 0.03);
       drawItem(ctx, p.carry, L * 1.4);
       ctx.restore();
     }
