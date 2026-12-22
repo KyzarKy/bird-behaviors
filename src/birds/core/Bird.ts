@@ -1876,7 +1876,7 @@ export abstract class Bird {
   protected *flyOver(target: Vec, opts: FlyOpts = {}): Script<boolean> {
     const span = Math.abs(target.x - this.pos.x);
     if (target.y < 2 && this.pos.y < 2 && span >= 1) {
-      const mid = { x: (this.pos.x + target.x) / 2, y: Math.min(this.flight.ceiling, 3 + span * 0.2, 0.5 + span * 0.6) };
+      const mid = { x: (this.pos.x + target.x) / 2, y: Math.min(this.flight.ceiling, 3 + span * 0.2 + this.springUp * this.size, 0.5 + span * 0.6) };
       if (!(yield* this.flyTo(mid, { land: false }))) return false;
     }
     return yield* this.flyTo(target, opts);
@@ -2010,6 +2010,36 @@ export abstract class Bird {
     const lift = 3 + 10 * this.flight.power;
     const up = toward && toward.y < this.pos.y - 1 ? 0.3 : 1;
     this.vel = { x: p.facing * lift * 0.5, y: lift * up };
+    if (this.springUp && this.pos.y < 0.05) yield* this.spring(toward);
+  }
+
+  /** Body lengths a bird that springs into the air (a dabbling duck) climbs nearly straight up off the ground or the water before it heads off; 0 slants off at once. */
+  protected springUp = 0;
+
+  /** The spring at takeoff (see springUp): one hard downstroke, the wings smacking the water, then steeply up. Less high for a short hop. */
+  private *spring(toward?: Vec): Script {
+    const p = this.pose;
+    const { x, y } = this.pos;
+    const top = y + Math.min(this.springUp * this.size, toward ? Math.max(0.5 * Math.abs(toward.x - x), toward.y - y) : Infinity);
+    const wet = this.world.habitat.water && x > this.world.habitat.water.from;
+    p.wings = 'open';
+    yield* this.tween(0.1, (t) => {
+      p.flap = 1 - 2 * t;
+      p.pitch = 0.2 + 0.6 * t;
+    });
+    if (wet) for (const side of [-1, 1]) this.world.burst('splash', x + side * this.size * 0.3, 0, 4, side);
+    // The beat goes on from the bottom of that stroke.
+    this.airTime = 0.75 / drawnFlapRate(this.flight.flapRate);
+    let v = this.vel.y;
+    while (this.pos.y < top) {
+      const dt = yield;
+      this.airTime += dt;
+      v = Math.min(0.6 * this.cruise, v + (12 + 80 * this.flight.power) * dt);
+      this.vel = { x: p.facing * 0.2 * v, y: v };
+      this.pos.x = clamp(this.pos.x + this.vel.x * dt, 1, 99);
+      this.pos.y += v * dt;
+      this.flightPose(true);
+    }
   }
 
   private flightPose(flapping: boolean) {
@@ -2108,11 +2138,16 @@ export abstract class Bird {
     return 0.8 + 0.4 * this.reach;
   }
 
+  /** How far the body tips when it upends, in radians: 1.57 is straight down. */
+  protected get tipAngle(): number {
+    return clamp(0.5 + 0.5 * this.reach, 0.5, 1.4);
+  }
+
   /** Neck straight down and stretched, then the stern up, stopping where the bill meets the bottom. */
   protected *upend(): Script {
     yield* this.reachDown({ neck: -1.45, neckExt: 0.25, head: -1.5 }, 0.2);
     yield* this.reachDown({ neckExt: this.neckStretch }, 0.25);
-    yield* this.reachDown({ pitch: -clamp(0.5 + 0.5 * this.reach, 0.5, 1.4) }, 0.25);
+    yield* this.reachDown({ pitch: -this.tipAngle }, 0.25);
   }
 
   private upendCache: { depth: number; ahead: number } | null = null;
@@ -2145,7 +2180,7 @@ export abstract class Bird {
       // the bill, which comes down a head and neck ahead of the body, over the weed.
       const m = this.mealRange();
       const { depth, ahead } = this.upended;
-      const deepest = m && Math.min(m[1], water.from + (depth - 0.3) / SHELVE);
+      const deepest = m && Math.min(m[1], water.from + (depth - (full ? 0.1 : 0.3)) / SHELVE);
       // `full`: always where it must tip all the way (a short-necked coot would otherwise just dip its head).
       const at = full ? (deepest ?? 0) : rand(Math.max(m?.[0] ?? 0, (deepest ?? 0) - 3), deepest ?? 0);
       yield* this.moveOnGround(m && deepest ? clamp(at - ahead, water.from + (full ? 2 : 4), 94) : this.foodSpot(6).x);

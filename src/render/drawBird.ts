@@ -693,15 +693,17 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   // Each wing at its own height when the bird tips or holds them out to either side (see Pose.wingTilt).
   const tilt = p.wingTilt || 0;
 
-  // Feet kick behind the body as it swims under water (held still by a bird that only flies there).
-  if (bird.submerged) {
+  // Feet kick behind the body as it swims under water (held still by a bird that only flies there), and out from the
+  // belly at the surface as a tipped-up bird holds its place.
+  const tipped = afloat && p.pitch < -0.35;
+  if (bird.submerged || tipped) {
     ctx.save();
     ctx.strokeStyle = k.legs;
     ctx.lineCap = 'round';
     for (const side of [-1, 1]) {
-      const swing = side * p.stride * 0.5 - 0.25;
-      const hx0 = -a * 0.75;
-      const hy0 = -b * 0.3;
+      const swing = tipped ? side * p.stride - 1.1 : side * p.stride * 0.5 - 0.25;
+      const hx0 = -a * (tipped ? 0.4 : 0.75);
+      const hy0 = -b * (tipped ? 0.7 : 0.3);
       const fx = hx0 - Math.cos(swing) * L * 0.2;
       const fy = hy0 + Math.sin(swing) * L * 0.2;
       ctx.lineWidth = Math.max(0.12, L * 0.022);
