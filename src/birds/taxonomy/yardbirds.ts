@@ -6,7 +6,7 @@ import { Bird, clamp, drawnFlapRate, rand, type Pose } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Vec } from '../core/traits';
 import type { Trunk, World } from '../core/World';
 import { GALL_TOP, WELL } from '../core/food';
-import { Flock, FRAME } from '../core/Flock';
+import { Flock } from '../core/Flock';
 import { Picidae } from './piciformes';
 import { Apodiformes, RufousHummingbird } from './apodiformes';
 
@@ -749,7 +749,7 @@ export abstract class Patagioenas extends Columbidae {
   override *feedTogether(): Script {
     const f = this.flock;
     const shrub = this.world.site('berries');
-    if (f && shrub && f.birds[0] === this) f.moveTo(shrub.x[0] - 1 + FRAME.width / 2 - Flock.pad(this.size).x - Flock.turn(this.size));
+    if (f && shrub && f.birds[0] === this) f.moveTo(shrub.x[0] - 1 + Flock.half(this.size));
     yield* this.wait(this.stagger * 1.5 + 0.05);
     if (f) this.feedOn(f.birds.indexOf(this) % 2 ? 'acorns' : 'berries');
     yield* this.feedInFlock();

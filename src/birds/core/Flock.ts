@@ -108,6 +108,11 @@ export class Flock {
     return Math.min(FLOCK_CAP, CROWD * fit, Math.max(1, Math.round(bird.ecology.flockSize)));
   }
 
+  /** Half the width of a flock's room (see anchor) for birds this size: half a frame, less the room the birds take. */
+  static half(size: number): number {
+    return FRAME.width / 2 - Flock.pad(size).x - Flock.turn(size);
+  }
+
   /** How wide a row of birds this size can be and still be all in one frame, turning included. */
   static span(size: number): number {
     return FRAME.width - 2 * (Flock.pad(size).x + Flock.turn(size));
@@ -174,7 +179,7 @@ export class Flock {
   private anchor(c?: Vec, n = this.birds.length, food = false): Box {
     const size = Math.max(...this.birds.map((b) => b.size));
     const pad = Flock.pad(size);
-    const half = FRAME.width / 2 - pad.x - Flock.turn(size);
+    const half = Flock.half(size);
     const tall = FRAME.height - pad.below - pad.above - Flock.turn(size);
     const high = this.birds.filter((b) => b.pos.y > tall / 2);
     // Most of the flock up high: the band is on the middle bird by height, which is one of them. The mean of the

@@ -1,4 +1,5 @@
-import { Bird, clamp, rand } from '../core/Bird';
+import { Bird, MIN_GAP, clamp, rand } from '../core/Bird';
+import { Flock } from '../core/Flock';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants, Vec } from '../core/traits';
 
 export abstract class Galliformes extends Bird {
@@ -103,17 +104,59 @@ export abstract class Galliformes extends Bird {
     yield* this.relax();
   }
 
+  /** Seconds it freezes, crouched, before it bursts up; 0 for a bird no source says freezes first. */
+  protected flushFreeze = 0.7;
+  /** Whether the flight ends in a glide, or the wings whir all the way down. */
+  protected flushGlide = true;
+  /** Whether it flies into the scene's brush (Habitat.brush) and runs on under it, where there is brush. */
+  protected flushToCover = false;
+
   *flush(): Script {
     yield* this.toGround();
-    yield* this.poseTo({ crouch: 0.6, neck: 1.3 }, 0.15);
-    yield* this.wait(0.7);
+    if (this.flushFreeze) {
+      yield* this.poseTo({ crouch: 0.6, neck: 1.3 }, 0.15);
+      yield* this.wait(this.flushFreeze);
+    }
+    const brush = this.flushToCover ? this.world.habitat.brush : undefined;
+    // Low over the brush and down on its far side, then back in under it: a flight long enough to see.
+    if (brush) return yield* this.burstTo(this.pos.x < (brush.x[0] + brush.x[1]) / 2 ? brush.x[1] - 4 : brush.x[0] + 4, undefined, true);
     const dir = this.inward;
     const landing = this.world.clampLand(this.pos.x + dir * 42);
     this.world.burst('dust', this.pos.x, 0.3, 5);
     if (yield* this.flyTo({ x: this.pos.x + dir * 12, y: Math.min(this.flight.ceiling, 7) }, { land: false })) {
-      yield* this.flyTo({ x: landing, y: 0 }, { glide: true });
+      yield* this.flyTo({ x: landing, y: 0 }, { glide: this.flushGlide });
     }
     yield* this.moveOnGround(this.world.clampLand(this.pos.x + dir * 8), 1.6);
+    yield* this.relax();
+  }
+
+  /**
+   * Bursts up from the ground and flies low and fast to `x` under the brush: up out of a dust puff, wings whirring
+   * (or gliding the last leg, per flushGlide), down at the brush's edge, and runs on in under it. With `out` away from
+   * `x` (a covey scattering from its middle), or for a bird already at `x` (out on the side with more room), it bursts
+   * that way, comes down and runs back in. With `over`, it comes down past the brush's far edge and runs
+   * back in.
+   */
+  protected *burstTo(x: number, out?: -1 | 1, over = false): Script {
+    const brush = this.world.habitat.brush!;
+    this.world.burst('dust', this.pos.x, 0.3, 5);
+    const near = Math.abs(x - this.pos.x) < 8;
+    const first = out ?? (near ? (x - brush.x[0] > brush.x[1] - x ? -1 : 1) * -1 : 0);
+    // A burst away from its spot comes down after the short flight and runs the rest of the way into the brush
+    // [GS24], rather than looping back in the air.
+    if (first && Math.sign(x - this.pos.x) === -first) {
+      const out = this.world.clampLand(this.pos.x + first * rand(8, 12));
+      if (yield* this.flyTo({ x: (this.pos.x + out) / 2, y: Math.min(this.flight.ceiling, rand(3, 5)) }, { land: false })) yield* this.flyTo({ x: out, y: 0 }, { glide: this.flushGlide });
+      yield* this.moveOnGround(x, 1.6, true);
+      return yield* this.relax();
+    }
+    // Down outside the brush on the side it comes from, then on foot in under the stems.
+    const dir = (this.pos.x < x ? 1 : -1) * (over ? -1 : 1);
+    const edge = this.world.clampLand(dir > 0 ? Math.min(brush.x[0] - 2, x - 3) : Math.max(brush.x[1] + 2, x + 3));
+    const mid = { x: (this.pos.x + edge) / 2, y: Math.min(this.flight.ceiling, rand(4, 6)) };
+    if (yield* this.flyTo(mid, { land: false })) yield* this.flyTo({ x: edge, y: 0 }, { glide: this.flushGlide });
+    // Exactly there: the spots are already apart, and the crowd rule would stop it short of the brush.
+    yield* this.moveOnGround(x, 1.6, true);
     yield* this.relax();
   }
 
@@ -257,6 +300,10 @@ export abstract class Odontophoridae extends Galliformes {
 
   // Fall and winter coveys are usually 25 to 60 birds, feeding and roosting together.
   static override ecology: Partial<Ecology> = { flockSize: 30, flockSpacing: 1.2, gait: 'run', groundSpeed: 11 };
+
+  // They "would always rather run than fly": flying is the last resort (research/birds/odontophoridae.md: SB, MROSD),
+  // so a quail runs across the whole yard rather than fly it.
+  protected override footRange = 70;
 }
 
 export abstract class Callipepla extends Odontophoridae {
@@ -270,15 +317,25 @@ export abstract class Callipepla extends Odontophoridae {
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 14, power: 0.9 };
   static override look: Partial<Look> = { crest: 'plume' };
 
+  // research/birds/odontophoridae.md. No source has a freeze before the flush or a glide after it: the wings whir
+  // ("Flight direct, with rapidly whirring wings" [GS24]) and it runs on under the brush after the flight [GS24].
+  protected override flushFreeze = 0;
+  protected override flushGlide = false;
+  protected override flushToCover = true;
+
   static override behaviors: BehaviorTable<Callipepla> = {
+    flush: {
+      label: 'Flush',
+      cue: 'An explosive, noisy takeoff on rapidly whirring wings, a fast, low flight, and it drops down by the brush and runs in under it.',
+    },
     sentinel: {
       label: 'Stand sentinel',
-      cue: 'While the covey feeds, one male flutters to a fence post and stands tall, calling. Look up for the lone quail above the others.',
+      cue: 'A male runs to the foot of a fence post and gets to the top in one short flight, then keeps watch almost motionless, head turning this way and that, now and then giving a call. A lone quail perched in plain view usually means the covey is close by.',
     },
     coveyFeed: {
       eats: 'fallenSeed',
       label: 'Feed as a covey',
-      cue: 'The covey works the ground together, scratching and pecking for fallen seed a few feet apart, while one male stands watch from a post above.',
+      cue: 'The covey spreads over open ground near cover, each bird working forward on its own, scratching and pecking for seeds, while one male keeps watch from a fence post above.',
       feeding: true,
       flock: true,
     },
@@ -289,39 +346,70 @@ export abstract class Callipepla extends Odontophoridae {
     },
   };
 
-  /** One male stands sentinel on a post while the rest of the covey scratches for seed below. */
+  /**
+   * One male stands sentinel on a post while the rest of the covey scratches for seed below. The first bird moves
+   * the covey's room so its right edge takes in the fence post nearest the food: a sentinel keeps watch over the covey.
+   */
   *coveyFeed(): Script {
-    const sentry = this.flock?.birds.find((b) => b.variant === 'adult');
+    const f = this.flock;
+    const seed = this.world.site('fallenSeed');
+    if (f && seed && f.birds[0] === this) {
+      const posts = this.world.habitat.perches.filter((q) => q.kind === 'post');
+      const post = posts.sort((p, q) => Math.abs(p.x - seed.x[1]) - Math.abs(q.x - seed.x[1]))[0];
+      if (post) f.moveTo(post.x + 2 - Flock.half(this.size));
+    }
+    yield* this.wait(0.05);
+    if (f) this.feedOn('fallenSeed');
+    const sentry = f?.birds.find((b) => b.variant === 'adult');
     if (sentry === this) yield* this.sentinel();
     else yield* this.scratch();
   }
 
   /**
-   * Everyone bursts up within a moment of each other and scatters in all directions, sits tight in cover,
-   * then calls and runs back to meet the others where the flock regroups.
+   * Everyone bursts up within a moment of each other and scatters, each to its own spot under the brush, coming in
+   * from its own side, and sits tight there; then calls and runs back to meet the others where the flock regroups.
    */
   *coveyFlush(): Script {
+    const brush = this.world.habitat.brush;
+    const f = this.flock;
+    // The first bird moves the covey's room the least it can to take in all the brush, so every bird reaches cover.
+    if (brush && f && f.birds[0] === this) {
+      const room = Flock.half(this.size) - 1;
+      f.moveTo(clamp(f.center().x, brush.x[1] - room, brush.x[0] + room));
+    }
+    // Its place along the brush, in the order they stand, taken before anyone moves: no two take one spot, and lines
+    // cross as little as can be.
+    const order = f ? [...f.birds].sort((p, q) => p.pos.x - q.pos.x) : [this];
+    const k = order.indexOf(this);
     yield* this.toGround();
     yield* this.poseTo({ crouch: 0.6, neck: 1.3 }, 0.15);
     yield* this.wait(0.4 + this.stagger * 0.2);
-    // Toward the middle of the flock's room from near its edge, so the scattered covey stays in one frame.
-    const b = this.box;
-    const dir = b && Math.min(this.pos.x - b.x[0], b.x[1] - this.pos.x) < 15 ? this.inward : Math.random() < 0.5 ? -1 : 1;
-    const landing = this.world.clampLand(this.inBoxX(this.pos.x + dir * rand(15, 40)));
-    this.world.burst('dust', this.pos.x, 0.3, 5);
-    if (yield* this.flyTo({ x: this.pos.x + dir * rand(5, 12), y: Math.min(this.flight.ceiling, rand(4, 8)) }, { land: false })) {
-      yield* this.flyTo({ x: landing, y: 0 }, { glide: true });
+    if (brush && f) {
+      // Bursting out every which way: one bird one way, the next the other, but not out of the covey's room.
+      const b = this.box;
+      let out: -1 | 1 = k % 2 ? 1 : -1;
+      if (b && (this.pos.x + out * 8 < b.x[0] || this.pos.x + out * 8 > b.x[1])) out = -out as -1 | 1;
+      // MIN_GAP apart (no two drawn as one), centred on the brush: a big covey fills it and the last few sit at its edges.
+      const gap = MIN_GAP * this.size + 0.1;
+      yield* this.burstTo((brush.x[0] + brush.x[1]) / 2 + (k - (order.length - 1) / 2) * gap, out);
+    } else {
+      const b = this.box;
+      const dir = b && Math.min(this.pos.x - b.x[0], b.x[1] - this.pos.x) < 15 ? this.inward : Math.random() < 0.5 ? -1 : 1;
+      const landing = this.world.clampLand(this.inBoxX(this.pos.x + dir * rand(15, 40)));
+      this.world.burst('dust', this.pos.x, 0.3, 5);
+      if (yield* this.flyTo({ x: this.pos.x + dir * rand(5, 12), y: Math.min(this.flight.ceiling, rand(4, 8)) }, { land: false })) {
+        yield* this.flyTo({ x: landing, y: 0 }, { glide: this.flushGlide });
+      }
+      yield* this.moveOnGround(this.world.clampLand(this.pos.x + dir * 4), 1.6);
     }
-    yield* this.moveOnGround(this.world.clampLand(this.pos.x + dir * 4), 1.6);
-    // Sitting tight where it landed.
+    // Sitting tight and quiet in cover a while ("remained in the trees and kept quiet" [GS24]).
     yield* this.poseTo({ crouch: 0.7, neck: 0.8 }, 0.2);
-    yield* this.wait(rand(2, 5));
+    yield* this.wait(rand(4, 6));
     yield* this.relax();
     this.say(this.ecology.call, 1.2);
     yield* this.poseTo({ beakOpen: 1, head: 0.3 }, 0.1);
     yield* this.poseTo({ beakOpen: 0, head: 0 }, 0.15);
     // They gather closer than they spread out to feed: a tight knot around where the flock's line would be.
-    const f = this.flock;
     f?.depart();
     const meet = f?.destination(this);
     if (f && meet) {
@@ -331,18 +419,22 @@ export abstract class Callipepla extends Odontophoridae {
     yield* this.relax();
   }
 
+  /**
+   * Runs to the foot of a post and up in one short flight [WI03], then watches almost motionless, only the head
+   * turning [WI03, GS24], with a call now and then.
+   */
   *sentinel(): Script {
     const post = this.findPerch(['post'], 'near');
     if (!post) return;
     yield* this.flutterUpTo(post);
-    yield* this.poseTo({ pitch: 0.45, neck: 1.25 }, 0.3);
     for (let i = 0; i < 3; i++) {
+      yield* this.lookAround(rand(1.2, 1.8));
       this.say(this.ecology.call, 1.3);
       yield* this.poseTo({ beakOpen: 1, head: 0.3 }, 0.1);
-      yield* this.wait(0.5);
+      yield* this.wait(0.4);
       yield* this.poseTo({ beakOpen: 0, head: 0 }, 0.1);
-      yield* this.lookAround(1.2);
     }
+    yield* this.lookAround(rand(1.2, 1.8));
     yield* this.relax();
   }
 }

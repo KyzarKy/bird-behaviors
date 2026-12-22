@@ -1947,11 +1947,14 @@ export abstract class Bird {
   }
 
   /** Get to `target` by whichever means suits the distance. */
+  /** How far a walking or running bird goes on foot before it flies instead (see travelTo). */
+  protected footRange = 30;
+
   protected *travelTo(target: Vec): Script {
     if (target.y <= 0.05 && target.x > this.wadeMax()) target = { x: this.wadeMax(), y: this.restY(this.wadeMax()) };
     const gait = this.ecology.gait;
     const span = Math.abs(target.x - this.pos.x);
-    const onFoot = this.onGround && target.y <= 0.05 && gait !== 'none' && span < (gait === 'hop' ? 10 : 30);
+    const onFoot = this.onGround && target.y <= 0.05 && gait !== 'none' && span < (gait === 'hop' ? 10 : this.footRange);
     if (onFoot || (!(yield* this.flyOver(target)) && target.y <= 0.05)) yield* this.moveOnGround(target.x);
   }
 

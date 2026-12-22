@@ -1348,6 +1348,86 @@ const CLAIMS: Claim[] = [
       expect(drops.length, 'drops to a lower branch').toBeGreaterThanOrEqual(1);
     },
   },
+  // California Quail (research/birds/odontophoridae.md: Williams 1903, Grinnell & Storer 1924, Audubon, All About Birds).
+  {
+    species: 'California Quail', scene: 'yard', behavior: 'flush',
+    claim: 'An explosive takeoff on rapidly whirring wings, a fast, low flight, and it drops down by the brush and runs in under it',
+    check({ rows }) {
+      const brush = HABITATS.yard.brush!;
+      const air = rows.filter((r) => r.state === 'air');
+      // Up at once (no freeze first), and the wings beat all the way: no glide, no stretch of half a second without a beat.
+      expect(air[0].t, 'bursts up at once').toBeLessThan(0.4);
+      for (let i = 0; i + 15 < air.length; i += 5) {
+        const f = air.slice(i, i + 15).map((r) => r.flap);
+        expect(Math.max(...f) - Math.min(...f), `${air[i].t}: wings whirring`).toBeGreaterThan(0.8);
+      }
+      expect(Math.max(...air.map((r) => r.alt)), 'low').toBeLessThan(8);
+      const down = rows.findIndex((r, i) => i > 0 && r.state === 'ground' && rows[i - 1].state === 'air');
+      const land = rows[down];
+      expect(land.x < brush.x[0] || land.x > brush.x[1], 'drops down by the brush, outside it').toBe(true);
+      const end = rows[rows.length - 1];
+      expect(end.x, 'runs on in under it').toBeGreaterThan(brush.x[0]);
+      expect(end.x).toBeLessThan(brush.x[1]);
+      expect(rows.slice(down).every((r) => r.state === 'ground'), 'runs, not flies, in under it').toBe(true);
+    },
+  },
+  {
+    species: 'California Quail', scene: 'yard', behavior: 'sentinel',
+    claim: 'runs to the foot of a fence post and gets to the top in one short flight, then keeps watch almost motionless, head turning, now and then giving a call',
+    check({ rows }) {
+      const posts = HABITATS.yard.perches.filter((q) => q.kind === 'post');
+      const up = rows.findIndex((r) => r.state === 'perch' && posts.some((q) => Math.abs(q.x - r.x) < 0.6 && Math.abs(q.y - r.y) < 0.6));
+      expect(up, 'on top of a fence post').toBeGreaterThan(0);
+      const flight = rows.slice(0, up).filter((r) => r.state === 'air');
+      expect(flight.length / 30, 'one short flight up').toBeLessThan(1);
+      expect(rows.slice(0, up).filter((r, i) => r.state === 'air' && rows[i - 1]?.state !== 'air').length, 'one flight').toBe(1);
+      const watch = rows.slice(up);
+      expect(Math.max(...watch.map((r) => r.x)) - Math.min(...watch.map((r) => r.x)), 'stays put on the post').toBeLessThan(0.1);
+      expect(Math.max(...watch.map((r) => r.pitch)) - Math.min(...watch.map((r) => r.pitch)), 'body almost motionless').toBeLessThan(0.25);
+      const turns = watch.filter((r, i) => i > 0 && r.facing !== watch[i - 1].facing).length + watch.filter((r, i) => i > 0 && Math.abs(r.head - watch[i - 1].head) > 0.01).length;
+      expect(turns, 'head turning').toBeGreaterThan(3);
+      expect(watch.filter((r, i) => r.beakOpen > 0.5 && watch[i - 1].beakOpen <= 0.5).length, 'calls now and then').toBeGreaterThanOrEqual(2);
+    },
+  },
+  {
+    species: 'California Quail', scene: 'yard', behavior: 'coveyFeed',
+    claim: 'The covey spreads over open ground near cover, scratching and pecking for seeds, while one male keeps watch from a fence post above',
+    check({ birds }) {
+      const posts = HABITATS.yard.perches.filter((q) => q.kind === 'post');
+      const onPost = (b: Trace['birds'][number]) => b.rows.some((r) => r.state === 'perch' && posts.some((q) => Math.abs(q.x - r.x) < 0.6 && Math.abs(q.y - r.y) < 0.6));
+      expect(birds.filter(onPost).length, 'one male keeps watch from a fence post').toBe(1);
+      const rest = birds.filter((b) => !onPost(b));
+      expect(rest.every((b) => b.rows.slice(60).every((r) => r.state === 'ground' || r.state === 'air')), 'the rest on the ground').toBe(true);
+      expect(rest.filter((b) => b.pecks.length > 0).length, 'most peck for seeds').toBeGreaterThanOrEqual(Math.ceil(rest.length * 0.6));
+      const brush = HABITATS.yard.brush!;
+      expect(rest.filter((b) => b.pecks.some((p) => p.x > brush.x[0] - 15 && p.x < brush.x[1])).length, 'near cover').toBeGreaterThanOrEqual(Math.ceil(rest.length * 0.6));
+    },
+  },
+  {
+    species: 'California Quail', scene: 'yard', behavior: 'coveyFlush',
+    claim: 'The whole covey bursts up at once on whirring wings and scatters to cover',
+    check({ birds }) {
+      const brush = HABITATS.yard.brush!;
+      const off = birds.map((b) => b.rows.findIndex((r) => r.state === 'air'));
+      expect(off.every((i) => i >= 0), 'everyone flies').toBe(true);
+      expect((Math.max(...off) - Math.min(...off)) / 30, 'all up within a second').toBeLessThan(1);
+      // Scatters: in the first half second up, some head left and some right.
+      const way = birds.map((b, k) => Math.sign(b.rows[off[k] + 15].x - b.rows[off[k]].x));
+      expect(way.filter((w) => w < 0).length, 'some scatter left').toBeGreaterThanOrEqual(2);
+      expect(way.filter((w) => w > 0).length, 'some scatter right').toBeGreaterThanOrEqual(2);
+      // To cover: each comes down and sits under the brush before the covey gathers again, most of them well in.
+      const under = birds.filter((b) => b.rows.some((r) => r.state === 'ground' && r.crouch > 0.6 && r.x > brush.x[0] && r.x < brush.x[1]));
+      expect(under.length, 'most under the brush').toBeGreaterThanOrEqual(Math.ceil(birds.length / 2));
+      for (const b of birds) {
+        // Crouched and still on the ground for a second or more: sitting tight, not the crouch of a landing.
+        const k = b.rows.findIndex((r, i) => i > off[birds.indexOf(b)] && b.rows.slice(i, i + 30).every((q) => q.state === 'ground' && q.crouch > 0.6 && q.x === r.x));
+        expect(k, 'sits tight').toBeGreaterThan(0);
+        // Under it, or for the last few of a big covey, tight against its edge.
+        expect(b.rows[k].x, `${b.rows[k].t}: sits under the brush`).toBeGreaterThan(brush.x[0] - 8);
+        expect(b.rows[k].x).toBeLessThan(brush.x[1] + 8);
+      }
+    },
+  },
   {
     species: 'Band-tailed Pigeon', scene: 'yard', behavior: 'canopyFeed',
     claim: 'leans far out along a thin twig for one berry after another, wings and tail half open for balance, and for one of them tips right over and hangs upside down',
