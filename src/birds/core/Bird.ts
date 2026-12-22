@@ -85,6 +85,8 @@ export interface Pose {
   rotation: number;
   /** Roll about the direction of travel. */
   roll: number;
+  /** The whole bird turned about its feet, in radians, from the side `facing` gives: about 1.5 straight at us (or away), pi the other side, 2 pi all the way round (see turnRound). */
+  yaw: number;
   /** Body angle: 0 horizontal, positive head-up. */
   pitch: number;
   /** Neck direction and how far it is extended (0..1+). */
@@ -116,7 +118,7 @@ export interface Pose {
    * first (a raptor's strike). `frame.foot` is where they reach.
    */
   feet: number;
-  /** 0 slack .. 1 swollen: a pelican's pouch full of water (with `Look.pouch`). */
+  /** 0 slack .. 1 swollen: a pelican's pouch full of water (with `Look.pouch`), or, without one, the throat and neck puffed out (a pigeon's crop). */
   throat: number;
   /** -1..1 walking leg swing. */
   stride: number;
@@ -412,7 +414,7 @@ export abstract class Bird {
     const method = (this as unknown as Record<string, unknown>)[key];
     if (typeof method !== 'function') throw new Error(`${this.constructor.name} has no behavior "${key}"`);
     const p = this.pose;
-    p.kickNear = p.kickFar = p.stride = p.headThrust = p.headTilt = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = p.epaulet = p.puff = p.drape = p.hunch = p.eyeShut = p.legUp = p.bank = 0;
+    p.kickNear = p.kickFar = p.stride = p.headThrust = p.headTilt = p.roll = p.yaw = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = p.epaulet = p.puff = p.drape = p.hunch = p.eyeShut = p.legUp = p.bank = 0;
     this.stroke = {};
     this.rowing = false;
     this.bobbing.size = 1;
@@ -1820,6 +1822,7 @@ export abstract class Bird {
   protected restingPose(): Omit<NumericPose, 'rotation'> {
     return {
       roll: 0,
+      yaw: 0,
       pitch: this.ecology.posture,
       neck: 0.95,
       neckExt: 1,
@@ -3558,6 +3561,17 @@ export abstract class Bird {
     yield* this.tween(seconds, (t) => keys.forEach((k, i) => (p[k] = from[i] + (to[k]! - from[i]) * t)));
   }
 
+  /** Turns about on its feet, stepping round, in `halves` half turns of `seconds` in all: 1 to face the other way, 2 a full circle. */
+  protected *turnRound(halves: number, seconds: number): Script {
+    const p = this.pose;
+    yield* this.tween(seconds, (t) => {
+      p.yaw = Math.PI * halves * t;
+      p.stride = Math.sin(Math.PI * 4 * halves * t);
+    });
+    p.yaw = p.stride = 0;
+    if (halves % 2) p.facing = p.facing === 1 ? -1 : 1;
+  }
+
   protected *relax(seconds = 0.2): Script {
     if (!this.airborne) this.pose.wings = 'folded';
     yield* this.poseTo(this.restingPose(), seconds);
@@ -3830,7 +3844,7 @@ export abstract class Bird {
     const p = this.pose;
     const cos = Math.cos(p.pitch);
     const sin = Math.sin(p.pitch);
-    const bx = (x * cos - y * sin) * p.facing;
+    const bx = (x * cos - y * sin) * p.facing * Math.cos(p.yaw);
     const by = (x * sin + y * cos) * Math.cos(p.roll) + this.frame.cy;
     const rc = Math.cos(p.rotation);
     const rs = Math.sin(p.rotation);

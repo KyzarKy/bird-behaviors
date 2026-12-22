@@ -119,6 +119,13 @@ function mergedFor(birds: { x: number; y: number; down: boolean }[][], size: num
   return longest / 30;
 }
 
+/** A Rock Pigeon's wing clap: the wings meeting over the back on at least `n` beats, and the sound of it. */
+const claps = (rows: Row[], n: number) => {
+  const up = (r: Row) => r.state === 'air' && r.flap > 1.1;
+  expect(rows.filter((r, i) => up(r) && !(i && up(rows[i - 1]))).length, 'wings meet over the back, beats').toBeGreaterThanOrEqual(n);
+  expect(rows.filter((r) => r.speech?.startsWith('clap')).length, 'heard').toBeGreaterThan(10);
+};
+
 /** A Mourning Dove's wing whistle: a sound of its wings, not its voice. */
 const whistles = (rows: Row[]) => {
   const heard = rows.filter((r) => r.speech === 'whistling\u00a0wings');
@@ -2476,6 +2483,98 @@ const CLAIMS: Claim[] = [
       const down = Math.max(...birds.map((b, i) => { let k = up[i] - 1; while (k > 0 && b.rows[k - 1].state === 'ground') k--; return k; }));
       apart(down + 60, Math.min(...up));
       apart(Math.max(...out), Math.max(...birds.map((b) => b.rows.length)));
+    },
+  },
+  // Rock Pigeon (research/birds/columbidae.md: Audubon, ADW, oiseaux-birds, Riddle 1971 and Davis 1975 in Wikipedia, Birds of the World in Birds Outside My Window).
+  {
+    species: 'Rock Pigeon', scene: 'yard', behavior: 'forage',
+    claim: 'Walks over open ground pecking up seeds, its head jerking back and forth with every step',
+    check({ rows, takes }) {
+      const walking = rows.filter((r) => r.state === 'ground' && Math.abs(r.stride) > 0.1);
+      expect(walking.length / 30, 'walks, seconds').toBeGreaterThan(1.5);
+      expect(Math.max(...walking.map((r) => r.headThrust)) - Math.min(...walking.map((r) => r.headThrust)), 'head bobs').toBeGreaterThan(0.8);
+      expect(takes.length, 'seeds').toBeGreaterThanOrEqual(4);
+    },
+  },
+  {
+    species: 'Rock Pigeon', scene: 'yard', behavior: 'clapOff',
+    claim: 'takes off with a loud clatter of clapping wings and flies away fast and straight on steady wingbeats',
+    check({ rows, size }) {
+      claps(rows, 3);
+      const off = rows.map((r) => r.state).lastIndexOf('ground', rows.findIndex((r) => r.flap > 1.1));
+      const air = rows.slice(off).filter((r) => r.state === 'air');
+      expect(Math.max(...air.map((r) => r.speed)), 'fast').toBeGreaterThan(size * 5);
+      expect(air.filter((r) => r.wings !== 'open').length, 'beating all the way (but the frame it leaves the ground)').toBeLessThanOrEqual(1);
+      const path = air.slice(1).reduce((sum, r, i) => sum + Math.hypot(r.x - air[i].x, r.y - air[i].y), 0);
+      const end = air[air.length - 1];
+      expect(Math.hypot(end.x - air[0].x, end.y - air[0].y) / path, 'straight').toBeGreaterThan(0.85);
+    },
+  },
+  {
+    species: 'Rock Pigeon', scene: 'yard', behavior: 'displayFlight',
+    claim: 'flies out from his perch with a few loud claps of his wings, struck together over his back, then glides with the wings held up in a deep V and the tail a little spread',
+    check({ rows, size }) {
+      claps(rows, 3);
+      const first = rows.findIndex((r) => r.flap > 1.1);
+      expect(rows.slice(0, first).map((r) => r.state).lastIndexOf('perch'), 'from a perch').toBeGreaterThan(rows.slice(0, first).map((r) => r.state).lastIndexOf('ground'));
+      const glide = rows.filter((r) => r.state === 'air' && Math.abs(r.flap - 0.7) < 0.01 && r.tailFan > 0.4);
+      expect(glide.length / 30, 'glides, seconds').toBeGreaterThan(1);
+      expect(glide[0].t, 'after the claps').toBeGreaterThan(rows.filter((r) => r.flap > 1.1).pop()!.t);
+      expect(Math.abs(glide[glide.length - 1].x - glide[0].x), 'a long way').toBeGreaterThan(2.5 * size);
+    },
+  },
+  {
+    species: 'Rock Pigeon', scene: 'yard', behavior: 'feedTogether',
+    claim: 'The flock walks and pecks together for fallen seed, heads bobbing. When something startles one bird, the clap of its wings as it takes off sends the rest up after it',
+    check({ birds }) {
+      expect(birds.filter((b) => b.takes.length > 0).length, 'birds that get seed').toBeGreaterThanOrEqual(birds.length * 0.6);
+      for (const b of birds) expect(b.rows.filter((r) => r.state === 'ground' && Math.abs(r.headThrust) > 0.2).length / 30, 'each walks, head bobbing').toBeGreaterThan(1);
+      const up = birds.map((b) => { let k = b.rows.findIndex((r) => r.x < 0 || r.x > 100); expect(k, 'every bird leaves').toBeGreaterThan(0); while (b.rows[k - 1].state === 'air') k--; return k; });
+      claps(birds[0].rows.slice(up[0] - 15), 3);
+      const rest = up.slice(1);
+      expect(Math.min(...rest) - up[0], 'one goes first').toBeGreaterThan(2);
+      expect((Math.max(...rest) - up[0]) / 30, 'the rest within a second').toBeLessThan(1);
+    },
+  },
+  {
+    species: 'Rock Pigeon', scene: 'yard', behavior: 'wheelTogether',
+    claim: 'The flock circles overhead close together, every bird turning at once, now one way and now the other, and the white undersides of the wings flash',
+    check({ birds, size }) {
+      const n = birds[0].rows.length;
+      const aloft = Array.from({ length: n }, (_, k) => k).filter((k) => birds.every((b) => b.rows[k]?.state === 'air' && b.rows[k].alt > 4));
+      expect(aloft.length / 30, 'all overhead, seconds').toBeGreaterThan(4);
+      const together = aloft.filter((k) => new Set(birds.map((b) => b.rows[k].facing)).size === 1);
+      expect(together.length / aloft.length, 'all going one way').toBeGreaterThan(0.7);
+      const flips = birds[0].rows.filter((r, i, all) => i && r.state === 'air' && r.facing !== all[i - 1].facing).length;
+      expect(flips, 'turns').toBeGreaterThanOrEqual(5);
+      for (const side of [1, -1]) expect(aloft.filter((k) => birds.every((b) => b.rows[k].bank === side)).length / 30, 'undersides, then backs, seconds').toBeGreaterThan(0.8);
+      for (const k of aloft) {
+        const xs = birds.map((b) => b.rows[k].x);
+        expect(Math.max(...xs) - Math.min(...xs), 'close together').toBeLessThan(7 * size);
+      }
+    },
+  },
+  {
+    species: 'Rock Pigeon', scene: 'yard', behavior: 'strut',
+    claim: 'A male puffs out his throat, spreads his tail, bows low and turns in circles, cooing, and follows the female around',
+    check({ rows, size }) {
+      const show = rows.filter((r) => r.throat === 1 && r.tailFan === 1);
+      expect(show.length / 30, 'throat out, tail spread, seconds').toBeGreaterThan(5);
+      const bow = (r: Row) => r.pitch < -0.45 && r.crouch > 0.35;
+      const bows = show.filter((r, i) => bow(r) && !(i && bow(show[i - 1])));
+      expect(bows.length, 'bows').toBe(3);
+      const tall = Math.max(...show.map((r) => r.bill[1]));
+      for (const r of bows) expect(r.bill[1], 'bill well down').toBeLessThan(tall * 0.55);
+      expect(rows.filter((r, i) => i && r.yaw === 0 && rows[i - 1].yaw > 6).length, 'full circles').toBe(3);
+      expect(rows.filter((r) => r.speech === "coo-roo-c'too-coo").length / 30, 'coos, seconds').toBeGreaterThan(3);
+      // The female, in front of him at each bow, and led after her in between.
+      for (const r of bows) {
+        const dx = r.others[0][0] - r.x;
+        expect(Math.sign(dx), 'faces her').toBe(r.facing);
+        expect(Math.abs(dx) / size, 'close by').toBeLessThan(2.2);
+      }
+      expect(Math.abs(bows[2].others[0][0] - bows[0].others[0][0]) / size, 'she walks off').toBeGreaterThan(2);
+      expect(Math.abs(bows[2].x - bows[0].x) / size, 'he follows').toBeGreaterThan(2);
     },
   },
   // Double-crested Cormorant: research/birds/phalacrocoracidae.md (AU, BW, BOW, EDW88, NPS, CPW, AAB).

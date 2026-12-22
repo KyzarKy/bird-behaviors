@@ -668,6 +668,16 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   ctx.rotate(p.rotation);
   ctx.scale(p.facing, 1);
   ctx.lineCap = ctx.lineJoin = 'round';
+  // Turned toward or away from us (Pose.yaw) the bird is foreshortened, but its body and head stay as round as they are deep.
+  if (p.yaw) {
+    const c = Math.cos(p.yaw);
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = L * 0.012;
+    shape(ctx, k.body, () => ctx.arc(0, cy, b, 0, TAU));
+    if (p.throat && k.neck) shape(ctx, k.neck, () => ctx.arc((hx * 0.7 * cos - hy * 0.5 * sin) * c, cy + hx * 0.7 * sin + hy * 0.5 * cos, b * 0.72 * p.throat, 0, TAU));
+    shape(ctx, k.head, () => ctx.arc((hx * cos - hy * sin) * c, cy + hx * sin + hy * cos, hr, 0, TAU));
+    ctx.scale(c || 0.01, 1);
+  }
 
   if (lift > 0) {
     const hipX = -a * 0.05 * cos + b * 0.55 * sin;
@@ -873,6 +883,8 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   ctx.lineTo(hx, hy);
   ctx.stroke();
   ctx.restore();
+  // The throat puffed out: a round bulge from the breast to the chin, in the neck's color.
+  if (p.throat && !k.pouch) shape(ctx, k.neck ?? k.head, () => ctx.ellipse((nx + hx) / 2 + hr * 0.35 * p.throat, (ny + hy) / 2 - hr * 0.1, hr * (0.75 + 0.45 * p.throat), Math.hypot(hx - nx, hy - ny) * 0.5 + hr * 0.45 * p.throat, Math.atan2(hy - ny, hx - nx) - Math.PI / 2, 0, TAU));
 
   ctx.save();
   ctx.translate(hx, hy);

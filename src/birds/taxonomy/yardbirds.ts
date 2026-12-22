@@ -609,6 +609,7 @@ export abstract class Columbidae extends Columbiformes {
       cue: 'The flock walks and pecks together for fallen seed, heads bobbing, and claps up all at once when startled.',
       feeding: true,
       flock: true,
+      leaves: true,
       weight: 2,
     },
     wheelTogether: {
@@ -649,6 +650,89 @@ export abstract class Columbidae extends Columbiformes {
     yield* this.relax();
   }
 
+  /** Beats at takeoff whose upstroke brings the wings together over the back (a pigeon's clap); 0 for a dove. */
+  protected claps = 0;
+
+  /** `flight` from the ground or a perch, the wings meeting over the back on its first beats (see claps). */
+  protected *clapUp(flight: Script<unknown>): Script {
+    if (!this.claps) return void (yield* flight);
+    const secs = this.claps / drawnFlapRate(this.flight.flapRate);
+    let aloft = 0;
+    yield* this.alongside(flight, (dt) => {
+      if (this.airborne && (aloft += dt) < secs && this.pose.flap > 0) this.pose.flap *= 1.3;
+    }, { after: true });
+  }
+
+  /** Head up with a start, and the sound of its wings as it goes. */
+  private *startle(heard = true): Script {
+    yield* this.poseTo({ neck: 1.4, neckExt: 1.3 }, 0.1);
+    if (heard) this.say(this.wingSound, 1.6);
+  }
+
+  /** Startled off the ground, away fast and straight. */
+  protected *startleOff(): Script {
+    yield* this.toGround(8, true);
+    yield* this.lookAround(0.65);
+    yield* this.startle();
+    yield* this.clapUp(this.flyOver(this.findPerch(undefined, 'far') ?? this.groundSpot(this.mid + this.inward * 35, 8), { speed: 1.3 }));
+    yield* this.relax();
+  }
+
+  /**
+   * Spread over all the seed three deep (see depth), each bird walking to and fro over its own stretch and pecking, so no
+   * two stand on one spot. Then one takes fright and the rest go up after it within a moment, off past the edge of the scene, and come back later.
+   */
+  override *feedTogether(): Script {
+    const f = this.flock;
+    const seed = this.world.site('fallenSeed');
+    if (!f || !seed) return yield* this.forage();
+    const lead = f.birds[0] === this;
+    if (lead) {
+      f.away = false;
+      f.moveTo((seed.x[0] + seed.x[1]) / 2);
+    }
+    const n = f.birds.length;
+    const place = [...f.birds].sort((a, b) => a.pos.x - b.pos.x).indexOf(this);
+    // Every bird's room has moved before any sets off, and with it the seed it can reach.
+    yield* this.wait(0.05 + this.stagger);
+    this.feedOn('fallenSeed');
+    const home = seed.x[0] + ((seed.x[1] - seed.x[0]) * place) / (n - 1);
+    this.depthTo = (place % 3) * this.size * 0.3;
+    // Its stretch either side of home, clear of the next bird in its own row.
+    const walk = Math.min(2.2, ((1.5 * (seed.x[1] - seed.x[0])) / (n - 1)) - MIN_GAP * this.size * 0.6);
+    if (!this.onGround || Math.abs(home - this.pos.x) > 4) yield* this.flyOver({ x: home, y: 0 }, { ease: true });
+    let way = place % 2 ? 1 : -1;
+    // On foot, to and fro, until it is in its row.
+    while (Math.abs(this.depth - this.depthTo) > 0.1) yield* this.moveOnGround(home + (way = -way) * walk, 1, true);
+    const feed = function* (this: Columbidae): Script {
+      yield* this.moveOnGround(home + (way = -way) * walk, 1, true);
+      yield* this.peck(1, 0.8);
+      yield* this.peck(1, 0.8);
+      yield* this.peck(1, 0.8);
+    }.bind(this);
+    for (let i = 0; i < 4; i++) yield* feed();
+    yield* this.regroup(feed);
+    const out: 1 | -1 = f.center().x < STAGE.width / 2 ? 1 : -1;
+    if (lead) f.away = true;
+    if (!lead) yield* this.wait(rand(0.25, 0.5));
+    this.depthTo = 0;
+    yield* this.startle(lead);
+    yield* this.clapUp(this.flyTo({ x: out > 0 ? STAGE.width + 15 : -15, y: rand(11, 19) }, { land: false, speed: 1.4 }));
+    yield* this.untilAllOff(f);
+    // Back from the edge they left by, to a row of their own places, the far ones first.
+    const [lo, hi] = this.world.habitat.land;
+    const half = Flock.half(this.size);
+    const c = out > 0 ? hi - half : lo + half;
+    yield* this.wait(3 + 0.15 * (out > 0 ? place : n - 1 - place));
+    if (f.away) {
+      f.away = false;
+      f.moveTo(c);
+    }
+    const [a, b] = [Math.max(lo, c - half), Math.min(hi, c + half)];
+    yield* this.flyTo({ x: a + ((b - a) * place) / (n - 1), y: 0 }, { ease: true });
+    yield* this.relax();
+  }
+
   *displayFlight(): Script {
     const dir = this.inward;
     const top = { x: this.within(this.pos.x + dir * 8), y: this.displayHeight };
@@ -659,15 +743,26 @@ export abstract class Columbidae extends Columbiformes {
     yield* this.relax();
   }
 
-  /** Loops over the scene on one shared path, then down together where it started. */
+  /**
+   * Up together and round in circles seen from the side: level sweeps out one way and back, the whole flock turning as
+   * one and showing its backs and its undersides by turns, then down together where it started.
+   */
   *wheelTogether(): Script {
     const f = this.flock;
     if (!f) return yield* this.fly();
-    const r = Math.sqrt(f.birds.length) * this.size * 0.6;
     const home = f.course.from;
-    const loop = [{ x: 30, y: 14 }, { x: 55, y: 22 }, { x: 78, y: 16 }, { x: 60, y: 10 }, { x: 35, y: 18 }, { x: 60, y: 24 }, { x: 75, y: 14 }];
-    yield* this.flyAsOne(loop.length, (j) => loop[j], { x: r * 1.3, y: r * 0.5 }, 1.4);
-    yield* this.flyTo(this.groundSpot(home, f.reach / 2));
+    const box = this.box!;
+    const spread = { x: 9, y: 6 };
+    const h = (box.y[0] + box.y[1]) / 2 + 3;
+    const [lo, hi] = [box.x[0] + spread.x - 1, box.x[1] - spread.x + 1];
+    const row = this.rowSpot(...this.world.habitat.land, 0.7, undefined, home, 1).x;
+    // Out first to the side with more room, and round three and a half times.
+    const first = f.center().x < (lo + hi) / 2 ? hi : lo;
+    const turns = Array.from({ length: 7 }, (_, i) => ({ x: i % 2 ? lo + hi - first : first, y: h + (i % 2 ? 1.5 : -1.5) }));
+    const through = yield* this.wheelThrough(turns, { speed: 0.9, spread, ripple: 0.15 });
+    // All down within a moment of each other.
+    const speed = Math.hypot(row - this.pos.x, this.pos.y) / (this.cruise * Math.max(0.3, through + 1.2 - this.world.time));
+    yield* this.flyTo({ x: row, y: 0 }, { ease: true, speed: clamp(speed, 0.6, 1.4) });
     yield* this.relax();
   }
 }
@@ -860,23 +955,120 @@ export abstract class Columba extends Columbidae {
   };
 
   static override behaviors: BehaviorTable<Columba> = {
+    // research/birds/columbidae.md, Rock Pigeon.
+    forage: {
+      label: 'Walk and peck seeds',
+      cue: 'Walks over open ground pecking up seeds, its head jerking back and forth with every step.',
+      eats: 'fallenSeed',
+    },
+    clapOff: {
+      label: 'Burst into flight',
+      cue: 'Startled, it takes off with a loud clatter of clapping wings and flies away fast and straight on steady wingbeats.',
+    },
+    displayFlight: {
+      label: 'Display flight',
+      cue: 'A male flies out from his perch with a few loud claps of his wings, struck together over his back, then glides with the wings held up in a deep V and the tail a little spread.',
+    },
+    feedTogether: {
+      eats: 'fallenSeed',
+      label: 'Feed as a flock',
+      cue: 'The flock walks and pecks together for fallen seed, heads bobbing. When something startles one bird, the clap of its wings as it takes off sends the rest up after it.',
+      feeding: true,
+      flock: true,
+      leaves: true,
+      weight: 2,
+    },
+    wheelTogether: {
+      label: 'Wheel around together',
+      cue: 'The flock circles overhead close together, every bird turning at once, now one way and now the other, and the white undersides of the wings flash.',
+      flock: true,
+    },
     strut: {
       label: 'Strut and bow',
-      cue: 'A male puffs his throat, fans his tail, bows low and spins on the spot, cooing, and follows the female around. A dove does not do this on the ground.',
+      cue: 'A male puffs out his throat, spreads his tail, bows low and turns in circles, cooing, and follows the female around.',
     },
   };
 
+  protected override claps = 5;
+
+  override clapOff(): Script {
+    return this.startleOff();
+  }
+
+  /** Off a perch on clapping wings, then a long glide on wings held up in a V. */
+  override *displayFlight(): Script {
+    yield* this.toPerch(['branch', 'post']);
+    const dir = this.inward;
+    const [lo, hi] = this.box?.x ?? [8, 92];
+    const room = dir > 0 ? hi - this.pos.x : this.pos.x - lo;
+    const out = Math.min(14, room / 3);
+    const top = { x: this.pos.x + dir * out, y: Math.min(this.sky, Math.max(this.pos.y + 7, this.displayHeight)) };
+    this.say(this.wingSound, 1.4);
+    yield* this.clapUp(this.flyTo(top, { land: false }));
+    // Down to a perch well ahead, or low over the ground if there is none.
+    const ahead = this.world.habitat.perches
+      .filter((q) => (q.kind === 'branch' || q.kind === 'post') && (q.x - top.x) * dir > 18 && q.y < top.y - 2 && this.inBox(q))
+      .sort((p, q) => Math.abs(p.x - top.x) - Math.abs(q.x - top.x))[0];
+    const glide = { glide: true, speed: 0.75, hold: { flap: 0.7, wingTilt: 0.2, tailFan: 0.5 } };
+    if (ahead) yield* this.flyTo(ahead, glide);
+    else yield* this.flyTo({ x: this.within(top.x + dir * Math.min(45, room - out)), y: 8 }, { ...glide, land: false });
+    if (this.airborne) yield* this.toPerch();
+    yield* this.relax();
+  }
+
+  /**
+   * To a female, a flockmate or one that flies in: throat and neck swollen and tail spread, he bows low with a coo and
+   * turns a full circle on the spot. She walks off a little way each time, and he hurries after her and starts again.
+   */
   *strut(): Script {
-    yield* this.toGround();
-    const p = this.pose;
-    this.say("coo-roo-c'too-coo", 2.5);
-    for (let i = 0; i < 3; i++) {
-      p.facing = p.facing === 1 ? -1 : 1;
-      yield* this.poseTo({ pitch: -0.25, neck: 1.2, tailFan: 1, tailAngle: 0.5 }, 0.2);
-      yield* this.poseTo({ pitch: 0.4, neckExt: 1.3 }, 0.15);
-      yield* this.wait(0.2);
-      yield* this.moveOnGround(this.world.clampLand(this.pos.x + p.facing * 3), 1.3);
+    yield* this.toGround(8, true);
+    const S = this.size;
+    const him = this;
+    // In the open, clear of the shrub: toward the side with more room, starting farther back if it is short.
+    const { land, brush } = this.world.habitat;
+    const box = this.box?.x ?? land;
+    let [lo, hi] = [Math.max(land[0], box[0]) + 3, Math.min(land[1], box[1]) - 3];
+    if (brush && brush.x[1] > lo && brush.x[0] < hi) {
+      if (this.pos.x < (brush.x[0] + brush.x[1]) / 2 && brush.x[0] - lo > 3 * S) hi = brush.x[0] - S / 2;
+      else if (hi - brush.x[1] > 3 * S) lo = brush.x[1] + S / 2;
     }
+    const side = hi - this.pos.x > this.pos.x - lo ? 1 : -1;
+    const step = Math.min(1.4 * S, (hi - lo - 1.5 * S) / 2);
+    const back = 1.5 * S + 2 * step;
+    const from = side > 0 ? clamp(this.pos.x, lo, hi - back) : clamp(this.pos.x, lo + back, hi);
+    if (Math.abs(from - this.pos.x) > 0.3) yield* this.travelTo({ x: from, y: 0 });
+    let goal = this.pos.x + side * 1.5 * S;
+    let over = false;
+    const until = this.world.time + 25;
+    const [hen] = this.joinedBy(1, function* (b): Script {
+      if (!b.onGround) yield* b.flyTo({ x: goal, y: 0 }, { ease: true });
+      while (!over && him.current === b.current && b.world.time < until) {
+        if (Math.abs(b.pos.x - goal) > 0.3) yield* b.moveOnGround(goal, 1, true);
+        else yield* b.wait(0.1);
+      }
+      yield* b.relax();
+    }, { edge: () => side, variants: ['adult'] });
+    const near = () => !hen || (hen.onGround && Math.abs(hen.pos.x - goal) < 0.5);
+    for (let t = 0; t < 5 && !near(); t += 0.1) yield* this.wait(0.1);
+    const show = { throat: 1, puff: 0.35, neck: 1.25, neckExt: 1.15, head: -0.45, tailFan: 1, tailAngle: 0.45, pitch: 0.35 };
+    for (let i = 0; i < 3; i++) {
+      if (hen) this.pose.facing = hen.pos.x > this.pos.x ? 1 : -1;
+      yield* this.poseTo(show, 0.3);
+      this.say("coo-roo-c'too-coo", 1.8);
+      yield* this.poseTo({ pitch: -0.5, crouch: 0.4, neck: -0.25, head: -0.5, tailAngle: 0.1 }, 0.3);
+      yield* this.wait(0.45);
+      yield* this.poseTo({ ...show, crouch: 0 }, 0.3);
+      yield* this.turnRound(2, 1.3);
+      if (i === 2) break;
+      // She is off, and he after her.
+      goal += side * step;
+      yield* this.wait(0.35);
+      yield* this.moveOnGround(goal - side * 1.5 * S, 1.3, true);
+      for (let t = 0; t < 2 && !near(); t += 0.1) yield* this.wait(0.1);
+    }
+    over = true;
+    yield* this.relax(0.4);
+    if (!this.flock) yield* this.partyLeaves();
     yield* this.relax();
   }
 }
@@ -886,12 +1078,16 @@ export class RockPigeon extends Columba {
     rank: 'species',
     name: 'Columba livia',
     common: 'Rock Pigeon',
-    note: 'Slate-gray with a green and purple neck, two black bars on the wing and a white rump; feral birds are often spotted or white. Resident around farms and buildings near Gardiner and Sequim, less so in the woods of the Miller Peninsula. Flocks wheel together over buildings and fields before landing.',
+    note: 'Slate-gray with a green and purple neck, two black bars on the wing and a white rump; feral birds come in many other colors. Resident around farms and buildings near Gardiner and Sequim, less so in the woods of the Miller Peninsula. Lives in flocks, usually of 50 to 500 birds, depending on the food.',
   };
 
-  static override flight: Partial<FlightProfile> = { flapRate: 6 };
+  // 18 m/s: homing pigeons on GPS (PLoS Comput. Biol. 2022, doi:10.1371/journal.pcbi.1009772).
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 18, flapRate: 6 };
 
-  static override ecology: Partial<Ecology> = { flockSize: 20, scenes: { beach: 2 },
+  static override ecology: Partial<Ecology> = {
+    // Flocks of 50 to 500, depending on the food (Gibbs et al. 2010, in Wikipedia).
+    flockSize: 50,
+    scenes: { beach: 2 },
     call: "coo-roo-c'too-coo",
     presence: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
   };
@@ -903,6 +1099,8 @@ export class RockPigeon extends Columba {
     head: '#6f7480',
     neck: '#5d8a7a',
     wing: '#8e949c',
+    // "In flight, shows contrasty white underwings" (Audubon).
+    underwing: '#f0f1f2',
     wingBar: '#2c2c30',
     tail: '#6a6e76',
     beak: '#3a3a3a',
@@ -910,9 +1108,8 @@ export class RockPigeon extends Columba {
     eye: '#d86a1c',
   };
 
-  // Mostly a short flapping circuit, not a long glide.
-  protected override wingSound = 'clatter (wings smack together)';
-  protected override displayHeight = 20;
+  protected override wingSound = 'clap-clap-clap\u00a0(wings)';
+  protected override displayHeight = 26;
 }
 
 // ----------------------------------------------------------- Streptopelia
@@ -1047,18 +1244,8 @@ export abstract class Zenaida extends Columbidae {
     yield* this.relax();
   }
 
-  /** Head up with a start, and the whistle of its wings as it goes. */
-  private *startle(heard = true): Script {
-    yield* this.poseTo({ neck: 1.4, neckExt: 1.3 }, 0.1);
-    if (heard) this.say(this.wingSound, 1.6);
-  }
-
-  override *clapOff(): Script {
-    yield* this.toGround(8, true);
-    yield* this.lookAround(0.65);
-    yield* this.startle();
-    yield* this.flyOver(this.findPerch(undefined, 'far') ?? this.groundSpot(this.mid + this.inward * 35, 8), { speed: 1.3 });
-    yield* this.relax();
+  override clapOff(): Script {
+    return this.startleOff();
   }
 
   /** Wings held straight out to either side and bowed: seen a little from the side, the near one long below the body. */
@@ -1092,60 +1279,6 @@ export abstract class Zenaida extends Columbidae {
     yield* this.relax();
   }
 
-  /**
-   * Spread over all the seed three deep (see depth), each bird walking to and fro over its own stretch and pecking, so no
-   * two stand on one spot. Then all go up within a moment of each other, off past the edge of the scene, and come back later.
-   */
-  override *feedTogether(): Script {
-    const f = this.flock;
-    const seed = this.world.site('fallenSeed');
-    if (!f || !seed) return yield* this.forage();
-    const lead = f.birds[0] === this;
-    if (lead) {
-      f.away = false;
-      f.moveTo((seed.x[0] + seed.x[1]) / 2);
-    }
-    const n = f.birds.length;
-    const place = [...f.birds].sort((a, b) => a.pos.x - b.pos.x).indexOf(this);
-    // Every bird's room has moved before any sets off, and with it the seed it can reach.
-    yield* this.wait(0.05 + this.stagger);
-    this.feedOn('fallenSeed');
-    const home = seed.x[0] + ((seed.x[1] - seed.x[0]) * place) / (n - 1);
-    this.depthTo = (place % 3) * this.size * 0.3;
-    // Its stretch either side of home, clear of the next bird in its own row.
-    const walk = Math.min(2.2, ((1.5 * (seed.x[1] - seed.x[0])) / (n - 1)) - MIN_GAP * this.size * 0.6);
-    if (!this.onGround || Math.abs(home - this.pos.x) > 4) yield* this.flyOver({ x: home, y: 0 }, { ease: true });
-    let way = place % 2 ? 1 : -1;
-    // On foot, to and fro, until it is in its row.
-    while (Math.abs(this.depth - this.depthTo) > 0.1) yield* this.moveOnGround(home + (way = -way) * walk, 1, true);
-    const feed = function* (this: Zenaida): Script {
-      yield* this.moveOnGround(home + (way = -way) * walk, 1, true);
-      yield* this.peck(1, 0.8);
-      yield* this.peck(1, 0.8);
-      yield* this.peck(1, 0.8);
-    }.bind(this);
-    for (let i = 0; i < 4; i++) yield* feed();
-    yield* this.regroup(feed);
-    const out: 1 | -1 = f.center().x < STAGE.width / 2 ? 1 : -1;
-    if (lead) f.away = true;
-    yield* this.wait(rand(0.05, 0.4));
-    this.depthTo = 0;
-    yield* this.startle(lead);
-    yield* this.flyTo({ x: out > 0 ? STAGE.width + 15 : -15, y: rand(11, 19) }, { land: false, speed: 1.4 });
-    yield* this.untilAllOff(f);
-    // Back from the edge they left by, to a row of their own places, the far ones first.
-    const [lo, hi] = this.world.habitat.land;
-    const half = Flock.half(this.size);
-    const c = out > 0 ? hi - half : lo + half;
-    yield* this.wait(3 + 0.15 * (out > 0 ? place : n - 1 - place));
-    if (f.away) {
-      f.away = false;
-      f.moveTo(c);
-    }
-    const [a, b] = [Math.max(lo, c - half), Math.min(hi, c + half)];
-    yield* this.flyTo({ x: a + ((b - a) * place) / (n - 1), y: 0 }, { ease: true });
-    yield* this.relax();
-  }
 }
 
 export class MourningDove extends Zenaida {
