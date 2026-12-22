@@ -80,6 +80,26 @@ export interface FoodPatch {
   flushedBy?: Bird;
   /** 0 settled .. 1 gone from view, easing toward `flushed`. */
   away: number;
+  /** A flock down on the ground past this side of its cover (see World.gather), 0 in it as usual, and how far it has moved there, 0..1. */
+  side: 1 | -1 | 0;
+  gathered: boolean;
+  moved: number;
+}
+
+/** Where the birds of a flock that has been gathered (World.gather) are: in its cover, on the ground past it, or on the wing. */
+export function flockSpots({ site, side, moved: m, away, gathered, flushed }: FoodPatch): (Vec & { face: number; flying: boolean })[] {
+  const [lo, hi] = site.x;
+  return ([[0.15, 0.2], [0.5, 0.55], [0.85, 0.3]] as const).map(([dx, dy], i) => {
+    const down = (side > 0 ? hi : lo) + side * (4.7 + 2.5 * i);
+    const flying = away > 0 || (m > 0 && m < 1);
+    return {
+      // Startled, they gather speed as they go, and fan out: the nearest its cover climbs steepest.
+      x: (lo + dx * (hi - lo)) * (1 - m) + down * m + side * 45 * away * away,
+      y: (site.y * dy + 1.5) * (1 - m) + 3 * Math.sin(Math.PI * m) + (40 - 12 * i) * away,
+      face: flying ? ((away > 0 ? flushed : gathered) ? side : -side) : i % 2 ? -1 : 1,
+      flying,
+    };
+  });
 }
 
 /** A small animal that keeps out of sight showing itself for a moment. */
@@ -213,7 +233,7 @@ export class World {
     const sites = FOOD_SITES[this.habitat.id];
     this.food = [...new Set([...EXTRAS[this.habitat.id], ...kinds])].flatMap((kind) => {
       const site = sites[kind] && this.place(sites[kind]);
-      return site ? [{ kind, site, units: (site.units ?? []).map((u) => ({ x: u.x, y: site.onBottom ? this.floorY(u.x) + u.y : u.y, gone: false })), flushed: false, away: 0 }] : [];
+      return site ? [{ kind, site, units: (site.units ?? []).map((u) => ({ x: u.x, y: site.onBottom ? this.floorY(u.x) + u.y : u.y, gone: false })), flushed: false, away: 0, side: 0 as const, gathered: false, moved: 0 }] : [];
     });
   }
 
@@ -259,7 +279,7 @@ export class World {
   restore(by?: Bird) {
     const mine = (o?: Bird) => !by || o === by;
     for (const f of this.food) {
-      if (mine(f.flushedBy)) f.flushed = false;
+      if (mine(f.flushedBy)) f.flushed = f.gathered = false;
       for (const u of f.units) if (mine(u.by)) u.gone = false;
     }
     if (by) this.surfers.delete(by);
@@ -282,13 +302,26 @@ export class World {
     }
   }
 
+  /**
+   * The flock comes down to feed on the ground on the `side` of its cover, back from where it fled to if it did, until
+   * `by`'s behavior ends. From then on it flies right out of the frame when startled, not up and out of view.
+   */
+  gather(kind: FoodKind, side: 1 | -1, by?: Bird) {
+    const patch = this.food.find((f) => f.kind === kind);
+    if (patch) Object.assign(patch, { side, gathered: true, flushed: false, flushedBy: by });
+  }
+
   step(dt: number) {
     recorder.frame(this);
     this.time += dt;
     this.surf = Math.max(0, Math.min(1, this.surf + (this.surfers.size ? dt : -dt)));
     this.waveTime = this.surf > 0 ? (this.waveTime + dt) % WAVE.every : 0;
     this.scrapes = this.scrapes.filter((s) => s.until > this.time);
-    for (const f of this.food) f.away = Math.max(0, Math.min(1, f.away + (f.flushed ? dt / 1.2 : -dt / 2)));
+    for (const f of this.food) {
+      f.away = Math.max(0, Math.min(1, f.away + (f.flushed ? dt / (f.side ? 1.6 : 1.2) : -dt / 2)));
+      // Out of the frame it changes places at once.
+      f.moved = f.away >= 1 ? +f.gathered : Math.max(0, Math.min(1, f.moved + (f.gathered ? dt : -dt) / 1.5));
+    }
     if (this.peek && !this.peek.held && (this.peek.t += dt) > this.peek.seconds) this.peek = null;
     if (!this.feeding && (this.nextPeek -= dt) <= 0) {
       // Only small animals that keep out of sight peek, taking turns. Plants and the flock are always in view.
@@ -500,6 +533,8 @@ export const HABITATS: Record<HabitatId, Habitat> = {
       { kind: 'treetop', x: 12, y: 44 },
       { kind: 'treetop', x: 32, y: 34 },
       { kind: 'branch', x: 21, y: 22.8 },
+      // Low in the fir's crown, near the trunk.
+      { kind: 'cover', x: 13, y: 12.6 },
       { kind: 'branch', x: 37, y: 27.3 },
       { kind: 'branch', x: 74, y: 21.4 },
       { kind: 'branch', x: 97, y: 24.4 },

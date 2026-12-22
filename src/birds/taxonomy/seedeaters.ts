@@ -1415,13 +1415,13 @@ export abstract class Passeridae extends Passeriformes {
     // Startled: heads up, and gone.
     yield* this.poseTo({ neck: 1.4, neckExt: 1.3 }, 0.08);
     yield* this.wait(0.25 + rand(0, 0.15));
-    yield* this.intoCover(1.3);
+    yield* this.intoShrub(1.3);
     yield* this.lookAround(1.5);
     yield* this.relax();
   }
 
   /** With the whole flock into the nearest dense shrub, in among its leaves, most out of sight and a few looking out. */
-  protected *intoCover(speed = 1): Script {
+  protected *intoShrub(speed = 1): Script {
     const seat = this.flock ? this.flock.seat(this, ['shrub'], 12, this.size * 0.45, false, true) : this.findPerch(['shrub'], 'near');
     // On its seat among the leaves, no longer in a row in front of them.
     this.depthTo = 0;
@@ -1532,7 +1532,7 @@ export abstract class Passeridae extends Passeriformes {
   /** Into the shrub together, out of sight, and chirping; then all fall silent for a while before they start again. */
   *chorus(): Script {
     yield* this.wait(this.stagger * 1.5);
-    yield* this.intoCover();
+    yield* this.intoShrub();
     yield* this.callBursts(12, [0.15, 0.7]);
     yield* this.regroup(() => this.callBursts(1, [0.15, 0.7]));
     this.pose.speech = null;
