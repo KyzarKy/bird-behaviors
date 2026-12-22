@@ -8,9 +8,9 @@
  * ones that feed another way override `forage()`: the Zonotrichia crowned
  * sparrows hop and peck, and the Savannah Sparrow runs.
  */
-import { rand } from '../core/Bird';
+import { clamp, MIN_GAP, rand, type Bird } from '../core/Bird';
 import { STAGE } from '../core/World';
-import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants } from '../core/traits';
+import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
 import { Passerellidae, Passeriformes } from './passeriformes';
 
 // ============================================================ Passerellidae
@@ -420,17 +420,17 @@ export abstract class Fringillidae extends Passeriformes {
     rank: 'family',
     name: 'Fringillidae',
     common: 'Finches',
-    note: 'Seed-eaters with a thick, conical bill that cracks the hull while the tongue turns the seed. They fly in deep bounds and call as they go, and move in flocks.',
+    note: 'Seed-eaters with a thick, conical bill that cracks the hull while the tongue turns the seed. They fly in bounds and may call as they go, and move in flocks.',
   };
 
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 10, flapRate: 14, flapDuty: 0.45, cyclePeriod: 0.5 };
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 10, flapRate: 14, flapDuty: 0.45, cyclePeriod: 0.6, boundDepth: 2.2 };
   static override ecology: Partial<Ecology> = { flockSize: 12, perches: ['branch', 'shrub', 'twig'] };
   static override look: Partial<Look> = { build: 0.65, beakLength: 0.45, tailShape: 'forked', tailLength: 0.5 };
 
   static override behaviors: BehaviorTable<Fringillidae> = {
     fly: {
       label: 'Fly to a new spot',
-      cue: 'Flight is a series of bounds: a few quick wingbeats climb, the wings close, and the bird dips. A finch usually calls on the way, which a sparrow in a short hop does not.',
+      cue: 'Flight rises and dips in bounds: a burst of quick wingbeats climbs, then the bird drops before the next burst. Finches may call as they fly.',
     },
     forage: {
       eats: 'seedHeads',
@@ -449,6 +449,18 @@ export abstract class Fringillidae extends Passeriformes {
 
   /** Seeds eaten in one visit. */
   protected huskCount = 3;
+  /** In flight it calls on one bound in this many. */
+  protected callEvery = 2;
+  private bound = -1;
+
+  protected override adjustFlightPose() {
+    if (this.airTime < 0.05) this.bound = -1;
+    const n = Math.floor(this.airTime / this.flight.cyclePeriod);
+    if (n === this.bound) return;
+    this.bound = n;
+    // In a flock a few of the calls are written out, not one over another.
+    if (n % this.callEvery === 0 && (this.flock?.station(this).rank ?? 0) < 2) this.say(this.ecology.call, 0.35);
+  }
 
   override forage(): Script {
     return this.seedHusk();
@@ -456,18 +468,32 @@ export abstract class Fringillidae extends Passeriformes {
 
   *seedHusk(): Script {
     yield* this.travelTo(this.preySpot(this.findPerch(['flower', 'shrub']) ?? this.groundSpot(this.pos.x, 8)));
-    for (let i = 0; i < this.huskCount; i++) {
-      yield* this.peck(1, 0.5);
-      this.hold(this.pose.carry);
-      for (let turn = 0; turn < 4; turn++) {
-        yield* this.poseTo({ beakOpen: 0.8, head: -0.3 }, 0.07);
-        yield* this.poseTo({ beakOpen: 0, head: -0.5 }, 0.07);
-      }
-      this.hold(null);
-      this.world.burst('chip', this.pos.x, this.pos.y + 0.5, 2);
-      yield* this.relax(0.1);
-    }
+    yield* this.huskSeeds(this.huskCount, 0.5);
     yield* this.relax();
+  }
+
+  /**
+   * Picks up `count` seeds one after another where it is, with pecks of `depth`: each is turned over in the bill by small,
+   * very quick bill movements, then bitten, and the husk falls from the bill in two halves (research/birds/fringillidae.md: AND).
+   */
+  protected *huskSeeds(count: number, depth = 1): Script {
+    for (let i = 0; i < count; i++) {
+      yield* this.peck(1, depth);
+      this.hold(this.pose.carry);
+      // The canary's bill moves 13 to 20 times a second [AND]; 10 is about the fastest that still shows.
+      for (let turn = 1; turn <= 7; turn++) {
+        yield* this.poseTo({ beakOpen: 0.5, head: -0.2, carryTurn: turn * 0.55 }, 0.05);
+        yield* this.poseTo({ beakOpen: 0.15, head: -0.28 }, 0.05);
+      }
+      // The bite.
+      yield* this.poseTo({ beakOpen: 0, head: -0.4 }, 0.06);
+      yield* this.wait(0.08);
+      const at = this.billTip();
+      this.hold(null);
+      for (const side of [-1, 1]) this.world.emit('chip', at.x, at.y, { vx: side * rand(0.4, 1.2), vy: 0.5, gravity: 14, life: 1.6, r: 0.27 });
+      yield* this.poseTo({ beakOpen: 0.4, head: -0.2 }, 0.06);
+      yield* this.relax(0.12);
+    }
   }
 }
 
@@ -478,7 +504,7 @@ export abstract class Haemorhous extends Fringillidae {
     rank: 'genus',
     name: 'Haemorhous',
     common: 'American rosefinches',
-    note: 'Males are washed in red, from the head down. House and Purple Finches look alike in a mixed flock and are told apart by head pattern and habitat.',
+    note: 'Males are washed in red, from the head down. House and Purple Finches look alike and are told apart by head pattern and habitat.',
   };
 }
 
@@ -499,8 +525,101 @@ export class HouseFinch extends Haemorhous {
     presence: [2, 2, 2, 2, 3, 3, 3, 3, 3, 2, 2, 2],
   };
 
-  // A flock bird that eats steadily at one spot.
-  protected override huskCount = 4;
+  static override behaviors: BehaviorTable<HouseFinch> = {
+    forage: {
+      eats: ['seedHeads', 'lawnSeed'],
+      label: 'Husk a seed',
+      cue: 'Perches on a weed’s seed head, or picks seeds from the ground below. It turns each seed in its bill, cracks it, and lets the husk fall.',
+    },
+    feedTogether: {
+      eats: ['seedHeads', 'lawnSeed'],
+      label: 'Feed together',
+      cue: 'Outside the nesting season the flock feeds together in a weedy patch, some birds perched on the weeds and others on the ground below, husking seeds.',
+      feeding: true,
+      flock: true,
+      weight: 2,
+    },
+    sing: {
+      label: 'Sing',
+      cue: 'Sings from a high perch, such as a tree, for long stretches at a time. Males sing all year, and females sing too in spring.',
+    },
+    call: {
+      label: 'Call',
+      cue: 'A chirp much like a young House Sparrow’s.',
+      weight: 3,
+    },
+  };
+
+  protected override huskCount = 2;
+  protected override songPerches: PerchKind[] = ['treetop', 'branch'];
+  protected override songs = 5;
+
+  /** Some seeds from a seed head, then more from the ground below; in a flock, whichever of the two is in its room. */
+  override *forage(): Script {
+    if (this.canReach('seedHeads')) {
+      this.feedOn('seedHeads');
+      const free = this.meal!.site.units!.filter((u) => this.clearOf(u, 0.35));
+      const seat = free[Math.floor(Math.random() * free.length)];
+      if (seat) {
+        yield* this.flyTo((this.claim = { ...seat }), { ease: true });
+        yield* this.huskSeeds(this.huskCount, 0.5);
+      }
+    }
+    if (this.canReach('lawnSeed')) {
+      this.feedOn('lawnSeed');
+      yield* this.toGround();
+      this.claim = null;
+      for (let i = 0; i < 2; i++) {
+        yield* this.moveOnGround(this.foodSpot(this.size, this.size * 0.5).x);
+        yield* this.huskSeeds(1);
+      }
+    }
+    yield* this.relax();
+  }
+
+  /**
+   * The birds nearest the weeds take the seed heads, spaced out over them, and the rest feed on the ground, a row around
+   * the foot of the weeds, three deep (see depth). Everyone's place is worked out as the flock starts.
+   */
+  override *feedTogether(): Script {
+    const f = this.flock;
+    const weeds = this.world.site('seedHeads');
+    if (!f || !weeds?.units) return yield* this.forage();
+    const mid = (weeds.x[0] + weeds.x[1]) / 2;
+    if (f.birds[0] === this) f.moveTo(mid);
+    const seats: Vec[] = [];
+    for (const u of [...weeds.units].sort((a, b) => a.x - b.x)) if (!seats.length || u.x - seats[seats.length - 1].x > this.size * 0.35) seats.push(u);
+    const near = [...f.birds].sort((a, b) => Math.hypot(a.pos.x - mid, a.pos.y - weeds.y) - Math.hypot(b.pos.x - mid, b.pos.y - weeds.y));
+    const byX = (birds: Bird[]) => birds.sort((a, b) => a.pos.x - b.pos.x).indexOf(this);
+    const up = byX(near.slice(0, seats.length));
+    const down = byX(near.slice(seats.length));
+    // On the grass, short of the shrub.
+    this.feedOn('lawnSeed');
+    const [lo, hi] = this.mealRange(true)!;
+    const end = Math.min(hi, this.world.habitat.brush?.x[0] ?? hi) - this.size * 0.4;
+    const n = Math.max(1, near.length - seats.length - 1);
+    const step = clamp((end - lo) / n, MIN_GAP * this.size, this.size * 0.5);
+    const home = clamp(mid - (step * n) / 2, lo, Math.max(lo, end - step * n)) + down * step;
+    this.claim = up >= 0 ? { ...seats[up] } : { x: home, y: 0 };
+    if (down >= 0) this.depthTo = (down % 3) * this.size * 0.3;
+    yield* this.wait(this.stagger * 1.5);
+    if (f.station(this).rank < 2) this.say(this.ecology.call, 1.2);
+    if (up >= 0) {
+      this.feedOn('seedHeads');
+      yield* this.flyTo(this.claim, { ease: true });
+      yield* this.huskSeeds(5, 0.5);
+      return yield* this.relax();
+    }
+    if (this.onGround && Math.abs(home - this.pos.x) < 10) yield* this.moveOnGround(home, 1, true);
+    else yield* this.flyOver({ x: home, y: 0 }, { ease: true });
+    // A hop to one side and back between seeds, no nearer the next bird than MIN_GAP even if that one comes this way.
+    const slack = (step - MIN_GAP * this.size) / 2;
+    for (let i = 0; i < 4; i++) {
+      yield* this.huskSeeds(1);
+      yield* this.moveOnGround(home + (i % 2 ? 0 : slack * (down % 2 ? 1 : -1)), 1, true);
+    }
+    yield* this.relax();
+  }
 
   static override look: Partial<Look> = {
     length: 0.15,
@@ -592,20 +711,8 @@ export abstract class Spinus extends Fringillidae {
 
   /** Perches it hangs from. */
   protected hangOn: PerchKind[] = ['twig'];
-  /** Calls on one bound in this many. */
-  protected callEvery = 2;
-  private bound = -1;
-
   override forage(): Script {
     return this.hangFeed();
-  }
-
-  protected override adjustFlightPose() {
-    if (this.airTime < 0.05) this.bound = -1;
-    const n = Math.floor(this.airTime / this.flight.cyclePeriod);
-    if (n === this.bound) return;
-    this.bound = n;
-    if (n % this.callEvery === 0) this.say(this.ecology.call, 0.35);
   }
 
   *hangFeed(): Script {

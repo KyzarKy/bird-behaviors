@@ -33,11 +33,16 @@ export abstract class Passeriformes extends Bird {
     },
   };
 
+  /** Where it sings from: its usual perches unless a species sets its own. */
+  protected songPerches?: PerchKind[];
+  /** Songs in one stay on the perch. */
+  protected songs = 2;
+
   *sing(): Script {
-    yield* this.toPerch();
+    yield* this.toPerch(this.songPerches);
     const rest = this.restingPose();
     yield* this.poseTo({ pitch: rest.pitch + 0.25, neck: 1.2, head: 0.45 }, 0.25);
-    for (let phrase = 0; phrase < 2; phrase++) {
+    for (let phrase = 0; phrase < this.songs; phrase++) {
       this.say(`♪ ${this.ecology.song ?? this.ecology.call}`, 2.6);
       yield* this.singNotes(6);
       yield* this.wait(1);

@@ -128,6 +128,8 @@ export interface Pose {
   /** 0 open .. 1 shut: a roosting nightjar's squint. */
   eyeShut: number;
   carry: Item | null;
+  /** How far what the bill holds has been turned over in it, in radians (a finch working a seed). */
+  carryTurn: number;
   carryInFeet: boolean;
   /** What it carries is held down on the perch between its feet, to be hammered (see Bird.hammerHeld). */
   underfoot: boolean;
@@ -548,6 +550,12 @@ export abstract class Bird {
     const units = site.units?.filter((u) => u.x >= lo && u.x <= hi && u.y <= b.y[1]);
     if (units && !units.length) return null;
     return { ...site, x: [lo, hi], units, stand };
+  }
+
+  /** Whether there is some of `kind` where this bird can feed: in the scene, and in a flock in the room it keeps to. */
+  protected canReach(kind: FoodKind): boolean {
+    const site = this.world.site(kind);
+    return !!site && !!this.boxSite(site, FOODS[kind]);
   }
 
   /** Whether `key` goes after food that is not in the box. */
@@ -1626,6 +1634,7 @@ export abstract class Bird {
       headThrust: 0,
       headTurn: 0,
       swallow: 0,
+      carryTurn: 0,
       tailAngle: this.look.tailCock,
       tailFan: 0,
       crouch: 0,
@@ -1685,7 +1694,7 @@ export abstract class Bird {
     const turnRate = this.turnRate;
     // Height lost per second while not flapping: a closed-wing bound drops like a
     // thrown ball, set wings sink only as fast as the glide ratio allows.
-    const sink = f.restPose === 'folded' ? 10 : 7 * (1 - f.glide);
+    const sink = f.restPose === 'folded' ? 10 * (f.boundDepth ?? 1) : 7 * (1 - f.glide);
 
     // Already there: no flight at all, not a pop straight up and a loop back down onto the same spot.
     if (!this.airborne && Math.hypot(target.x - this.pos.x, target.y - this.pos.y) < 0.6) return true;
@@ -3379,6 +3388,7 @@ export abstract class Bird {
   /** Hold an item in the bill or feet for `seconds`, or let go with null. With `underfoot`, down on the perch between the feet. */
   protected hold(item: Item | null, seconds = Infinity, underfoot = false) {
     this.pose.carry = item;
+    this.pose.carryTurn = 0;
     this.pose.underfoot = !!item && underfoot;
     this.pose.carryInFeet = !!item && this.takesInFeet;
     this.holdTimer = item ? seconds : 0;
