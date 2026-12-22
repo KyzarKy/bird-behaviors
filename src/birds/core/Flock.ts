@@ -122,9 +122,13 @@ export class Flock {
    * the land or water it is on.
    */
   get gap(): number {
+    return this.gapFor(this.birds.length);
+  }
+
+  private gapFor(birds: number): number {
     const { land } = this.lead.world.habitat;
     const wet = this.lead.world.swimRange();
-    const n = Math.max(1, this.birds.length);
+    const n = Math.max(1, birds);
     const room = this.lead.afloat && wet ? wet[1] - wet[0] : land[1] - land[0];
     return Math.min(this.lead.ecology.flockSpacing * this.lead.size, Flock.span(this.lead.size) / Math.max(1, n - 1), room / n);
   }
@@ -157,12 +161,14 @@ export class Flock {
     const first = variants.filter((v) => v !== lead.variant);
     lead.flock = this;
     this.area = this.anchor(lead.pos, Flock.sizeOf(lead));
+    // The gap of the whole flock: worked out from the birds so far, it shrank with each one and put the last on one spot.
+    const gap = this.gapFor(Flock.sizeOf(lead));
     for (let k = 1; k < Flock.sizeOf(lead); k++) {
       const v: Variant = first[k - 1] ?? (k % every === 0 ? 'juvenile' : variants.includes('female') && k % 2 ? other : lead.variant === 'juvenile' ? 'adult' : lead.variant);
       const b = new Kind(lead.world, false, v);
       b.flock = this;
       this.birds.push(b);
-      b.joinNear(lead, k, this.gap);
+      b.joinNear(lead, k, gap);
     }
     for (const b of this.birds) b.scale(Flock.scaleOf(b));
     this.turn = null;

@@ -1519,22 +1519,21 @@ export abstract class Bird {
    */
   joinNear(lead: Bird, k: number, gap: number) {
     const off = (k: number) => (k % 2 ? -1 : 1) * Math.ceil(k / 2) * gap;
-    const dx = off(k);
-    const wet = this.world.swimRange();
-    if (lead.afloat && wet) {
-      // Past the end of the water, on at the other end of the row instead of all on the last spot.
-      const others = (this.flock?.birds ?? []).filter((b) => b !== this);
-      const free = (x: number) => x >= wet[0] && x <= wet[1] && others.every((b) => Math.abs(b.pos.x - x) > gap * 0.5);
+    const others = (this.flock?.birds ?? []).filter((b) => b !== this);
+    // Past the end of the water or the land, on at the other end of the row instead of all on the last spot.
+    const inRow = ([lo, hi]: [number, number]) => {
+      const free = (x: number) => x >= lo && x <= hi && others.every((b) => b.pos.y > 0.05 || Math.abs(b.pos.x - x) > gap * 0.5);
       const place = Array.from({ length: k + 40 }, (_, i) => (i < 40 ? k + i : i - 39)).find((j) => free(lead.pos.x + off(j)));
-      this.pos = { x: clamp(lead.pos.x + off(place ?? k), ...wet), y: 0 };
-    }
+      return { x: clamp(lead.pos.x + off(place ?? k), lo, hi), y: 0 };
+    };
+    const wet = this.world.swimRange();
+    if (lead.afloat && wet) this.pos = inRow(wet);
     else {
       this.pos = { ...lead.pos };
       const perch = lead.pos.y > 0.05 || lead.airborne ? this.findPerch(undefined, 'near') : null;
       // Beside a lead out on a piling, the rest line up back from the water's edge, not all on it.
-      const edge = this.world.habitat.land[1];
-      const x = wet && lead.pos.x > edge ? edge - k * gap : lead.pos.x + dx;
-      this.pos = perch ? { x: perch.x, y: perch.y } : { x: this.world.clampLand(x), y: 0 };
+      const { land } = this.world.habitat;
+      this.pos = perch ? { x: perch.x, y: perch.y } : wet && lead.pos.x > land[1] ? { x: this.world.clampLand(land[1] - k * gap), y: 0 } : inRow(land);
     }
     this.airborne = false;
     this.pose.facing = Math.random() < 0.5 ? 1 : -1;
