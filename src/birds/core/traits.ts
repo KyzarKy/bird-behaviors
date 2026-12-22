@@ -179,6 +179,8 @@ export interface Look {
   throat?: string;
   breast?: string;
   band?: string;
+  /** A second breast band in front of the first (a Killdeer's). */
+  band2?: string;
   spots?: string;
   eyeLine?: string;
   /** A broad mask over the eye and cheek, from the bill to the back of the head (a yellowthroat's), and the pale border along its top. */

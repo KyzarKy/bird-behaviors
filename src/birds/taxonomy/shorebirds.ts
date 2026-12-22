@@ -39,23 +39,78 @@ export abstract class Charadriidae extends Charadriiformes {
   };
 
   /** Metres-ish of stage between stops; the genus sets how far it runs each time. */
-  protected runLength = 4;
+  protected runLength = 14;
   protected runCount = 4;
 
   override forage(): Script {
     return this.runStopPeck();
   }
 
+  /** Bobs at each stop: the head hitched up and brought down, the body tipping with it. */
+  protected bobs = false;
+  /** On one stop of a run, trembles a foot on the ground to stir up what is hidden there. */
+  protected footStirs = false;
+
+  /**
+   * Runs, stops dead, looks, and stabs once at what it saw. A run is at least a body length and a half: with its food nearer
+   * than that, it first runs out along the patch, stops there to look, and runs again (they "run, pause, eat, run, and
+   * pause repeatedly", research/birds/charadriidae.md).
+   */
   *runStopPeck(): Script {
     yield* this.toGround();
-    const rest = this.restingPose();
+    const far = (x: number) => Math.abs(x - this.pos.x);
     for (let i = 0; i < this.runCount; i++) {
-      yield* this.moveOnGround(this.foodSpot(this.runLength).x, 1.3);
-      yield* this.poseTo({ pitch: rest.pitch + 0.35, neck: rest.neck + 0.15, head: -0.35 }, 0.08);
-      yield* this.wait(rand(0.4, 0.9));
+      const spot = () => Array.from({ length: 8 }, () => this.foodSpot(this.runLength).x).reduce((a, b) => (far(b) > far(a) ? b : a));
+      let x = spot();
+      const m = this.mealRange(true);
+      if (m && far(x) < this.size * 1.5) {
+        const [lo, hi] = this.world.habitat.land;
+        const out = [Math.max(lo, m[0] - 4), Math.min(hi, m[1] + 4)].map((q) => clamp(q, this.pos.x - this.runLength, this.pos.x + this.runLength));
+        const away = this.inBoxX(far(out[0]) > far(out[1]) ? out[0] : out[1]);
+        if (far(away) > this.size) {
+          yield* this.dash(away);
+          yield* this.stopAndLook();
+          x = spot();
+        }
+      }
+      yield* this.dash(x);
+      const at = { x: this.pos.x + this.pose.facing * this.groundReach, y: this.restY(this.pos.x) };
+      yield* this.stopAndLook(this.footStirs && i === 1, () => this.reveal(at));
       yield* this.peck(1, 1.1);
+      this.nextFood();
     }
     yield* this.relax();
+  }
+
+  /** A quick run, tilted forward. */
+  private *dash(x: number): Script {
+    yield* this.poseTo({ ...this.restingPose(), pitch: this.restingPose().pitch - 0.25 }, 0.08);
+    yield* this.moveOnGround(x, 1.8);
+  }
+
+  /** Stopped dead and drawn upright, looking; `seen` when it spots something. */
+  private *stopAndLook(stir = false, seen?: () => void): Script {
+    const rest = this.restingPose();
+    const p = this.pose;
+    const tall = { pitch: rest.pitch + 0.35, neck: rest.neck + 0.15, neckExt: 1, head: this.bobs ? 0 : -0.35 };
+    yield* this.poseTo(tall, 0.08);
+    yield* this.wait(rand(0.3, 0.6));
+    for (let k = 0; this.bobs && k < 2; k++) {
+      yield* this.poseTo({ pitch: rest.pitch + 0.5, neck: rest.neck + 0.4, neckExt: 2.2 }, 0.1);
+      yield* this.poseTo({ pitch: rest.pitch + 0.05, neck: rest.neck - 0.4, neckExt: 0.8 }, 0.1);
+      yield* this.poseTo(tall, 0.1);
+    }
+    if (stir) {
+      yield* this.poseTo({ pitch: rest.pitch - 0.1, neck: 0.5, head: -0.6 }, 0.15);
+      for (let t = 0; t < 1.3; ) {
+        t += yield;
+        // Reached a little forward, patting the ground.
+        p.kickNear = -0.3 + 0.22 * Math.sin(t * 70);
+      }
+      p.kickNear = 0;
+    }
+    seen?.();
+    yield* this.wait(rand(0.15, 0.35));
   }
 }
 
@@ -70,36 +125,62 @@ export abstract class Charadrius extends Charadriidae {
   static override behaviors: BehaviorTable<Charadrius> = {
     brokenWing: {
       label: 'Broken-wing display',
-      cue: 'Crouches, spreads the rusty tail, drags one wing and flutters it, calling, always moving away from the nest. When the intruder has followed far enough the bird flies off, healthy.',
+      cue: 'Crouches with its tail toward the intruder, spreads the rusty tail down against the ground, beats one wing on the ground and waves the other over its back, calling. It runs a few feet, crouches and does it again, always moving away from the nest. When the intruder has followed far enough the bird flies off, healthy.',
     },
   };
 
-  // Short runs: it hunts small patches of gravel and stays near cover.
-  protected override runLength = 3;
+  // Short runs, a few steps each.
+  protected override runLength = 12;
   protected override runCount = 5;
 
+  /**
+   * From its nest: up off the eggs, and three times a short run and then the act, facing away: down on its shanks, tail
+   * spread against the ground, the near wing beating on the ground and the far one waved over the back (Deane 1944).
+   * Then up and away on two good wings.
+   */
   *brokenWing(): Script {
-    yield* this.toGround();
-    const p = this.pose;
     const away = this.inward;
+    // Open ground on this side of any brush, with room for the three runs ahead of the nest.
+    const { land, brush } = this.world.habitat;
+    let [lo, hi] = this.box?.x ?? land;
+    if (brush && this.pos.x < (brush.x[0] + brush.x[1]) / 2) hi = Math.min(hi, brush.x[0] - this.size * 0.6);
+    else if (brush) lo = Math.max(lo, brush.x[1] + this.size * 0.6);
+    [lo, hi] = [Math.max(lo, land[0]), Math.min(hi, land[1])];
+    const run = Math.min(this.size * 2, (hi - lo - 4) / 3);
+    const nest = away > 0 ? clamp(this.pos.x, lo + 2, hi - 3 * run - 2) : clamp(this.pos.x, lo + 3 * run + 2, hi - 2);
+    yield* this.travelTo({ x: nest, y: 0 });
+    const p = this.pose;
+    const rest = this.restingPose();
     p.facing = away;
-    this.say(this.ecology.call, 4);
-    p.wings = 'open';
-    yield* this.poseTo({ tailFan: 1, tailAngle: -0.2, crouch: 0.35, pitch: 0.05 }, 0.2);
+    yield* this.poseTo({ crouch: 1, pitch: 0.05 }, 0.3);
+    this.world.layEggs(this.pos.x, this);
+    yield* this.wait(0.8);
     for (let i = 0; i < 3; i++) {
-      const x0 = this.pos.x;
-      const x1 = this.inBoxX(this.world.clampLand(x0 + away * 5));
-      yield* this.tween(1.1, (t) => {
-        this.pos.x = x0 + (x1 - x0) * t;
-        p.flap = -0.9 + 0.25 * Math.sin(t * 40);
-        p.stride = Math.sin(t * 30);
-      });
-      yield* this.wait(0.3);
+      // A few feet at a run, the wings hanging loose and the tail still spread after the first.
+      yield* this.poseTo({ crouch: 0.15, pitch: rest.pitch - 0.2, flap: -0.3, wingTilt: 0, tailAngle: -0.1 }, 0.12);
+      yield* this.moveOnGround(this.pos.x + away * run, 1.6, true);
+      p.facing = away;
+      this.say(this.ecology.call, 1.6);
+      p.wings = 'open';
+      yield* this.poseTo({ tailFan: 1, tailAngle: -0.2, crouch: 0.75, pitch: 0.12, flap: 0.25, wingTilt: 0.5 }, 0.15);
+      for (let t = 0; t < 1.6; ) {
+        t += yield;
+        const near = -0.02 - 0.28 * Math.sin(t * 32);
+        const far = 0.8 + 0.25 * Math.sin(t * 17);
+        p.flap = (near + far) / 2;
+        p.wingTilt = (far - near) / 2;
+        p.beakOpen = Math.max(0, Math.sin(t * 14));
+      }
+      p.beakOpen = 0;
     }
-    p.stride = 0;
-    p.flap = 0;
     p.wings = 'folded';
-    yield* this.flyOver(this.groundSpot(this.pos.x + away * 15, 3));
+    yield* this.relax(0.15);
+    // Nothing wrong with it: up and off, on ahead if there is room to land there, else round and back over.
+    const x = this.pos.x;
+    const on = away > 0 ? hi - x : x - lo;
+    this.say(this.ecology.call, 2);
+    yield* this.flyTo({ x: this.within(x + away * 14, 4), y: 13 }, { land: false, speed: 1.2 });
+    yield* this.flyOver({ x: on > 25 ? this.within(x + away * 32, 4) : nest + away * 6, y: 0 });
     yield* this.relax();
   }
 }
@@ -109,10 +190,30 @@ export class Killdeer extends Charadrius {
     rank: 'species',
     name: 'Charadrius vociferus',
     common: 'Killdeer',
-    note: 'Two black breast bands, an orange-red eyering and a rusty rump that flashes in flight. Nests on gravel above the beach at Gardiner and on the Miller Peninsula, and is loud about it.',
+    note: 'Two black breast bands, an orange-red eyering and a rusty rump that flashes in flight. Nests on gravel above the beach at Gardiner and on the Miller Peninsula, and is loud about it. Outside the nesting season it gathers in flocks of 10 to 100 or more.',
   };
 
   static override flight: Partial<FlightProfile> = { flapRate: 5.5 };
+
+  static override behaviors: BehaviorTable<Killdeer> = {
+    forage: {
+      eats: { yard: ['fieldBugs', 'worms'], beach: 'sandCritters' },
+      label: 'Run, stop, peck',
+      cue: 'Tilts forward and runs a few quick steps, stops dead with the head up and bobs, then stabs once at an insect or a worm in the grass, or a small crab on the sand. Sometimes it trembles one foot on the ground first, to stir up prey.',
+    },
+    roostTogether: {
+      label: 'Sleep in a flock',
+      cue: 'The flock rests close together on open ground, most of the birds crouched down asleep and some asleep standing on one foot. The sleepers open their eyes from time to time to look around, and one or two birds stay awake and watch.',
+      flock: true,
+    },
+  };
+
+  protected override bobs = true;
+  protected override footStirs = true;
+
+  override *roostTogether(): Script {
+    yield* super.roostTogether({ spacing: 0.8, sleep: true });
+  }
 
   static override ecology: Partial<Ecology> = {
     // Flocks of 10 to 100 or more outside the breeding season (Hinterland Who's Who).
@@ -131,8 +232,10 @@ export class Killdeer extends Charadrius {
     head: '#9c8468',
     throat: '#f6f4ee',
     band: '#25211e',
+    band2: '#25211e',
     wing: '#8a7456',
     wingBar: '#f6f4ee',
+    wingStripe: '#f6f4ee',
     tail: '#c8742e',
     beak: '#2a2a2a',
     legs: '#d8b8a0',
@@ -150,7 +253,7 @@ export abstract class Pluvialis extends Charadriidae {
   };
 
   // Long runs and long stands: it scans a wide patch of flat from a distance.
-  protected override runLength = 8;
+  protected override runLength = 18;
   protected override runCount = 3;
 }
 

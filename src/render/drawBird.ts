@@ -561,9 +561,12 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.strokeStyle = k.legs;
     ctx.lineWidth = Math.max(0.12, L * 0.022);
     for (const [side, kick] of [[-1, p.kickFar], [1, p.kickNear]]) {
+      // One leg drawn up into the belly: the knee just shows, and the other foot stands under the body.
+      const up = side === 1 ? p.legUp || 0 : 0;
+      if (up === 1) continue;
       // Feet apart to either side of what it holds down.
-      const fx = side * (p.stride * L * 0.16 + L * (p.underfoot ? 0.075 : 0.03)) - kick * L * 0.4;
-      const fy = Math.max(0, side * p.stride) * L * 0.05 + Math.abs(kick) * L * 0.06 + (pinned ? L * 0.1 : 0);
+      const fx = side * (p.stride * L * 0.16 + L * (p.underfoot ? 0.075 : 0.03)) * (1 - (p.legUp || 0)) - kick * L * 0.4;
+      const fy = Math.max(0, side * p.stride) * L * 0.05 + Math.abs(kick) * L * 0.06 + (pinned ? L * 0.1 : 0) + up * hipY * 0.9;
       ctx.beginPath();
       ctx.moveTo(hipX, hipY);
       ctx.lineTo(fx, fy);
@@ -675,7 +678,8 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   ctx.clip();
   shape(ctx, k.belly, () => ctx.ellipse(a * 0.05, b * 0.7 * (p.bank - 1), a, b * (0.7 + 0.35 * p.bank), 0, 0, TAU), false);
   if (k.breast) shape(ctx, k.breast, () => ctx.arc(a * 0.62, -b * 0.2, b * 0.85, 0, TAU), false);
-  if (k.band) shape(ctx, k.band, () => ctx.rect(a * 0.3, -b, a * 0.22, b * 2), false);
+  if (k.band) shape(ctx, k.band, () => ctx.rect(a * 0.3, -b, a * (k.band2 ? 0.16 : 0.22), b * 2), false);
+  if (k.band2) shape(ctx, k.band2, () => ctx.rect(a * 0.66, -b, a * 0.15, b * 2), false);
   if (k.spots) {
     for (let i = 0; i < 7; i++) {
       shape(ctx, k.spots, () => ctx.arc(-a * 0.55 + i * a * 0.2, -b * (0.3 + 0.28 * (i % 2)), b * 0.08, 0, TAU), false);

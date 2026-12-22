@@ -111,6 +111,8 @@ export interface Pose {
   puff: number;
   /** 0 open .. 1 shut: a roosting nightjar's squint. */
   eyeShut: number;
+  /** 0 both feet down .. 1 one leg drawn up into the belly feathers, standing on the other (a resting shorebird). */
+  legUp: number;
   carry: Item | null;
   carryInFeet: boolean;
   /** What it carries is held down on the perch between its feet, to be hammered (see Bird.hammerHeld). */
@@ -361,7 +363,7 @@ export abstract class Bird {
     const method = (this as unknown as Record<string, unknown>)[key];
     if (typeof method !== 'function') throw new Error(`${this.constructor.name} has no behavior "${key}"`);
     const p = this.pose;
-    p.kickNear = p.kickFar = p.stride = p.headThrust = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = p.epaulet = p.puff = p.eyeShut = p.bank = 0;
+    p.kickNear = p.kickFar = p.stride = p.headThrust = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = p.epaulet = p.puff = p.eyeShut = p.legUp = p.bank = 0;
     this.stroke = {};
     this.hold(null);
     this.world.feeders.delete(this);
@@ -404,6 +406,15 @@ export abstract class Bird {
     const peek = this.world.peek;
     if (peek?.held && peek.kind !== kind) this.world.peek = null;
     if (this.world.prey?.by === this && this.world.prey.kind !== kind) this.world.prey = null;
+  }
+
+  /** Moves the running behavior on to the next of the foods it lists that is here, in turn; stays with the one it has if there is no other. */
+  protected nextFood() {
+    const here = this.foods.filter((k) => {
+      const site = this.world.site(k);
+      return site && this.boxSite(site, FOODS[k]);
+    });
+    if (this.meal && here.length > 1) this.feedOn(here[(here.indexOf(this.meal.kind) + 1) % here.length]);
   }
 
   /** What this scene lacks for a behavior (open water, rocks, bark to climb), or null if it can be done here. */
@@ -1229,11 +1240,11 @@ export abstract class Bird {
 
   /**
    * High-tide roost: the flock packs into a tight row on the upper beach, all facing the same way, hunched. Listed
-   * by the shorebirds. `opts`: `spacing` and `mates` (body lengths between birds and between the two of a pair, see
+   * by the shorebirds. With `sleep` it is a sleeping flock instead (see sleepInFlock). `opts`: `spacing` and `mates` (body lengths between birds and between the two of a pair, see
    * rowSpot), `loaf` (some sleep, the rest preen), `onRocks` (the row is centred on the rocks, and the birds over them
    * stand on top) and `spread` (at the end they spread out over the shore, away from each other, to feed again).
    */
-  *roostTogether(opts: { spacing?: number; loaf?: boolean; mates?: number; onRocks?: boolean; spread?: boolean } = {}): Script {
+  *roostTogether(opts: { spacing?: number; loaf?: boolean; sleep?: boolean; mates?: number; onRocks?: boolean; spread?: boolean } = {}): Script {
     const { land, water, props } = this.world.habitat;
     const rocks = opts.onRocks ? props.filter((o) => o.kind === 'rock') : [];
     const around = rocks.length ? (Math.min(...rocks.map((o) => o.x - o.w / 2)) + Math.max(...rocks.map((o) => o.x + o.w / 2))) / 2 : undefined;
@@ -1251,6 +1262,7 @@ export abstract class Bird {
     yield* this.wait(this.stagger * 2);
     yield* this.travelTo({ x: spot.x, y });
     if (this.onGround && y === 0) yield* this.moveOnGround(spot.x, 1, true);
+    if (opts.sleep) return yield* this.sleepInFlock();
     // Into the wind: the same way for everyone.
     this.pose.facing = water && water.from > spot.center ? 1 : -1;
     const rest = this.restingPose();
@@ -1288,6 +1300,37 @@ export abstract class Bird {
     yield* this.travelTo({ x, y: 0 });
     if (this.onGround) yield* this.moveOnGround(x, 1, true);
     yield* this.relax();
+  }
+
+  /**
+   * Asleep in its place in the flock: most birds crouched on the ground, every third standing on one foot, all opening
+   * their eyes for a look round from time to time; two birds spread through the flock stay awake and watch.
+   */
+  protected *sleepInFlock(seconds = rand(11, 14)): Script {
+    const end = this.world.time + seconds;
+    const row = [...this.group].sort((p, q) => p.pos.x - q.pos.x);
+    const i = this.group.indexOf(this);
+    const n = row.length;
+    const rest = this.restingPose();
+    if (n > 3 && (i === 1 || i === (n >> 1) + 1)) {
+      while (this.world.time < end) {
+        yield* this.poseTo({ neck: rest.neck + 0.3, neckExt: 1.6, pitch: rest.pitch + 0.15 }, 0.25);
+        yield* this.lookAround(rand(1.5, 3));
+        // Round to watch the other way.
+        this.pose.facing = this.pose.facing === 1 ? -1 : 1;
+      }
+      return yield* this.relax();
+    }
+    const stance = i % 3 === 2 ? { crouch: 0.1, legUp: 1 } : { crouch: 0.95, pitch: 0.05 };
+    yield* this.wait(rand(0, 0.8));
+    while (this.world.time < end) {
+      yield* this.poseTo({ ...stance, neck: rest.neck - 0.6, neckExt: 0.5, head: -0.25, eyeShut: 1, puff: 0.5 }, 0.5);
+      yield* this.wait(Math.min(rand(3, 5), Math.max(0, end - this.world.time)));
+      if (this.world.time >= end) break;
+      yield* this.poseTo({ neck: rest.neck, neckExt: 1, head: 0.1, eyeShut: 0 }, 0.25);
+      yield* this.wait(rand(0.5, 1));
+    }
+    yield* this.relax(0.4);
   }
 
   /** A flock that leaves the scene (a behavior with `leaves`) comes back in this many groups, from both edges in turn, a few seconds apart. */
@@ -1591,6 +1634,7 @@ export abstract class Bird {
       bank: 0,
       puff: 0,
       eyeShut: 0,
+      legUp: 0,
     };
   }
 

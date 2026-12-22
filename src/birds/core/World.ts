@@ -49,7 +49,7 @@ export interface Habitat {
 
 const DEBRIS = ['dust', 'splash', 'chip', 'leaf'] as const;
 const isDebris = (k: string): boolean => (DEBRIS as readonly string[]).includes(k);
-export type ParticleKind = (typeof DEBRIS)[number] | Item;
+export type ParticleKind = (typeof DEBRIS)[number] | Item | 'egg';
 
 export interface Particle extends Vec {
   kind: ParticleKind;
@@ -290,6 +290,11 @@ export class World {
     const p: Particle = { kind, x, y, vx: 0, vy: 0, gravity: 0, floor: 0, life: 1, ...opts };
     this.particles.push(p);
     return p;
+  }
+
+  /** A nest on the bare ground at x, four eggs in a scrape, there until `by`'s behavior ends. Drawn behind the birds, so one sitting on it hides it. */
+  layEggs(x: number, by: Bird) {
+    for (let i = 0; i < 4; i++) this.emit('egg', x + (i - 1.5) * 0.75, 0.3, { life: Infinity, by });
   }
 
   /**
