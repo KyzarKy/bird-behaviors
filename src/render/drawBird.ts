@@ -460,7 +460,43 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   // Each wing at its own height when the bird tips or holds them out to either side (see Pose.wingTilt).
   const tilt = p.wingTilt || 0;
 
-  if (flying && k.legsTrail) {
+  // Feet kick behind the body as it swims under water (held still by a bird that only flies there).
+  if (bird.submerged) {
+    ctx.save();
+    ctx.strokeStyle = k.legs;
+    ctx.lineCap = 'round';
+    for (const side of [-1, 1]) {
+      const swing = side * p.stride * 0.5 - 0.25;
+      const hx0 = -a * 0.75;
+      const hy0 = -b * 0.3;
+      const fx = hx0 - Math.cos(swing) * L * 0.2;
+      const fy = hy0 + Math.sin(swing) * L * 0.2;
+      ctx.lineWidth = Math.max(0.12, L * 0.022);
+      ctx.beginPath();
+      ctx.moveTo(hx0, hy0);
+      ctx.lineTo(fx, fy);
+      ctx.stroke();
+      // The spread foot, broad side to the stroke.
+      ctx.lineWidth = L * 0.035;
+      ctx.beginPath();
+      ctx.moveTo(fx - Math.sin(swing) * L * 0.045, fy - Math.cos(swing) * L * 0.045);
+      ctx.lineTo(fx + Math.sin(swing) * L * 0.045, fy + Math.cos(swing) * L * 0.045);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  if (flying && k.feetTrail) {
+    const end = -a * (0.8 + 2 * k.tailLength) - k.feetTrail * L;
+    shape(ctx, k.legs, () => {
+      ctx.moveTo(-a * 0.75, -b * 0.2);
+      ctx.lineTo(end, b * 0.12);
+      // The gap between the two feet.
+      ctx.lineTo(end + k.feetTrail * L * 0.45, -b * 0.14);
+      ctx.lineTo(end, -b * 0.4);
+      ctx.closePath();
+    });
+  } else if (flying && k.legsTrail) {
     ctx.save();
     ctx.strokeStyle = k.legs;
     ctx.lineWidth = Math.max(0.12, L * 0.022);

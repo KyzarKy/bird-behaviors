@@ -150,6 +150,10 @@ export interface Look {
   crest: 'none' | 'pointed' | 'plume' | 'comb' | 'shaggy' | 'peak' | 'fan';
   /** Legs trail behind in flight instead of tucking. */
   legsTrail: boolean;
+  /** How far big feet stick out past the tail in flight, in body lengths, drawn as a wedge (loons); 0 draws thin legs, if they trail. */
+  feetTrail: number;
+  /** How much deeper than most swimmers it sits in the water, as a share of its body's half-depth (loons ride low). */
+  draft: number;
   body: string;
   belly: string;
   head: string;

@@ -53,29 +53,45 @@ export abstract class Gaviiformes extends Bird {
   };
 
   static override ecology: Partial<Ecology> = { habitat: 'beach', perches: [], gait: 'walk', groundSpeed: 2.5, swims: true, posture: 0.03 };
-  static override look: Partial<Look> = { build: 0.75, neckLength: 0.3, legLength: 0.04, tailLength: 0.08, wingSpan: 1.5, headSize: 0.6, beakShape: 'dagger', beakLength: 1.3, legsTrail: true };
+  static override look: Partial<Look> = { build: 0.75, neckLength: 0.3, legLength: 0.04, tailLength: 0.08, wingSpan: 1.5, headSize: 0.6, beakShape: 'dagger', beakLength: 1.3, legsTrail: true, feetTrail: 0.1, draft: 0.3 };
 
   static override behaviors: BehaviorTable<Gaviiformes> = {
     fly: {
       label: 'Take off and fly',
-      cue: 'A long pattering run across the water, wings beating, before it lifts. Then fast, straight flight with the neck stretched out, a slight hump over the shoulders and the big feet trailing behind the short tail.',
+      cue: 'A long flapping, pattering run across the water before it lifts. Then fast, straight flight with the neck stretched out and the big feet trailing past the short tail like a wedge.',
     },
   };
 
-  protected runUp = 14;
+  /** The longest run it makes on the water, in units; no water in the scene is as long as a real loon's runway. */
+  protected runUp = 28;
 
+  /**
+   * In toward the shore along the water, off it, straight on low over the beach, round wide and level, and straight
+   * back to the water. In a flock all of it is in the flock's room.
+   */
   override *fly(): Script {
-    const water = this.world.habitat.water;
-    if (!water) return yield* super.fly();
-    yield* patter(this, this.runUp);
-    const dir = this.pos.x < 76 ? 1 : -1;
-    yield* this.flyOver({ x: clamp(this.pos.x + dir * rand(14, 28), water.from + 4, 94), y: 0 });
+    const range = this.world.swimRange();
+    if (!range) return yield* super.fly();
+    const lo = Math.max(range[0], this.box?.x[0] ?? 0);
+    const hi = Math.min(range[1], this.box?.x[1] ?? 100);
+    const run = Math.min(this.runUp, (hi - lo) * 0.85);
+    // Out far enough to have the whole run ahead of it.
+    const start = Math.max(this.pos.x, lo + run);
+    if (!this.afloat) yield* this.flyOver({ x: start, y: 0 });
+    else yield* this.moveOnGround(start, 2);
+    const to = Math.max(lo, this.pos.x - run);
+    yield* this.runOff(to, 0.09 * (this.pos.x - to), { pitch: 0.25, neck: 0.3, head: 0 });
+    const width = this.size * 1.2;
+    const turn = this.within(8 + width, 8 + width);
+    yield* this.flyTo({ x: turn, y: this.size * 0.9 }, { land: false });
+    yield* this.swingRound(Math.min(width, Math.max(1, turn - (this.box?.x[0] ?? 0))));
+    yield* this.flyTo({ x: rand(lo + (hi - lo) * 0.4, hi), y: 0 });
     yield* this.relax();
   }
 
   protected override adjustFlightPose() {
     this.pose.neck = 0.2;
-    this.pose.neckExt = 1.15;
+    this.pose.neckExt = 1.4;
     this.pose.head = -0.1;
   }
 }
@@ -86,7 +102,7 @@ export abstract class Gaviidae extends Gaviiformes {
     rank: 'family',
     name: 'Gaviidae',
     common: 'Loons',
-    note: 'The only family of loons. Solid bones and a long chase underwater: a loon looks before it dives, goes under without a splash and stays down for a minute or more.',
+    note: 'The only family of loons. Solid bones and a long chase underwater: a loon looks before it dives, goes under without a splash and chases its fish with its feet alone.',
   };
   static override ecology: Partial<Ecology> = { flockSize: 3 };
 
@@ -94,7 +110,7 @@ export abstract class Gaviidae extends Gaviiformes {
     forage: {
       eats: 'baitfish',
       label: 'Peer and dive',
-      cue: 'Rides low with the face laid flat in the water, looking for fish. Then it slides under, usually with no leap and hardly a ripple, and stays down far longer than a grebe or a duck, coming up a long way off. Compare how long each loon stays down.',
+      cue: 'Rides low, looking for fish with the head partly under the water. Then it slips under with hardly a ripple and chases the fish, swimming with its feet.',
     },
     feedTogether: {
       eats: 'baitfish',
@@ -105,11 +121,15 @@ export abstract class Gaviidae extends Gaviiformes {
     },
   };
 
-  protected diveTime = 3.5;
-  protected diveSpan = 12;
-  /** Seconds the face stays in the water looking before each dive. */
-  protected peekTime = 1.2;
-  protected dives = 3;
+  // Means of 40 s (breeding) to 104-111 s (wintering) in the field for Common Loons, shortened like every dive in the
+  // app (research/birds/gaviidae.md); no source compares the other loons.
+  protected diveTime = 6;
+  protected diveSpan = 14;
+  protected override chase = 16;
+  protected override surfaceReach = 5;
+  protected dives = 2;
+  /** Head dips before each dive, sitting still. 0: it looks as it swims slowly along, head forward. */
+  protected peerDips = 0;
 
   override forage(): Script {
     return this.peerDive();
@@ -117,11 +137,27 @@ export abstract class Gaviidae extends Gaviiformes {
 
   *peerDive(): Script {
     if (!this.world.habitat.water) return;
-    yield* this.toWater();
+    const range = this.mealRange();
+    // Alone it starts at the near end of the fish, with the school ahead of it; in a flock, at its own place.
+    if (range && !this.flock?.on) {
+      const x = range[0] + rand(0, 3);
+      if (this.afloat) yield* this.moveOnGround(x, 2);
+      else yield* this.flyOver({ x, y: 0 });
+    } else yield* this.toWater();
+    // The head pushed forward and partly under, bill in the water.
+    const peer = { neck: -0.4, neckExt: 1.15, head: -0.5, pitch: -0.05 };
     for (let i = 0; i < this.dives; i++) {
-      yield* this.poseTo({ neck: 0.1, head: -1.3, pitch: -0.1 }, 0.25);
-      yield* this.wait(this.peekTime);
-      yield* this.diveUnder(this.diveTime, this.diveDx(this.diveSpan));
+      // Toward the far end of the food, so there is a chase in it.
+      const m = this.mealRange();
+      const dir = (m ? (m[0] + m[1]) / 2 > this.pos.x : this.diveDx(1) > 0) ? 1 : -1;
+      if (!this.peerDips) yield* this.swimPeering(dir, peer, [1.8, 2.4]);
+      for (let k = 0; k < this.peerDips; k++) {
+        yield* this.poseTo(peer, 0.25);
+        yield* this.wait(rand(0.5, 0.8));
+        if (k < this.peerDips - 1) yield* this.relax(0.25);
+      }
+      const room = m ? Math.abs((dir > 0 ? m[1] : m[0]) - this.pos.x) : Infinity;
+      yield* this.diveUnder(this.diveTime, dir * Math.min(this.diveSpan, room) * rand(0.7, 1));
       yield* this.swallowCatch();
       yield* this.relax(0.2);
     }
@@ -146,14 +182,24 @@ export class CommonLoon extends Gavia {
   };
 
   // BirdWeb and Audubon: "solitary while feeding, but they congregate in loose flocks at night."
-  static override behaviors: BehaviorTable<CommonLoon> = { feedTogether: null };
+  static override behaviors: BehaviorTable<CommonLoon> = {
+    fly: {
+      label: 'Take off and fly',
+      cue: 'A long flapping, pattering run across the water, often a hundred feet or more, before it lifts. Then fast, straight flight on steady, shallow wingbeats, the neck stretched out and the big feet trailing past the short tail like a wedge.',
+    },
+    forage: {
+      label: 'Peer and dive',
+      cue: 'Rides low and swims slowly with the head pushed forward and partly under the water, looking for fish. Then it slips under with hardly a ripple, chases the fish, swimming with its feet, and stays down a long time, often well over half a minute.',
+    },
+    feedTogether: null,
+  };
 
   static override ecology: Partial<Ecology> = { flockSize: 1,
     call: 'a tremolo laugh, ha-ha-ha-ha-ha (rare in winter); a mournful hoot',
     presence: [3, 3, 2, 2, 1, 1, 1, 0, 1, 2, 3, 3],
   };
 
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 20, flapRate: 4.3 };
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 20, flapRate: 4.3, flapDepth: 0.35 };
 
   static override look: Partial<Look> = {
     length: 0.81,
@@ -190,12 +236,14 @@ export class PacificLoon extends Gavia {
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 21, flapRate: 4.8 };
 
-  // Between the other two loons: shorter, more frequent dives than a Common Loon, in loose groups.
-  protected override diveTime = 2.8;
-  protected override diveSpan = 10;
-  protected override peekTime = 0.8;
-  protected override dives = 4;
-  protected override runUp = 11;
+  // Audubon: "May dip head into water repeatedly, looking for prey, before diving."
+  static override behaviors: BehaviorTable<PacificLoon> = {
+    forage: {
+      label: 'Peer and dive',
+      cue: 'Rides low and dips its head into the water again and again, looking for fish. Then it slips under with hardly a ripple and chases the fish, swimming with its feet.',
+    },
+  };
+  protected override peerDips = 3;
 
   static override look: Partial<Look> = {
     length: 0.65,
@@ -233,10 +281,7 @@ export class RedThroatedLoon extends Gavia {
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 20, power: 0.3, flapRate: 5.2 };
 
   // The lightest loon: a shorter run, and it can lift off from small water where the others cannot.
-  protected override diveTime = 2.2;
-  protected override diveSpan = 8;
-  protected override peekTime = 0.6;
-  protected override runUp = 6;
+  protected override runUp = 12;
 
   static override look: Partial<Look> = {
     length: 0.61,

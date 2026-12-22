@@ -1361,19 +1361,6 @@ export abstract class Alcidae extends Charadriiformes {
     yield* this.relax();
   }
 
-  /** Paddling slowly along the surface toward `dir` with the head dipped under the water, looking down. */
-  protected *swimPeering(dir: 1 | -1): Script {
-    const [lo, hi] = this.world.swimRange()!;
-    this.pose.facing = dir;
-    yield* this.poseTo({ neck: -0.35, head: -1.1, pitch: -0.1 }, 0.3);
-    const from = this.pos.x;
-    const to = clamp(from + dir * rand(1.5, 3), lo, hi);
-    yield* this.tween(rand(1, 1.6), (t) => {
-      this.pos.x = from + (to - from) * t;
-      this.pose.stride = Math.sin(t * 14);
-    });
-    this.pose.stride = 0;
-  }
 }
 
 export abstract class Cepphus extends Alcidae {

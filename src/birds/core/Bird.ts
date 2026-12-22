@@ -183,6 +183,8 @@ export abstract class Bird {
     tailCock: 0,
     crest: 'none',
     legsTrail: false,
+    feetTrail: 0,
+    draft: 0,
     body: '#8a7a66',
     belly: '#d9d0c2',
     head: '#8a7a66',
@@ -1947,6 +1949,15 @@ export abstract class Bird {
     yield* this.flyTo({ x: rim.x + rand(8, 16), y: rim.y + rand(6, 10) }, { land: false });
   }
 
+  /** runOnWater, and off the water at its end at running speed, with no stop to wind up. */
+  protected *runOff(to: number, secs: number, pose: Partial<NumericPose>): Script {
+    const speed = (to - this.pos.x) / secs / (1 - RUN_EASE / 2);
+    yield* this.runOnWater(to, secs, pose);
+    this.airborne = true;
+    this.airTime = 0;
+    this.vel = { x: speed, y: 3 + 10 * this.flight.power };
+  }
+
   /** A running takeoff from the water (coots): a long run over the surface, then a short, low flight. */
   protected *runAndFly(): Script {
     const range = this.world.swimRange();
@@ -1955,13 +1966,7 @@ export abstract class Bird {
     // The run, the flight and the landing all fit in the water ahead, so it never turns back in the air.
     const room = dir > 0 ? range[1] - this.pos.x : this.pos.x - range[0];
     const to = this.pos.x + dir * Math.min(rand(17, 22), room * 0.6);
-    const secs = 0.12 * Math.abs(to - this.pos.x);
-    const speed = Math.abs(to - this.pos.x) / secs / (1 - RUN_EASE / 2);
-    yield* this.runOnWater(to, secs, { pitch: 0.25, neck: 0.4, head: 0 });
-    // Off the water at running speed, with no stop to wind up.
-    this.airborne = true;
-    this.airTime = 0;
-    this.vel = { x: dir * speed, y: 3 + 10 * this.flight.power };
+    yield* this.runOff(to, 0.12 * Math.abs(to - this.pos.x), { pitch: 0.25, neck: 0.4, head: 0 });
     // Then a while in the air, low over the water: on to the far side and back, turning as often as the water takes,
     // for `airSeconds` (a short flight in a flock lasts 1-15 s, feet under about 3 m [TR13, BN]: research/birds/rallidae.md).
     // Seen from the side, a level loop: out, round edge-on at the far end, back, round again (soarCircles).
@@ -2009,6 +2014,23 @@ export abstract class Bird {
   }
 
   /**
+   * Paddling slowly along the surface toward `dir` for `secs` with the head dipped into the water, looking down: all
+   * the way under (auks), or in `pose` (a loon's is pushed forward and partly under).
+   */
+  protected *swimPeering(dir: 1 | -1, pose: Partial<NumericPose> = { neck: -0.35, head: -1.1, pitch: -0.1 }, secs: [number, number] = [1, 1.6]): Script {
+    const [lo, hi] = this.world.swimRange()!;
+    this.pose.facing = dir;
+    yield* this.poseTo(pose, 0.3);
+    const from = this.pos.x;
+    const to = clamp(this.inBoxX(from + dir * rand(1.5, 3)), lo, hi);
+    yield* this.tween(rand(...secs), (t) => {
+      this.pos.x = from + (to - from) * t;
+      this.pose.stride = Math.sin(t * 14);
+    });
+    this.pose.stride = 0;
+  }
+
+  /**
    * Go under, swim to the food and take it there, and come up again. Loons, grebes, cormorants,
    * sea ducks and auks are unrelated and all hunt this way, so the routine lives here. Without food
    * it surfaces `dx` away. `leap` is the forward jump some of them make to get under.
@@ -2027,7 +2049,7 @@ export abstract class Bird {
     const lead = (reach: Partial<NumericPose>) => {
       const saved = { ...p };
       const y0 = this.pos.y;
-      this.pos.y = -1;
+      this.pos.y = -DEEP;
       Object.assign(p, reach, { facing: 1 });
       const tip = this.billTip();
       const off = { x: tip.x - this.pos.x, y: tip.y - this.pos.y };
@@ -2046,7 +2068,7 @@ export abstract class Bird {
     if (caught) {
       const gap = caught.x - from.x;
       const side = Math.sign(gap) || p.facing;
-      const to = Math.abs(gap) > 8 ? caught.x - side * 5 : Math.abs(gap) < ahead ? caught.x - side * (ahead + 0.3) : null;
+      const to = Math.abs(gap) > this.chase ? caught.x - side * (this.chase - 3) : Math.abs(gap) < ahead ? caught.x - side * (ahead + 0.3) : null;
       if (to !== null && Math.abs(clamp(to, lo, hi) - from.x) > 0.3) {
         yield* this.moveOnGround(clamp(to, lo, hi));
         from = { ...this.pos };
@@ -2086,13 +2108,18 @@ export abstract class Bird {
         p.flap = Math.sin(s * TAU * this.underwaterFlapHz);
       }
     };
-    // Over and under in a forward roll.
+    // Over and under in a forward roll: with a leap the head comes up first, without one it goes on down from where
+    // the bird was looking.
+    const neck = leap ? 0.95 : p.neck;
+    const pitch = leap ? 0 : p.pitch;
+    const head = leap ? 0 : p.head;
     yield* this.tween(0.3, (t) => {
-      p.pitch = -0.9 * t;
-      p.neck = 0.95 - 0.8 * t;
+      p.pitch = pitch + (-0.9 - pitch) * t;
+      p.neck = neck + (0.15 - neck) * t;
       this.pos.y = leap * Math.sin(Math.PI * t) - 0.3 * t;
     });
-    this.world.burst('splash', from.x, 0, 4);
+    // A bird that slips under without a leap hardly leaves a ripple.
+    this.world.burst('splash', from.x, 0, leap ? 4 : 1);
     const start = { ...this.pos };
     // A fish swims on and meets the bill; food on the bottom stays where it is.
     const units = this.world.food.find((f) => f.kind === this.meal?.kind)?.units.length;
@@ -2105,7 +2132,7 @@ export abstract class Bird {
       this.pos.y = start.y + (bodyY - start.y) * t;
       p.pitch = -0.9 + (0.9 + (reach.pitch ?? 0)) * t;
       p.neck = 0.15 + ((reach.neck ?? 0) - 0.15) * t;
-      p.head = (reach.head ?? 0) * t;
+      p.head = head + ((reach.head ?? 0) - head) * t;
       stroke(t * seconds, t * seconds * 0.6);
     });
     // The fish or mussel is right at the bill as it takes it.
@@ -2140,6 +2167,9 @@ export abstract class Bird {
 
   /** How deep it dives. It works the water from half this down to this, so a deep diver is seen going deep. */
   protected diveDepth = DEEP;
+
+  /** The farthest off it goes under for food, in units; to food farther than that it paddles nearer first. */
+  protected chase = 8;
 
   /** How it swims under water: paddling with its feet (grebes, loons), flying with its wings, or both (guillemots). */
   protected underwaterStroke: 'feet' | 'wings' | 'both' = 'feet';
@@ -2857,7 +2887,10 @@ export abstract class Bird {
     const legFull = k.legLength * L;
     const legLen = this.airborne || this.afloat || this.submerged ? 0 : legFull * (1 - p.crouch);
     // A swimming bird rides with the lower third of its body under the surface.
-    const cy = this.afloat ? b * 0.45 : legLen + b * 0.85;
+    // Going under it settles from there to where it swims over its own depth, not in one frame.
+    const float = b * (0.45 - k.draft);
+    const down = this.submerged ? Math.min(1, -this.pos.y / b) : 0;
+    const cy = this.afloat || this.submerged ? float + (b * 0.85 - float) * down : legLen + b * 0.85;
     const neckLen = k.neckLength * 2 * a * p.neckExt + hr * 0.5;
     const neckAngle = p.neck - p.pitch;
     const hx = a * 0.7 + Math.cos(neckAngle) * neckLen + p.headThrust * L * 0.12;
