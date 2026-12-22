@@ -10,6 +10,8 @@ export type TraceState = 'air' | 'under' | 'afloat' | 'wading' | 'ground' | 'per
 
 export interface TraceRow {
   t: number; x: number; y: number;
+  /** How much nearer the viewer it is drawn (Bird.depth). */
+  depth: number;
   /** Height above the ground, or above the water surface where there is water (negative is under it). */
   alt: number;
   /** Along the path, vertical too, in units per second. */
@@ -146,7 +148,7 @@ export class Tracer implements BirdTrace {
     const dt = this.rows.length ? t - this.rows[this.rows.length - 1].t : 0;
     const speed = dt > 0 ? Math.hypot(x - this.last.x, bird.pos.y - this.last.y) / dt : 0;
     this.rows.push({
-      t: r2(t), x: r2(x), y: r2(bird.pos.y), alt: r2(alt), speed: r2(speed), state: s, ...pose,
+      t: r2(t), x: r2(x), y: r2(bird.pos.y), depth: r2(bird.depth), alt: r2(alt), speed: r2(speed), state: s, ...pose,
       roll: r2(p.roll), neckExt: r2(p.neckExt), headThrust: r2(p.headThrust), stride: r2(p.stride), patter: r2(p.patter),
       inside: r2(bird.rim ? Math.max(0, bird.rim.y - bird.pos.y) : 0),
       kick: r2(Math.abs(p.kickNear) > Math.abs(p.kickFar) ? p.kickNear : p.kickFar),

@@ -2704,9 +2704,13 @@ describe('American Pipit (research/birds/motacillidae.md)', () => {
       expect(pecks.length).toBe(4);
       expect(new Set(rows.filter((r) => r.carry === 'insect').map((r) => r.x)).size, 'insects in the bill').toBeGreaterThan(0);
       // A run of a body length or more, much faster than its walk, ending in a peck.
-      const run = ground.filter((r) => r.speed > 12);
+      const run = ground.filter((r) => r.speed > 12 && r.t > pecks[0].t);
       expect(Math.abs(run.at(-1)!.x - run[0].x), 'runs').toBeGreaterThan(size);
       expect(pecks.some((p) => p.t > run.at(-1)!.t - 0.1 && p.t < run.at(-1)!.t + 0.5), 'and strikes').toBe(true);
+      // At an insect that shows ahead of it before it starts, and stays where it is until the bill comes down on it.
+      const before = ground.filter((r) => r.t > run[0].t - 0.3 && r.t <= run.at(-1)!.t);
+      expect(before.every((r) => r.prey && Math.abs(r.prey[0] - before[0].prey![0]) < 0.25), 'the insect shows from before the run').toBe(true);
+      expect((before[0].prey![0] - before[0].x) * run[0].facing, 'ahead of it').toBeGreaterThan(size);
     });
 
     it(`flushCalling, seed ${seed}: calls, springs up with its white-edged tail spread, bounds off, circles, and comes down in steps to where it rose`, () => {
@@ -2723,13 +2727,17 @@ describe('American Pipit (research/birds/motacillidae.md)', () => {
     it(`feedTogether, seed ${seed}: the flock walks across the field wagging and feeding, then flies up calling, circles and lands where it rose`, () => {
       const { birds, size } = traceBehavior(PIPIT, 'yard', 'feedTogether', seed);
       expect(birds.length).toBe(15);
-      const ways = birds.map(({ rows, pecks }, i) => {
+      const ways = birds.map(({ rows, pecks, takes }, i) => {
         const { up } = flushOf(rows);
         let land = up - 1;
         while (land > 0 && rows[land - 1].state === 'ground') land--;
         const feed = rows.slice(land, up);
         expect(pumps(feed) / (feed.length / 30), `bird ${i} pumps a second`).toBeGreaterThan(1.2);
         expect(pecks.length, `bird ${i} pecks`).toBeGreaterThanOrEqual(3);
+        // Each has an insect of its own: drawn as the bill comes down, at nearly every take.
+        const seen = takes.filter((k) => rows.some((r) => r.prey && r.t > k.t - 0.4 && r.t < k.t && Math.abs(r.prey[0] - k.x) < size * 0.3));
+        expect(seen.length / takes.length, `bird ${i}'s takes with an insect drawn`).toBeGreaterThan(0.9);
+        expect(rows.some((r) => r.prey && r.carry), `bird ${i}'s insect is gone from the ground once it is in the bill`).toBe(false);
         const way = rows[up - 1].x - feed[0].x;
         expect(Math.abs(way), `bird ${i} walks across`).toBeGreaterThan(size * 1.5);
         flushes(rows, `bird ${i}`, 1);
@@ -2737,6 +2745,22 @@ describe('American Pipit (research/birds/motacillidae.md)', () => {
       });
       expect(new Set(ways).size, 'all one way').toBe(1);
       const ups = birds.map((b) => b.rows[flushOf(b.rows).up].t);
+      // Three deep on the field, and no two read as one: once they are all down, no two birds are drawn
+      // less than MIN_GAP apart, all but a moment of the time.
+      const down = Math.max(...birds.map((b) => { let i = flushOf(b.rows).up - 1; while (i > 0 && b.rows[i - 1].state === 'ground') i--; return b.rows[i].t; }));
+      let stacked = 0;
+      let all = 0;
+      birds[0].rows.forEach((r, i) => {
+        if (r.t < down || r.t > Math.min(...ups)) return;
+        for (const [k, a] of birds.entries())
+          for (const b of birds.slice(k + 1)) {
+            const [p, q] = [a.rows[i], b.rows[i]];
+            all++;
+            if (Math.hypot(p.x - q.x, p.depth - q.depth) < MIN_GAP * size) stacked++;
+          }
+      });
+      expect(all).toBeGreaterThan(0);
+      expect(stacked / all, 'share of pairs that read as one').toBeLessThan(0.002);
       expect(Math.max(...ups) - Math.min(...ups), 'up within a moment of each other, seconds').toBeLessThan(2.5);
       const at = birds.map((b) => b.rows.at(-1)!.x).sort((a, b) => a - b);
       expect(Math.min(...at.slice(1).map((x, i) => x - at[i])), 'room between them').toBeGreaterThanOrEqual(MIN_GAP * size);

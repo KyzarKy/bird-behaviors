@@ -124,6 +124,8 @@ export interface Prey extends Vec {
   by?: Bird;
   /** The way a chased fish swims, 1 right. */
   facing?: 1 | -1;
+  /** Bird.depth of the bird after it: drawn that much lower. */
+  depth?: number;
 }
 
 /**
@@ -150,7 +152,7 @@ export class World {
   food: FoodPatch[] = [];
   peek: Peek | null = null;
   prey: Prey | null = null;
-  /** In a flock, the fish each diving bird is chasing (Bird.chaseUnder), drawn like `prey`. */
+  /** In a flock, the animal each bird is after: the fish a diver chases (Bird.chaseUnder), what one on the ground pecks at (Bird.aimAt). Drawn like `prey`. */
   chased: Prey[] = [];
   holes: Hole[] = [];
   /** Birds feeding right now. While any is, no peeks start, so none shows beside the animal one is after. */
@@ -207,6 +209,7 @@ export class World {
   /** A bird took some at `at`: the nearest piece within reach goes, and so does the animal it was after. */
   eat(kind: FoodKind, at: Vec, by?: Bird) {
     this.prey = null;
+    if (by) this.release(by);
     const patch = this.food.find((f) => f.kind === kind);
     if (!patch) return;
     const d = (u: Vec) => Math.hypot(u.x - at.x, u.y - at.y);
@@ -215,6 +218,11 @@ export class World {
       piece.gone = true;
       piece.by = by;
     }
+  }
+
+  /** The animal of its own `by` was after in a flock is gone. */
+  release(by: Bird) {
+    this.chased = this.chased.filter((q) => q.by !== by);
   }
 
   /**

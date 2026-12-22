@@ -763,7 +763,7 @@ export abstract class Motacillidae extends Passeriformes {
     forage: {
       eats: { yard: 'fieldBugs', beach: 'grassBugs' },
       label: 'Walk, bobbing the tail',
-      cue: 'Walks over open ground, nodding the head and wagging the tail down and up almost without pause, whether walking or standing. It scans for insects, pecks them up, and at times runs at one before it strikes.',
+      cue: 'Walks over open ground, nodding the head with its steps and wagging the tail down and up almost without pause, even when it stands. It scans for insects, pecks them up, and at times runs at one before it strikes.',
     },
     feedTogether: {
       eats: { yard: 'fieldBugs', beach: 'grassBugs' },
@@ -779,13 +779,15 @@ export abstract class Motacillidae extends Passeriformes {
   override *forage(): Script {
     yield* this.toGround(10);
     for (let i = 0; i < 4; i++) {
-      const run = this.size * 1.6;
+      const run = this.size * 2;
       let x = this.foodSpot(7).x;
       if (i === 1) for (let k = 0; k < 12 && Math.abs(x - this.pos.x) < run + 2; k++) x = this.foodSpot(18).x;
       if (i === 1) {
         const dir = Math.sign(x - this.pos.x);
         if (Math.abs(x - this.pos.x) > run) yield* this.moveOnGround(x - dir * run);
-        yield* this.wait(0.3);
+        // The insect shows ahead of it, and it runs at that.
+        this.reveal({ x: x + dir * this.groundReach, y: 0 });
+        yield* this.wait(0.4);
         yield* this.moveOnGround(x, 3);
       } else {
         yield* this.moveOnGround(x);
