@@ -866,7 +866,8 @@ describe('food in the scene', () => {
 
   it('draws the animal a bird hunts for every food that is not already in view', () => {
     const hidden = (Object.keys(FOODS) as FoodKind[]).filter((k) => FOODS[k].hidden);
-    expect(Object.keys(PREY).sort()).toEqual([...hidden, 'flock'].sort());
+    // And the bird picked out of a flock, and the one insect picked out of a swarm.
+    expect(Object.keys(PREY).sort()).toEqual([...hidden, 'flock', 'swarm'].sort());
   });
 
   // A bird feeds alone unless the behavior cannot happen without another bird: a waxwing hands its berry to a
