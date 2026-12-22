@@ -17,7 +17,8 @@ export interface Vec {
 
 export type HabitatId = 'yard' | 'beach';
 /** `snag`: a bare, broken-off limb of a dead tree, where vultures roost and sun. */
-export type PerchKind = 'treetop' | 'branch' | 'snag' | 'twig' | 'shrub' | 'post' | 'rock' | 'log' | 'flower';
+/** `cover`: in among a tree's leaves, for a bird hiding there (Bird.intoCover). */
+export type PerchKind = 'treetop' | 'branch' | 'cover' | 'snag' | 'twig' | 'shrub' | 'post' | 'rock' | 'log' | 'flower';
 /** Something a bird holds in its bill or feet. */
 export type Item =
   | 'worm'
@@ -83,6 +84,8 @@ export interface FlightProfile {
   cyclePeriod: number;
   /** What the wings do between flap bursts: closed (bounding) or held out (gliding). */
   restPose: 'folded' | 'spread';
+  /** How deep a closed-wing bird's bounds go: a factor on how fast it drops between bursts, and climbs back in them (unset: 1). */
+  boundDepth?: number;
   /** Seconds of flight before it must land. */
   endurance: number;
   /** Highest it will fly, in stage units. */
@@ -109,6 +112,8 @@ export interface Ecology {
   gait: 'walk' | 'hop' | 'run' | 'none';
   /** Stage units per second on foot. */
   groundSpeed: number;
+  /** For a hopper, the length and height of one hop in body lengths. Unset: a short one, 0.45 by 0.12. */
+  hop?: [number, number];
   /** Pigeon-style head thrust while walking. */
   headBob: boolean;
   /** How far the tail is pumped down and up, in radians either way, all the while it is on the ground (see Bird.wagTail): pipits and wagtails. Unset: it isn't. */

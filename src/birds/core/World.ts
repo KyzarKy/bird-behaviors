@@ -37,6 +37,8 @@ export interface Habitat {
   water?: { from: number };
   /** x range of leaf litter. */
   litter?: [number, number];
+  /** x range of bare, dry soil, where birds dust-bathe. */
+  bare?: [number, number];
   /** Low brush under a shrub, x range and height: a tangle of stems drawn over the birds (drawForeground), so a bird under it shows only between the stems. */
   brush?: { x: [number, number]; h: number };
   trunks: Trunk[];
@@ -78,6 +80,26 @@ export interface FoodPatch {
   flushedBy?: Bird;
   /** 0 settled .. 1 gone from view, easing toward `flushed`. */
   away: number;
+  /** A flock down on the ground past this side of its cover (see World.gather), 0 in it as usual, and how far it has moved there, 0..1. */
+  side: 1 | -1 | 0;
+  gathered: boolean;
+  moved: number;
+}
+
+/** Where the birds of a flock that has been gathered (World.gather) are: in its cover, on the ground past it, or on the wing. */
+export function flockSpots({ site, side, moved: m, away, gathered, flushed }: FoodPatch): (Vec & { face: number; flying: boolean })[] {
+  const [lo, hi] = site.x;
+  return ([[0.15, 0.2], [0.5, 0.55], [0.85, 0.3]] as const).map(([dx, dy], i) => {
+    const down = (side > 0 ? hi : lo) + side * (4.7 + 2.5 * i);
+    const flying = away > 0 || (m > 0 && m < 1);
+    return {
+      // Startled, they gather speed as they go, and fan out: the nearest its cover climbs steepest.
+      x: (lo + dx * (hi - lo)) * (1 - m) + down * m + side * 45 * away * away,
+      y: (site.y * dy + 1.5) * (1 - m) + 3 * Math.sin(Math.PI * m) + (40 - 12 * i) * away,
+      face: flying ? ((away > 0 ? flushed : gathered) ? side : -side) : i % 2 ? -1 : 1,
+      flying,
+    };
+  });
 }
 
 /** A small animal that keeps out of sight showing itself for a moment. */
@@ -150,6 +172,16 @@ export interface Hole extends Vec {
   by?: Bird;
 }
 
+/** A shallow hollow a bird has dug in bare soil, `w` across, `deep` 0 untouched .. 1 finished. It stays after the bird has gone, until `until` (World.time). */
+export interface Scrape {
+  x: number;
+  w: number;
+  deep: number;
+  /** Bird.depth of the bird that dug it. */
+  depth: number;
+  until: number;
+}
+
 /**
  * The waves on a beach (ENGINE.md S3), seconds: each runs `up` the sand, slides `back`, and the next comes `every` so
  * often, reaching `reach` units above the waterline. No source gives a period or a length; these are ours.
@@ -167,6 +199,7 @@ export class World {
   /** In a flock, the animal each bird is after: the fish a diver chases (Bird.chaseUnder), what one on the ground pecks at (Bird.aimAt). Drawn like `prey`. */
   chased: Prey[] = [];
   holes: Hole[] = [];
+  scrapes: Scrape[] = [];
   /** Birds feeding right now. While any is, no peeks start, so none shows beside the animal one is after. */
   feeders = new Set<Bird>();
   /** Birds working the wave edge: while any is, waves run up the beach. Drawn only; the waterline birds wade from stays put. */
@@ -198,7 +231,7 @@ export class World {
     const sites = FOOD_SITES[this.habitat.id];
     this.food = [...new Set([...EXTRAS[this.habitat.id], ...kinds])].flatMap((kind) => {
       const site = sites[kind] && this.place(sites[kind]);
-      return site ? [{ kind, site, units: (site.units ?? []).map((u) => ({ x: u.x, y: site.onBottom ? this.floorY(u.x) + u.y : u.y, gone: false })), flushed: false, away: 0 }] : [];
+      return site ? [{ kind, site, units: (site.units ?? []).map((u) => ({ x: u.x, y: site.onBottom ? this.floorY(u.x) + u.y : u.y, gone: false })), flushed: false, away: 0, side: 0 as const, gathered: false, moved: 0 }] : [];
     });
   }
 
@@ -244,7 +277,7 @@ export class World {
   restore(by?: Bird) {
     const mine = (o?: Bird) => !by || o === by;
     for (const f of this.food) {
-      if (mine(f.flushedBy)) f.flushed = false;
+      if (mine(f.flushedBy)) f.flushed = f.gathered = false;
       for (const u of f.units) if (mine(u.by)) u.gone = false;
     }
     if (by) this.surfers.delete(by);
@@ -252,6 +285,7 @@ export class World {
     if (mine(this.prey?.by)) this.prey = null;
     this.chased = this.chased.filter((q) => !mine(q.by));
     this.holes = this.holes.filter((h) => !mine(h.by));
+    if (!by) this.scrapes = [];
     // A shell, fish or grasshopper the behavior put down goes with it, and chips it left lying; dust and splashes play out.
     this.particles = this.particles.filter((p) => (isDebris(p.kind) && !p.by) || !mine(p.by));
     if (this.peek?.held && !this.feeding) this.peek = null;
@@ -266,12 +300,26 @@ export class World {
     }
   }
 
+  /**
+   * The flock comes down to feed on the ground on the `side` of its cover, back from where it fled to if it did, until
+   * `by`'s behavior ends. From then on it flies right out of the frame when startled, not up and out of view.
+   */
+  gather(kind: FoodKind, side: 1 | -1, by?: Bird) {
+    const patch = this.food.find((f) => f.kind === kind);
+    if (patch) Object.assign(patch, { side, gathered: true, flushed: false, flushedBy: by });
+  }
+
   step(dt: number) {
     recorder.frame(this);
     this.time += dt;
     this.surf = Math.max(0, Math.min(1, this.surf + (this.surfers.size ? dt : -dt)));
     this.waveTime = this.surf > 0 ? (this.waveTime + dt) % WAVE.every : 0;
-    for (const f of this.food) f.away = Math.max(0, Math.min(1, f.away + (f.flushed ? dt / 1.2 : -dt / 2)));
+    this.scrapes = this.scrapes.filter((s) => s.until > this.time);
+    for (const f of this.food) {
+      f.away = Math.max(0, Math.min(1, f.away + (f.flushed ? dt / (f.side ? 1.6 : 1.2) : -dt / 2)));
+      // Out of the frame it changes places at once.
+      f.moved = f.away >= 1 ? +f.gathered : Math.max(0, Math.min(1, f.moved + (f.gathered ? dt : -dt) / 1.5));
+    }
     if (this.peek && !this.peek.held && (this.peek.t += dt) > this.peek.seconds) this.peek = null;
     if (!this.feeding && (this.nextPeek -= dt) <= 0) {
       // Only small animals that keep out of sight peek, taking turns. Plants and the flock are always in view.
@@ -332,6 +380,13 @@ export class World {
     const hole = { x, y, w, h, by };
     this.holes.push(hole);
     return hole;
+  }
+
+  /** Start a hollow in the ground at x, `w` across; deepen it by raising its `deep`. It lasts well past the behavior that dug it. */
+  scrape(x: number, w: number, depth = 0): Scrape {
+    const s = { x, w, depth, deep: 0, until: this.time + 45 };
+    this.scrapes.push(s);
+    return s;
   }
 
   /**
@@ -429,6 +484,7 @@ export const HABITATS: Record<HabitatId, Habitat> = {
     ground: 'grass',
     land: [4, 96],
     litter: [60, 73],
+    bare: [15, 30.5],
     // Under the shrub (x 42-58), where a skulker scratches.
     brush: { x: [43, 57], h: 2.2 },
     trunks: [
@@ -473,6 +529,8 @@ export const HABITATS: Record<HabitatId, Habitat> = {
       { kind: 'treetop', x: 12, y: 44 },
       { kind: 'treetop', x: 32, y: 34 },
       { kind: 'branch', x: 21, y: 22.8 },
+      // Low in the fir's crown, near the trunk.
+      { kind: 'cover', x: 13, y: 12.6 },
       { kind: 'branch', x: 37, y: 27.3 },
       { kind: 'branch', x: 74, y: 21.4 },
       { kind: 'branch', x: 97, y: 24.4 },
