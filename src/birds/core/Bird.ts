@@ -3805,9 +3805,9 @@ export abstract class Bird {
    * A level U-turn seen from the side: the turn swings out toward the viewer or away, so it shows as the bird running
    * on `width` units, rolled edge-on as it turns, and coming back the other way at the same height. For a bird whose
    * turns are wide (auks), and for skims and low patrols that must not loop up to turn (ENGINE.md M3). With `glide`
-   * it turns on set wings; `speed` (a multiple of cruise speed) paces it.
+   * it turns on set wings; `speed` (a multiple of cruise speed) paces it, and it comes down `drop` on the way round.
    */
-  protected *swingRound(width: number, glide = false, speed?: number): Script {
+  protected *swingRound(width: number, glide = false, speed?: number, drop = 0): Script {
     const dir = this.pose.facing;
     const x0 = this.pos.x;
     const y0 = this.pos.y;
@@ -3817,7 +3817,7 @@ export abstract class Bird {
     yield* this.tween((Math.PI * width) / v, (t) => {
       this.airTime += this.world.time - last;
       last = this.world.time;
-      this.pos = { x: x0 + dir * width * Math.sin(Math.PI * t), y: y0 };
+      this.pos = { x: x0 + dir * width * Math.sin(Math.PI * t), y: y0 - drop * t };
       this.vel = { x: dir * v * Math.cos(Math.PI * t), y: 0 };
       this.flightPose(!glide);
       this.pose.roll = 1.3 * Math.sin(Math.PI * t);
@@ -3891,8 +3891,11 @@ export abstract class Bird {
     yield* this.peck(bites, 0.9);
   }
 
-  /** Somewhere within `range` to move to on foot or on the water: on the food while feeding, else around here. */
-  protected foodSpot(range: number): Vec {
+  /**
+   * Somewhere within `range` to move to on foot or on the water: on the food while feeding, else around here. On food
+   * it goes at least `min` where there is a spot that far off, so a walker's walk between pecks shows.
+   */
+  protected foodSpot(range: number, min = 0): Vec {
     const site = this.meal?.site;
     const water = this.world.habitat.water;
     const land = this.world.habitat.land;
@@ -3936,7 +3939,8 @@ export abstract class Bird {
       return at(x);
     }
     const near = options.filter((b) => Math.abs(b - this.pos.x) <= range + off);
-    const pool = near.length ? near : options;
+    const far = min ? near.filter((b) => Math.abs(b - this.pos.x) >= min + off) : near;
+    const pool = far.length ? far : near.length ? near : options;
     const b = lead && ok(lead.x) ? lead.x : pool[Math.floor(Math.random() * pool.length)] + (pieces?.length ? 0 : rand(-0.2, 0.2));
     this.aimAt(lead && b === lead.x ? lead : { x: b, y: this.aimY(site) }, false);
     const x = clamp(bodyFor(b), lo, hi);

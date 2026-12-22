@@ -1912,6 +1912,89 @@ const CLAIMS: Claim[] = [
       expect(gaps[k - 1], 'then the rest a while after').toBeGreaterThan(0.8);
     },
   },
+  // Mourning Dove (research/birds/columbidae.md: Audubon, Mass Audubon, National Park Service, Coleman 2008, BirdNote).
+  {
+    species: 'Mourning Dove', scene: 'yard', behavior: 'forage',
+    claim: 'Walks along the ground with its head bobbing, picking up seeds in quick bouts of pecking and never scratching for them. Once its crop is full it flies up to a perch to rest',
+    check({ rows, pecks, takes }) {
+      const walking = rows.filter((r) => r.state === 'ground' && Math.abs(r.stride) > 0.1);
+      expect(walking.length / 30, 'walks, seconds').toBeGreaterThan(1.5);
+      expect(Math.max(...walking.map((r) => r.headThrust)) - Math.min(...walking.map((r) => r.headThrust)), 'head bobs').toBeGreaterThan(0.8);
+      expect(takes.length, 'seeds').toBeGreaterThanOrEqual(4);
+      const gaps = pecks.slice(1).map((q, i) => q.t - pecks[i].t).sort((a, b) => a - b);
+      expect(gaps[gaps.length >> 1], 'quick pecks').toBeLessThan(0.6);
+      expect(Math.max(...rows.map((r) => Math.abs(r.kick))), 'no scratching').toBe(0);
+      const last = rows[rows.length - 1];
+      expect(last.state).toBe('perch');
+      const up = rows.filter((r) => r.state === 'perch' && r.t > pecks[pecks.length - 1].t);
+      expect(up.length / 30, 'rests on the perch').toBeGreaterThan(2);
+    },
+  },
+  {
+    species: 'Mourning Dove', scene: 'yard', behavior: 'clapOff',
+    claim: 'it springs off the ground and flies off fast and straight',
+    check({ rows, size }) {
+      const off = rows.map((r, i) => (i > 0 && r.state === 'air' && rows[i - 1].state === 'ground' ? i : 0)).filter(Boolean).pop()!;
+      expect(off, 'leaves the ground').toBeGreaterThan(0);
+      const air = rows.slice(off).filter((r) => r.state === 'air');
+      expect(Math.max(...air.map((r) => r.speed)), 'fast').toBeGreaterThan(size * 5);
+      const path = air.slice(1).reduce((sum, r, i) => sum + Math.hypot(r.x - air[i].x, r.y - air[i].y), 0);
+      const end = air[air.length - 1];
+      expect(Math.hypot(end.x - air[0].x, end.y - air[0].y) / path, 'straight').toBeGreaterThan(0.85);
+    },
+  },
+  {
+    species: 'Mourning Dove', scene: 'yard', behavior: 'displayFlight',
+    claim: 'flies up from his perch, then sails down in long, wide circles over his mate on stiff, fully spread wings, bowed a little below the body',
+    check({ rows, size }) {
+      const sail = rows.filter((r) => r.state === 'air' && r.wings === 'open' && Math.abs(r.flap + 0.3) < 0.01);
+      const from = rows.indexOf(sail[0]);
+      expect(rows.slice(0, from).some((r) => r.state === 'perch'), 'from a perch').toBe(true);
+      expect(sail.length / 30, 'long, seconds').toBeGreaterThan(4);
+      const flapped = rows.filter((r) => r.t >= sail[0].t && r.t <= sail[sail.length - 1].t && Math.abs(r.flap + 0.3) > 0.02);
+      expect(flapped.length, 'no wingbeat on the way round').toBeLessThanOrEqual(8);
+      expect(sail[sail.length - 1].alt, 'down').toBeLessThan(sail[0].alt - 8);
+      const turns = sail.filter((r, i) => i > 0 && r.facing !== sail[i - 1].facing).length;
+      expect(turns, 'round twice').toBeGreaterThanOrEqual(3);
+      const xs = sail.map((r) => r.x);
+      expect(Math.max(...xs) - Math.min(...xs), 'wide').toBeGreaterThan(3 * size);
+      const mate = sail[0].others[0];
+      expect(mate[1], 'the mate is on the ground').toBeLessThan(0.1);
+      expect(mate[0], 'under the circle').toBeGreaterThan(Math.min(...xs));
+      expect(mate[0]).toBeLessThan(Math.max(...xs));
+    },
+  },
+  {
+    species: 'Mourning Dove', scene: 'yard', behavior: 'sunLean',
+    claim: 'Lies belly down on open ground, fluffs its feathers and lets both wings droop outward to bare its back, eyes nearly closed',
+    check({ rows }) {
+      const lying = rows.filter((r) => r.state === 'ground' && r.crouch === 1 && r.puff === 1 && r.eyeShut >= 0.8);
+      expect(lying.length / 30, 'lies there, seconds').toBeGreaterThan(5);
+      for (const r of lying) {
+        expect(r.wings).toBe('open');
+        expect(r.flap - r.wingTilt, 'near wing hangs down toward us').toBeLessThan(-0.4);
+        expect(r.flap + r.wingTilt, 'far wing out on the other side').toBeGreaterThan(0.3);
+        expect(r.bank, 'back toward us').toBeLessThan(-0.95);
+      }
+    },
+  },
+  {
+    species: 'Mourning Dove', scene: 'yard', behavior: 'feedTogether',
+    claim: 'The flock walks and pecks together for fallen seed. Startled, the birds go up in a rush and fly off fast',
+    check({ birds, size }) {
+      expect(birds.filter((b) => b.takes.length > 0).length, 'birds that get seed').toBeGreaterThanOrEqual(birds.length * 0.6);
+      const off = birds.map((b) => b.rows.filter((r, i) => i > 0 && r.state === 'air' && b.rows[i - 1].state !== 'air').pop()!.t);
+      expect(Math.max(...off) - Math.min(...off), 'all up within a second').toBeLessThan(1);
+      birds.forEach((b, i) => {
+        const away = b.rows.filter((r) => r.t >= off[i]);
+        expect(Math.max(...away.map((r) => r.speed)), 'fast').toBeGreaterThan(size * 5);
+        expect(away[away.length - 1].state, 'down again').toBe('ground');
+      });
+      // Down in a row, no two birds as one.
+      const xs = birds.map((b) => b.rows[b.rows.length - 1].x).sort((p, q) => p - q);
+      for (let i = 1; i < xs.length; i++) expect(xs[i] - xs[i - 1], 'apart').toBeGreaterThanOrEqual(MIN_GAP * size * 0.9);
+    },
+  },
   // Double-crested Cormorant: research/birds/phalacrocoracidae.md (AU, BW, BOW, EDW88, NPS, CPW, AAB).
   {
     species: 'Double-crested Cormorant', scene: 'beach', behavior: 'dryWings',

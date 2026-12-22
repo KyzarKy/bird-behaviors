@@ -180,6 +180,8 @@ export interface Look {
   breast?: string;
   band?: string;
   spots?: string;
+  /** A few dark spots on the folded wing (a Mourning Dove's). `spots` are on the underparts. */
+  wingSpots?: string;
   eyeLine?: string;
   /** A broad mask over the eye and cheek, from the bill to the back of the head (a yellowthroat's), and the pale border along its top. */
   mask?: string;

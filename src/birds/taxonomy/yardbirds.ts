@@ -4,7 +4,7 @@
  */
 import { Bird, clamp, drawnFlapRate, rand, type Pose } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Vec } from '../core/traits';
-import type { Trunk, World } from '../core/World';
+import { STAGE, type Trunk, type World } from '../core/World';
 import { GALL_TOP, WELL } from '../core/food';
 import { Flock } from '../core/Flock';
 import { Picidae } from './piciformes';
@@ -625,11 +625,17 @@ export abstract class Columbidae extends Columbiformes {
 
   override *forage(): Script {
     yield* this.toGround();
-    for (let i = 0; i < 4; i++) {
-      yield* this.moveOnGround(this.foodSpot(5).x);
+    yield* this.walkAndPeck(4);
+    yield* this.relax();
+  }
+
+  /** `rounds` of a walk over to another spot on the food and three quick pecks. */
+  protected *walkAndPeck(rounds: number): Script {
+    for (let i = 0; i < rounds; i++) {
+      // Far enough each time for the nodding walk to show.
+      yield* this.moveOnGround(this.foodSpot(6, 2).x);
       for (let j = 0; j < 3; j++) yield* this.peck(1, 0.8);
     }
-    yield* this.relax();
   }
 
   *clapOff(): Script {
@@ -984,22 +990,128 @@ export abstract class Zenaida extends Columbidae {
     rank: 'genus',
     name: 'Zenaida',
     common: 'Zenaida doves',
-    note: 'Slender New World doves with a long pointed tail. They feed on open ground and sunbathe in full view on the ground and on wires.',
+    note: 'Slender New World doves with a long pointed tail. They feed on the ground and sunbathe there too, often a few side by side.',
   };
 
   static override behaviors: BehaviorTable<Zenaida> = {
     sunLean: {
       label: 'Sunbathe',
-      cue: 'Tips over onto one side on open ground, one wing lifted and the feathers fluffed, and stays like that for a minute with the eyes half shut. It can look injured; it is not.',
+      cue: 'Lies belly down on open ground, fluffs its feathers and lets both wings droop outward to bare its back and rump to the sun, eyes nearly closed as if dozing.',
     },
+    // research/birds/columbidae.md (Audubon, Mass Audubon, Pennsylvania Game Commission, National Park Service, Coleman
+    // 2008). The family's cues are about pigeons.
+    forage: {
+      label: 'Walk and peck seeds',
+      cue: 'Walks along the ground with its head bobbing, picking up seeds in quick bouts of pecking and never scratching for them. Once its crop is full it flies up to a perch to rest and digest.',
+      eats: 'fallenSeed',
+    },
+    clapOff: {
+      label: 'Burst into flight',
+      cue: 'Startled, it springs off the ground with a sharp whistle from its wings and flies off fast and straight.',
+    },
+    displayFlight: {
+      label: 'Display flight',
+      cue: 'A courting male flies up from his perch with noisy wingbeats, then sails down in long, wide circles over his mate on stiff, fully spread wings, bowed a little below the body.',
+    },
+    feedTogether: {
+      eats: 'fallenSeed',
+      label: 'Feed as a flock',
+      cue: 'The flock walks and pecks together for fallen seed, heads bobbing. Startled, the birds go up in a rush of whistling wings and fly off fast.',
+      feeding: true,
+      flock: true,
+      weight: 2,
+    },
+    // No source for a dove flock wheeling: its flight is direct.
+    wheelTogether: null,
   };
 
+  /** Belly on the ground, the near wing draped out toward us and the far one showing beyond its bared back (BirdNote). */
   *sunLean(): Script {
     yield* this.toGround();
+    yield* this.poseTo({ crouch: 1, pitch: 0.05, neck: 0.6 }, 0.5);
+    yield* this.poseTo({ puff: 1 }, 0.4);
     this.pose.wings = 'open';
-    yield* this.poseTo({ roll: 0.6, flap: -0.6, crouch: 0.4 }, 0.5);
-    yield* this.wait(rand(3, 5));
+    yield* this.poseTo({ flap: -0.05, wingTilt: 0.45, bank: -1, tailFan: 0.4 }, 0.6);
+    yield* this.poseTo({ eyeShut: 0.8, neck: 0.4 }, 0.4);
+    yield* this.wait(rand(6, 8));
+    yield* this.poseTo({ eyeShut: 0, flap: 0, wingTilt: 0, bank: 0, tailFan: 0 }, 0.4);
+    this.pose.wings = 'folded';
     yield* this.relax(0.4);
+  }
+
+  /** Fills its crop, then goes up to rest and digest (Audubon). */
+  override *forage(): Script {
+    yield* super.forage();
+    yield* this.toPerch();
+    yield* this.poseTo({ puff: 0.4, neck: 0.7 }, 0.4);
+    yield* this.wait(rand(2, 3));
+    yield* this.relax();
+  }
+
+  /** Head up, then off the ground and away at full speed, wings whistling. */
+  private *startleOff(dest: Vec, heard = true): Script {
+    yield* this.poseTo({ neck: 1.4, neckExt: 1.3 }, 0.1);
+    if (heard) this.say(this.wingSound, 1.6);
+    yield* this.flyOver(dest, { speed: 1.3 });
+    yield* this.relax();
+  }
+
+  override *clapOff(): Script {
+    yield* this.toGround();
+    yield* this.lookAround(0.6);
+    yield* this.startleOff(this.findPerch(undefined, 'far') ?? this.groundSpot(this.mid + this.inward * 35, 8));
+  }
+
+  /** Up over his mate, a flockmate or a bird drawn on the ground, and down round two circles, each seen from the side as a sweep out one way and back, then the other. */
+  override *displayFlight(): Script {
+    const f = this.flock;
+    yield* this.toPerch();
+    const near = f?.birds.filter((b) => b !== this).sort((a, b) => Math.abs(a.pos.x - this.pos.x) - Math.abs(b.pos.x - this.pos.x))[0];
+    const [lo, hi] = this.box?.x ?? [8, 92];
+    const mate = near ?? this.company(1)[0];
+    if (!near) {
+      // In the open, not in under the shrub.
+      const brush = this.world.habitat.brush?.x;
+      const at = this.pos.x + this.inward * 18;
+      mate.pos = { x: this.world.clampLand(brush && at > brush[0] - 3 && at < brush[1] + 3 ? (this.inward > 0 ? brush[0] - 3 : brush[1] + 3) : at), y: 0 };
+    }
+    const x = clamp(mate.pos.x, Math.min(lo + 10, this.mid), Math.max(hi - 10, this.mid));
+    const width = clamp(Math.min(x - lo, hi - x), 6, 16);
+    this.say(this.wingSound, 1.5);
+    yield* this.flyTo({ x, y: this.displayHeight }, { land: false, speed: 1.1 });
+    const drop = Math.max(0, this.pos.y - 10) / 4;
+    const bowed = () => {
+      if (this.airborne) this.pose.flap = -0.3;
+    };
+    for (let i = 0; i < 4; i++) yield* this.alongside(this.swingRound(width, true, 0.75, drop), bowed, { after: true });
+    yield* this.toPerch();
+    yield* this.relax();
+  }
+
+  protected override feedInFlock(): Script {
+    return super.forage();
+  }
+
+  /** Feeds with the flock, then all go up within a moment of each other and come down together in another part of the scene. */
+  override *feedTogether(): Script {
+    const f = this.flock;
+    const seed = this.world.site('fallenSeed');
+    // Over all the seed, not crowded onto the end of it nearest where the flock was.
+    if (f && seed && f.birds[0] === this) f.moveTo((seed.x[0] + seed.x[1]) / 2);
+    // Every bird's room has moved before any sets off, and with it the seed it can reach.
+    yield* this.wait(0.05);
+    if (f && seed) this.feedOn('fallenSeed');
+    yield* super.feedTogether();
+    if (!f) return;
+    yield* this.regroup(() => this.walkAndPeck(1));
+    const half = Flock.half(this.size);
+    const to = f.center().x > STAGE.width / 2 ? 2 + half : STAGE.width - 2 - half;
+    const [lo, hi] = this.world.habitat.land;
+    const spot = this.rowSpot(Math.max(lo, to - half), Math.min(hi, to + half), this.ecology.flockSpacing, undefined, to).x;
+    const lead = f.birds[0] === this;
+    if (lead) f.moveTo(to);
+    yield* this.wait(rand(0.05, 0.4));
+    yield* this.startleOff({ x: spot, y: 0 }, lead);
   }
 }
 
@@ -1031,7 +1143,10 @@ export class MourningDove extends Zenaida {
     head: '#bba58e',
     cap: '#8d96a2',
     breast: '#d4b49c',
-    spots: '#2a2a2a',
+    // Black spots on the wing, pointed wings, white along the edge of the tail (Audubon).
+    wingSpots: '#2a2a2a',
+    wingShape: 'pointed',
+    tailEdge: '#f0eeea',
     eyeRing: '#6fa8d8',
     wing: '#9a8a78',
     tail: '#7f7366',
@@ -1039,7 +1154,7 @@ export class MourningDove extends Zenaida {
     legs: '#c4506a',
   };
 
-  // The wing feathers whistle at every takeoff and again in the display.
+  // The wing feathers whistle at takeoff (Audubon, Coleman 2008).
   protected override wingSound = 'wooo-ee-ooo (whistling wings)';
   protected override displayHeight = 30;
 }

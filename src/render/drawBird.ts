@@ -474,11 +474,13 @@ function drawTail(ctx: Ctx, k: Look, a: number, b: number, angle: number, fan: n
   };
   shape(ctx, k.tail, outline);
   if (k.tailEdge) {
+    // A pointed tail is widest short of its tip.
+    const end = k.tailShape === 'pointed' ? len * 0.8 : len;
     for (const s of [1, -1])
       shape(ctx, k.tailEdge, () => {
         ctx.moveTo(0, s * w0);
-        ctx.lineTo(-len, s * w1);
-        ctx.lineTo(-len, s * w1 * 0.6);
+        ctx.lineTo(-end, s * w1);
+        ctx.lineTo(-end, s * w1 * 0.6);
         ctx.lineTo(0, s * w0 * 0.75);
         ctx.closePath();
       }, false);
@@ -703,6 +705,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     else drawWing(ctx, k.wing, a, b, span, p.flap - tilt, p.sweep, k.wingShape === 'pointed', k.flightFeathers, k.wingStripe);
   } else {
     shape(ctx, k.wing, () => ctx.ellipse(-a * 0.12, b * 0.12, a * 0.72, b * 0.55, -0.12, 0, TAU));
+    if (k.wingSpots) for (const [x, y] of [[-0.62, 0.2], [-0.45, -0.02], [-0.38, 0.3], [-0.2, 0.08], [-0.05, 0.32]]) shape(ctx, k.wingSpots, () => ctx.arc(x * a, y * b, b * 0.08, 0, TAU), false);
     if (k.wingBar) {
       ctx.save();
       ctx.strokeStyle = k.wingBar;
