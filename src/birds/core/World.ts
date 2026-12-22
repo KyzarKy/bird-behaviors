@@ -319,13 +319,15 @@ export class World {
 
   /**
    * A narrow column of spray thrown up from the water surface at x, its top `height` units up: a big plunge-diver's
-   * splash (ENGINE.md M1), against `burst`'s low puff. Falls back to the water and is gone.
+   * splash (ENGINE.md M1), against `burst`'s low puff. Falls back to the water and is gone. `wide` spreads it over that
+   * many units, thrown outward and lower toward the sides (a crown, not a column).
    */
-  spout(x: number, height: number, count = 70) {
+  spout(x: number, height: number, count = 70, wide = 0) {
     const g = 60;
     for (let i = 0; i < count; i++) {
-      const vy = Math.sqrt(2 * g * height) * (0.45 + 0.55 * Math.random());
-      this.emit('splash', x + (Math.random() - 0.5) * 1.2, 0, { vx: (Math.random() - 0.5) * height * 0.12, vy, gravity: g, life: (2 * vy) / g, r: 0.45 });
+      const side = wide ? Math.random() * 2 - 1 : 0;
+      const vy = Math.sqrt(2 * g * height) * (0.45 + 0.55 * Math.random()) * (wide ? 1 - 0.35 * Math.abs(side) : 1);
+      this.emit('splash', x + (Math.random() - 0.5) * 1.2 + (side * wide) / 2, 0, { vx: (Math.random() - 0.5) * height * 0.12 + side * wide * 0.5, vy, gravity: g, life: (2 * vy) / g, r: 0.45 });
     }
   }
 

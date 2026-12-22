@@ -433,6 +433,18 @@ export const PREY: Partial<Record<FoodKind, PreyDraw>> = {
     ctx.scale(2, 2);
     ant(ctx, time);
   },
+  // The one of the swarm a bird is going for: a fly, its wings a blur, a little larger than the dots around it.
+  swarm(ctx, time) {
+    const beat = 0.12 + 0.08 * Math.sin(time * 40);
+    ctx.fillStyle = 'rgba(120,130,140,0.6)';
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(side * 0.16, 0.12, 0.2, beat, side * 0.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#2b2724';
+    dot(ctx, 0, 0, 0.18);
+  },
   sandCritters(ctx, time) {
     ctx.translate(Math.sin(time * 1.5) * 0.4, 0);
     ctx.scale(2, 2);

@@ -38,6 +38,7 @@ const ITEMS: Record<Item, (ctx: Ctx, s: number) => void> = {
       ctx.lineTo(-s * 0.05, -s * 0.27);
       ctx.closePath();
     });
+    shape(ctx, '#222', () => ctx.arc(s * 0.014, -s * 0.005, s * 0.009, 0, TAU), false);
   },
   meat(ctx, s) {
     shape(ctx, '#e3a26b', () => ctx.ellipse(0, -s * 0.02, s * 0.035, s * 0.025, 0, 0, TAU));
@@ -204,7 +205,7 @@ function drawWing(ctx: Ctx, color: string, a: number, b: number, span: number, f
  * A long wing bent at the wrist (Look.wingShape 'angled'): out and forward to the bend, then swept back to a sharp tip,
  * with a pale bar across the outer part.
  */
-function drawAngledWing(ctx: Ctx, color: string, a: number, b: number, span: number, flap: number, sweep: number, bar?: string) {
+function drawAngledWing(ctx: Ctx, color: string, a: number, b: number, span: number, flap: number, sweep: number, bar?: string, blunt = false) {
   let lift = span * Math.sin(flap * 1.2) * (1 - 0.4 * sweep);
   if (Math.abs(lift) < span * 0.1) lift = span * 0.1 * (lift < 0 ? -1 : 1);
   const y0 = b * 0.25;
@@ -213,6 +214,8 @@ function drawAngledWing(ctx: Ctx, color: string, a: number, b: number, span: num
     ctx.moveTo(a * 0.5, y0);
     ctx.quadraticCurveTo(a * 0.6, y0 + lift * 0.3, a * 0.4, y0 + lift * 0.55);
     ctx.quadraticCurveTo(a * 0.1, y0 + lift * 0.78, tipX, y0 + lift);
+    // Blunt: the primaries end in a few spread fingers, along a wider hand.
+    if (blunt) for (const [x, y] of [[0.05, 0.9], [-0.05, 0.93], [0.1, 0.82], [0, 0.84], [0.17, 0.73]]) ctx.lineTo(tipX + span * x, y0 + lift * y);
     ctx.quadraticCurveTo(-a * 0.3, y0 + lift * 0.6, -a * 0.4, y0 + lift * 0.42);
     ctx.lineTo(-a * 0.5, y0);
     ctx.closePath();
@@ -460,14 +463,76 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
   }
 }
 
-/** A catch in the talons at height `y`: held along the bird, or with `pinned` lying flat under its feet. */
-function drawInFeet(ctx: Ctx, item: Item, s: number, y: number, pinned = false) {
+/** A catch in the feet: a fish head first, centered on them, the rest a bundle; `pinned` lies flat under a standing bird. */
+function drawInFeet(ctx: Ctx, item: Item, s: number, x: number, y: number, pinned = false) {
   ctx.save();
-  ctx.translate(pinned ? s * 0.06 : 0, y);
-  // A fish is drawn hanging, the rest lying level with their tops at 0.
-  if (!pinned || item === 'fish') ctx.rotate(Math.PI / 2);
-  else ctx.translate(0, s * 0.06);
+  // A fish is drawn hanging by the head, 0.27 long; the rest lying level with their tops at 0.
+  if (item === 'fish') {
+    ctx.translate(x + s * (pinned ? 0.24 : FISH * 0.135), y);
+    ctx.rotate(-Math.PI / 2);
+    s *= FISH;
+  } else if (pinned) ctx.translate(s * 0.06, y + s * 0.06);
+  else {
+    ctx.translate(x, y);
+    ctx.rotate(Math.PI / 2);
+  }
   drawItem(ctx, item, s);
+  ctx.restore();
+}
+
+/** A fish carried in the feet against one in the bill: about a third of the bird long (8 inches for an Osprey, which takes 5-16 [BW]). */
+const FISH = 1.35;
+
+/**
+ * A flying bird's two legs let down (Pose.feet) from the hip to the talons, one a little ahead of the other: feathered
+ * thighs, bare shanks and spread toes with claws.
+ */
+function drawFlyingLegs(ctx: Ctx, bird: Bird) {
+  const { hip, foot } = bird.frame;
+  const { carry, carryInFeet, pitch, feet } = bird.pose;
+  const L = bird.size;
+  const grip = carry && carryInFeet;
+  // What it holds hangs closer to level than the body does.
+  const level = -pitch * 0.6;
+  if (grip) {
+    ctx.save();
+    ctx.translate(foot.x, foot.y);
+    ctx.rotate(level);
+    drawInFeet(ctx, carry, L, 0, 0);
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.lineCap = ctx.lineJoin = 'round';
+  const line = (color: string, width: number, pts: [number, number][]) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = L * width;
+    ctx.beginPath();
+    pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.stroke();
+  };
+  for (const far of [1, 0]) {
+    // One foot ahead of the other along the fish, or the two spread a little apart.
+    const apart = (far - 0.5) * L * (grip ? 0.13 : 0.08);
+    const across = grip ? level : Math.max(0, feet - 1);
+    const tx = foot.x + apart * Math.cos(across), ty = foot.y + apart * Math.sin(across);
+    const hx = hip.x + (far - 0.5) * L * 0.05;
+    const angle = Math.atan2(ty - hip.y, tx - hx);
+    const len = Math.hypot(tx - hx, ty - hip.y);
+    ctx.save();
+    ctx.translate(hx, hip.y);
+    ctx.rotate(angle);
+    line(OUTLINE, 0.075, [[0, 0], [len * 0.5, 0]]);
+    line(bird.look.belly, 0.06, [[0, 0], [len * 0.5, 0]]);
+    // Shank, foot and toes in one piece, outlined together; closed round a catch, spread without one.
+    const ankle = grip ? len : len * 0.8;
+    const toes = [-0.05, 0, 0.05].map((y) => [ankle + (grip ? L * 0.035 : len * 0.16), (grip ? 0.8 : 1) * y * L] as [number, number]);
+    for (const [color, w] of [[OUTLINE, 0.014], [bird.look.legs, 0]] as const) {
+      line(color, 0.036 + w, [[len * 0.45, 0], [ankle, 0]]);
+      for (const toe of toes) line(color, 0.026 + w, [[ankle, 0], toe]);
+    }
+    for (const [x, y] of toes) line('#1c1c1c', 0.015, [[x, y], [x + L * 0.022, y * 0.85]]);
+    ctx.restore();
+  }
   ctx.restore();
 }
 
@@ -580,7 +645,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   const standing = !flying && !afloat && !bird.submerged;
   // A catch in the feet of a standing bird is pinned under them, where the bill comes down to it.
   const pinned = standing && p.carry && p.carryInFeet;
-  if (pinned) drawInFeet(ctx, p.carry!, L, L * 0.05, true);
+  if (pinned) drawInFeet(ctx, p.carry!, L, 0, L * 0.05, true);
   if (standing) {
     const hipX = -a * 0.05 * cos + b * 0.55 * sin;
     const hipY = cy - a * 0.05 * sin - b * 0.55 * cos;
@@ -588,7 +653,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.lineWidth = Math.max(0.12, L * 0.022);
     for (const [side, kick] of [[-1, p.kickFar], [1, p.kickNear]]) {
       // Feet apart to either side of what it holds down.
-      const fx = side * (p.stride * L * 0.16 + L * (p.underfoot ? 0.075 : 0.03)) - kick * L * 0.4;
+      const fx = side * (p.stride * L * 0.16 + L * (p.underfoot || (pinned && p.carry === 'fish') ? 0.075 : 0.03)) - kick * L * 0.4;
       const fy = Math.max(0, side * p.stride) * L * 0.05 + Math.abs(kick) * L * 0.06 + (pinned ? L * 0.1 : 0);
       ctx.beginPath();
       ctx.moveTo(hipX, hipY);
@@ -684,7 +749,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.save();
     ctx.translate(a * 0.12, 0);
     ctx.globalAlpha = 0.8;
-    if (k.wingShape === 'angled') drawAngledWing(ctx, k.underwing ?? k.wing, a, b, span, p.flap + tilt, p.sweep, k.wingBar);
+    if (k.wingShape === 'angled' || k.wingShape === 'kinked') drawAngledWing(ctx, p.bank < 0 ? k.wing : (k.underwing ?? k.wing), a, b, span, p.flap + tilt, p.sweep, k.wingBar, k.wingShape === 'kinked');
     // The far wing shows its underside, unless the bird banks its back toward us.
     else if (p.bank < 0) drawWing(ctx, k.wing, a, b, span, p.flap + tilt, p.sweep, k.wingShape === 'pointed', undefined, k.wingStripe);
     else drawWing(ctx, k.underwing ?? k.wing, a, b, span, p.flap + tilt, p.sweep, k.wingShape === 'pointed', k.flightFeathers);
@@ -692,6 +757,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   }
 
   drawTail(ctx, k, a, b, p.tailAngle, p.tailFan);
+  if (flying && p.feet > 0.05) drawFlyingLegs(ctx, bird);
 
   // Lying on its belly, the ground is this far below the body's middle.
   const floor = -cy;
@@ -726,7 +792,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   }
   ctx.restore();
 
-  if (p.carry && p.carryInFeet && !pinned) drawInFeet(ctx, p.carry, L, -b);
+  if (p.carry && p.carryInFeet && !pinned && !(flying && p.feet > 0.05)) drawInFeet(ctx, p.carry, L, bird.frame.foot.x, bird.frame.foot.y);
 
   // Neck and head. The neck angle is in the bird's frame, so the head stays level when the body tips.
   const nx = a * 0.7;
@@ -746,7 +812,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   drawHead(ctx, bird, hr);
   ctx.restore();
 
-  if (open && k.wingShape === 'angled') drawAngledWing(ctx, k.wing, a, b, span, p.flap - tilt, p.sweep, k.wingBar);
+  if (open && (k.wingShape === 'angled' || k.wingShape === 'kinked')) drawAngledWing(ctx, p.bank > 0 ? (k.underwing ?? k.wing) : k.wing, a, b, span, p.flap - tilt, p.sweep, k.wingBar, k.wingShape === 'kinked');
   else if (k.wingShape === 'angled') drawLongFoldedWing(ctx, k, a, b);
   else if (open) {
     // Banked to show its underside, the near wing does too.
