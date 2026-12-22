@@ -1,4 +1,4 @@
-import { foodsIn, FOODS, type FoodKind, type FoodSite, type FoodSpec } from './food';
+import { foodsIn, FOODS, type FoodKind, type FoodSite, type FoodSpec, type Piece } from './food';
 import { behaviorsOf, resolveTraits, variantsOf, type BirdClass } from './reflect';
 import { HELD_FISH, type BehaviorTable, type Ecology, type FlightProfile, type Item, type Look, type PerchKind, type Script, type Taxon, type Variant, type Variants, type Vec } from './traits';
 import { Flock, FRAME, type Box } from './Flock';
@@ -143,6 +143,8 @@ export interface Pose {
   puff: number;
   /** 0 .. 1 the body drawn up short between a raised head and a tail cocked straight up: a dabbling drake's head-up-tail-up. */
   hunch: number;
+  /** How far a swimming bird rides above its usual waterline, in stage units: bobbing up, or hauling itself out. */
+  heave: number;
   /** 0 open .. 1 shut: a roosting nightjar's squint. */
   eyeShut: number;
   /** 0 both feet down .. 1 one leg drawn up into the belly feathers, standing on the other (a resting shorebird). */
@@ -1734,6 +1736,7 @@ export abstract class Bird {
       puff: 0,
       drape: 0,
       hunch: 0,
+      heave: 0,
       eyeShut: 0,
       legUp: 0,
     };
@@ -2624,6 +2627,12 @@ export abstract class Bird {
     // The fish or mussel is right at the bill as it takes it.
     if (food) {
       this.aimAt(this.billTip());
+      const { head } = p;
+      for (let i = 0; i < this.pries; i++) {
+        const tug = (to: Partial<NumericPose>, secs: number) => this.alongside(this.poseTo(to, secs), () => feet && (p.stride = Math.sin(this.world.time * 12)));
+        yield* tug({ head: head + (i % 2 ? 0.45 : -0.45), headThrust: -0.6 }, 0.16);
+        yield* tug({ head, headThrust: 0 }, 0.1);
+      }
       this.take(Infinity);
     }
     // Back up to the surface with it.
@@ -2634,18 +2643,34 @@ export abstract class Bird {
       up = back;
       p.facing = p.facing === 1 ? -1 : 1;
     }
-    yield* this.tween(seconds * 0.4, (t) => {
+    if (this.surfacesClear && this.flock?.on) {
+      up = this.clearWater(up);
+      this.claim = { x: up, y: 0 };
+      if (Math.abs(up - bodyX) > 0.3) p.facing = up > bodyX ? 1 : -1;
+    }
+    yield* this.tween(seconds * (this.buoyant ? 0.3 : 0.4), (t) => {
       this.pos.x = bodyX + (up - bodyX) * t;
-      this.pos.y = bodyY * (1 - t);
+      // A buoyant bird is still rising fast when it gets there.
+      this.pos.y = bodyY * (this.buoyant ? Math.sqrt(1 - t) : 1 - t);
       p.pitch = (reach.pitch ?? 0) + (0.6 - (reach.pitch ?? 0)) * Math.sin(Math.PI * t * 0.9);
-      p.neck = 0.6;
-      p.head = 0;
+      // The head comes up over the first part of the rise, not in one frame.
+      const k = Math.min(1, t * 5);
+      p.neck = (reach.neck ?? 0) + (0.6 - (reach.neck ?? 0)) * k;
+      p.head = (reach.head ?? 0) * (1 - k);
       stroke(t * seconds, seconds * (0.6 + 0.4 * t));
     });
     this.pos = { x: up, y: 0 };
     p.stride = 0;
     if (wings) Object.assign(p, { wings: 'folded', flap: 0 });
-    this.world.burst('splash', up, 0, 3);
+    this.world.burst('splash', up, 0, this.buoyant ? 8 : 3);
+    if (this.buoyant) {
+      let s = 0;
+      while (s < 1.2) {
+        s += yield;
+        p.heave = 0.2 * this.size * Math.exp(-3 * s) * Math.sin(s * TAU * 1.7);
+      }
+      p.heave = 0;
+    }
     // Shown at the surface for a moment, then swallowed.
     if (food && this.pose.carry) this.holdTimer = 1.2;
     yield* this.relax(0.25);
@@ -2774,6 +2799,93 @@ export abstract class Bird {
     yield* this.relax(0.25);
   }
 
+  /**
+   * Swimming level with just the head under (`pose`), pick `bites` pieces off what grows close under the surface, one
+   * after another. In a flock it goes to a piece with room for it on the water.
+   */
+  protected *pickUnder(bites: number, pose: Partial<NumericPose> = { neck: -0.9, head: -1.3, pitch: -0.1 }): Script {
+    const p = this.pose;
+    const [lo, hi] = this.world.swimRange()!;
+    const deepest = this.billWith({ ...pose, neckExt: 2 }).y - this.pose.heave - this.world.swell(this.pos.x);
+    yield* this.poseTo(pose, 0.3);
+    for (let i = 0; i < bites; i++) {
+      const pieces = this.world.food.find((f) => f.kind === this.meal?.kind)?.units.filter((u) => !u.gone && u.y > deepest) ?? [];
+      const spots = pieces.flatMap((u) =>
+        ([1, -1] as const).map((facing) => {
+          // The neck reaches down until the bill is on it.
+          const at = (neckExt: number) => this.billWith({ ...pose, neckExt, facing }, { x: u.x, y: 0 });
+          const [a, b] = [at(0.6), at(2)];
+          const swell = this.world.swell(u.x);
+          const neckExt = 0.6 + 1.4 * clamp((a.y - swell - u.y) / (a.y - b.y), 0, 1);
+          return { u, facing, neckExt, x: 2 * u.x - at(neckExt).x };
+        }),
+      );
+      const ok = spots.filter((s) => s.x >= lo && s.x <= hi && this.inBoxX(s.x) === s.x);
+      const clear = ok.filter((s) => this.clearOf({ x: s.x, y: 0 }, MIN_GAP + 0.05));
+      const pool = clear.length ? clear : ok;
+      if (!pool.length) break;
+      // One it swims forward to, a little way on, inshore if there is room, and not past the others on the water.
+      const passes = (x: number) => (this.flock?.birds ?? []).filter((b) => b !== this && b.afloat && (b.pos.x - this.pos.x) * (b.pos.x - x) < 0).length;
+      const cost = (s: (typeof pool)[number]) => 25 * passes(s.x) + (Math.sign(s.x - this.pos.x) === s.facing ? 0 : 20) + Math.abs(Math.abs(s.x - this.pos.x) - (this.flock?.on ? 0 : 2)) + (s.u.x < 70 ? 0 : this.flock?.on ? 2 : 12);
+      const go = pool.reduce((q, s) => (cost(s) < cost(q) ? s : q));
+      // Hemmed in by the others: that was its last bite.
+      if (i && this.flock?.on && (!clear.length || cost(go) >= 25)) break;
+      this.claim = { x: go.x, y: 0 };
+      yield* this.moveOnGround(go.x, 0.8, true);
+      p.facing = go.facing;
+      // Between waves.
+      while (this.world.swell(this.pos.x) > 0.05) yield;
+      yield* this.poseTo({ neckExt: go.neckExt }, 0.25);
+      if (this.atFood()) this.take(0.6, go.u);
+      yield* this.poseTo({ neckExt: 1 }, 0.3);
+      yield* this.wait(0.3);
+    }
+    yield* this.relax(0.3);
+  }
+
+  /**
+   * On foot over rocks whose top is at `top(x)`, to x: up out of the water onto them, or down off them and in. It hauls
+   * its breast up over the edge, waddles up, and slips back in on its belly.
+   */
+  protected *clamberTo(x: number, top: (x: number) => number, speed = 2.4): Script {
+    const p = this.pose;
+    const dir = x > this.pos.x ? 1 : -1;
+    p.facing = dir;
+    // How much higher the body is lying on a rock than afloat (see frame).
+    const up = this.frame.b * (0.4 + this.look.draft);
+    if (this.afloat) {
+      this.world.burst('splash', this.pos.x, 0, 4, -dir);
+      yield* this.poseTo({ heave: up, pitch: 0.35 }, 0.3);
+    }
+    const from = this.pos.x;
+    let phase = 0;
+    while (Math.abs(x - this.pos.x) > 0.01) {
+      const dt = yield;
+      const step = Math.min(speed * dt, Math.abs(x - this.pos.x));
+      this.pos.x += dir * step;
+      const y = top(this.pos.x);
+      if (y <= 0.06) {
+        // At the edge: in the water, or not yet out of it.
+        if (this.pos.y > 0) {
+          this.pos.y = 0;
+          Object.assign(p, { crouch: 0, heave: up });
+          this.world.burst('splash', this.pos.x, 0, 6, dir);
+          return yield* this.relax(0.35);
+        }
+        continue;
+      }
+      this.pos.y = y;
+      phase += (step * TAU) / (this.size * 0.35);
+      p.stride = Math.sin(phase);
+      p.heave = 0;
+      // Flat on its belly at the water's edge, up on its feet as it gets clear of it, leaning into the slope.
+      const k = Math.min(1, 6 * dt);
+      p.crouch = Math.abs(this.pos.x - from) < step * 1.5 || y < 0.12 ? 1 : p.crouch + (clamp(1.2 - y * 1.6, 0.15, 1) - p.crouch) * k;
+      p.pitch += (Math.atan(((top(this.pos.x + dir) - y) || 0) * 0.8) + 0.05 - p.pitch) * k;
+    }
+    p.stride = 0;
+  }
+
   /** Where the water gets deep enough to swim all the way under. */
   protected get deepEnough(): number {
     return this.world.habitat.water!.from + (this.frame.b * 1.85 + 0.8) / SHELVE;
@@ -2808,6 +2920,15 @@ export abstract class Bird {
   /** How far past its catch it swims before it comes up, in units: far for a bird that surfaces well away. */
   protected surfaceReach = 1.5;
 
+  /** Bobs up out of the water as it surfaces and rocks to rest, like a float let go under water (a Harlequin Duck). */
+  protected buoyant = false;
+  /** In a flock, comes up from a dive (diveUnder) only where there is room among the birds on the water (clearWater). */
+  protected surfacesClear = false;
+  /** Times it tugs at what it takes under water before it comes loose: shellfish pried out of a crevice. */
+  protected pries = 0;
+  /** What it dives for next, of a food with more than one kind of piece; null takes any. */
+  protected wanted: Item | null = null;
+
   /** Where a dive near x ends with the bill on the food: a piece of it, or the water it swims in. Null when not feeding. */
   protected catchPoint(x: number, from = x, ahead = 0): Vec | null {
     const site = this.meal?.site;
@@ -2823,7 +2944,7 @@ export abstract class Bird {
     const prefer = (list: Vec[], ok: (u: Vec) => boolean) => (list.some(ok) ? list.filter(ok) : list);
     const usual = (u: Vec) => -u.y >= d / 2;
     const wet = this.world.swimRange()!;
-    let pieces: Vec[] = patch?.units.filter((u) => !u.gone && u.x > wet[0]) ?? [];
+    let pieces: Vec[] = prefer(patch?.units.filter((u) => !u.gone && u.x > wet[0]) ?? [], (u: Piece) => !this.wanted || u.item === this.wanted);
     for (const ok of [(u: Vec) => -u.y <= d, (u: Vec) => usual(u) && far(u), usual, far, (u: Vec) => u.x > deep]) pieces = prefer(pieces, ok);
     if (pieces.length) return { ...pieces.sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0] };
     const lo = Math.max(site.x[0], wet[0]);
@@ -3602,8 +3723,8 @@ export abstract class Bird {
     if (!this.meal) return;
     this.lead = null;
     this.taken++;
+    const item = this.world.pieceAt(this.meal.kind, at)?.item ?? FOODS[this.meal.kind].item;
     this.world.eat(this.meal.kind, at, this);
-    const item = FOODS[this.meal.kind].item;
     if (item) this.hold(item, hold);
   }
 
@@ -3639,7 +3760,9 @@ export abstract class Bird {
     // Going under it settles from there to where it swims over its own depth, not in one frame.
     const float = b * (0.45 - k.draft);
     const down = this.submerged ? Math.min(1, -this.pos.y / b) : 0;
-    const cy = this.afloat || this.submerged ? float + (b * 0.85 - float) * down : legLen + b * 0.85;
+    // Lifted by a wave passing under it (World.swell), less and less as it goes under.
+    const lift = this.afloat || this.submerged ? (p.heave + this.world.swell(this.pos.x)) * (1 - down) : 0;
+    const cy = this.afloat || this.submerged ? float + (b * 0.85 - float) * down + lift : legLen + b * 0.85;
     const neckLen = k.neckLength * 2 * a0 * p.neckExt + hr * 0.5;
     const neckAngle = p.neck - p.pitch;
     const hx = a * 0.7 + Math.cos(neckAngle) * neckLen + p.headThrust * L * 0.12;

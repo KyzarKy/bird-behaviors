@@ -5,6 +5,7 @@
  * numbers, so a teal and a swan upend by the same code and look nothing alike.
  */
 import { Bird, clamp, LANE, rand } from '../core/Bird';
+import { LEDGE, reefTop } from '../core/food';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants, Vec } from '../core/traits';
 
 type Feeding = 'dabble' | 'dive' | 'graze';
@@ -916,13 +917,15 @@ export abstract class Histrionicus extends Anatidae {
 
   static override behaviors: BehaviorTable<Histrionicus> = {
     forage: {
-      eats: 'shellfish',
+      eats: 'reef',
       label: 'Dive in the surf',
-      cue: 'Bobs like a cork in the surf and goes under between waves to pull mussels off the bottom; along rocky shores it works the rock face for crabs too. Other ducks stay out of the surf zone.',
+      cue: 'Dives again and again into the surf close to shore, over wave-pounded rocks, and pries mussels, snails and small crabs out of the crevices, popping back up like a float. In the shallows it swims with just its head under, picking food off weedy boulders.',
     },
     haulOut: {
       label: 'Haul out on a rock',
-      cue: 'Climbs onto a wave-washed rock to rest, head tucked, often in a tight group. Few other ducks roost on rocks the way harlequins do.',
+      needs: 'water',
+      cue: 'At low tide, a small group climbs out of the water onto wave-washed rocks and huddles there to rest, going back in when the waves return. The habit gives it the name “rock duck.”',
+      flock: true,
     },
   };
 
@@ -931,14 +934,72 @@ export abstract class Histrionicus extends Anatidae {
   protected override diveSpan = 5;
   protected override diveLeap = 0.4;
   protected override runUp = 5;
+  protected override buoyant = true;
+  protected override pries = 3;
+  protected override surfacesClear = true;
 
-  *haulOut(): Script {
-    yield* this.toPerch(['rock'], 'near');
-    yield* this.lookAround(2);
-    yield* this.poseTo({ crouch: 0.4, neck: 0.1, head: -2.2 }, 0.4);
-    yield* this.wait(1.5);
-    yield* this.relax();
+  // research/birds/anatidae.md: dives into the waves and pries prey from crevices [WCS, HWW], head-under feeding round weedy boulders [REG].
+  override *forage(): Script {
     yield* this.toWater();
+    this.world.surfers.add(this);
+    for (this.wanted of ['mussel', 'snail', 'crab'] as const) {
+      // In a flock each works its own stretch of the ledge.
+      const dx = this.flock?.on ? this.rowSpot(70, 86, 0.4).x - this.pos.x : (this.pos.x > 78 ? -1 : 1) * rand(3, this.diveSpan);
+      yield* this.diveUnder(this.diveTime, dx, this.diveLeap);
+      if (this.pose.carry) yield* this.swallow();
+    }
+    this.wanted = null;
+    yield* this.pickUnder(3);
+  }
+
+  /**
+   * The flock gathers at both ends of the ledge while waves still wash it. They die down and the birds climb out, those
+   * for the middle first, and rest side by side; the waves come back and they go in again, the outer birds first [WCS].
+   */
+  *haulOut(): Script {
+    const birds = [...this.group].sort((p, q) => p.pos.x - q.pos.x);
+    const i = birds.indexOf(this);
+    const start = this.world.time;
+    this.flock?.moveTo((LEDGE[0] + LEDGE[1]) / 2);
+    this.world.surfers.add(this);
+    const seat = this.rowSpot(LEDGE[0] + 1.5, LEDGE[1] - 1.5, 0.38, undefined, (LEDGE[0] + LEDGE[1]) / 2).x;
+    // The birds of this end, the first the one for the middle of the ledge.
+    const left = Math.ceil(birds.length / 2);
+    const [side, k, n] = i < left ? [-1, left - 1 - i, left] : [1, i - left, birds.length - left];
+    const [lo, hi] = this.world.swimRange()!;
+    const edge = side < 0 ? LEDGE[0] - 0.4 : LEDGE[1] + 0.4;
+    const gap = Math.min(0.32 * this.size, Math.abs((side < 0 ? lo : hi) - edge) / Math.max(1, n - 1));
+    const spot = edge + side * k * gap;
+    const until = (t: number) => this.wait(Math.max(0, start + t - this.world.time));
+    yield* this.toWater();
+    yield* this.swimAcross(spot, 0, 1.8);
+    this.pose.facing = -side as 1 | -1;
+    yield* until(6);
+    this.world.surfers.delete(this);
+    yield* until(7.5 + k * 1.1);
+    yield* this.swimAcross(edge, 0, 1);
+    // Every other bird a little nearer us on the rock, so that each shows.
+    this.depthTo = i % 2 ? 0.08 * this.size : 0;
+    yield* this.clamberTo(seat, reefTop);
+    const rest = this.restingPose();
+    yield* this.poseTo({ crouch: 1, pitch: 0.05, neck: rest.neck - 0.3, neckExt: 0.6, puff: 0.3 }, 0.5);
+    // Now and then one of them raises its head for a look.
+    while (this.world.time < start + 22) {
+      yield* this.wait(rand(2, 5));
+      if (this.world.time > start + 20) break;
+      yield* this.poseTo({ neck: rest.neck, neckExt: 1.1 }, 0.3);
+      yield* this.wait(rand(0.6, 1.2));
+      yield* this.poseTo({ neck: rest.neck - 0.3, neckExt: 0.6 }, 0.4);
+    }
+    this.world.surfers.add(this);
+    // As the wave reaches its end of the ledge.
+    yield* until(24.5 + (n - 1 - k) * 0.9);
+    this.depthTo = 0;
+    yield* this.poseTo({ crouch: 0.3, neck: rest.neck, neckExt: 1, puff: 0 }, 0.3);
+    yield* this.clamberTo(edge, reefTop, 3.4);
+    yield* this.swimAcross(spot, 0, 1.5);
+    yield* this.relax();
+    yield* until(32);
   }
 }
 
@@ -947,12 +1008,12 @@ export class HarlequinDuck extends Histrionicus {
     rank: 'species',
     name: 'Histrionicus histrionicus',
     common: 'Harlequin Duck',
-    note: 'Drake: slate blue with chestnut flanks and crisp white spots and bars on the head and body. Small groups on rocky shorelines around the Miller Peninsula and Protection Island from fall to spring; look at the rocks, not open water. Often alone, in pairs or in small groups.',
+    note: 'Drake: slate blue with chestnut flanks and crisp white spots and bars on the head and body. Small groups on rocky shorelines around the Miller Peninsula and Protection Island from fall to spring; look at the rocks, not open water. Winter groups average five to eight birds, up to about 25. They rest together on rocks the waves wash, which gives them the name “rock duck.”',
   };
 
   static override ecology: Partial<Ecology> = {
-    // In winter generally in small groups of 2 to 20 (Rodway 2006, Waterbirds).
-    flockSize: 20,
+    // Mean winter groups of 4.7 feeding, 7.1 roosting and 7.7 courting (Rodway 2006, Waterbirds); 5 to 25 (ADFG).
+    flockSize: 7,
     call: 'ek-ek-ek (a squeaky, mouse-like squeal)',
     presence: [2, 2, 2, 1, 0, 0, 0, 0, 1, 1, 2, 2],
   };

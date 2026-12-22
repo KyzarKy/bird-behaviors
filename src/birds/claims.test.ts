@@ -6,7 +6,7 @@ import { seededRandom, withRandom } from './core/seed';
 import { runTraced, type BirdTrace } from './core/trace';
 import { HELD_FISH, type HabitatId } from './core/traits';
 import { HABITATS, STAGE, World, type Trunk } from './core/World';
-import { FOOD_SITES, GALL_TOP, STAND, WELL } from './core/food';
+import { FOOD_SITES, GALL_TOP, REEF, reefTop, STAND, WELL } from './core/food';
 import { SPECIES } from './taxonomy';
 
 /**
@@ -3710,4 +3710,100 @@ describe('Dabbling ducks', () => {
       expect(all / 30, 'seconds of tipping up').toBeGreaterThan(60);
       expect(close / all, 'share of it on top of another').toBeLessThan(0.1);
     });
+});
+
+// Harlequin Duck (research/birds/anatidae.md: WCS, Hinterland Who's Who, Regan 2011, Rodway 2006, Alaska Dept. of Fish and Game).
+describe('Harlequin Duck', () => {
+  for (const seed of SEEDS) {
+    it(`forage, seed ${seed}: dives again and again into the surf, pries mussels, snails and small crabs out of the crevices, pops back up like a float, then swims with just its head under`, () => {
+      const { rows, size, takes } = traceBehavior('Harlequin Duck', 'beach', 'forage', seed);
+      const dives = rows.flatMap((r, i) => (i && r.state === 'under' && rows[i - 1].state !== 'under' ? [i] : []));
+      expect(dives.length, 'dives').toBeGreaterThanOrEqual(3);
+      expect(rows.filter((r) => r.wash !== null).length / rows.length, 'waves running').toBeGreaterThan(0.9);
+      expect(Math.max(...rows.map((r) => r.splash)), 'spray as they break on the rocks').toBeGreaterThan(2);
+      const caught: (string | null)[] = [];
+      for (const [k, from] of dives.entries()) {
+        const up = rows.findIndex((r, i) => i > from && r.state !== 'under');
+        const took = rows.findIndex((r, i) => i > from && r.carry);
+        expect(took, 'takes it under water').toBeLessThan(up);
+        caught.push(rows[took].carry);
+        const [bx, by] = rows[took].bill;
+        expect(by, 'on the rock, not above it').toBeLessThan(reefTop(bx));
+        // Prying: the head wrenches both ways, the bill hardly leaving the crevice.
+        const pry = rows.slice(took - 21, took);
+        expect(Math.max(...pry.map((r) => r.head)) - Math.min(...pry.map((r) => r.head)), 'wrenches at it').toBeGreaterThan(0.6);
+        expect(Math.max(...pry.map((r) => Math.hypot(r.bill[0] - bx, r.bill[1] - by))) / size, 'at the crevice').toBeLessThan(0.2);
+        // Up fast, on up past its waterline, and rocking to rest, the catch in its bill.
+        expect((rows[up - 1].y - rows[up - 4].y) * 10, 'units a second as it breaks the surface').toBeGreaterThan(5);
+        const bob = rows.slice(up, up + 36);
+        expect(Math.max(...bob.map((r) => r.heave)) / size, 'pops up').toBeGreaterThan(0.08);
+        expect(Math.min(...bob.map((r) => r.heave)), 'and down again').toBeLessThan(-0.1);
+        expect(bob.every((r) => r.carry)).toBe(true);
+        if (k === dives.length - 1) {
+          const after = rows.slice(up + 40);
+          const picks = takes.filter((q) => q.t > after[0].t);
+          expect(picks.length, 'bites off the boulders').toBeGreaterThanOrEqual(2);
+          for (const q of picks) {
+            const r = after.find((o) => o.t >= q.t)!;
+            expect(r.state, 'afloat').toBe('afloat');
+            expect(Math.abs(r.pitch), 'level, not tipped up').toBeLessThan(0.2);
+            expect(Math.min(...REEF.slice(0, 2).map((o) => Math.abs(o.x - q.x))), 'at a weedy boulder').toBeLessThan(2.2);
+            expect(q.gap / size, 'the bill on it').toBeLessThan(0.1);
+          }
+          const swims = after.filter((r) => r.bill[1] < r.swell - 0.3 && r.speed > 1);
+          expect(swims.length / 30, 'seconds swimming with its head under').toBeGreaterThan(1);
+        }
+      }
+      expect(new Set(caught)).toEqual(new Set(['mussel', 'snail', 'crab']));
+    });
+
+    it(`haulOut, seed ${seed}: a small group climbs out of the water onto wave-washed rocks and huddles there to rest, going back in when the waves return`, () => {
+      const { birds, size } = traceBehavior('Harlequin Duck', 'beach', 'haulOut', seed);
+      expect(birds.length, 'a small group').toBeGreaterThanOrEqual(5);
+      expect(birds.length).toBeLessThanOrEqual(8);
+      const waves = birds[0].rows.map((r) => r.wash !== null);
+      expect(waves[60], 'waves wash the rocks first').toBe(true);
+      const calm = waves.findIndex((w, i) => i > 60 && !w);
+      const back = waves.findIndex((w, i) => i > calm && w);
+      const onRock = (r: Row) => r.state === 'perch' && Math.abs(r.y - reefTop(r.x)) < 0.05;
+      for (const { rows } of birds) {
+        expect(rows.some((r) => r.state === 'air'), 'climbs, never flies').toBe(false);
+        const out = rows.findIndex((r) => r.state === 'perch');
+        const last = rows.map((r) => r.state).lastIndexOf('perch');
+        expect(rows[out - 1].state, 'out of the water').toBe('afloat');
+        expect(out, 'once the waves have died down').toBeGreaterThan(calm);
+        expect(rows.slice(out, last + 1).every(onRock), 'on the rock all along').toBe(true);
+        expect(last, 'back in after the waves return').toBeGreaterThan(back);
+        expect(rows.at(-1)!.state).toBe('afloat');
+        expect(rows.slice(out, last).filter((r) => r.crouch > 0.95 && r.speed < 0.05).length / 30, 'seconds lying down').toBeGreaterThan(7);
+        // No jump as it comes out of the water or goes in: the head moves on smoothly.
+        for (const i of [out, last + 1]) expect(Math.hypot(rows[i].bill[0] - rows[i - 1].bill[0], rows[i].bill[1] - rows[i - 1].bill[1])).toBeLessThan(0.6);
+      }
+      // All on the rock together, each beside the next.
+      const k = Math.round((back + calm) / 2) + 60;
+      const xs = birds.map((b) => b.rows[k]).map((r) => (expect(onRock(r)).toBe(true), r.x)).sort((a, b) => a - b);
+      const gaps = xs.slice(1).map((x, i) => (x - xs[i]) / size);
+      expect(Math.min(...gaps)).toBeGreaterThanOrEqual(MIN_GAP);
+      expect(Math.max(...gaps), 'huddled').toBeLessThan(0.5);
+    });
+  }
+
+  // Swimming past each other over one ledge they overlap now and then (about 20% of the time; 76% before).
+  it('foraging as a flock: seldom two that read as one', () => {
+    let [close, all] = [0, 0];
+    for (let seed = 1; seed <= 6; seed++)
+      withRandom(seededRandom(seed), () => {
+        const f = new Flock(new (SPECIES.find((c) => c.taxon.common === 'Harlequin Duck')!)(new World(HABITATS.beach)));
+        f.grow();
+        for (let i = 0; i < 30 * 120; i++) {
+          f.update(1 / 30);
+          for (const b of f.birds.filter((b) => b.current === 'forage' && b.afloat)) {
+            all++;
+            if (f.birds.some((o) => o !== b && o.afloat && Math.abs(o.pos.x - b.pos.x) < MIN_GAP * b.size)) close++;
+          }
+        }
+      });
+    expect(all / 30, 'seconds on the water').toBeGreaterThan(60);
+    expect(close / all, 'share of it on top of another').toBeLessThan(0.3);
+  });
 });

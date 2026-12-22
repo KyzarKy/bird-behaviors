@@ -3,6 +3,7 @@
  * drawBackdrop goes under the bird, drawForeground over it.
  */
 import { STAGE, WAVE, type World } from '../birds/core/World';
+import { reefTop } from '../birds/core/food';
 import { drawItem } from './drawBird';
 
 const TAU = Math.PI * 2;
@@ -190,6 +191,24 @@ export function drawForeground(ctx: Ctx, world: World) {
     ctx.moveTo(water.from, 0);
     ctx.lineTo(STAGE.width, 0);
     ctx.stroke();
+  }
+
+  if (water && world.surf > 0 && world.site('reef')) {
+    // The wave coming in over the reef, white along its front and where it washes the rocks.
+    const at = world.crest;
+    ctx.fillStyle = 'rgba(70, 130, 165, 0.6)';
+    ctx.beginPath();
+    ctx.moveTo(water.from, 0);
+    for (let x = water.from; x <= STAGE.width; x += 0.5) ctx.lineTo(x, world.swell(x));
+    ctx.lineTo(STAGE.width, 0);
+    ctx.fill();
+    const high = world.swell(at + 0.01);
+    if (high > 0.1) for (let i = 0; i < 9; i++) dot(ctx, '#ffffff', (0.36 - i * 0.02) * Math.min(1, high), at - 1 + i * 0.35, world.swell(at - 1 + i * 0.35) + (i % 2) * 0.12);
+    for (let x = 68; x < 92; x += 0.6) {
+      const rock = reefTop(x);
+      const wash = world.swell(x) * 1.3;
+      if (rock > -0.3 && wash > 0.25) dot(ctx, 'rgba(255,255,255,0.85)', 0.3 + 0.15 * Math.sin(x * 9), x, Math.min(rock, wash) + 0.1);
+    }
   }
 
   if (water && world.surf > 0) {

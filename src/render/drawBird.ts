@@ -50,6 +50,10 @@ const ITEMS: Record<Item, (ctx: Ctx, s: number) => void> = {
   mussel(ctx, s) {
     shape(ctx, '#2c3142', () => ctx.ellipse(0, -s * 0.02, s * 0.035, s * 0.08, 0.3, 0, TAU));
   },
+  snail(ctx, s) {
+    shape(ctx, '#8a7458', () => ctx.arc(0, -s * 0.015, s * 0.035, 0, TAU));
+    shape(ctx, '#c9b48c', () => ctx.arc(s * 0.006, -s * 0.013, s * 0.016, 0, TAU), false);
+  },
   crab(ctx, s) {
     ctx.strokeStyle = '#9a5a35';
     ctx.lineWidth = s * 0.012;

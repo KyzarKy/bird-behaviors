@@ -38,6 +38,8 @@ export type FoodKind =
   | 'clams'
   | 'mussels'
   | 'shellfish'
+  /** Mussels, snails and small crabs in the crevices of wave-washed rocks standing in the water (REEF). */
+  | 'reef'
   | 'wrack'
   | 'plankton'
   | 'minnows'
@@ -85,6 +87,7 @@ export const FOODS: Record<FoodKind, FoodSpec> = {
   clams: { item: 'clam' },
   mussels: { item: 'meat' },
   shellfish: { item: 'mussel' },
+  reef: { item: 'mussel' },
   wrack: { item: 'insect', hidden: true },
   plankton: { item: null },
   minnows: { item: 'fish', hidden: true },
@@ -104,6 +107,22 @@ export const GALL_TOP = 3.4;
  */
 export const STAND: { x: [number, number]; h: number; stalks: Vec[] } = { x: [17, 30], h: 7, stalks: [{ x: 23.4, y: 11.5 }, { x: 27.2, y: 12.4 }] };
 
+/**
+ * Rocks in the surf at low tide, on show for the birds that eat `reef`: half ellipses standing on the seabed, each at x,
+ * `r` across to either side and up to `top`. The first two are low and weedy, for a duck with just its head under; the
+ * rest are one ledge with its top out of the water.
+ */
+const ROCK = (x: number, r: number, top: number) => ({ x, r, top, foot: -0.3 * (x - 58) });
+export const REEF = [ROCK(64.9, 1.7, -1.2), ROCK(67.4, 1.6, -1.35), ROCK(73, 5.5, 1.5), ROCK(79.5, 9, 2.3), ROCK(85, 8.3, 1.3)];
+/** Height of the top of the reef at x, -Infinity off it. */
+export const reefTop = (x: number) =>
+  Math.max(...REEF.map((o) => (Math.abs(x - o.x) < o.r ? o.foot + (o.top - o.foot) * Math.sqrt(1 - ((x - o.x) / o.r) ** 2) : -Infinity)));
+/** The stretch of the reef that is out of the water. */
+export const LEDGE: [number, number] = [69.4, 89];
+
+/** A piece of food drawn in place; `item` is what a bird holds after taking it, if not its food's usual (FoodSpec.item). */
+export type Piece = Vec & { item?: Item };
+
 /** Where a food is. */
 export interface FoodSite {
   /** The x range birds go to for it. */
@@ -113,7 +132,7 @@ export interface FoodSite {
   /** How far above or below `y` it reaches, for food without pieces: insects through a tree crown, a swarm. Defaults to 3. */
   spread?: number;
   /** Pieces drawn in place. One a bird takes is gone until the bird's behavior ends. Small animals have none and only peek. */
-  units?: Vec[];
+  units?: Piece[];
   /** The food is on top of something a bird stands on to feed (the drift log): this x range of it, at height `y`. */
   stand?: [number, number];
   /** The food is in the bark of every climbable trunk: World puts its places there and sets `x`, `y` and `spread` from them. */
@@ -162,6 +181,8 @@ export const WELL = { w: 0.24, h: 0.14 };
 const SHRUB: [number, number, number][] = [[46, 3.6, 4], [50.5, 4.6, 4.6], [54, 3.2, 3.4]];
 const OAK: [number, number, number][] = [[86, 31, 8], [78, 27, 6], [94, 29, 6], [86, 37, 6]];
 const FIR: [number, number, number][] = [[12, 32.5, 5.4], [11.5, 26, 7], [12.5, 18.5, 8.2]];
+
+const REEF_ITEMS: Item[] = ['mussel', 'snail', 'crab'];
 
 export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> = {
   yard: {
@@ -252,6 +273,18 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     // Mussels and clams on the bottom from the shallows out to the deep water, for the diving ducks: a Bufflehead
     // works the inner end, a Long-tailed Duck the outer.
     shellfish: { x: [62, 92], y: -5.6, spread: 4.6, onBottom: true, units: along(16, 62, 92, 0.35) },
+    // In the crevices of the ledge, all the way under, and on top of the two weedy boulders inshore of it.
+    reef: {
+      x: [64, 85],
+      y: -3,
+      spread: 1.6,
+      units: [
+        ...Array.from({ length: 18 }, (_, i) => ({ x: 70.4 + i * 0.8, y: Math.max(-2.6 - ((i * 5) % 7) * 0.3, -0.3 * (12.4 + i * 0.8) + 0.6), item: REEF_ITEMS[i % 3] })),
+        // In the weed along the top of the ledge's sides, where a flock has room.
+        ...Array.from({ length: 18 }, (_, i) => ({ x: 70.8 + i * 0.8, y: -1.6, item: REEF_ITEMS[i % 2] })),
+        ...[64.2, 64.9, 65.6, 66.8, 67.4, 67.9].map((x, i) => ({ x, y: reefTop(x) + 0.05, item: REEF_ITEMS[i % 2] })),
+      ],
+    },
     // Clusters at the foot of the rocks, clear of the wrack line so they can be seen.
     mussels: { x: [42, 51], y: 1.5, units: [[42.6, 0.3], [43.2, 0.7], [43.8, 0.3], [46.4, 0.3], [47, 0.7], [47.6, 0.35], [48.2, 0.75], [50.4, 0.3], [51, 0.25], [50.8, 0.7]].map(([x, y]) => ({ x, y })) },
     sandCritters: { x: [46, 64], y: 0 },

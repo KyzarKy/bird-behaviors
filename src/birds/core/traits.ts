@@ -26,6 +26,7 @@ export type Item =
   /** A mussel's meat, snipped out of its shell (the shell stays where it was). */
   | 'meat'
   | 'crab'
+  | 'snail'
   | 'fish'
   /** One too heavy for the bird to lift (see Bird.haulAshore). */
   | 'bigFish'

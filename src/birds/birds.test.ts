@@ -1079,6 +1079,7 @@ describe('food in the scene', () => {
     clams: /clam|shell/i,
     mussels: /mussel|shell|limpet|barnacle|snail/i,
     shellfish: /mussel|shell|clam|crab/i,
+    reef: /mussel.*snail.*crab/i,
     wrack: /fl(y|ies)|hopper|insect|sand flea/i,
     plankton: /plankton|krill|copepod|tiny|invertebrate/i,
     minnows: /fish|minnow/i,

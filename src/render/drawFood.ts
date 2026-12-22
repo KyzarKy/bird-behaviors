@@ -3,7 +3,7 @@
  * Expects a y-up context in stage units.
  * drawFoodBack goes under the bird. drawFoodFront goes over it: the cover that hides carrion.
  */
-import { GALL_TOP, STAND, WELL, type FoodKind } from '../birds/core/food';
+import { GALL_TOP, REEF, reefTop, STAND, WELL, type FoodKind } from '../birds/core/food';
 import { peekSpot, type FoodPatch, type Peek, type World } from '../birds/core/World';
 
 const TAU = Math.PI * 2;
@@ -134,6 +134,66 @@ const BACK: Record<FoodKind, Draw> = {
       oval(ctx, '#27303d', 0.4 * r, 0.22 * r);
       oval(ctx, '#3a4558', 0.3 * r, 0.14 * r, 0.6, 0.1);
     }),
+  reef(ctx, f, world) {
+    // Rocks on the seabed, their feet in the sand: dry and pale on top, dark with weed and wet up to the high waves.
+    for (const o of REEF) {
+      const path = (top: number, bottom = -Infinity) => {
+        ctx.beginPath();
+        const y = (x: number) => Math.max(world.floorY(x), o.foot + (o.top - o.foot) * Math.sqrt(Math.max(0, 1 - ((x - o.x) / o.r) ** 2)));
+        for (let i = 0; i <= 40; i++) ctx.lineTo(o.x - o.r + (i * o.r) / 20, Math.min(top, y(o.x - o.r + (i * o.r) / 20)));
+        for (let i = 40; i >= 0; i--) ctx.lineTo(o.x - o.r + (i * o.r) / 20, Math.max(bottom, world.floorY(o.x - o.r + (i * o.r) / 20) - 0.2));
+        ctx.fill();
+      };
+      ctx.fillStyle = '#8b8d8f';
+      path(Infinity);
+      ctx.fillStyle = '#565c55';
+      path(0.75);
+    }
+    ctx.lineCap = 'round';
+    for (let x = REEF[0].x - 1.6, i = 0; x < 92; x += 0.45, i++) {
+      const top = reefTop(x);
+      // Barnacles along the top of the wet band, weed hanging below them and standing on the low boulders.
+      if (top > 0.7) {
+        ctx.fillStyle = '#d5d3c8';
+        dot(ctx, x, 0.72 + ((i * 3) % 4) * 0.08, 0.09);
+      }
+      if (top < -3) continue;
+      const y = Math.min(top, 0.45);
+      const low = top < -1;
+      ctx.strokeStyle = low ? (i % 2 ? '#8fae3e' : '#a99a3c') : i % 2 ? '#5d6b2e' : '#7a7434';
+      ctx.lineWidth = low ? 0.3 : 0.2;
+      const sway = 0.35 * Math.sin(world.time * 1.4 + x);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      if (low) ctx.quadraticCurveTo(x, y + 0.5, x + sway, y + 1.1);
+      else ctx.quadraticCurveTo(x + 0.15, y - 0.5, x + (y < 0 ? sway : 0.1), y - 0.9 - (i % 3) * 0.25);
+      ctx.stroke();
+    }
+    // Each in its crevice.
+    for (const u of f.units) {
+      ctx.strokeStyle = '#23272a';
+      ctx.lineWidth = 0.22;
+      ctx.beginPath();
+      ctx.moveTo(u.x - 0.7, u.y - 0.05);
+      ctx.quadraticCurveTo(u.x, u.y - 0.45, u.x + 0.75, u.y + 0.1);
+      ctx.stroke();
+      if (u.gone) continue;
+      ctx.save();
+      ctx.translate(u.x, u.y);
+      if (u.item === 'crab') {
+        ctx.translate(0, -0.25);
+        ctx.scale(1.3, 1.3);
+        crab(ctx, 0);
+      } else if (u.item === 'snail') {
+        disc(ctx, '#a58d68', 0.27);
+        disc(ctx, '#d6c39c', 0.13, 0.05, 0.02);
+      } else {
+        oval(ctx, '#1b2233', 0.42, 0.22);
+        oval(ctx, '#46536b', 0.28, 0.1, 0.05, 0.05);
+      }
+      ctx.restore();
+    }
+  },
   wrack(ctx, f) {
     // A line of kelp and eelgrass left by the tide.
     ctx.lineWidth = 0.28;
