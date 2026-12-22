@@ -158,10 +158,19 @@ const BACK: Record<FoodKind, Draw> = {
   litterBugs: nothing,
   barkBugs: nothing,
   leafBugs: nothing,
-  stemBugs(ctx) {
+  stemBugs(ctx, f) {
     // The shaded back of the stand, and the cattail stalks a bird comes up to the top of.
     const [lo, hi] = STAND.x;
     tufts(ctx, lo, hi, '#3f6b35', STAND.h, 0.3, 0.4);
+    // A leaf arching over to each place an insect sits.
+    ctx.strokeStyle = '#6f9446';
+    ctx.lineWidth = 0.32;
+    for (const u of f.units) {
+      ctx.beginPath();
+      ctx.moveTo(u.x + 1, 0);
+      ctx.quadraticCurveTo(u.x + 1, u.y * 1.1, u.x - 0.5, u.y - 0.15);
+      ctx.stroke();
+    }
     for (const s of STAND.stalks) {
       ctx.strokeStyle = '#7d7a45';
       ctx.lineWidth = 0.24;

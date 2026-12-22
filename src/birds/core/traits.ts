@@ -173,8 +173,13 @@ export interface Look {
   band?: string;
   spots?: string;
   eyeLine?: string;
+  /** A broad mask over the eye and cheek, from the bill to the back of the head (a yellowthroat's), and the pale border along its top. */
+  mask?: string;
+  maskEdge?: string;
   eyeRing?: string;
   wingBar?: string;
+  /** A stripe down the length of the open wing's upper side, seen only in flight (many sandpipers). `wingBar` is on the folded wing. */
+  wingStripe?: string;
   /** A shoulder patch on the wing (a Red-winged Blackbird's red), shown as much as `Pose.epaulet` says. */
   epaulet?: string;
   /** The edge along the bottom of `epaulet` (its yellow), the part that shows when the patch is hidden. */

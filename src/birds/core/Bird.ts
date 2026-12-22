@@ -99,6 +99,11 @@ export interface Pose {
    * 0.5 the patch and its edge as a male perches on his territory, 1 raised in full in a display.
    */
   epaulet: number;
+  /**
+   * Which side of a banking bird faces us: 0 side-on, 1 tilted to show the belly and the undersides of both wings, -1
+   * the back and the tops of both. The outline doesn't change (that is `roll`); only the colors do.
+   */
+  bank: number;
   /** 0 sleek .. 1 fluffed out: the body and head drawn up to a fifth deeper. */
   puff: number;
   /** 0 open .. 1 shut: a roosting nightjar's squint. */
@@ -123,6 +128,8 @@ export interface FlyOpts {
   ease?: boolean;
   /** Pose fields held for the whole leg instead of the flight pose's own, reached within about 0.1 s: wings set in a dive, or flexed down to brake. */
   hold?: Partial<NumericPose>;
+  /** Bring the tip of the bill to the target, not the body: a catch on the wing. */
+  bill?: boolean;
 }
 
 type PerchPick = 'near' | 'far' | 'any';
@@ -335,7 +342,7 @@ export abstract class Bird {
     const method = (this as unknown as Record<string, unknown>)[key];
     if (typeof method !== 'function') throw new Error(`${this.constructor.name} has no behavior "${key}"`);
     const p = this.pose;
-    p.kickNear = p.kickFar = p.stride = p.headThrust = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = p.epaulet = p.puff = p.eyeShut = 0;
+    p.kickNear = p.kickFar = p.stride = p.headThrust = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = p.epaulet = p.puff = p.eyeShut = p.bank = 0;
     this.stroke = {};
     this.hold(null);
     this.world.feeders.delete(this);
@@ -452,8 +459,9 @@ export abstract class Bird {
   /**
    * This bird's place in a row of its group, in the same order along x, `spacing` body lengths apart (closer if
    * that is what it takes to fit between `lo` and `hi`), centered as near the middle of the group (or `around`) as fits.
+   * `loose` (0..1) lets each bird stand off its even place by up to that share of the room its gap has over MIN_GAP.
    */
-  protected rowSpot(lo: number, hi: number, spacing: number, mates?: number, around?: number): { x: number; center: number; half: number } {
+  protected rowSpot(lo: number, hi: number, spacing: number, mates?: number, around?: number, loose = 0): { x: number; center: number; half: number } {
     const birds = this.group;
     const n = birds.length;
     // With `mates`, the row is pairs: two birds `mates` body lengths apart, each pair `spacing` from the next. Short
@@ -468,7 +476,8 @@ export abstract class Bird {
     const half = (width * k) / 2;
     const center = half * 2 > hi - lo ? (lo + hi) / 2 : clamp(around ?? this.flock?.center().x ?? this.pos.x, lo + half, hi - half);
     const i = [...birds].sort((p, q) => p.pos.x - q.pos.x).indexOf(this);
-    return { x: center - half + at(i) * this.size * k, center, half };
+    const slack = Math.max(0, (Math.min(spacing, mates ?? spacing) * k - MIN_GAP) / 2) * this.size * loose;
+    return { x: center - half + at(i) * this.size * k + (slack ? rand(-slack, slack) : 0), center, half };
   }
 
   /**
@@ -640,6 +649,64 @@ export abstract class Bird {
       const speed = clamp(Math.hypot(to.x - this.pos.x, to.y - this.pos.y) / (this.flight.cruiseSpeed * left), 0.6, 1.8);
       yield* this.flyTo(to, { land: false, speed });
     }
+  }
+
+  /**
+   * Level, sweeping turns seen from the side (a flock of sandpipers wheeling, or one bird swinging out and back): the
+   * flock runs from where it is through each point of `turns`, slowing across the scene and rolling edge-on as it
+   * comes round at each, and quickest halfway between. The turns lean one way, then the other, so every leg after the
+   * first shows the other side of the birds (Pose.bank): underparts, then backs. Each bird keeps its own place, up to
+   * `spread` from the middle, places spaced evenly. With `ripple` a turn runs through the flock from its front end to
+   * its back in that many seconds. Ends in the air halfway along the last leg, at full speed, for a landing or another
+   * flight to carry on from. Every bird must start it in the same step. Returns the world time at which the last of the
+   * flock is through, the same for every bird, so they can time what comes next together.
+   */
+  protected *wheelThrough(turns: Vec[], { speed = 1, spread = { x: 0, y: 0 }, ripple = 0 }: { speed?: number; spread?: Vec; ripple?: number } = {}): Script<number> {
+    const birds = this.group;
+    const c0 = this.flock && birds.length > 1 && (spread.x || spread.y) ? this.flock.center() : { ...this.pos };
+    const from = { x: this.pos.x - c0.x, y: this.pos.y - c0.y };
+    // Evenly spaced over the flock's oval (a sunflower's seeds), so no two birds fly as one.
+    // In the order they stand in, so none crosses the rest to its place, nor from it down to a row (rowSpot).
+    const places = birds.map((_, i) => {
+      const out = Math.sqrt((i + 0.5) / birds.length);
+      return { x: spread.x * out * Math.cos(i * 2.4), y: spread.y * out * Math.sin(i * 2.4) };
+    });
+    const place = places.sort((a, b) => a.x - b.x)[[...birds].sort((a, b) => a.pos.x - b.pos.x).indexOf(this)];
+    const lag = spread.x ? ripple * (0.5 - (0.5 * place.x) / spread.x) : 0;
+    const path = [c0, ...turns];
+    // A leg runs on a half cosine: its middle, the fastest part, is at flying speed.
+    const secs = turns.map((q, j) => Math.max(0.6, (Math.PI * Math.hypot(q.x - path[j].x, q.y - path[j].y)) / (2 * this.cruise * speed)));
+    const ends = secs.map((_, j) => secs.slice(0, j + 1).reduce((a, b) => a + b, 0));
+    const stop = ends[ends.length - 1] - secs[secs.length - 1] / 2;
+    if (!this.airborne) yield* this.takeOff(turns[0]);
+    // Its own wingbeat, not one beat for the whole flock.
+    this.airTime = Math.random();
+    const through = this.world.time + stop + ripple;
+    const p = this.pose;
+    for (let t = 0, at = 0; at < stop; ) {
+      const dt = yield;
+      t += dt;
+      this.airTime += dt;
+      const joined = Math.min(1, t / secs[0]);
+      // They all set off at once; the ripple is in the turns.
+      at = Math.max(0, t - lag * joined);
+      const j = Math.max(0, ends.findIndex((e) => at < e));
+      const [a, b] = [path[j], path[j + 1]];
+      const s = 0.5 - 0.5 * Math.cos((Math.PI * (at - ends[j] + secs[j])) / secs[j]);
+      const m = joined * joined * (3 - 2 * joined);
+      const x = clamp(a.x + (b.x - a.x) * s + from.x + (place.x - from.x) * m, 1, 99);
+      const y = Math.max(this.restY(x) + 0.4 * m, a.y + (b.y - a.y) * s + from.y + (place.y - from.y) * m);
+      this.vel = { x: (x - this.pos.x) / dt, y: (y - this.pos.y) / dt };
+      this.pos = { x, y };
+      this.flightPose(true);
+      p.facing = b.x >= a.x ? 1 : -1;
+      // Edge-on at each turn, for a turn's length (see rollOver), and level again by the end.
+      const near = Math.min(...ends.slice(0, -1).map((e) => Math.abs(at - e))) / Bird.TURN_SECONDS;
+      p.roll = near < 1 ? 1.45 * (0.5 + 0.5 * Math.cos(Math.PI * near)) : 0;
+      p.bank = j === 0 ? 0 : (j % 2 ? 1 : -1) * Math.min(1, (stop - at) / 0.2);
+    }
+    p.roll = p.bank = 0;
+    return through;
   }
 
   /**
@@ -1320,6 +1387,7 @@ export abstract class Bird {
       flap: 0,
       wingTilt: 0,
       epaulet: 0,
+      bank: 0,
       puff: 0,
       eyeShut: 0,
     };
@@ -1352,7 +1420,7 @@ export abstract class Bird {
    *   restPose, glide              what resting costs in height
    *   endurance, ceiling           when it has to give up
    */
-  protected *flyTo(target: Vec, { speed = 1, land = true, glide = false, pace, ease = false, hold }: FlyOpts = {}): Script<boolean> {
+  protected *flyTo(target: Vec, { speed = 1, land = true, glide = false, pace, ease = false, hold, bill = false }: FlyOpts = {}): Script<boolean> {
     const f = this.flight;
     const cruise = f.cruiseSpeed * SPEED * speed;
     const accel = 12 + 80 * f.power;
@@ -1390,11 +1458,17 @@ export abstract class Bird {
       land = true;
     }
     let legTime = 0;
+    const mark = goal;
 
     for (;;) {
       const dt = yield;
       this.airTime += dt;
       legTime += dt;
+      if (bill && reached) {
+        // Short of it by the bill's reach on the side it comes from, whichever way it faces for now: the goal stays put as it turns round.
+        const tip = this.billTip();
+        goal = { x: mark.x - Math.sign(mark.x - this.pos.x) * Math.abs(tip.x - this.pos.x), y: mark.y - (tip.y - this.pos.y) };
+      }
 
       if (reached && this.airTime > f.endurance) {
         // Spent. Come down wherever it happens to be.
@@ -1575,9 +1649,10 @@ export abstract class Bird {
    * Circle on set wings. Poor gliders have to keep adding flaps. `rise` caps how far it climbs above where it starts
    * circling (unset: as high as the scene, or the top of the flock's box, allows). `flapping`: a bird that doesn't
    * glide flies the same loop with its wings beating all the way round (a coot's short flight). `from`: the end of the
-   * loop it starts at, -1 the left (heading right) or 1 the right (heading left).
+   * loop it starts at, -1 the left (heading right) or 1 the right (heading left). `tall`: how far the circle, seen a
+   * little from the side, reaches above and below its middle, the bird higher heading right and lower heading left.
    */
-  protected *soarCircles(seconds: number, center: Vec, radius: number, { rise = Infinity, flapping = false, from = -1 }: { rise?: number; flapping?: boolean; from?: 1 | -1 } = {}): Script {
+  protected *soarCircles(seconds: number, center: Vec, radius: number, { rise = Infinity, flapping = false, from = -1, tall = 0 }: { rise?: number; flapping?: boolean; from?: 1 | -1; tall?: number } = {}): Script {
     const box = this.box;
     if (box) {
       radius = Math.min(radius, (box.x[1] - box.x[0]) / 2);
@@ -1597,7 +1672,7 @@ export abstract class Bird {
       this.vel = { x: radius * w * Math.sin(angle), y: 0 };
       this.pos.x = clamp(center.x - radius * Math.cos(angle), 1, 99);
       // Climbing in the thermal, as high as the scene allows, or the top of the box in a flock.
-      this.pos.y = Math.min(Math.max(y0, Math.min(box ? box.y[1] : this.sky, y0 + rise)), y0 + t * 0.9 * f.glide);
+      this.pos.y = Math.min(Math.max(y0, Math.min(box ? box.y[1] : this.sky, y0 + rise)), y0 + t * 0.9 * f.glide) + tall * Math.sin(angle);
       // Round the far and near sides of the circle it flies toward or away from us, so it is seen edge-on there,
       // narrowest as it heads straight at us or away, and turns to face the other way at that moment (see rollOver).
       const across = Math.sin(angle);
@@ -1607,7 +1682,7 @@ export abstract class Bird {
       const edge = 1.45 * Math.max(0, 1 - Math.abs(across) / 0.5) * Math.min(1, t / Bird.TURN_SECONDS);
       p.roll = 0;
       p.wings = 'open';
-      p.pitch = 0.05;
+      p.pitch = 0.05 + (tall && 0.7 * Math.atan2(tall * Math.cos(angle), radius * Math.max(0.35, Math.abs(Math.sin(angle)))));
       p.neck = 0.25;
       const flapNow = flapping || (f.glide < 0.7 && t % 3 < 0.7);
       if (flapNow) {
@@ -2303,9 +2378,9 @@ export abstract class Bird {
    * A bout of small rapid jabs in one spot (ENGINE.md M6): the bill goes down into the food and stays there while
    * the head bobs a little, `amp` of the way back up, at a gap that changes from jab to jab within `gap` seconds,
    * for `seconds`. `stance` is the head-down pose (a flicker crouches flat; a sandpiper would lean in). The first
-   * jab takes the food, as a peck's does. Ends head-down: the caller decides whether it looks up or jabs on.
+   * jab takes the food, as a peck's does. `into` is how far the bill goes into the ground. Ends head-down: the caller decides whether it looks up or jabs on.
    */
-  protected *jabBurst(seconds: number, stance: Partial<NumericPose>, gap: [number, number] = [0.1, 0.28], amp = 0.25, eat = true): Script {
+  protected *jabBurst(seconds: number, stance: Partial<NumericPose>, gap: [number, number] = [0.1, 0.28], amp = 0.25, eat = true, into = 0): Script {
     // On the ground the bill comes down where a peck's would (`billWith` gives a point below the ground there).
     this.turnToFood(() => (this.onGround ? this.pos.x + this.pose.facing * this.groundReach : this.billWith(stance).x));
     const low = this.peckHeight();
@@ -2315,7 +2390,7 @@ export abstract class Bird {
     // The body settles into the stance first, so the bill touching down doesn't stop it half-crouched.
     const { neck, head, ...body } = stance;
     yield* this.poseTo(body, 0.1);
-    yield* this.reachDown({ neck, head }, 0.1, low ?? -Infinity);
+    yield* this.reachDown({ neck, head }, 0.1, low ?? -Infinity, into);
     if (spot) this.aimAt(this.billTip());
     if (eat) this.takeOrHide(spot);
     const p = this.pose;
@@ -2442,15 +2517,15 @@ export abstract class Bird {
     return this.pose.rotation === 0 ? this.pos.y : null;
   }
 
-  /** poseTo, but stopping where the bill meets the ground or the bottom (or `low`): a long neck reaches the bottom, not into it. */
-  protected *reachDown(to: Partial<NumericPose>, seconds: number, low = -Infinity): Script {
+  /** poseTo, but stopping where the bill meets the ground or the bottom (or `low`): a long neck reaches the bottom, not into it, unless `into` lets it go that far in. */
+  protected *reachDown(to: Partial<NumericPose>, seconds: number, low = -Infinity, into = 0): Script {
     const p = this.pose as unknown as Record<string, number>;
     const keys = Object.keys(to) as (keyof NumericPose)[];
     const from = keys.map((k) => p[k]);
     const set = (t: number) => keys.forEach((k, i) => (p[k] = from[i] + (to[k]! - from[i]) * t));
     const below = () => {
       const b = this.billTip();
-      return b.y < Math.max(low, this.world.floorY(b.x));
+      return b.y < Math.max(low, this.world.floorY(b.x)) - into;
     };
     let last = 0;
     yield* this.tween(seconds, (t) => {
@@ -3494,10 +3569,12 @@ export abstract class Bird {
   protected *sweepTo(bug: Vec, opts: FlyOpts = {}): Script {
     // Ahead is the way it is going, which a steep climb or dive can leave different from the way it faces.
     const dir = Math.abs(this.vel.x) > 0.5 ? Math.sign(this.vel.x) : this.pose.facing;
-    if (this.airborne && (bug.x - this.pos.x) * dir < Math.abs(bug.y - this.pos.y)) {
+    // The bill gets there first, so the run is that much shorter.
+    const reach = Math.abs(this.billTip().x - this.pos.x);
+    if (this.airborne && (bug.x - this.pos.x) * dir - reach < Math.abs(bug.y - this.pos.y)) {
       // The run starts level with the bug: on this side of it if that is still ahead, else on past both, to swing
       // round and come back at it.
-      const run = rand(6, 10);
+      const run = reach + rand(6, 10);
       let x = (bug.x - dir * run - this.pos.x) * dir > 0 ? bug.x - dir * run : (dir > 0 ? Math.max(bug.x, this.pos.x) : Math.min(bug.x, this.pos.x)) + dir * run;
       // No room on past it (the edge of the flock's room or the stage): it turns round now, to the start of a run
       // between it and the bug, and comes at the bug from there, not past it to the edge and round in a loop.
@@ -3509,7 +3586,7 @@ export abstract class Bird {
       const back = (this.pos.x - x) * dir;
       if ((back <= 0 || back >= 2 * this.turnRadius) && Math.abs(bug.x - x) >= this.turnRadius) yield* this.flyTo({ x, y: bug.y }, { ...opts, land: false });
     }
-    yield* this.flyTo(bug, { ...opts, land: false });
+    yield* this.flyTo(bug, { ...opts, land: false, bill: true });
     this.take(0.3, bug);
   }
 
@@ -3533,11 +3610,13 @@ export abstract class Bird {
       let bug = this.preySpot({ x: this.within(this.pos.x + rand(-22, 22)), y: rand(22, 42) });
       if (site) {
         // Short of the swarm's ends, to leave some of the turn back inside it.
-        const [lo, hi] = [site.x[0] + 6, site.x[1] - 6];
+        const [lo, hi] = [site.x[0] + 9, site.x[1] - 9];
         const on = this.pos.x + this.pose.facing * rand(9, 14);
         bug = this.aimAt({ x: this.airborne && on > lo && on < hi ? on : clamp(bug.x, lo, hi), y: site.y + up * rand(0.4, 0.9) * (site.spread ?? 3) });
       }
-      yield* this.gaping(this.sweepTo(bug, { speed: rand(0.8, 1.3) }), bug);
+      // A last quick lunge as it closes on the insect.
+      const pace = () => (Math.hypot(bug.x - this.pos.x, bug.y - this.pos.y) < this.size * 1.6 ? 1.5 : 1);
+      yield* this.gaping(this.sweepTo(bug, { speed: rand(0.8, 1.3), pace }), bug);
     }
   }
 

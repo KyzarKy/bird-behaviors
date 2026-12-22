@@ -558,7 +558,7 @@ export abstract class Geothlypis extends Parulidae {
   };
 
   // Hovers only briefly, to take an insect off a leaf (research/birds/parulidae.md).
-  static override flight: Partial<FlightProfile> = { hover: 0.3 };
+  static override flight: Partial<FlightProfile> = { hover: 0.7 };
   static override ecology: Partial<Ecology> = { perches: ['shrub', 'post'] };
   protected override pace = 0.8;
 
@@ -594,9 +594,11 @@ export abstract class Geothlypis extends Parulidae {
     this.pose.facing = side;
     yield* this.flyTo({ x: leaf.x - side * this.size * 0.55, y: leaf.y + 0.6 }, { land: false });
     this.aimAt(leaf);
-    yield* this.hoverFor(0.5, { aim: -0.5 });
-    const bill = this.billTip();
-    yield* this.hoverFor(0.3, { aim: -0.5, drift: { x: leaf.x - bill.x, y: leaf.y - bill.y } });
+    // In to the leaf, then the bill at it for a moment.
+    for (const secs of [0.25, 0.25, 0.4]) {
+      const bill = this.billTip();
+      yield* this.hoverFor(secs, { aim: -0.5, drift: { x: leaf.x - bill.x, y: leaf.y - bill.y } });
+    }
     this.take(0.6, leaf);
     yield* this.hoverFor(0.2, { aim: -0.2 });
     yield* this.dropIn(leaf.x - side * 3);
@@ -615,10 +617,14 @@ export abstract class Geothlypis extends Parulidae {
     if (hidden) yield* this.clamber(start);
     else yield* this.flyTo(start);
     yield* this.lookAround(0.7);
-    this.say(this.ecology.call, 1.2);
-    yield* this.poseTo({ beakOpen: 0.8 }, 0.08);
-    yield* this.poseTo({ beakOpen: 0 }, 0.1);
-    yield* this.wait(0.8);
+    // The rough call from inside the cover, a few times.
+    for (let i = 0; i < 3; i++) {
+      this.say('tchep!', 0.5);
+      yield* this.poseTo({ beakOpen: 0.8 }, 0.06);
+      yield* this.wait(0.3);
+      yield* this.poseTo({ beakOpen: 0 }, 0.08);
+      yield* this.wait(0.18);
+    }
     // Up the stalk in hops to its top, a song, and back down in.
     yield* this.clamber(under);
     for (let i = 1; i <= 4; i++) {
@@ -631,18 +637,24 @@ export abstract class Geothlypis extends Parulidae {
       yield* this.singNotes(6);
       yield* this.wait(0.6);
     }
-    const back = stalk.x - 1.8;
+    // Back in on the side of the stand away from the middle, with room to swing over it in the flight song.
+    const over = stalk.x < 25 ? 1 : -1;
+    const back = stalk.x - over * 1.5;
     yield* this.dropIn(back);
     yield* this.relax();
     yield* this.wait(rand(1, 1.6));
-    // The flight song: up from the cover singing, the song over at the top, then a silent drop to where it started.
-    this.say('♪ tchep-tchep-wich-tchep-wichity', 1.8);
+    // The flight song: up from the cover singing, the song over at the top, then a silent drop back into the stand.
+    // Call notes as it climbs in an arc, then a burst of song as it hangs at the top.
+    this.pose.facing = over;
     let t = 0;
-    const sing = (dt: number) => void (this.pose.beakOpen = Math.sin((t += dt) * 26) > 0 ? 1 : 0.2);
-    yield* this.alongside(this.flyTo({ x: back + 1, y: STAND.h + 19 }, { land: false, speed: 0.75 }), sing, { after: true });
-    yield* this.alongside(this.hoverFor(0.4), sing, { after: true });
+    const sing = (rate: number) => (dt: number) => void (this.pose.beakOpen = Math.sin((t += dt * rate * Math.PI * 2)) > 0 ? 1 : 0.2);
+    this.say('♪ tchep, tchep, tchep', 1.6);
+    yield* this.alongside(this.flyTo({ x: back + over * 4, y: STAND.h + 9 }, { land: false, speed: 0.7 }), sing(3), { after: true });
+    yield* this.alongside(this.flyTo({ x: back + over * 5.5, y: STAND.h + 18 }, { land: false, speed: 0.7 }), sing(3), { after: true });
+    this.say('♪♪♪ wichity-tchep-wich-wichity-tchep!', 1);
+    yield* this.alongside(this.hoverFor(1), sing(7), { after: true });
     this.pose.beakOpen = 0;
-    yield* this.dropIn(back);
+    yield* this.dropIn(this.pos.x);
     yield* this.relax();
     yield* this.wait(0.8);
   }
@@ -670,7 +682,8 @@ export class CommonYellowthroat extends Geothlypis {
     breast: '#f2d83a',
     throat: '#f2d83a',
     head: '#7a7f3a',
-    eyeLine: '#111111',
+    mask: '#111111',
+    maskEdge: '#f0f0ec',
     wing: '#5f6430',
     tail: '#5f6430',
     beak: '#222222',
@@ -678,7 +691,9 @@ export class CommonYellowthroat extends Geothlypis {
   };
   static override variants: Variants = {
     // Female: no black mask; a plain olive face and a duller yellow throat.
-    female: { eyeLine: undefined, throat: '#e8d860', breast: '#e8d860' },
+    female: { mask: undefined, maskEdge: undefined, throat: '#e8d860', breast: '#e8d860' },
+    // Juvenile: like the female, without the yellow throat (BirdWeb).
+    juvenile: { mask: undefined, maskEdge: undefined, throat: '#cdc49a', breast: '#cdc49a' },
   };
 }
 
