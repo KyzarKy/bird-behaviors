@@ -350,6 +350,11 @@ export class Flock {
     if (this.moveArea) [this.area, this.moveArea, this.stop] = [this.moveArea, null, this.nextStop];
   }
 
+  /** Whether the move under way is to food (see stops). */
+  get foodBound(): boolean {
+    return !!this.nextStop;
+  }
+
   /** Where `bird` goes when the flock moves (see depart), or null for a perch of its own. */
   destination(bird: Bird): Vec | null {
     return this.plan.get(bird)?.to ?? null;
