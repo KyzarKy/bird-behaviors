@@ -27,6 +27,8 @@ export type Item =
   | 'meat'
   | 'crab'
   | 'fish'
+  /** One too heavy for the bird to lift (see Bird.haulAshore). */
+  | 'bigFish'
   | 'insect'
   | 'caterpillar'
   | 'grasshopper'
@@ -39,6 +41,12 @@ export type Item =
   | 'vole'
   /** A small bird, drawn only as a vague dark shape. */
   | 'prey';
+
+/**
+ * A fish carried in the feet against one in the bill (0.3 of the bird long): about a third of the bird long (8 inches
+ * for an Osprey, which takes 5-16 [BW]), and one too heavy to lift, over half the bird's length.
+ */
+export const HELD_FISH = { fish: 1.35, bigFish: 2.2 };
 
 /**
  * The parameters Bird.flyTo() and Bird.hoverFor() read. Two birds with the
@@ -86,6 +94,10 @@ export interface FlightProfile {
    * soarCircles shows the banking cycle; about 0.55 is a raised V (a vulture's dihedral).
    */
   setWing?: number;
+  /** Set wings drawn as if seen a little from below and ahead: the near one this much up and slanting back, the far one as much down and forward (PLANK in drawBird), so level wings (setWing 0) show as one long straight line, not edge-on. */
+  fromBelow?: number;
+  /** Seconds the wings take to ease between beating and set, either way (unset: at once). */
+  wingEase?: number;
   /** How far it tips from side to side on set wings, as `wingTilt` (0 steady). The rocking is irregular, as if unsteady. */
   teeter?: number;
 }
@@ -189,6 +201,8 @@ export interface Look {
   throat?: string;
   breast?: string;
   band?: string;
+  /** A second breast band in front of the first (a Killdeer's). */
+  band2?: string;
   spots?: string;
   /** A few dark spots on the folded wing (a Mourning Dove's). `spots` are on the underparts. */
   wingSpots?: string;

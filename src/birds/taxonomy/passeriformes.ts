@@ -441,7 +441,7 @@ export abstract class Turdidae extends Passeriformes {
     note: 'Plump, upright, long-legged songbirds that feed on the ground and sing from the treetops at dawn and dusk.',
   };
 
-  // Strong, direct flight with barely a pause between wingbeats.
+  // Direct flight (research/birds/turdidae.md [AU]), the wings shut only briefly between bursts of beats.
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 11, flapRate: 9, flapDuty: 0.8, cyclePeriod: 0.6 };
   static override ecology: Partial<Ecology> = { gait: 'run', groundSpeed: 9, posture: 0.35 };
   static override look: Partial<Look> = { build: 0.6, legLength: 0.2, beakShape: 'thin', beakLength: 0.55, tailLength: 0.55 };
@@ -452,14 +452,17 @@ export abstract class Turdus extends Turdidae {
     rank: 'genus',
     name: 'Turdus',
     common: 'True thrushes',
-    note: 'The lawn thrushes: American Robin here, Blackbird in Europe. All hunt worms the same stop-and-start way.',
+    note: 'The robin’s genus. The American Robin hunts in the run-and-stop pattern typical of thrushes that feed on the ground.',
   };
+
+  // Quick, flicking wingbeats followed by short, closed-wing glides (research/birds/turdidae.md [NG]).
+  static override flight: Partial<FlightProfile> = { flapDuty: 0.7, cyclePeriod: 0.8 };
 
   static override behaviors: BehaviorTable<Turdus> = {
     forage: {
       eats: { yard: 'worms', beach: 'grassBugs' },
       label: 'Run, stop and stab',
-      cue: 'Runs a few steps, stops dead and stands tall, cocks its head to one side, then stabs at a worm in the lawn, or at an insect in the beach grass. The head tilt is the bird looking, not listening: its eyes are on the sides of its head.',
+      cue: 'Makes short runs or hops over open ground, stops dead and stands tall, cocks its head to one side, then stabs its bill into the soil for a worm, or at an insect on the ground. The tilt brings one eye to bear on the ground, since its eyes are on the sides of its head. It hunts mainly by sight, but experiments show it can also hear prey in the soil.',
     },
   };
 
@@ -467,29 +470,55 @@ export abstract class Turdus extends Turdidae {
     return this.wormHunt();
   }
 
+  /**
+   * Down short of the food, then three short legs to it on foot, two run and one hopped, with a stop after each: bolt
+   * upright and still, then the head cocked to turn one eye to the ground. At the last stop it looks with one eye and
+   * then the other (research/birds/turdidae.md [WC]) before it stabs.
+   */
   *wormHunt(): Script {
-    yield* this.toGround(10);
-    // One worm, run up to in short dashes with a stop to look after each.
+    // Three hops are 1.35 body lengths (see moveOnGround).
+    const stand = yield* this.toGroundShort(this.size * 1.35 * 3);
     const x0 = this.pos.x;
-    const spot = this.foodSpot(7).x;
-    for (let i = 1; i <= 3; i++) {
-      yield* this.moveOnGround(x0 + ((spot - x0) * i) / 3);
-      yield* this.poseTo({ pitch: 0.55, neck: 1.2 }, 0.08);
-      yield* this.wait(rand(0.4, 0.8));
-      yield* this.poseTo({ pitch: 0.15, neck: 0.5, head: -0.6 }, 0.15);
-      yield* this.wait(rand(0.5, 0.9));
+    const hopped = Math.floor(Math.random() * 3);
+    let side = Math.random() < 0.5 ? 1 : -1;
+    // The bill tips with it: down with the near eye down, up a little with the far eye down.
+    const cock = () => this.poseTo({ headTilt: 0.7 * (side *= -1), head: side > 0 ? -0.6 : 0.35 }, 0.12);
+    for (let i = 0; i < 3; i++) {
+      yield* this.poseTo({ pitch: 0.15, neck: this.restingPose().neck, head: 0, headTilt: 0 }, 0.08);
+      const x = x0 + ((stand - x0) * (i + 1)) / 3;
+      if (i === hopped) yield* this.moveOnGround(x, 1, false, 'hop');
+      else yield* this.moveOnGround(x, 1.6);
+      yield* this.poseTo({ pitch: 0.75, neck: 1.3, head: 0 }, 0.08);
+      yield* this.wait(rand(0.6, 1));
+      // The animal shows, and it turns an eye to it.
+      if (i === 2) this.reveal({ x: this.pos.x + this.pose.facing * this.groundReach, y: 0 });
+      yield* cock();
+      yield* this.wait(rand(0.6, 0.9));
+      if (i === 2) {
+        yield* cock();
+        yield* this.wait(rand(0.6, 0.9));
+      }
     }
-    yield* this.peck(1, 1.1);
-    yield* this.poseTo({ pitch: -0.4, neck: -0.6, head: -1.1 }, 0.08);
+    // The stab, straight from the look: into the soil for a worm, onto an insect.
+    const worm = this.world.prey?.kind === 'worms';
+    const jab = { ...this.peckPose(1, 0), headTilt: 0 };
+    yield* this.reachDown(jab, 0.12);
+    if (worm) {
+      // On into the soil beside the worm, which shows above it, and out again with the worm in the bill.
+      this.aimAt({ x: this.billTip().x, y: 0 });
+      yield* this.reachDown(jab, 0.05, undefined, 0.5);
+      yield* this.wait(0.12);
+      yield* this.poseTo({ pitch: -0.25, neck: -0.9, head: -0.8, crouch: 0.2 }, 0.1);
+    }
+    this.takeOrHide(true);
     this.hold(this.pose.carry);
     // Tug of war.
-    for (let i = 0; i < 3; i++) {
-      yield* this.poseTo({ pitch: 0.1 + i * 0.15, neck: 0.3 + i * 0.3, head: -0.5 + i * 0.25 }, 0.25);
-      yield* this.wait(0.15);
-    }
-    yield* this.poseTo({ head: 0.5 }, 0.12);
-    this.hold(null);
-    yield* this.relax();
+    if (worm)
+      for (let i = 0; i < 3; i++) {
+        yield* this.poseTo({ pitch: 0.1 + i * 0.15, neck: 0.3 + i * 0.3, head: -0.5 + i * 0.25, crouch: 0 }, 0.25);
+        yield* this.wait(0.15);
+      }
+    yield* this.swallow();
   }
 }
 

@@ -84,6 +84,15 @@ Description now: "Crouches, spreads the rusty tail, drags one wing and flutters 
   - Roost: tucked bills, one leg, facing a common direction, tide stage if shown.
   - Flight: wingbeat speed, stiff or intermittent strokes, height.
 
+### Checked again 2026-12-21, on the full page texts (for the animation)
+- [BENT] confirms the head at the stop: running and then "standing still, as if to listen or look, always with head up", then "dabbing suddenly at the ground". The bob is "a slight bob of the head, which is first hitched up and then brought down, to a bob combined with a tilting up and down of the whole body on the hips".
+- Crabs are Killdeer prey after all: stomach contents in [BENT] include "oyster worms, earthworms, snails, crabs, crawfish, and other crustaceans". This corrects "crabs as Killdeer prey: not found" above.
+- Sleeping flock [BENT]: "One or more are awake, however, watching, all from time to time open their eyes and look about."
+- Nest [BENT]: eggs in slight depressions "on the bare ground or on short grass turf", never hidden in grass or weeds. Eggs "dull buffy-colored with thick spots and blotches of brown" [MDC].
+- The act is used toward "man, dogs, and other predatory animals" [BENT]. No source found for a bird, such as a crow, as the intruder.
+- Plumage [MDC]: two black breast bands (newly hatched young have one); in the display the white wing stripe and the black-and-white tail bands show as well as the orange rump and tail base.
+- Flocks of 10 to 100 or more outside the breeding season: Hinterland Who's Who, as cited in the code (`Killdeer.ecology`); not read again.
+
 ## Sources
 - [BW] Seattle Audubon BirdWeb, Killdeer, https://www.birdweb.org/birdweb/bird/killdeer, accessed 2026-12-10
 - [AU] Audubon Guide to North American Birds, Killdeer, https://www.audubon.org/field-guide/bird/killdeer, accessed 2026-12-10
