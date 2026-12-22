@@ -171,7 +171,7 @@ export interface Look {
   wingShape?: 'pointed' | 'angled' | 'kinked';
   /** Color of a throat pouch under the bill, for a pelican. */
   pouch?: string;
-  beakShape: 'cone' | 'stout' | 'thin' | 'needle' | 'dagger' | 'hook' | 'chisel';
+  beakShape: 'cone' | 'stout' | 'thin' | 'needle' | 'dagger' | 'hook' | 'chisel' | 'crossed';
   tailShape: 'square' | 'fan' | 'pointed' | 'forked';
   /** Resting tail angle above horizontal, radians. */
   tailCock: number;

@@ -180,7 +180,8 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
         ...[[69.3, 17.6], [70.2, 16.6], [71.5, 17.2], [72.4, 18.6], [70, 19.4], [71.4, 20], [74, 20.4], [75.4, 20.3], [68.9, 18.9], [70.9, 18.4], [72, 16.2], [73.6, 17.6], [75.1, 18.3], [76.4, 19]].map(([x, y]) => ({ x, y })),
       ],
     },
-    cones: { x: [5, 21], y: 22, units: inCrowns(9, FIR) },
+    // The fixed spots after the first nine give a crossbill flock a cone each and more (fixed, so the layout of everything after is kept).
+    cones: { x: [5, 21], y: 22, units: [...inCrowns(9, FIR), ...[[8.2, 14.6], [11.6, 13.4], [15.4, 14.2], [18.3, 16.4], [6, 17.8], [9.6, 17.6], [13.4, 17], [16.4, 18.8], [19.4, 20], [7.2, 21.4], [11, 20.8], [14, 21.6], [17.2, 23.2], [6.2, 25], [9.4, 24.4], [12.6, 25.2], [15.8, 26.6], [7.6, 28.4], [10.8, 28.6], [13.8, 29.8], [9.2, 32], [12.4, 33], [15.4, 32.6]].map(([x, y]) => ({ x, y }))] },
     // A sapsucker's wells on the oak: horizontal rows across the trunk, stacked tightly, row above row, in a patch about
     // the bird's body size (research/birds/picidae.md: BirdWeb, Audubon, ML 417418551).
     sap: { x: [85, 87], y: 8, units: [6.6, 7.2, 7.8, 8.4, 9, 9.6].flatMap((y) => SAP_ROW.map((x) => ({ x, y }))) },

@@ -8,7 +8,7 @@
  * ones that feed another way override `forage()`: the Zonotrichia crowned
  * sparrows hop and peck, and the Savannah Sparrow runs.
  */
-import { rand } from '../core/Bird';
+import { rand, type NumericPose } from '../core/Bird';
 import { STAGE } from '../core/World';
 import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants } from '../core/traits';
 import { Passerellidae, Passeriformes } from './passeriformes';
@@ -705,38 +705,112 @@ export abstract class Loxia extends Fringillidae {
   };
 
   static override ecology: Partial<Ecology> = { perches: ['treetop', 'branch'] };
-  static override look: Partial<Look> = { beakShape: 'hook', beakLength: 0.8, headSize: 1.1, tailLength: 0.4 };
+  // The tongue lifts the seeds out from between the scales. No length found: only just past the bill's tip.
+  static override look: Partial<Look> = { beakShape: 'crossed', beakLength: 0.8, headSize: 1.1, tailLength: 0.4, tongueReach: 0.003 };
 
   static override behaviors: BehaviorTable<Loxia> = {
+    fly: {
+      label: 'Fly to a new spot',
+      cue: 'Flight rises and dips in bounds: a burst of quick wingbeats climbs, then the bird drops before the next burst. It gives hard kip-kip calls as it flies.',
+    },
     forage: {
       eats: 'cones',
       label: 'Pry open a cone',
-      cue: 'Climbs about a conifer top using bill and feet like a small parrot, hangs from a cone, and twists its bill sideways to spread the scales. Seeds and scales drop. Nothing else in the yard feeds this way.',
+      cue: 'Clambers about a conifer top with bill and feet like a small parrot, often hanging upside down. It pushes its crossed bill between two cone scales, spreads them with a sideways push of the lower jaw, and lifts out the seed with its tongue.',
     },
     feedTogether: {
       eats: 'cones',
       label: 'Feed together on cones',
-      cue: 'The flock works through one conifer together, birds hanging from the cones to pry the scales apart, calling kip-kip as they go, then all move on to the next tree.',
+      cue: 'A small flock spreads through one conifer, clambering and hanging among the cones to pry out the seeds, then moves on to the next tree in groups, calling kip-kip as they fly.',
+    },
+    sing: {
+      label: 'Sing',
+      cue: 'Males sing from favorite perches near the nest. Crossbills nest from late summer into early autumn and again from late winter into early spring, so the song is not only a spring sound.',
+    },
+    call: {
+      label: 'Call',
+      cue: 'A hard kip-kip, the same note it gives in flight.',
+      weight: 3,
     },
   };
+
+  /** Birds in each group that leaves a tree together, and the seconds between groups (research/birds/fringillidae.md: FRN; no figures there). */
+  protected partySize = 4;
+  protected partyGap = 1.6;
 
   override forage(): Script {
     return this.pryCones();
   }
 
   *pryCones(): Script {
-    // From cone to cone in the crown of a conifer, bill on the cone, twisting the scales apart.
-    const reach = { pitch: -0.3, neck: 0.3, head: -0.9, beakOpen: 0.8 };
-    for (let i = 0; i < 3; i++) {
-      const cone = this.pieceInReach(reach);
-      if (!cone) break;
-      yield* this.reachFor(cone, reach, { bites: 5, hold: 0.6 });
-      // Scales and the seeds it didn't get drop from the cone.
-      for (let s = 0; s < 3; s++) this.world.emit('seed', cone.x, cone.y, { vx: rand(-2, 2), vy: rand(0, 2), gravity: 25, life: 3, by: this });
-      yield* this.poseTo({ beakOpen: 0 }, 0.1);
-      yield* this.wait(rand(0.3, 0.6));
-    }
+    // From cone to cone in the crown of a conifer, hanging at every other one, with several seeds out of each (BENK).
+    for (let i = 0; i < 3; i++) if (!(yield* this.pryCone(i % 2 === 0, (n) => n < 2, i > 0))) break;
     yield* this.toPerch();
+    yield* this.relax();
+  }
+
+  /** Seeds out of one cone for as long as there is to be `more` (after so many), upside down if it `hang`s; with `next`, a cone it can clamber to from here. False if none is free. */
+  protected *pryCone(hang: boolean, more: (seeds: number) => boolean, next = false): Script<boolean> {
+    const reach = { pitch: -0.3, neck: 0.3, head: -0.9 };
+    const cone = this.pieceInReach(reach, hang, undefined, next ? this.size * 2 : undefined);
+    if (!cone) return false;
+    yield* this.reachFor(cone, reach, { hang, climb: true, hold: Infinity, work: () => this.prySeed(reach) });
+    yield* this.eatSeed(reach);
+    for (let n = 1; more(n); n++) {
+      yield* this.prySeed(reach);
+      // The same cone again: it holds many seeds.
+      for (const f of this.world.food) for (const u of f.units) if (u.by === this && u.x === cone.x && u.y === cone.y) u.gone = false;
+      this.take(Infinity, cone);
+      yield* this.eatSeed(reach);
+    }
+    return true;
+  }
+
+  /**
+   * The crossed bill at work, step by step as Benkman (1987) saw it: slid in between two scales with a biting motion, the
+   * lower jaw pushed sideways to part them, driven deeper and pushed again, then the tongue in for the loose seed.
+   */
+  private *prySeed(reach: Partial<NumericPose>): Script {
+    const at = (deep: number) => ({ ...reach, neckExt: 0.7 + 0.3 * deep });
+    yield* this.poseTo({ ...at(0), beakOpen: 0.25 }, 0.15);
+    for (const deep of [0.6, 1]) {
+      yield* this.poseTo({ ...at(deep), beakOpen: 0.1 }, 0.12);
+      yield* this.poseTo({ jaw: 1 }, 0.22);
+      yield* this.wait(0.2);
+      if (deep < 1) yield* this.poseTo({ jaw: 0.3 }, 0.1);
+    }
+    yield* this.poseTo({ tongue: 1, beakOpen: 0.3 }, 0.12);
+    yield* this.wait(0.12);
+    yield* this.poseTo({ tongue: 0, jaw: 0, beakOpen: 0.15 }, 0.15);
+  }
+
+  /** The seed husked in the bill by small quick movements (about 1.6 to 2.6 s a seed: BENK), then swallowed. */
+  private *eatSeed(reach: Partial<NumericPose>): Script {
+    const head = reach.head! + 0.35;
+    yield* this.poseTo({ head, neckExt: 0.7 }, 0.12);
+    for (let i = 0; i < 10; i++) yield* this.poseTo({ beakOpen: i % 2 ? 0.1 : 0.45, head: head + (i % 2 ? 0.05 : 0) }, 0.15);
+    this.hold(null);
+    yield* this.poseTo({ beakOpen: 0 }, 0.08);
+  }
+
+  /** The flock spreads through the conifer, two cones a bird, then leaves for perches in the next tree a group at a time. */
+  override *feedTogether(): Script {
+    const f = this.flock;
+    if (!f) return yield* this.forage();
+    const start = this.world.time;
+    this.feedUp();
+    const place = [...f.birds].sort((a, b) => f.delay(a) - f.delay(b)).indexOf(this);
+    const leave = start + 17 + Math.floor(place / this.partySize) * this.partyGap;
+    yield* this.wait(this.stagger * 1.5);
+    // On at the second cone, seed after seed, until its group goes.
+    const fed = (yield* this.pryCone(place % 2 === 0, () => false)) && (yield* this.pryCone(place % 2 === 1, () => this.world.time < leave - 4, true));
+    if (!fed && !this.inBox(this.pos)) yield* this.toPerch();
+    yield* this.wait(leave - this.world.time);
+    yield* this.poseTo({ ...this.restingPose(), rotation: 0 }, 0.2);
+    yield* this.wait(rand(0, 0.5));
+    const seat = f.seat(this, this.ecology.perches, 5, this.size * 0.6, true);
+    if (seat) yield* this.flyOver(seat, { ease: true });
+    else yield* this.toPerch();
     yield* this.relax();
   }
 }
@@ -750,9 +824,9 @@ export class RedCrossbill extends Loxia {
   };
 
   static override ecology: Partial<Ecology> = {
-    // Flocks of 50 to 60, and one estimated at 150, in a Carolinas irruption (Carolina Bird Club).
-    flockSize: 150,
-    call: 'jip-jip-jip (hard and dry, usually heard overhead)',
+    // Small flocks year round (BirdWeb): nine in one ponderosa (Finch Research Network), about twenty (Flathead Audubon).
+    flockSize: 20,
+    call: 'kip-kip (hard and dry, usually heard overhead)',
     song: 'a jumble of warbles and chips',
     presence: [1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1],
   };
