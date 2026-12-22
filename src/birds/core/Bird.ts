@@ -3,7 +3,7 @@ import { behaviorsOf, resolveTraits, variantsOf, type BirdClass } from './reflec
 import { HELD_FISH, type BehaviorTable, type Ecology, type FlightProfile, type Item, type Look, type PerchKind, type Script, type Taxon, type Variant, type Variants, type Vec } from './traits';
 import { Flock, FRAME, type Box } from './Flock';
 import { recorder } from './record';
-import { DEEP, peekSpot, SHELVE, STAGE, type Perch, type Trunk, type World } from './World';
+import { DEEP, peekSpot, SHELVE, STAGE, type Particle, type Perch, type Trunk, type World } from './World';
 
 /** Stage units per second for each m/s of real airspeed. */
 const SPEED = 2.2;
@@ -4596,6 +4596,52 @@ export abstract class Bird {
     // Picks the kernel out and swallows it.
     yield* this.poseTo(strike, 0.15);
     yield* this.swallowCatch();
+  }
+
+  /** Bites down on a catch on the ground and shakes its head hard with it. From then on it is only a dark bundle in the bill (CLAUDE.md, carrion). Shrikes. */
+  protected *killBite(shakes = 4): Script {
+    yield* this.reachDown(this.peckPose(), 0.09, this.peckHeight() ?? -Infinity);
+    yield* this.wait(0.15);
+    this.hold('prey');
+    const { head, neck } = this.pose;
+    for (let i = 0; i < shakes * 2; i++) yield* this.poseTo({ head: head + (i % 2 ? 0 : 0.5), neck: neck + (i % 2 ? 0 : 0.25) }, 0.07);
+    yield* this.relax();
+  }
+
+  /** The pose that brings the bill tip nearest `at` from where the bird stands, with the least bending. */
+  protected bendTo(at: Vec): Partial<NumericPose> {
+    const rest = this.restingPose();
+    let best: Partial<NumericPose> = {}, least = Infinity;
+    for (let bend = -0.3; bend <= 1.6; bend += 0.1)
+      for (let neck = 1.1; neck >= -1.5; neck -= 0.2)
+        for (let head = 0.4; head >= -1.6; head -= 0.1) {
+          const pose = { pitch: rest.pitch - bend, neck, head };
+          const tip = this.billWith(pose);
+          const cost = Math.max(0, Math.hypot(tip.x - at.x, tip.y - at.y) - 0.15) * 20 + Math.abs(bend) * 2 + (1.1 - neck) * 0.4 + Math.abs(head) * 0.5;
+          if (cost < least) [best, least] = [pose, cost];
+        }
+    return best;
+  }
+
+  /** Tears `bites` pieces off a catch fixed in front of it (on a thorn), pulling back on each and swallowing it; the catch shrinks to `left` of its full size, gone at 0. */
+  protected *tearAt(catchOn: Particle, bites: number, left: number): Script {
+    const from = catchOn.r!;
+    for (let i = 1; i <= bites; i++) {
+      const at = this.bendTo({ x: catchOn.x, y: catchOn.y - 0.06 * from });
+      yield* this.poseTo({ ...at, beakOpen: 0.4 }, 0.15);
+      yield* this.poseTo({ beakOpen: 0 }, 0.06);
+      // Two tugs against the hold of the thorn before the piece comes away.
+      for (let k = 0; k < 2; k++) {
+        yield* this.poseTo({ pitch: at.pitch! + 0.12, head: at.head! + 0.15 }, 0.09);
+        yield* this.poseTo(at, 0.07);
+      }
+      catchOn.r = from + (left * this.size - from) * (i / bites);
+      if (catchOn.r < 0.01) catchOn.life = 0;
+      this.hold('meat');
+      yield* this.relax(0.15);
+      yield* this.swallowCatch();
+      yield* this.relax();
+    }
   }
 
   /**

@@ -75,6 +75,22 @@ export function drawBackdrop(ctx: Ctx, world: World) {
   }
   for (const f of h.foliage) if (f.front) blob(ctx, f);
 
+  if (h.thorn) {
+    // A bare twig up out of the shrub, its longest thorn pointing back over the leaves.
+    const { x, y } = h.thorn;
+    ctx.strokeStyle = '#5a4a30';
+    const stroke = (w: number, x1: number, y1: number, x2: number, y2: number) => {
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    };
+    stroke(0.28, x + 1.4, y - 6, x + 1, y + 1.4);
+    stroke(0.16, x + 1, y - 0.3, x, y);
+    for (const [up, side] of [[1.1, 1], [0.2, 1], [-1.4, -1], [-2.2, 1]]) stroke(0.12, x + 1.1, y + up, x + 1.1 + side * 0.6, y + up + 0.3);
+  }
+
   // Flower stems and blossoms.
   for (const q of h.perches) {
     if (q.kind !== 'flower') continue;
