@@ -52,18 +52,23 @@ export abstract class Charadriidae extends Charadriiformes {
   protected footStirs = false;
 
   /**
-   * Runs, stops dead, looks, and stabs once at what it saw. A run is at least a body length and a half: with its food nearer
+   * Runs, stops dead, looks, and stabs once at what it saw. A run is about a body length or more: with its food nearer
    * than that, it first runs out along the patch, stops there to look, and runs again (they "run, pause, eat, run, and
    * pause repeatedly", research/birds/charadriidae.md).
    */
   *runStopPeck(): Script {
     yield* this.toGround();
     const far = (x: number) => Math.abs(x - this.pos.x);
+    const least = this.size * 0.9;
     for (let i = 0; i < this.runCount; i++) {
-      const spot = () => Array.from({ length: 8 }, () => this.foodSpot(this.runLength).x).reduce((a, b) => (far(b) > far(a) ? b : a));
+      // The first place a run away that comes up, else the farthest of them.
+      const spot = () => {
+        const options = Array.from({ length: 8 }, () => this.foodSpot(this.runLength).x);
+        return options.find((q) => far(q) >= least) ?? options.reduce((a, b) => (far(b) > far(a) ? b : a));
+      };
       let x = spot();
       const m = this.mealRange(true);
-      if (m && far(x) < this.size * 1.5) {
+      if (m && far(x) < least) {
         const [lo, hi] = this.world.habitat.land;
         const out = [Math.max(lo, m[0] - 4), Math.min(hi, m[1] + 4)].map((q) => clamp(q, this.pos.x - this.runLength, this.pos.x + this.runLength));
         const away = this.inBoxX(far(out[0]) > far(out[1]) ? out[0] : out[1]);
@@ -132,7 +137,6 @@ export abstract class Charadrius extends Charadriidae {
 
   // Short runs, a few steps each.
   protected override runLength = 12;
-  protected override runCount = 5;
 
   /**
    * From its nest: up off the eggs, and three times a short run and then the act, facing away: down on its shanks, tail

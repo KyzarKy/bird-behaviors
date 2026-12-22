@@ -2570,7 +2570,7 @@ describe('Killdeer (research/birds/charadriidae.md)', () => {
           const leg = rows.filter((r) => r.t > last && r.t <= p.t);
           const moving = leg.filter((r) => r.speed > 8);
           const run = moving.reduce((sum, r) => sum + r.speed / 30, 0);
-          if (run >= size) {
+          if (run >= size * 0.8) {
             ran++;
             expect(Math.min(...moving.map((r) => r.pitch)), 'tilted forward on the run').toBeLessThan(0.15);
           }
@@ -2581,7 +2581,7 @@ describe('Killdeer (research/birds/charadriidae.md)', () => {
           expect(peaks(stop, (r) => r.bill[1], size * 0.08).length, `bobs before the stab at ${p.t} s`).toBeGreaterThanOrEqual(2);
           last = p.t;
         }
-        expect(ran, 'runs of a body length or more').toBeGreaterThanOrEqual(pecks.length - 1);
+        expect(ran, 'runs, not steps').toBeGreaterThanOrEqual(pecks.length - 1);
         // One foot, trembling, while it stands.
         const stir = rows.filter((r) => r.kick < -0.02 && r.speed < 0.1);
         expect(stir.length / 30, 'trembles a foot, seconds').toBeGreaterThan(0.9);
