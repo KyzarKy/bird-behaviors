@@ -296,6 +296,13 @@ export abstract class Bird {
   protected others: ((dt: number) => void) | null = null;
   /** Other birds in the story of the running behavior, such as the tern a jaeger robs. Drawn, and moved by this bird. */
   party: Bird[] = [];
+  /**
+   * How much nearer the viewer than y 0 of the ground it is, in stage units: drawn that much lower and over the birds
+   * behind it (see drawBirds), so a flock on a field has depth. Drawn only: `pos` and all the checks on it leave it out.
+   */
+  depth = 0;
+  /** The depth it is making for: it gets there flying or walking, never standing. */
+  protected depthTo = 0;
   /** The rim of an opening the bird has gone into, such as a hollow tree's broken top: drawn only above it. Null outside. */
   rim: Vec | null = null;
   /** The flock this bird is in when the Flock setting is on, else null. */
@@ -365,6 +372,7 @@ export abstract class Bird {
     this.current = this.last = key;
     this.aim = null;
     this.walkingTo = null;
+    this.depthTo = 0;
     const spec = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec;
     this.foods = spec ? foodsIn(spec, this.world.habitat.id) : [];
     // Feeding ends any peek, and none start until it is over. An animal of a kind the bird eats that
@@ -568,6 +576,8 @@ export abstract class Bird {
     if (this.turn) this.pose.facing = this.turn.to;
     const done = this.script.next(dt).done;
     this.rollOver(dt);
+    const drift = (this.airborne ? 4 : this.pose.stride ? 1.5 : 0) * dt;
+    this.depth += clamp(this.depthTo - this.depth, -drift, drift);
     if (this.ecology.tailWag) this.wagTail(dt, this.ecology.tailWag);
     if (done) {
       this.world.feeders.delete(this);
@@ -747,7 +757,8 @@ export abstract class Bird {
    * so the flock rolls along the food in one direction until its front reaches the far end. `spacing` is body lengths
    * between neighbours walking, `landing` how far in front of the leading bird a leap comes down.
    * `step(true)` may take the one hidden animal the scene draws, so only the bird that leads gets true.
-   * With `leaps` false nobody flies: the whole flock walks across, `stride` body lengths at a time (at most).
+   * With `leaps` false nobody flies: the whole flock walks across, `stride` body lengths at a time (at most), three
+   * deep (see depth), so that neighbours along x are not side by side and each bird shows.
    */
   protected *rollAcross(step: (find: boolean) => Script, spacing = 0.55, landing = 0.8, { leaps = true, stride = 0.4 }: { leaps?: boolean; stride?: number } = {}): Script {
     const f = this.flock;
@@ -773,6 +784,7 @@ export abstract class Bird {
     const ahead = clamp((Math.abs(b - a) - g * n) / 5, size * 0.5, size * landing);
     const order = [...f.birds].sort((p, q) => p.pos.x * dir - q.pos.x * dir);
     const home = start + dir * g * order.indexOf(this);
+    if (!leaps) this.depthTo = (order.indexOf(this) % 3) * size * 0.3;
     // Walking, each bird goes on to its own place in the row at the far end.
     const stop = (end - dir * (ahead + g * (n - order.indexOf(this)))) * dir;
     const done = () => (leaps ? Math.max(...spots()) + ahead > end * dir : this.pos.x * dir > stop - 0.5);

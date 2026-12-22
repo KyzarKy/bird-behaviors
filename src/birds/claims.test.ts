@@ -2658,6 +2658,22 @@ describe('American Pipit (research/birds/motacillidae.md)', () => {
       });
       expect(new Set(ways).size, 'all one way').toBe(1);
       const ups = birds.map((b) => b.rows[flushOf(b.rows).up].t);
+      // Three deep on the field, and no two read as one: once they are all down, no two birds are drawn
+      // less than MIN_GAP apart, all but a moment of the time.
+      const down = Math.max(...birds.map((b) => { let i = flushOf(b.rows).up - 1; while (i > 0 && b.rows[i - 1].state === 'ground') i--; return b.rows[i].t; }));
+      let stacked = 0;
+      let all = 0;
+      birds[0].rows.forEach((r, i) => {
+        if (r.t < down || r.t > Math.min(...ups)) return;
+        for (const [k, a] of birds.entries())
+          for (const b of birds.slice(k + 1)) {
+            const [p, q] = [a.rows[i], b.rows[i]];
+            all++;
+            if (Math.hypot(p.x - q.x, p.depth - q.depth) < MIN_GAP * size) stacked++;
+          }
+      });
+      expect(all).toBeGreaterThan(0);
+      expect(stacked / all, 'share of pairs that read as one').toBeLessThan(0.002);
       expect(Math.max(...ups) - Math.min(...ups), 'up within a moment of each other, seconds').toBeLessThan(2.5);
       const at = birds.map((b) => b.rows.at(-1)!.x).sort((a, b) => a - b);
       expect(Math.min(...at.slice(1).map((x, i) => x - at[i])), 'room between them').toBeGreaterThanOrEqual(MIN_GAP * size);

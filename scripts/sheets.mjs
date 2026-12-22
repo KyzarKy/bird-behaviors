@@ -64,7 +64,7 @@ for (const [name, scene, key] of todo) {
       const { behaviorsOf } = await import('/src/birds/core/reflect.ts');
       const { HABITATS, World, STAGE, peekSpot } = await import('/src/birds/core/World.ts');
       const { foodsIn, FOODS } = await import('/src/birds/core/food.ts');
-      const { drawBird } = await import('/src/render/drawBird.ts');
+      const { drawBirds } = await import('/src/render/drawBird.ts');
       const { Flock } = await import('/src/birds/core/Flock.ts');
       const { seededRandom } = await import('/src/birds/core/seed.ts');
       const { runTraced } = await import('/src/birds/core/trace.ts');
@@ -137,10 +137,7 @@ for (const [name, scene, key] of todo) {
       const scene_ = (ctx) => {
         drawBackdrop(ctx, bird.world);
         drawFoodBack(ctx, bird.world);
-        for (const b of birds) {
-          drawBird(ctx, b);
-          for (const o of b.party) drawBird(ctx, o);
-        }
+        drawBirds(ctx, birds);
         drawFoodFront(ctx, bird.world);
         drawForeground(ctx, bird.world);
       };

@@ -195,7 +195,7 @@ export function drawFoodBack(ctx: Ctx, world: World) {
     const prey = q && PREY[q.kind];
     if (!q || !prey) continue;
     ctx.save();
-    ctx.translate(q.x, q.y);
+    ctx.translate(q.x, q.y - (q.depth ?? 0));
     prey(ctx, world.time, world, q.facing);
     ctx.restore();
   }

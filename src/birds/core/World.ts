@@ -124,6 +124,8 @@ export interface Prey extends Vec {
   by?: Bird;
   /** The way a chased fish swims, 1 right. */
   facing?: 1 | -1;
+  /** Bird.depth of the bird after it: drawn that much lower. */
+  depth?: number;
 }
 
 /**
@@ -207,9 +209,9 @@ export class World {
   /** A bird took some at `at`: the nearest piece within reach goes, and so does the animal it was after. */
   eat(kind: FoodKind, at: Vec, by?: Bird) {
     this.prey = null;
+    if (by) this.release(by);
     const patch = this.food.find((f) => f.kind === kind);
     if (!patch) return;
-    if (by) this.release(by);
     const d = (u: Vec) => Math.hypot(u.x - at.x, u.y - at.y);
     const piece = patch.units.filter((u) => !u.gone && d(u) < REACH).sort((a, b) => d(a) - d(b))[0];
     if (piece) {
@@ -218,13 +220,13 @@ export class World {
     }
   }
 
-  /**
-   * `by`'s behavior is over: what it took goes back, and what it put down or flushed with it. With no bird
   /** The animal of its own `by` was after in a flock is gone. */
   release(by: Bird) {
     this.chased = this.chased.filter((q) => q.by !== by);
   }
 
+  /**
+   * `by`'s behavior is over: what it took goes back, and what it put down or flushed with it. With no bird
    * given, everything does. In a flock each bird only undoes its own.
    */
   restore(by?: Bird) {
