@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Flock, FLOCK_ZOOM } from '../birds/core/Flock';
 import { STAGE } from '../birds/core/World';
-import { drawBird } from '../render/drawBird';
+import { drawBirds } from '../render/drawBird';
 import { drawFoodBack, drawFoodFront } from '../render/drawFood';
 import { drawBackdrop, drawForeground } from '../render/drawWorld';
 import { withRandom } from '../birds/core/seed';
@@ -100,10 +100,7 @@ export function Stage({ flock, closeUp, onBehaviorChange, rand, playback }: Prop
       ctx.setTransform(k, 0, 0, -k, w / 2 - cam.x * k, h / 2 + cam.y * k);
       drawBackdrop(ctx, world);
       drawFoodBack(ctx, world);
-      for (const b of flock.birds) {
-        drawBird(ctx, b);
-        for (const other of b.party) drawBird(ctx, other);
-      }
+      drawBirds(ctx, flock.birds);
       drawFoodFront(ctx, world);
       drawForeground(ctx, world);
 

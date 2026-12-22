@@ -14,7 +14,7 @@ export abstract class Pandionidae extends Accipitriformes {
     rank: 'family',
     name: 'Pandionidae',
     common: 'Osprey',
-    note: 'One species, found on every continent but Antarctica. It eats only live fish. Spiny pads under the toes, an outer toe that swings backward and nostrils that close let it plunge feet-first and hold a slippery fish.',
+    note: 'One species, found on every continent but Antarctica. It eats almost nothing but fish. Spiny pads under the toes, an outer toe that swings backward and nostrils that close let it plunge feet-first and hold a slippery fish.',
   };
 
   static override flight: Partial<FlightProfile> = {
@@ -27,6 +27,8 @@ export abstract class Pandionidae extends Accipitriformes {
     flapRate: 4,
     flapDuty: 0.6,
     cyclePeriod: 3,
+    // Set wings held above horizontal [AU].
+    setWing: 0.35,
   };
 
   static override ecology: Partial<Ecology> = { perches: ['post', 'treetop'], gait: 'walk', groundSpeed: 2, posture: 0.5 };
@@ -36,9 +38,12 @@ export abstract class Pandionidae extends Accipitriformes {
       eats: 'baitfish',
       label: 'Hover and plunge',
       needs: 'water',
-      cue: 'Flies a slow search line 50 feet over the water, stops and hovers with the bill pointing down, then drops feet-first into a big splash and often goes in to the body. It climbs out, shakes like a dog in midair and carries the fish head-first. A Bald Eagle’s strike is a dry snatch from the surface.',
+      cue: 'Flies slowly 30 to 100 feet over the water, stops and hovers with its legs dangling, then dives. At the last second it throws its wings back and its feet forward and hits the water feet-first in a big splash, often going right under. It rises heavily, shakes like a dog in midair and carries the fish head-first, one foot ahead of the other. A Bald Eagle’s strike is a dry snatch from the surface.',
     },
   };
+
+  /** How high over the water it searches and hovers, in the scene. */
+  protected searchHeight = 32;
 
   override forage(): Script {
     return this.plungeDive();
@@ -47,17 +52,30 @@ export abstract class Pandionidae extends Accipitriformes {
   *plungeDive(): Script {
     const water = this.world.habitat.water;
     if (!water) return;
-    const x = clamp(this.preySpot({ x: water.from + rand(12, 26), y: 0 }).x, water.from + 6, 94);
-    const dir = this.pos.x < x ? 1 : -1;
-    yield* this.flyTo({ x: x - dir * 10, y: 15 }, { land: false });
-    yield* this.flyTo({ x, y: 14 }, { land: false, speed: 0.5 });
-    yield* this.hoverFor(2.5, { aim: -0.9 });
-    yield* this.plungeAt(x + dir * 2, { speed: 1.7, depth: 1 });
-    yield* this.flyTo({ x: x + dir * 6, y: 9 }, { land: false });
-    // A shake in the air to throw off the water, with the fish held head-first.
-    const p = this.pose;
-    yield* this.tween(0.6, (t) => (p.roll = 0.35 * Math.sin(t * Math.PI * 6)));
-    p.roll = 0;
+    // Where it goes in: at the fish, or out where the water is deep enough to go right under.
+    const x = clamp(this.preySpot({ x: water.from + rand(24, 26), y: 0 }).x, water.from + 24, water.from + 26);
+    // The search: one slow pass over the water high up (30 to 100 ft [WM]; heights in the scene are relative), round in
+    // a level turn, and back to where it saw the fish.
+    const y = this.searchHeight;
+    yield* this.flyTo({ x: water.from + 4, y }, { land: false });
+    yield* this.flyTo({ x: 88, y }, { land: false, speed: 0.42 });
+    yield* this.swingRound(3.5, false, 0.42);
+    yield* this.flyTo({ x: x + 3, y: y - 1 }, { land: false, speed: 0.4 });
+    // Hangs there "fanning its wings and letting its legs dangle" [WM].
+    yield* this.hoverFor(2.5, { aim: -0.9, feet: 1 });
+    // Dives between 45 degrees and nearly vertical [WM]; "at the last second" the wings go back and the talons forward
+    // [POOLE-snippet]; "disappears completely beneath the water with a dramatic splash" [WM].
+    yield* this.plungeAt(x, {
+      speed: 1.7, depth: 4, splash: this.size * 1.3,
+      fold: { sweep: 0.4, raise: 0.55, pitch: -1, twist: 0 },
+      strike: { pitch: -0.1, neck: 0.1, head: -0.6, flap: 0.75, sweep: 0.9, feet: 2 },
+    });
+    // "Rises heavily from the water" [AU]: a moment laboring at the surface, slow deep beats, then the shake.
+    const dir = this.pose.facing;
+    yield* this.heaveOut({ x: this.pos.x + dir * 9, y: 12 });
+    this.stroke = { flapDuty: 1 };
+    yield* this.shakeOff(this.flyTo({ x: this.pos.x + dir * 12, y: 14 }, { land: false, speed: 0.45 }));
+    this.stroke = {};
     yield* this.toPerch();
     for (let i = 0; i < 3; i++) yield* this.peck(1, 1.2);
     yield* this.relax();
@@ -78,7 +96,7 @@ export class Osprey extends Pandion {
     rank: 'species',
     name: 'Pandion haliaetus',
     common: 'Osprey',
-    note: 'White below with a dark eye stripe and a brown necklace, and a kink at the wrist in flight. Summer only: arrives in April, fishes Discovery Bay and the Gardiner shoreline, and is gone by October.',
+    note: 'Dark above and white below, with a dark eye stripe and long, narrow wings kinked at the wrist in flight. The female has a streaked necklace. Summer only: arrives in late March or early April, fishes Discovery Bay and the Gardiner shoreline, and is mostly gone by October.',
   };
 
   static override ecology: Partial<Ecology> = { scenes: { yard: 1 },
@@ -93,6 +111,7 @@ export class Osprey extends Pandion {
     headSize: 0.6,
     tailLength: 0.3,
     wingSpan: 2.9,
+    wingShape: 'kinked',
     legLength: 0.15,
     body: '#4a382a',
     belly: '#f6f3ec',

@@ -149,8 +149,8 @@ export interface Look {
   gape?: number;
   /** Outline of the open wing: unset is the broad default; 'pointed' is long and tapering to a point swept back (a large gull's);
    * 'angled' is long and pointed with a bend at the wrist (a nighthawk's), `wingBar` crossing its outer part, and folds
-   * back over the tail. */
-  wingShape?: 'pointed' | 'angled';
+   * back over the tail; 'kinked' is the same bend with a blunt, fingered tip (an Osprey's), folded like the default. */
+  wingShape?: 'pointed' | 'angled' | 'kinked';
   /** Color of a throat pouch under the bill, for a pelican. */
   pouch?: string;
   beakShape: 'cone' | 'stout' | 'thin' | 'needle' | 'dagger' | 'hook' | 'chisel';

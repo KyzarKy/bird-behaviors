@@ -64,7 +64,7 @@ for (const [name, scene, key] of todo) {
       const { behaviorsOf } = await import('/src/birds/core/reflect.ts');
       const { HABITATS, World, STAGE, peekSpot } = await import('/src/birds/core/World.ts');
       const { foodsIn, FOODS } = await import('/src/birds/core/food.ts');
-      const { drawBird } = await import('/src/render/drawBird.ts');
+      const { drawBirds } = await import('/src/render/drawBird.ts');
       const { Flock } = await import('/src/birds/core/Flock.ts');
       const { seededRandom } = await import('/src/birds/core/seed.ts');
       const { runTraced } = await import('/src/birds/core/trace.ts');
@@ -95,7 +95,7 @@ for (const [name, scene, key] of todo) {
       let peekAt = null;
       let t = 0;
       const eat = bird.world.eat.bind(bird.world);
-      bird.world.eat = (k, at) => (takes.push([+t.toFixed(2), +at.x.toFixed(1), +at.y.toFixed(1)]), eat(k, at));
+      bird.world.eat = (k, at, by) => (takes.push([+t.toFixed(2), +at.x.toFixed(1), +at.y.toFixed(1)]), eat(k, at, by));
 
       // The food's site, the path so far and the takes so far, in world units (`px` is one screen pixel).
       const overlay = (ctx, px, upTo) => {
@@ -137,10 +137,7 @@ for (const [name, scene, key] of todo) {
       const scene_ = (ctx) => {
         drawBackdrop(ctx, bird.world);
         drawFoodBack(ctx, bird.world);
-        for (const b of birds) {
-          drawBird(ctx, b);
-          for (const o of b.party) drawBird(ctx, o);
-        }
+        drawBirds(ctx, birds);
         drawFoodFront(ctx, bird.world);
         drawForeground(ctx, bird.world);
       };

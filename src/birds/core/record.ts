@@ -17,6 +17,8 @@ export interface BirdFrame {
   species: string;
   variant: Variant;
   size: number;
+  /** Missing in recordings made before birds had a depth. */
+  depth?: number;
   pos: Vec;
   airborne: boolean;
   pose: Pose;
@@ -85,12 +87,12 @@ export const recorder = {
       food: w.food.map((f) => ({ kind: f.kind, gone: f.units.map((u) => u.gone), flushed: f.flushed, away: f.away })),
       peek: w.peek && { ...w.peek },
       prey: w.prey && { kind: w.prey.kind, x: w.prey.x, y: w.prey.y, facing: w.prey.facing },
-      chased: w.chased.map((q) => ({ kind: q.kind, x: q.x, y: q.y, facing: q.facing })),
+      chased: w.chased.map((q) => ({ kind: q.kind, x: q.x, y: q.y, facing: q.facing, depth: q.depth })),
       particles: w.particles.map(({ by: _, ...p }) => ({ ...p })),
       birds: [...new Set(birds)].map((b) => {
         if (!ids.has(b)) ids.set(b, next++);
         const species = (b.constructor as unknown as { taxon: { name: string } }).taxon.name;
-        return { id: ids.get(b)!, species, variant: b.variant, size: b.size, pos: { ...b.pos }, airborne: b.airborne, pose: { ...b.pose }, current: b.current };
+        return { id: ids.get(b)!, species, variant: b.variant, size: b.size, depth: b.depth, pos: { ...b.pos }, airborne: b.airborne, pose: { ...b.pose }, current: b.current };
       }),
     });
     // Trimmed now and then rather than every frame.

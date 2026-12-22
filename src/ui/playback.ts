@@ -60,6 +60,7 @@ export class Playback {
       this.birds.set(b.id, bird);
     }
     bird.size = b.size;
+    bird.depth = b.depth ?? 0;
     bird.pos = { ...b.pos };
     bird.airborne = b.airborne;
     bird.current = b.current;
