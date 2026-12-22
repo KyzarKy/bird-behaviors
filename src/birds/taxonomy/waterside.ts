@@ -158,7 +158,7 @@ export abstract class Alcedinidae extends Coraciiformes {
     rank: 'family',
     name: 'Alcedinidae',
     common: 'Kingfishers',
-    note: 'Plunge-divers. A kingfisher can hover, but only by working hard against its own weight: body hanging steeply, tail fanned, for a few seconds at a time. It cannot back up or stop instantly the way a hummingbird does.',
+    note: 'Plunge-divers. A kingfisher watches the water from a perch or a hover, then dives headfirst for fish.',
   };
 
   static override flight: Partial<FlightProfile> = {
@@ -169,8 +169,12 @@ export abstract class Alcedinidae extends Coraciiformes {
     hover: 0.55,
     glide: 0.2,
     flapRate: 7,
-    flapDuty: 0.75,
+    // Two or three strokes, then a short glide [PGC], at irregular intervals [TAS], uneven [SW].
+    flapBurst: [2, 3],
+    flapDuty: 0.5,
     cyclePeriod: 0.8,
+    // Set wings drawn a little raised, so the glide shows from the side.
+    setWing: 0.35,
   };
 
   static override ecology: Partial<Ecology> = { perches: ['post'], posture: 0.45 };
@@ -178,15 +182,15 @@ export abstract class Alcedinidae extends Coraciiformes {
 
   static override behaviors: BehaviorTable<Alcedinidae> = {
     forage: {
-      eats: 'minnows',
+      eats: 'baitfish',
       label: 'Plunge from a perch',
-      cue: 'Sits over the water staring down, bobs its head, then drops headfirst and goes right under. Back on the perch it beats the fish against the wood before swallowing it head first.',
+      cue: 'Sits over the water staring down, then drops headfirst and goes right under. Back on the perch it whacks the fish against the wood with sideways swings of the head, flips it into the air, and swallows it head first.',
     },
     hoverHunt: {
       eats: 'baitfish',
       label: 'Hover and plunge',
       feeding: true,
-      cue: 'With no perch handy it swings up and hovers 20 to 40 feet over the water, bill pointing straight down at a fish, body nearly vertical, then folds and drops. Compare the hummingbird’s level, effortless hover.',
+      cue: 'Hovers over the water on rapidly beating wings, watching for fish, head held dead still while the wings and tail work, then folds its wings and plunges headfirst.',
     },
   };
 
@@ -196,18 +200,22 @@ export abstract class Alcedinidae extends Coraciiformes {
 
   *plungeDive(): Script {
     yield* this.toPerch();
-    const perch = { ...this.pos };
-    const at = this.preySpot({ x: perch.x + (perch.x < 80 ? 6 : -6), y: 0 });
-    this.pose.facing = at.x > perch.x ? 1 : -1;
-    yield* this.poseTo({ head: -0.7 }, 0.2);
-    for (let i = 0; i < 3; i++) {
-      yield* this.poseTo({ neck: 1.3, tailAngle: 0.5 }, 0.1);
-      yield* this.poseTo({ neck: 0.8, tailAngle: 0 }, 0.12);
-      yield* this.wait(0.3);
+    // A post over water deep enough to go right under, if there is a free one.
+    const deep = (x: number) => this.world.floorY(x) < -this.size;
+    if (!deep(this.pos.x)) {
+      const post = this.findPerch(undefined, 'far');
+      if (post && deep(post.x)) yield* this.flyOver(post);
     }
-    yield* this.plungeAt(at.x);
+    const perch = { ...this.pos };
+    const f = perch.x > 80 ? -1 : 1;
+    const x = f < 0 ? this.pickFish(f, perch.x - 9, perch.x - 3) : this.pickFish(f, 76, 82);
+    this.pose.facing = f;
+    // Staring down at the fish.
+    yield* this.watchFish(x, f, this.poseTo({ head: -0.95, neck: 0.7 }, 0.2));
+    yield* this.watchFish(x, f, this.wait(rand(1.8, 2.6)));
+    yield* this.plungeAt(x, { ...this.dive, exit: perch.x });
     yield* this.flyTo(perch);
-    yield* this.subdue();
+    yield* this.eatFish();
     yield* this.relax();
   }
 
@@ -215,27 +223,25 @@ export abstract class Alcedinidae extends Coraciiformes {
     const water = this.world.habitat.water;
     if (!water) return;
     const home = this.findPerch(undefined, 'near') ?? { ...this.pos };
-    const x = this.preySpot({ x: water.from + rand(16, 24), y: 0 }).x;
-    yield* this.flyTo({ x: x - 5, y: 7 }, { land: false });
-    yield* this.flyTo({ x, y: 12 }, { land: false, speed: 0.6 });
-    yield* this.hoverFor(5, { aim: -1.1 });
-    yield* this.plungeAt(x + this.pose.facing);
+    const f = this.pos.x > 80 ? -1 : 1;
+    const x = this.pickFish(f, 76, 86);
+    yield* this.flyTo({ x: (this.pos.x + x) / 2, y: 11 }, { land: false });
+    // "Hovering high above the water" [SW]; no source gives a figure.
+    yield* this.flyTo({ x, y: 17 }, { land: false, speed: 0.6 });
+    yield* this.watchFish(x, f, this.hoverFor(5, { aim: -1.1, headStill: true }));
+    yield* this.plungeAt(x, { ...this.dive, exit: home.x });
     yield* this.flyTo(home);
-    yield* this.subdue();
+    yield* this.eatFish();
     yield* this.relax();
   }
 
-  /** Headfirst into the water. Comes up with a fish a little more than half the time. */
+  /** Wings folded, headfirst and right under [TAS, BW]. */
+  private readonly dive = { fold: { sweep: 1, raise: 0, pitch: -1.3, twist: 0, shut: true }, under: true };
 
-
-  /** Beat the fish on the perch, then swallow it. */
-  protected *subdue(): Script {
-    for (let i = 0; i < 4; i++) {
-      yield* this.poseTo({ head: 0.5, neck: 1.2 }, 0.1);
-      yield* this.poseTo({ head: -0.9, neck: 0.1 }, 0.07);
-    }
-    yield* this.poseTo({ head: 0.6, neck: 1.1 }, 0.15);
-    this.hold(null);
+  /** The fish whacked on the perch, flipped into the air and swallowed head first [PGC, MDC, RD]. */
+  protected *eatFish(): Script {
+    yield* this.whackCatch(5, { neck: 1.2, head: -1.5, headTurn: 2.2 });
+    yield* this.flipAndSwallow();
   }
 }
 
@@ -253,18 +259,38 @@ export abstract class Megaceryle extends Alcedinidae {
   static override behaviors: BehaviorTable<Megaceryle> = {
     patrol: {
       label: 'Patrol, rattling',
-      cue: 'Flies low and direct along the shore with oddly uneven wingbeats, rattling as it goes. You will hear this bird before you see it.',
+      cue: 'Flies low and direct along the shore in uneven bursts, two or three wingbeats then a short glide, rattling as it goes. You will often hear this bird before you see it.',
     },
   };
 
   *patrol(): Script {
-    const next = this.findPerch(undefined, 'far');
-    if (!next) return;
-    this.say(this.ecology.call, 3);
-    yield* this.flyTo({ x: (this.pos.x + next.x) / 2, y: 4 }, { land: false });
-    yield* this.flyTo(next);
+    yield* this.callThrough(this.shoreRun());
     yield* this.poseTo({ tailAngle: 0.5, crest: 1 }, 0.1);
     yield* this.relax(0.3);
+  }
+
+  /**
+   * One long run low along the shore, wingtips near the surface [PGC], between a post out on the water and the snag at
+   * the other end of the beach ("a high snag" [AU]). From the inner post it first goes out to the end of the water and turns.
+   */
+  private *shoreRun(): Script {
+    // Below its cruising speed, or the run would be over in a moment: the scene is short.
+    const low = { land: false, speed: 0.75 };
+    if (this.pos.x < 58) {
+      const post = this.findPerch(['post'], 'far');
+      yield* this.flyTo({ x: 46, y: 3.6 }, low);
+      yield* this.flyTo({ x: 80, y: 2.4 }, low);
+      return void (yield* post ? this.flyTo(post) : this.settle());
+    }
+    if (this.pos.x < 80) {
+      yield* this.flyTo({ x: 78, y: 2.4 }, low);
+      yield* this.flyTo({ x: 89, y: 2.4 }, low);
+      yield* this.swingRound(5);
+    }
+    yield* this.flyTo({ x: 72, y: 2.4 }, low);
+    yield* this.flyTo({ x: 46, y: 3.6 }, low);
+    const snag = this.findPerch(['snag'], 'near');
+    yield* snag ? this.flyTo(snag) : this.settle();
   }
 }
 

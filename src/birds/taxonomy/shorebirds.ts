@@ -1083,13 +1083,18 @@ export abstract class Actitis extends Scolopacidae {
 
   // Short glides on bowed wings between bursts of shallow, stiff beats, low over the water.
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 11, glide: 0.35, flapRate: 11, flapDuty: 0.7, cyclePeriod: 0.5, ceiling: 6 };
-  static override ecology: Partial<Ecology> = { flockSize: 1, perches: ['log', 'rock'], gait: 'walk', groundSpeed: 5, posture: 0.15 };
+  static override ecology: Partial<Ecology> = { flockSize: 1, perches: ['log', 'rock'], gait: 'walk', groundSpeed: 5, posture: 0.15, headBob: true, rearBob: 0.17 };
   static override look: Partial<Look> = { legLength: 0.22, tailLength: 0.35, wingSpan: 1.9, beakLength: 0.9 };
 
   static override behaviors: BehaviorTable<Actitis> = {
+    forage: {
+      eats: ['wrack', 'swarm', 'sandCritters'],
+      label: 'Pick, stalk and dash',
+      cue: 'Teeters along the shore, picking insects and small crabs off the ground and out of the shallows. On open flats it crouches low, stalks slowly, then dashes forward to grab one, and it snaps flying insects out of the air.',
+    },
     teeter: {
       label: 'Teeter',
-      cue: 'The rear half pumps up and down about three times a second, whether feeding, standing or alarmed. Other sandpipers do not do this constantly; a bobbing tail at the water’s edge is nearly enough to name it.',
+      cue: 'Bobs the rear half of its body and its tail up and down constantly as it walks along the water’s edge, nodding as it goes. The teetering is a good way to identify it.',
     },
   };
 
@@ -1098,31 +1103,68 @@ export abstract class Actitis extends Scolopacidae {
     this.pose.flap *= 0.35;
   }
 
-  protected *teeterFor(seconds: number): Script {
-    const p = this.pose;
-    const rest = this.restingPose();
-    for (let t = 0; t < seconds; ) {
-      t += yield;
-      const s = Math.sin(t * 18);
-      p.pitch = rest.pitch - 0.1 + 0.22 * s;
-      p.tailAngle = rest.tailAngle + 0.3 * s;
-    }
-  }
-
+  /** Up and down the water's edge with short stops. The rear bobs all along (ecology.rearBob). */
   *teeter(): Script {
-    yield* this.toGround();
-    yield* this.teeterFor(4);
+    const edge = edgeOf(this.world.habitat.water);
+    for (let i = 0; i < 6; i++) {
+      // Between the wet sand and the shallows.
+      const x = i % 2 ? this.wadeMax() - rand(0, 0.5) : edge - rand(1.5, 2.5);
+      yield* this.travelTo({ x, y: this.restY(x) });
+      // The head held still, so that only the rear is seen to move.
+      yield* this.wait(rand(0.5, 0.9));
+    }
     yield* this.relax();
   }
 
+  /** Insects around the wrack and crabs on the flat, starting with whichever it is nearer (or saw). */
   override *forage(): Script {
-    yield* this.toGround();
-    for (let i = 0; i < 3; i++) {
-      yield* this.moveOnGround(this.foodSpot(5).x);
-      yield* this.teeterFor(1.2);
-      yield* this.peck(1, 0.8);
+    const flatFirst = this.meal?.kind === 'sandCritters';
+    if (flatFirst) yield* this.huntFlat();
+    yield* this.huntWrack(flatFirst);
+    if (!flatFirst) {
+      this.feedOn('sandCritters');
+      yield* this.huntFlat();
     }
-    yield* this.relax();
+  }
+
+  /** Picks insects off the wrack, then snaps one out of the air. */
+  private *huntWrack(goTo: boolean): Script {
+    if (goTo || this.meal?.kind !== 'wrack') this.feedOn('wrack');
+    yield* this.toGround();
+    for (let i = 0; i < 2; i++) {
+      yield* this.moveOnGround(this.foodSpot(6).x);
+      yield* this.peck();
+      // The insect goes down before the next.
+      yield* this.lookAround(0.7);
+    }
+    this.feedOn('swarm');
+    // Under the swarm, facing the middle of it.
+    const { x } = this.meal!.site;
+    const mid = (x[0] + x[1]) / 2;
+    yield* this.moveOnGround(clamp(this.pos.x, x[0], x[1]));
+    this.pose.facing = this.pos.x < mid ? 1 : -1;
+    yield* this.snapUp();
+  }
+
+  /** Stalks and dashes at a crab on the flat, picks another, and plucks one from the shallows. */
+  private *huntFlat(): Script {
+    yield* this.toGround();
+    // Too near for a stalk: off to the far end of the flat first.
+    const crab = this.foodSpot(20).x;
+    if (Math.abs(crab - this.pos.x) < 9) yield* this.moveOnGround(crab < 51 ? 57.5 : 42);
+    yield* this.stalkAndDash(20);
+    yield* this.lookAround(0.7);
+    yield* this.moveOnGround(this.foodSpot(5).x);
+    yield* this.peck();
+    yield* this.lookAround(0.5);
+    // One on the bottom of the shallows: it sees it, wades out to it and plucks it.
+    const x = this.wadeMax();
+    const at = x + this.groundReach;
+    this.reveal({ x: at, y: this.world.floorY(at) });
+    this.pose.facing = 1;
+    yield* this.wait(0.3);
+    yield* this.moveOnGround(x);
+    yield* this.seize(this.world.floorY(at));
   }
 }
 

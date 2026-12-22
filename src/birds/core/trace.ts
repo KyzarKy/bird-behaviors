@@ -18,6 +18,8 @@ export interface TraceRow {
   speed: number;
   state: TraceState;
   pitch: number; rotation: number; roll: number; neck: number; neckExt: number; head: number; headThrust: number;
+  /** The head turned about the neck (Pose.headTurn), and how far a catch held head first has gone down (Pose.swallow). */
+  headTurn: number; swallow: number;
   crouch: number; wings: 'folded' | 'open'; flap: number; facing: number; stride: number;
   /** Running on the water's surface, feet slapping (Pose.patter, 0..1). */
   patter: number;
@@ -33,12 +35,18 @@ export interface TraceRow {
   tongue: number; tongueSide: number;
   /** Wings swept back toward the tail (0..1) and the pouch swollen with water (0..1). */
   sweep: number; throat: number;
+  /** The legs in flight (Pose.feet: 0 tucked, 1 dangling, 2 thrust forward) and where the talons are. */
+  feet: number; foot: [number, number];
   /** The near wing lowered and the far wing raised by this much flap (Pose.wingTilt): a teeter, or wings held out to either side. */
   wingTilt: number;
   /** Where the tip of the open near wing is drawn (Bird.wingTip), null folded. */
   wingTip: [number, number] | null;
   /** How much of the shoulder patch shows (Pose.epaulet: 0 the edge only, 1 raised in full) and how fluffed out the bird is (Pose.puff). */
   epaulet: number; puff: number;
+  /** The wings lying out on the ground (Pose.drape). */
+  drape: number;
+  /** The words in the bubble over it (Pose.speech): a call, or a sound its wings make. */
+  speech: string | null;
   /** How far the eye is shut (Pose.eyeShut, 0..1). */
   eyeShut: number;
   /** One leg drawn up, standing on the other (Pose.legUp, 0..1). */
@@ -148,20 +156,20 @@ export class Tracer implements BirdTrace {
       this.peakAlt = -Infinity;
     }
     this.peakAlt = Math.max(this.peakAlt, alt);
-    const bill = bird.billTip();
+    const bill = bird.billTip(), foot = bird.footTip();
     const w = bird.world;
     const at = w.chased.find((q) => q.by === bird) ?? (w.prey?.by === bird ? w.prey : null);
     const dt = this.rows.length ? t - this.rows[this.rows.length - 1].t : 0;
     const speed = dt > 0 ? Math.hypot(x - this.last.x, bird.pos.y - this.last.y) / dt : 0;
     this.rows.push({
       t: r2(t), x: r2(x), y: r2(bird.pos.y), depth: r2(bird.depth), alt: r2(alt), speed: r2(speed), state: s, ...pose,
-      roll: r2(p.roll), neckExt: r2(p.neckExt), headThrust: r2(p.headThrust), stride: r2(p.stride), patter: r2(p.patter),
+      roll: r2(p.roll), neckExt: r2(p.neckExt), headThrust: r2(p.headThrust), headTurn: r2(p.headTurn), swallow: r2(p.swallow), stride: r2(p.stride), patter: r2(p.patter),
       inside: r2(bird.rim ? Math.max(0, bird.rim.y - bird.pos.y) : 0),
       kick: r2(Math.abs(p.kickNear) > Math.abs(p.kickFar) ? p.kickNear : p.kickFar),
       crest: r2(p.crest), tailAngle: r2(p.tailAngle), tailFan: r2(p.tailFan), beakOpen: r2(p.beakOpen),
       carry: p.carry ?? null, underfoot: p.underfoot, bill: [r2(bill.x), r2(bill.y)],
       tongue: r2(p.tongue * (bird.look.tongueReach ?? 0) * (bird.size / bird.look.length)), tongueSide: r2(p.tongueSide),
-      sweep: r2(p.sweep), throat: r2(p.throat), wingTilt: r2(p.wingTilt), wingTip: p.wings === 'open' ? [r2(bird.wingTip().x), r2(bird.wingTip().y)] : null, epaulet: r2(p.epaulet), puff: r2(p.puff), eyeShut: r2(p.eyeShut), legUp: r2(p.legUp), eggs: bird.world.particles.filter((q) => q.kind === 'egg').map((q) => r2(q.x)), bank: r2(p.bank), wash: bird.world.surf > 0 ? r2(bird.world.wash) : null,
+      sweep: r2(p.sweep), feet: r2(p.feet), foot: [r2(foot.x), r2(foot.y)], throat: r2(p.throat), wingTilt: r2(p.wingTilt), wingTip: p.wings === 'open' ? [r2(bird.wingTip().x), r2(bird.wingTip().y)] : null, epaulet: r2(p.epaulet), puff: r2(p.puff), drape: r2(p.drape), speech: p.speech, eyeShut: r2(p.eyeShut), legUp: r2(p.legUp), eggs: bird.world.particles.filter((q) => q.kind === 'egg').map((q) => r2(q.x)), bank: r2(p.bank), wash: bird.world.surf > 0 ? r2(bird.world.wash) : null,
       splash: r2(Math.max(0, ...bird.world.particles.filter((q) => q.kind === 'splash').map((q) => q.y))),
       prey: at ? [r2(at.x), r2(at.y)] : null,
       leaping: bird.world.particles.filter((q) => q.kind === 'fish').length,

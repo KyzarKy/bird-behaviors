@@ -1,10 +1,18 @@
 # Osprey (Pandionidae)
 Sources used: BirdWeb [BW]; Audubon Guide [AU]; Birds of the World free intro [BOW]; The Peregrine Fund [PF]; Minnesota DNR [MNDNR]; Wingmasters (raptor education) [WM]; Poole, *Return of the Osprey* (Cornell Univ. Press), search snippet only [POOLE-snippet]. Full list at the end.
-Last researched: 2026-12-10, for roadmap item 2 (animations match descriptions).
+Last researched: 2026-12-21 (notes; the rest 2026-12-10), for roadmap item 2 (animations match descriptions).
 
 Not found in any source read: wingbeat rate in numbers; hover duration in seconds; bill/head angle during the hover; splash size in numbers; time under water; how long or how many times the midair shake lasts. Could not read: Hawk Mountain, Chesapeake Bay Program, Mass Audubon (all 403); All About Birds (403, for the browser); Poole's "Fishing" chapter on Manifold (404 on fetch; one sentence seen only in a search snippet); Tim Laman slow-motion dive blog (TLS certificate error); BOW full account (paywalled).
 
 ## Osprey (Pandion haliaetus)
+### Looks, diet and season (added 2026-12-21, for the family and species notes)
+- Breast and belly "mostly white, with some dark streaks"; face "bisected by a dark eye-stripe" [BW]. Dark back, "black wrist patches" below [AU]. Upperparts dark brown, underparts white; the streaked "necklace" is the female's [WM].
+- Diet: "Almost entirely fish", rarely small mammals, birds or reptiles [AU]; the same in [BW]; [PF] adds frogs and crustaceans. So "only fish" is too strong.
+- Feet: spicules under the toes [WM]; the toes can be held two forward and two back [BW, PF]. Nostrils close under water [WM, PF]. Every continent except Antarctica [WM, PF].
+- Washington: returns "in late March or early April; most of the population leaves in August or September" [BW].
+- Dive angle: from 45 degrees to nearly vertical [WM]. Eats the fish on a high perch [PF].
+- App use: dives from high on the stage (heights are relative), about 5 across in 30 down, nearly vertical. The plunge always goes right under, since [WM] says "often" and there is one plunge per run.
+
 ### Flight
 - "long wings, which are bent at the wrist"; "most often confused with gulls"; "Ospreys have a bounce to their flight that gulls lack" [BW].
 - "They fly with slow wing-beats interspersed with glides" [BW].

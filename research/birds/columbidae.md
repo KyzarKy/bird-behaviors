@@ -164,6 +164,20 @@ Description now: "Tips over onto one side on open ground, one wing lifted and th
 - Feed as a flock: small flocks to feed and roost outside the nesting season [MD-PGC]; post-breeding flocks July-August [MD-BW]; flocks "of a few to 20 or more birds" [MD-PGC]. "Heads bobbing" and "claps up all at once": no Mourning Dove source found; startled doves take off with loud wing-whistles [MD-CO08], not claps.
 - Wheel around together: no source found for synchronized wheeling or flashing in this species.
 
+### Third pass and what the app uses (2026-12-21)
+- Walk: "walking with mincing steps and bobbing their heads as they look for food" [MD-MA]. This is the species source for the head bob the second pass lacked.
+- Flight: "fly straight and fast on whistling wings" [MD-MA].
+- Display: he starts from his perch and glides downward in a spiral with the wings held stiffly [MD-NPSM]. That page also has him clap his wings; [MD-AU] has "noisy wingbeats". The cue says noisy wingbeats.
+- Plumage: "mostly plain, with black spots on its wings"; "Long, pointed tail shows white spots along the edge in flight" [MD-AU]; tail "bordered in white" [MD-NPSM].
+- Do not scratch: also [MD-NC] and Celebrate Urban Birds ("don't scratch at the ground").
+- Sunbathing, Hauser 1957 (read this time): lists the Mourning Dove among species seen sunbathing, without describing its posture. The Common Ground-Dove spread its wings, partly fanned its tail, raised its body feathers, stayed 15 minutes and never leaned far to one side. A sunbathing bird draws others in to join it. So belly down with both wings out ([MD-BN]) stays; the lean and the raised wing have no species source.
+- Still not found: a flock wheeling together (the app no longer offers it for this species), where a flushed flock goes, a climb height for the display (the app's 30 units is a drawing choice).
+- App: every cue is a Zenaida override in `src/birds/taxonomy/yardbirds.ts`.
+- [MD-MA] Mass Audubon, Mourning Doves, https://www.massaudubon.org/nature-wildlife/birds/mourning-doves, accessed 2026-12-21
+- [MD-NPSM] National Park Service, Mississippi NRRA, Mourning Dove, https://www.nps.gov/miss/learn/nature/birdsmour.htm, accessed 2026-12-21
+- [MD-NC] N.C. Wildlife Resources Commission, Mourning Dove profile (PDF), https://ncwildlife.gov/media/1867/open, accessed 2026-12-21
+- Hauser, D. C. 1957. Some observations on sun-bathing in birds. Wilson Bulletin 69:78-90, https://archive.org/download/biostor-199807/biostor-199807.pdf, accessed 2026-12-21
+
 ### For the browser (All About Birds)
 - Sunbathing posture (one side vs belly down, one wing vs both, duration): https://www.allaboutbirds.org/guide/Mourning_Dove/lifehistory and /overview
 - Display flight: climb height, glide shape, tail spread, whether the display wing noise is a whistle: https://www.allaboutbirds.org/guide/Mourning_Dove/lifehistory
