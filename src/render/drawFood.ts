@@ -165,12 +165,12 @@ const BACK: Record<FoodKind, Draw> = {
 
 export function drawFoodBack(ctx: Ctx, world: World) {
   for (const f of world.food) BACK[f.kind](ctx, f, world);
-  const q = world.prey;
-  const prey = q && PREY[q.kind];
-  if (q && prey) {
+  for (const q of [world.prey, ...world.chased]) {
+    const prey = q && PREY[q.kind];
+    if (!q || !prey) continue;
     ctx.save();
     ctx.translate(q.x, q.y);
-    prey(ctx, world.time, world);
+    prey(ctx, world.time, world, q.facing);
     ctx.restore();
   }
   const p = world.peek;
@@ -339,7 +339,7 @@ export const PEEKS: Partial<Record<FoodKind, PeekDraw>> = {
   },
 };
 
-type PreyDraw = (ctx: Ctx, time: number, world: World) => void;
+type PreyDraw = (ctx: Ctx, time: number, world: World, facing?: 1 | -1) => void;
 
 /**
  * The one animal a bird is hunting, drawn where it is (the context is already moved there) until the
@@ -396,8 +396,8 @@ export const PREY: Partial<Record<FoodKind, PreyDraw>> = {
     ctx.scale(3, 3);
     fly(ctx, time * 40);
   },
-  minnows: (ctx, time) => fish(ctx, time, 1),
-  baitfish: (ctx, time) => fish(ctx, time, 1.2),
+  minnows: (ctx, time, _w, facing) => fish(ctx, time, 1, facing),
+  baitfish: (ctx, time, _w, facing) => fish(ctx, time, 1.2, facing),
   voles(ctx, time) {
     ctx.translate(Math.sin(time * 1.2) * 0.4, 0.3);
     ctx.scale(2, 2);
@@ -410,10 +410,10 @@ export const PREY: Partial<Record<FoodKind, PreyDraw>> = {
   },
 };
 
-/** A small silver fish swimming, its tail beating. */
-function fish(ctx: Ctx, time: number, length: number) {
-  ctx.translate(Math.sin(time * 1.3) * 0.5, Math.sin(time * 2.1) * 0.15);
-  ctx.scale(Math.cos(time * 1.3) > 0 ? length : -length, length);
+/** A small silver fish, its tail beating: milling about, or with `facing` swimming straight that way. */
+function fish(ctx: Ctx, time: number, length: number, facing?: number) {
+  if (!facing) ctx.translate(Math.sin(time * 1.3) * 0.5, Math.sin(time * 2.1) * 0.15);
+  ctx.scale((facing ?? Math.cos(time * 1.3)) > 0 ? length : -length, length);
   const beat = Math.sin(time * 14) * 0.12;
   oval(ctx, '#c9d3da', 0.5, 0.16);
   oval(ctx, '#7f8e99', 0.42, 0.06, -0.02, 0.07);

@@ -53,7 +53,7 @@ export abstract class Gaviiformes extends Bird {
   };
 
   static override ecology: Partial<Ecology> = { habitat: 'beach', perches: [], gait: 'walk', groundSpeed: 2.5, swims: true, posture: 0.03 };
-  static override look: Partial<Look> = { build: 0.75, neckLength: 0.3, legLength: 0.04, tailLength: 0.08, wingSpan: 1.5, headSize: 0.6, beakShape: 'dagger', beakLength: 1.3, legsTrail: true, feetTrail: 0.1, draft: 0.3 };
+  static override look: Partial<Look> = { build: 0.75, neckLength: 0.3, legLength: 0.04, tailLength: 0.08, wingSpan: 1.5, headSize: 0.6, beakShape: 'dagger', beakLength: 1.3, legsTrail: true, feetTrail: 0.13, draft: 0.3 };
 
   static override behaviors: BehaviorTable<Gaviiformes> = {
     fly: {
@@ -124,9 +124,8 @@ export abstract class Gaviidae extends Gaviiformes {
   // Means of 40 s (breeding) to 104-111 s (wintering) in the field for Common Loons, shortened like every dive in the
   // app (research/birds/gaviidae.md); no source compares the other loons.
   protected diveTime = 6;
-  protected diveSpan = 14;
-  protected override chase = 16;
-  protected override surfaceReach = 5;
+  /** How far a chase goes under water before the fish doubles back. */
+  protected diveSpan = 13;
   protected dives = 2;
   /** Head dips before each dive, sitting still. 0: it looks as it swims slowly along, head forward. */
   protected peerDips = 0;
@@ -135,29 +134,38 @@ export abstract class Gaviidae extends Gaviiformes {
     return this.peerDive();
   }
 
-  *peerDive(): Script {
+  /** Each in its own place in a row across the school, where it goes down and comes up, so no two birds merge. */
+  override *feedTogether(): Script {
+    const m = this.mealRange();
+    // Its place taken before anyone moves (see raftTogether).
+    const wet = this.world.swimRange();
+    if (!m || !wet || !this.flock?.on) return yield* this.peerDive();
+    const [lo, hi] = [Math.max(wet[0] + 4, this.box?.x[0] ?? 0), Math.min(wet[1], this.box?.x[1] ?? 100)];
+    const rank = [...this.group].sort((a, b) => a.pos.x - b.pos.x).indexOf(this);
+    // In three waves, every third bird along the row, so some are up while others are down.
+    yield* this.peerDive(this.rowSpot(lo, hi, 0.9).x, (rank % 3) * 2.4);
+  }
+
+  *peerDive(home?: number, wait = 0): Script {
     if (!this.world.habitat.water) return;
-    const range = this.mealRange();
-    // Alone it starts at the near end of the fish, with the school ahead of it; in a flock, at its own place.
-    if (range && !this.flock?.on) {
-      const x = range[0] + rand(0, 3);
-      if (this.afloat) yield* this.moveOnGround(x, 2);
-      else yield* this.flyOver({ x, y: 0 });
-    } else yield* this.toWater();
+    const m = this.mealRange();
+    const inFlock = !!this.flock?.on;
+    // Alone it starts at the near end of the fish, with the school ahead of it.
+    const x = home ?? (inFlock ? this.clearWater(m ? clamp(this.pos.x, ...m) : this.pos.x) : m ? m[0] + rand(0, 3) : null);
+    if (x === null) yield* this.toWater();
+    else if (this.afloat) yield* this.moveOnGround(x, 2, true);
+    else yield* this.flyOver({ x, y: 0 });
+    if (home !== undefined) yield* this.wait(wait + this.stagger);
     // The head pushed forward and partly under, bill in the water.
     const peer = { neck: -0.4, neckExt: 1.15, head: -0.5, pitch: -0.05 };
     for (let i = 0; i < this.dives; i++) {
-      // Toward the far end of the food, so there is a chase in it.
-      const m = this.mealRange();
-      const dir = (m ? (m[0] + m[1]) / 2 > this.pos.x : this.diveDx(1) > 0) ? 1 : -1;
-      if (!this.peerDips) yield* this.swimPeering(dir, peer, [1.8, 2.4]);
+      if (!this.peerDips) yield* this.swimPeering(this.chaseDir(), peer, [1.8, 2.4]);
       for (let k = 0; k < this.peerDips; k++) {
         yield* this.poseTo(peer, 0.25);
         yield* this.wait(rand(0.5, 0.8));
         if (k < this.peerDips - 1) yield* this.relax(0.25);
       }
-      const room = m ? Math.abs((dir > 0 ? m[1] : m[0]) - this.pos.x) : Infinity;
-      yield* this.diveUnder(this.diveTime, dir * Math.min(this.diveSpan, room) * rand(0.7, 1));
+      yield* this.chaseUnder(this.diveTime, inFlock ? 8 : this.diveSpan, inFlock ? (home ?? x!) : undefined);
       yield* this.swallowCatch();
       yield* this.relax(0.2);
     }

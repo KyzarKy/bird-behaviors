@@ -29,6 +29,8 @@ export interface Frame {
   food: { kind: FoodKind; gone: boolean[]; flushed: boolean; away: number }[];
   peek: Peek | null;
   prey: Omit<Prey, 'by'> | null;
+  /** Missing in recordings made before flocks drew every bird's fish. */
+  chased?: Omit<Prey, 'by'>[];
   particles: Omit<Particle, 'by'>[];
   birds: BirdFrame[];
 }
@@ -82,7 +84,8 @@ export const recorder = {
       t: w.time,
       food: w.food.map((f) => ({ kind: f.kind, gone: f.units.map((u) => u.gone), flushed: f.flushed, away: f.away })),
       peek: w.peek && { ...w.peek },
-      prey: w.prey && { kind: w.prey.kind, x: w.prey.x, y: w.prey.y },
+      prey: w.prey && { kind: w.prey.kind, x: w.prey.x, y: w.prey.y, facing: w.prey.facing },
+      chased: w.chased.map((q) => ({ kind: q.kind, x: q.x, y: q.y, facing: q.facing })),
       particles: w.particles.map(({ by: _, ...p }) => ({ ...p })),
       birds: [...new Set(birds)].map((b) => {
         if (!ids.has(b)) ids.set(b, next++);

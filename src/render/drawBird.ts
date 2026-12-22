@@ -487,15 +487,29 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   }
 
   if (flying && k.feetTrail) {
-    const end = -a * (0.8 + 2 * k.tailLength) - k.feetTrail * L;
-    shape(ctx, k.legs, () => {
-      ctx.moveTo(-a * 0.75, -b * 0.2);
-      ctx.lineTo(end, b * 0.12);
-      // The gap between the two feet.
-      ctx.lineTo(end + k.feetTrail * L * 0.45, -b * 0.14);
-      ctx.lineTo(end, -b * 0.4);
-      ctx.closePath();
-    });
+    // Two broad webbed feet side by side on their shanks, clear below the tail and out past its tip.
+    const web = -a * (0.8 + 2 * k.tailLength) - L * 0.01;
+    for (const far of [1, 0]) {
+      const y = -b * (0.62 - 0.26 * far);
+      const x = web - far * L * 0.035;
+      ctx.save();
+      ctx.strokeStyle = k.legs;
+      ctx.lineWidth = L * 0.03;
+      ctx.beginPath();
+      ctx.moveTo(-a * 0.6, -b * 0.45);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+      ctx.restore();
+      const len = k.feetTrail * L;
+      shape(ctx, k.legs, () => {
+        ctx.moveTo(x + L * 0.02, y);
+        ctx.lineTo(x - len, y + len * 0.42);
+        // The webs' edge scalloped between three toes.
+        ctx.quadraticCurveTo(x - len * 0.82, y + len * 0.2, x - len * 1.1, y);
+        ctx.quadraticCurveTo(x - len * 0.82, y - len * 0.2, x - len, y - len * 0.42);
+        ctx.closePath();
+      });
+    }
   } else if (flying && k.legsTrail) {
     ctx.save();
     ctx.strokeStyle = k.legs;

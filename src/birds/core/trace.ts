@@ -37,6 +37,8 @@ export interface TraceRow {
   epaulet: number; puff: number;
   /** Top of the spray from any splash in the scene, above the water surface; 0 with none in the air. */
   splash: number;
+  /** Where the animal this bird is after is drawn (`World.prey`, `World.chased`), null with none. */
+  prey: [number, number] | null;
   /** Small fish in the air over the water, flicking up out of a school at the surface. */
   leaping: number;
   /** Holes cut in the bark (`World.holes`): centre x, y and size w, h of each. */
@@ -121,6 +123,8 @@ export class Tracer implements BirdTrace {
     }
     this.peakAlt = Math.max(this.peakAlt, alt);
     const bill = bird.billTip();
+    const w = bird.world;
+    const at = w.chased.find((q) => q.by === bird) ?? (w.prey?.by === bird ? w.prey : null);
     const dt = this.rows.length ? t - this.rows[this.rows.length - 1].t : 0;
     const speed = dt > 0 ? Math.hypot(x - this.last.x, bird.pos.y - this.last.y) / dt : 0;
     this.rows.push({
@@ -133,6 +137,7 @@ export class Tracer implements BirdTrace {
       tongue: r2(p.tongue * (bird.look.tongueReach ?? 0) * (bird.size / bird.look.length)), tongueSide: r2(p.tongueSide),
       sweep: r2(p.sweep), throat: r2(p.throat), wingTilt: r2(p.wingTilt), epaulet: r2(p.epaulet), puff: r2(p.puff),
       splash: r2(Math.max(0, ...bird.world.particles.filter((q) => q.kind === 'splash').map((q) => q.y))),
+      prey: at ? [r2(at.x), r2(at.y)] : null,
       leaping: bird.world.particles.filter((q) => q.kind === 'fish').length,
       holes: bird.world.holes.map((h) => [r2(h.x), r2(h.y), r2(h.w), r2(h.h)]),
       ...chips(bird),

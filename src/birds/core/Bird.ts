@@ -1360,9 +1360,16 @@ export abstract class Bird {
    * on the ground beside it, or on a free perch if it is perched.
    */
   joinNear(lead: Bird, k: number, gap: number) {
-    const dx = (k % 2 ? -1 : 1) * Math.ceil(k / 2) * gap;
+    const off = (k: number) => (k % 2 ? -1 : 1) * Math.ceil(k / 2) * gap;
+    const dx = off(k);
     const wet = this.world.swimRange();
-    if (lead.afloat && wet) this.pos = { x: clamp(lead.pos.x + dx, ...wet), y: 0 };
+    if (lead.afloat && wet) {
+      // Past the end of the water, on at the other end of the row instead of all on the last spot.
+      const others = (this.flock?.birds ?? []).filter((b) => b !== this);
+      const free = (x: number) => x >= wet[0] && x <= wet[1] && others.every((b) => Math.abs(b.pos.x - x) > gap * 0.5);
+      const place = Array.from({ length: k + 40 }, (_, i) => (i < 40 ? k + i : i - 39)).find((j) => free(lead.pos.x + off(j)));
+      this.pos = { x: clamp(lead.pos.x + off(place ?? k), ...wet), y: 0 };
+    }
     else {
       this.pos = { ...lead.pos };
       const perch = lead.pos.y > 0.05 || lead.airborne ? this.findPerch(undefined, 'near') : null;
@@ -2068,7 +2075,7 @@ export abstract class Bird {
     if (caught) {
       const gap = caught.x - from.x;
       const side = Math.sign(gap) || p.facing;
-      const to = Math.abs(gap) > this.chase ? caught.x - side * (this.chase - 3) : Math.abs(gap) < ahead ? caught.x - side * (ahead + 0.3) : null;
+      const to = Math.abs(gap) > 8 ? caught.x - side * 5 : Math.abs(gap) < ahead ? caught.x - side * (ahead + 0.3) : null;
       if (to !== null && Math.abs(clamp(to, lo, hi) - from.x) > 0.3) {
         yield* this.moveOnGround(clamp(to, lo, hi));
         from = { ...this.pos };
@@ -2165,11 +2172,146 @@ export abstract class Bird {
     yield* this.relax(0.25);
   }
 
+  /**
+   * Slip under and chase a fish, for `seconds`, up again at `up` (unset: a little on from the catch). It sinks forward
+   * without tipping up; the fish flees ahead of the bill, doubles back past the bird, and the bird turns after it and
+   * catches it on the way back. `reach` is how far out the chase goes. In a flock every bird has its own fish.
+   */
+  protected *chaseUnder(seconds: number, reach: number, up?: number): Script {
+    const m = this.mealRange();
+    if (!this.afloat || !m) return yield* this.diveUnder(seconds, this.diveDx(reach));
+    const p = this.pose;
+    this.hold(null);
+    const { floorY } = this.world;
+    const [lo, hi] = this.world.swimRange()!;
+    const x0 = this.pos.x;
+    const bill = Math.abs(this.billTip().x - x0);
+    const seen = this.takeLead();
+    const dir = this.chaseDir();
+    const under = -(this.frame.b * 1.85 + 0.2);
+    // The nearest in it can swim all the way under with its bill toward the shore.
+    const near = this.deepEnough + bill;
+    const swim = (x: number, facing: number, y: number) => Math.max(y, floorY.call(this.world, Math.min(x, x + facing * bill)) + 0.6);
+    // Out as far as leaves the fish water ahead and the catch in the school.
+    const out = dir > 0 ? clamp(Math.max(x0 + reach, m[0] + bill + 3), near + 1, 95 - bill) : clamp(Math.min(x0 - reach, m[1] - bill - 3), near, hi);
+    const back = dir > 0 ? Math.max(out - 5, Math.min(out, Math.max(near, m[0] + bill))) : Math.min(out + 5, Math.max(out, m[1] - bill));
+    const deep = () => Math.min(under, -rand(this.diveDepth * 0.5, this.diveDepth * 0.9));
+    const yOut = swim(out, dir, deep());
+    const yBack = swim(back, -dir, deep());
+    p.facing = dir as 1 | -1;
+    const wet = (x: number, y: number) => clamp(y, floorY.call(this.world, x) + 0.5, -0.8);
+    const first = seen ?? { x: x0 + dir * (bill + 6), y: wet(x0 + dir * (bill + 6), under - 1) };
+    this.aimAt({ x: first.x, y: first.y });
+    const fish = this.world.prey!;
+    if (this.flock?.on) {
+      this.world.prey = null;
+      this.world.chased.push(fish);
+    }
+    const put = (x: number, y: number) => {
+      if (Math.abs(x - fish.x) > 0.01) fish.facing = x > fish.x ? 1 : -1;
+      Object.assign(fish, { x, y: wet(x, y) });
+    };
+    // Sinks forward, head first but near level.
+    const was = { pitch: p.pitch, neck: p.neck, neckExt: p.neckExt, head: p.head };
+    const x1 = x0 + dir * 2.5;
+    const y1 = Math.max(under, floorY.call(this.world, x1) + 0.3);
+    this.world.burst('splash', x0, 0, 1);
+    let clock = 0;
+    const kick = (t: number) => (p.stride = Math.sin((clock + t) * 12));
+    yield* this.tween(0.9, (t) => {
+      this.pos = { x: x0 + (x1 - x0) * t, y: y1 * t * (0.4 + 0.6 * t) };
+      p.pitch = was.pitch + (-0.35 - was.pitch) * t;
+      p.neck = was.neck + (-0.1 - was.neck) * t;
+      p.neckExt = was.neckExt + (1.2 - was.neckExt) * t;
+      p.head = was.head + (-0.3 - was.head) * t;
+      kick(t * 0.9);
+    });
+    clock += 0.9;
+    // Swimming from here to there with the bill level and the fish `gap` ahead of it, closing.
+    const pursue = (secs: number, to: Vec, gap: [number, number], from?: Vec) => {
+      const a = { ...this.pos };
+      const [pitch, neck, head] = [p.pitch, p.neck, p.head];
+      const slope = clamp(Math.atan2(to.y - a.y, Math.abs(to.x - a.x) || 1), -0.5, 0.5);
+      return this.tween(secs, (t) => {
+        this.pos = { x: a.x + (to.x - a.x) * t, y: a.y + (to.y - a.y) * t };
+        const k = Math.min(1, t / 0.25);
+        const tilt = slope * (1 - t * t);
+        p.pitch = pitch + (tilt - pitch) * k;
+        p.neck = neck + (tilt - neck) * k;
+        p.head = head + (tilt - head) * k;
+        kick(t * secs);
+        const tip = this.billTip();
+        const j = from ? Math.min(1, t / 0.4) : 1;
+        const x = tip.x + p.facing * (gap[0] + (gap[1] - gap[0]) * t);
+        const y = tip.y + 0.7 * Math.sin(t * 9.42) * (1 - t);
+        put(from ? from.x + (x - from.x) * j : x, from ? from.y + (y - from.y) * j : y);
+      });
+    };
+    const left = seconds - 0.9 - 0.8 - 1.1;
+    yield* pursue(left * 0.6, { x: out, y: yOut }, [5, 1.5], { x: fish.x, y: fish.y });
+    clock += left * 0.6;
+    // The fish doubles back past it, and it wheels round after it, edge-on as it turns.
+    const f0 = { x: fish.x, y: fish.y };
+    const f1 = { x: out - dir * (bill + 2.5), y: this.billTip().y };
+    yield* this.tween(0.8, (t) => {
+      this.pos.x = out + dir * 1.2 * Math.sin(Math.PI * t);
+      p.roll = 1.45 * Math.sin(Math.PI * t);
+      p.facing = (t < 0.5 ? dir : -dir) as 1 | -1;
+      kick(t * 0.8);
+      put(f0.x + (f1.x - f0.x) * t, f0.y + (f1.y - f0.y) * t - 1.5 * Math.sin(Math.PI * t));
+    });
+    p.roll = 0;
+    clock += 0.8;
+    yield* pursue(left * 0.4, { x: back, y: yBack }, [2.5, 0]);
+    clock += left * 0.4;
+    this.world.chased = this.world.chased.filter((q) => q !== fish);
+    this.take(Infinity);
+    // Up with it.
+    const top = clamp(up ?? back - dir * 7, lo, hi);
+    const { x, y } = this.pos;
+    const [pitch, neck, head] = [p.pitch, p.neck, p.head];
+    if (Math.abs(top - x) > bill) p.facing = top > x ? 1 : -1;
+    const rise = Math.max(1.1, Math.abs(top - x) / 7);
+    yield* this.tween(rise, (t) => {
+      this.pos = { x: x + (top - x) * t, y: y * (1 - t) };
+      p.pitch = pitch * (1 - t) + 0.35 * Math.sin(Math.PI * t);
+      p.neck = neck + (0.6 - neck) * t;
+      p.head = head * (1 - t);
+      kick(t * rise);
+    });
+    this.pos = { x: top, y: 0 };
+    p.stride = 0;
+    this.world.burst('splash', top, 0, 3);
+    if (p.carry) this.holdTimer = 1.2;
+    yield* this.relax(0.25);
+  }
+
+  /** Where the water gets deep enough to swim all the way under. */
+  private get deepEnough(): number {
+    return this.world.habitat.water!.from + (this.frame.b * 1.85 + 0.8) / SHELVE;
+  }
+
+  /** The way chaseUnder will go from here: to the fish it saw, else the way with more deep water. */
+  protected chaseDir(): 1 | -1 {
+    const x = this.pos.x;
+    const seen = this.takeLead();
+    if (seen && Math.abs(seen.x - x) > 3) return seen.x > x ? 1 : -1;
+    return 95 - x >= x - this.deepEnough ? 1 : -1;
+  }
+
+  /** x, or the nearest place beside it with no flockmate on the water within MIN_GAP (a bird surfacing or settling). */
+  protected clearWater(x: number): number {
+    const [lo, hi] = this.world.swimRange()!;
+    const gap = MIN_GAP * this.size + 0.2;
+    const mates = (this.flock?.birds ?? []).filter((b) => b !== this && !b.airborne);
+    for (let d = 0; d < 30; d += 0.3) {
+      for (const at of [x + d, x - d]) if (at >= lo && at <= hi && this.inBoxX(at) === at && mates.every((b) => Math.abs(b.pos.x - at) >= gap)) return at;
+    }
+    return x;
+  }
+
   /** How deep it dives. It works the water from half this down to this, so a deep diver is seen going deep. */
   protected diveDepth = DEEP;
-
-  /** The farthest off it goes under for food, in units; to food farther than that it paddles nearer first. */
-  protected chase = 8;
 
   /** How it swims under water: paddling with its feet (grebes, loons), flying with its wings, or both (guillemots). */
   protected underwaterStroke: 'feet' | 'wings' | 'both' = 'feet';

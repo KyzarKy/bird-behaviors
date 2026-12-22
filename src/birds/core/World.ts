@@ -120,6 +120,8 @@ export function peekSpot(p: Peek, _habitat: Habitat): Vec {
 export interface Prey extends Vec {
   kind: FoodKind;
   by?: Bird;
+  /** The way a chased fish swims, 1 right. */
+  facing?: 1 | -1;
 }
 
 /**
@@ -140,6 +142,8 @@ export class World {
   food: FoodPatch[] = [];
   peek: Peek | null = null;
   prey: Prey | null = null;
+  /** In a flock, the fish each diving bird is chasing (Bird.chaseUnder), drawn like `prey`. */
+  chased: Prey[] = [];
   holes: Hole[] = [];
   /** Birds feeding right now. While any is, no peeks start, so none shows beside the animal one is after. */
   feeders = new Set<Bird>();
@@ -205,6 +209,7 @@ export class World {
       for (const u of f.units) if (mine(u.by)) u.gone = false;
     }
     if (mine(this.prey?.by)) this.prey = null;
+    this.chased = this.chased.filter((q) => !mine(q.by));
     this.holes = this.holes.filter((h) => !mine(h.by));
     // A shell, fish or grasshopper the behavior put down goes with it, and chips it left lying; dust and splashes play out.
     this.particles = this.particles.filter((p) => (isDebris(p.kind) && !p.by) || !mine(p.by));

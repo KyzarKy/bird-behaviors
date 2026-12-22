@@ -657,6 +657,7 @@ const CLAIMS: Claim[] = [
         const going = rows.filter((r) => r.t > d.t - 0.35 && r.t < d.t + 0.6);
         expect(Math.max(...going.map((r) => r.y)), 'no leap').toBeLessThan(0.05);
         expect(Math.max(...going.map((r) => r.neck)), 'the head never comes up again').toBeLessThan(0.3);
+        expect(Math.min(...rows.filter((r) => r.t > d.t - 0.2 && r.t < d.t + 1.2).map((r) => r.pitch)), 'sinks forward, never tail-high').toBeGreaterThan(-0.5);
       }
       expect(new (SPECIES.find((c) => c.taxon.common === 'Common Loon')!)(new World(HABITATS.beach)).look.draft, 'rides low').toBeGreaterThan(0.2);
     },
@@ -669,8 +670,14 @@ const CLAIMS: Claim[] = [
       const ups = events.filter((e) => e.from === 'under');
       downs.forEach((d, i) => {
         expect(ups[i].t - d.t, 'down long, for the app').toBeGreaterThanOrEqual(5);
-        expect(Math.abs(ups[i].x - d.x) / size, 'swims on after it, body lengths').toBeGreaterThan(0.4);
         const under = rows.filter((r) => r.t > d.t && r.t < ups[i].t);
+        const chase = under.filter((r) => r.prey);
+        const path = (xs: number[]) => xs.slice(1).reduce((sum, x, k) => sum + Math.abs(x - xs[k]), 0) / size;
+        expect(path(chase.map((r) => r.x)), 'swims after it, body lengths').toBeGreaterThan(1.2);
+        expect(path(chase.map((r) => r.prey![0])), 'the fish flees, body lengths').toBeGreaterThan(2);
+        expect(new Set(chase.map((r) => r.facing)).size, 'turns after it as it doubles back').toBe(2);
+        const last = chase.at(-1)!;
+        expect(Math.hypot(last.bill[0] - last.prey![0], last.bill[1] - last.prey![1]), 'caught in the bill').toBeLessThan(1);
         expect(under.every((r) => r.wings === 'folded'), 'wings shut').toBe(true);
         expect(Math.max(...under.map((r) => r.stride)) - Math.min(...under.map((r) => r.stride)), 'feet kicking').toBeGreaterThan(1.5);
         expect(under.some((r) => r.carry === 'fish'), 'catches it').toBe(true);
@@ -687,6 +694,30 @@ const CLAIMS: Claim[] = [
         const before = rows.filter((r) => r.t > d.t - 5 && r.t < d.t && r.state === 'afloat');
         const dips = before.filter((r, i) => i > 0 && r.bill[1] < -0.5 && before[i - 1].bill[1] >= -0.5).length;
         expect(dips, 'dips').toBeGreaterThanOrEqual(3);
+      }
+    },
+  },
+  {
+    species: 'Pacific Loon', scene: 'beach', behavior: 'feedTogether',
+    claim: 'Small groups feed together, dipping the head to look underwater before diving after small fish',
+    check({ birds, size }) {
+      for (const b of birds) {
+        expect(b.rows.some((r) => r.state === 'air'), 'swims to its place').toBe(false);
+        const dives = b.events.filter((e) => e.to === 'under');
+        expect(dives.length, 'each dives').toBeGreaterThanOrEqual(2);
+        for (const d of dives) expect(b.rows.some((r) => r.t > d.t - 1 && r.t < d.t && r.bill[1] < 0), 'looks first').toBe(true);
+        // Every fish it comes up with was drawn, at its bill as it took it.
+        b.rows.forEach((r, i) => {
+          if (!i || r.carry !== 'fish' || b.rows[i - 1].carry === 'fish') return;
+          const q = b.rows[i - 1].prey;
+          expect(q, `a fish drawn at ${r.t} s`).not.toBeNull();
+          expect(Math.hypot(q![0] - r.bill[0], q![1] - r.bill[1]), 'at the bill').toBeLessThan(1);
+        });
+      }
+      // On the surface no two birds as one, once they have had 2 s to spread out.
+      for (let i = 60; i < birds[0].rows.length; i += 5) {
+        const xs = birds.map((b) => b.rows[i]).filter((r) => r?.state === 'afloat').map((r) => r.x).sort((a, b) => a - b);
+        for (let k = 1; k < xs.length; k++) expect(xs[k] - xs[k - 1], `apart at ${(i / 30).toFixed(1)} s`).toBeGreaterThanOrEqual(size * MIN_GAP - 0.02);
       }
     },
   },
