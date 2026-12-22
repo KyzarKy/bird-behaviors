@@ -3224,6 +3224,82 @@ export abstract class Bird {
     return () => clock;
   }
 
+  /**
+   * Run down `quarry`, a smaller bird that breaks out of cover at `from`: a level chase low over the ground, `speed`
+   * units a second at about `height`. The quarry jinks, doubling back at each x of `turns` in order, and is caught in
+   * the feet as it reaches the last. The hunter keeps to its line `lag` seconds behind and up to `rise` above it,
+   * swooping down at it halfway along each long leg and at every turn, where it slips back underneath; it closes on set
+   * wings for the last swoop. Falcons, and any hawk that tail-chases birds. Starts from the air, at any distance.
+   */
+  protected *runDown(quarry: Bird, from: Vec, turns: number[], { speed = 24, height = 4, rise = 3.4, lag = 0.3 }: { speed?: number; height?: number; rise?: number; lag?: number } = {}): Script {
+    // The quarry's line, worked out ahead so the hunter can follow it: it brakes and turns about in 0.36 s.
+    const STEP = 1 / 120;
+    const brake = speed / 0.18;
+    const line: Vec[] = [];
+    const swoops: number[] = [];
+    const phase = rand(0, TAU);
+    let x = from.x, v = Math.sign(turns[0] - x) * speed, legStart = 0;
+    const lead = Math.sign(v);
+    turns.forEach((to, i) => {
+      const dir = Math.sign(to - x);
+      const last = i === turns.length - 1;
+      const stop = last ? to : to - (dir * speed * 0.18) / 2;
+      while ((stop - x) * dir > 0) {
+        v = clamp(v + dir * brake * STEP, -speed, speed);
+        x += v * STEP;
+        const t = line.length * STEP;
+        const up = ease(Math.min(1, t / 0.5));
+        line.push({ x, y: from.y + (height + 1.2 * Math.sin(phase + t * 5.5) - from.y) * up });
+      }
+      const now = line.length * STEP;
+      if (now - legStart > 1) swoops.push((legStart + now) / 2);
+      // Over it just after it turns, where their lines cross.
+      if (!last) swoops.push(now + 0.18 + lag / 2);
+      legStart = now;
+    });
+    const end = (line.length - 1) * STEP;
+    // Before it broke cover: the hunter's own run in toward it, along the same line.
+    const at = (t: number): Vec => (t < 0 ? { x: from.x + lead * speed * t, y: from.y } : line[Math.min(line.length - 1, Math.round(t / STEP))]);
+    // Turning about, a bird rolls edge-on and keeps level, so its facing never flips from one frame to the next.
+    const bank = (b: Bird, vx: number, vy: number) => {
+      const k = Math.min(1, Math.abs(vx) / speed);
+      b.pose.roll = 1.3 * (1 - k ** 4);
+      b.pose.pitch = clamp(Math.atan2(vy, Math.max(Math.abs(vx), speed * 0.8)) * 0.7, -0.6, 0.6);
+    };
+    this.startlePrey();
+    const clock = this.flyOther(quarry, at, drawnFlapRate(quarry.flight.flapRate), (t) => {
+      const [p, q] = [at(t - 0.02), at(t + 0.02)];
+      bank(quarry, (q.x - p.x) / 0.04, (q.y - p.y) / 0.04);
+    });
+    const goal = (t: number): Vec => {
+      const q = at(t - lag * (1 - ease(clamp(1 - (end - t) / 0.5, 0, 1))));
+      const near = ease(Math.min(1, ...swoops.map((s) => Math.abs(t - s) / 0.45)));
+      const over = (1.5 + (rise - 1.5) * near) * ease(clamp((end - t) / 0.4, 0, 1));
+      // Down at the bird itself in a swoop, not at where it was.
+      const y = at(t).y;
+      return { x: q.x, y: y + (q.y - y) * near + over };
+    };
+    // It comes onto that line smoothly from wherever, and however fast, it was flying (a critically damped spring).
+    const g0 = goal(0), g1 = goal(0.02), K = 6;
+    const off = { x: this.pos.x - g0.x, y: this.pos.y - g0.y };
+    const dv = { x: this.vel.x - (g1.x - g0.x) / 0.02, y: this.vel.y - (g1.y - g0.y) / 0.02 };
+    for (let t = 0; t < end; ) {
+      const dt = yield;
+      this.airTime += dt;
+      t = Math.min(end, clock());
+      const g = goal(t), fade = Math.exp(-K * t);
+      const pos = { x: g.x + (off.x + (dv.x + K * off.x) * t) * fade, y: Math.max(1, g.y + (off.y + (dv.y + K * off.y) * t) * fade) };
+      this.vel = { x: (pos.x - this.pos.x) / dt, y: (pos.y - this.pos.y) / dt };
+      this.pos = pos;
+      this.flightPose(end - t > 0.25);
+      bank(this, this.vel.x, this.vel.y);
+    }
+    this.pose.roll = 0;
+    this.party = [];
+    this.others = null;
+    this.take(Infinity, { ...this.pos });
+  }
+
   /** Tear at a catch held in the feet, bite by bite, until it is gone. Hawks, falcons and owls on a perch. */
   protected *eatCatch(bites = 4): Script {
     for (let i = 0; i < bites; i++) {

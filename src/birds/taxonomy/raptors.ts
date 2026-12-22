@@ -4,6 +4,7 @@
  */
 import { Bird, clamp, rand } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
+import { HouseSparrow } from './seedeaters';
 import { Accipitridae, Accipitriformes } from './waterside';
 
 // ============================================================== Osprey
@@ -663,7 +664,7 @@ export abstract class Falconidae extends Falconiformes {
     forage: {
       eats: 'flock',
       label: 'Stoop',
-      cue: 'Climbs, then folds the wings and falls at a small bird in a steep dive with a hard pull-out. How high it starts is the clue: a Peregrine from far above, a Merlin from a low rise, a kestrel from a hover only a few feet up.',
+      cue: 'Climbs, then folds the wings and falls at a small bird in a steep dive with a hard pull-out. How high it starts is the clue: a Peregrine from far above, a kestrel from a hover only a few feet up.',
     },
   };
 
@@ -746,7 +747,7 @@ export class Merlin extends Falco {
     rank: 'species',
     name: 'Falco columbarius',
     common: 'Merlin',
-    note: 'Pigeon-sized, compact and heavy-chested, with a faint moustache and a banded tail. The dark coastal form winters around the yards and fields of the Miller Peninsula from October to March.',
+    note: 'A small, compact falcon, streaked below, with narrow whitish bands across a dark tail. The scarce, blackish Northwest coast form winters around the yards and fields of the Miller Peninsula from October to March.',
   };
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 16, power: 0.8, agility: 0.8, glide: 0.3, flapRate: 7, flapDuty: 0.9 };
@@ -765,6 +766,8 @@ export class Merlin extends Falco {
     belly: '#cdbba8',
     head: '#4d4944',
     breast: '#8a6e58',
+    // "All are streaked below" (Audubon).
+    spots: '#4a3c30',
     eyeLine: '#3a3632',
     wing: '#45413c',
     tail: '#4d4944',
@@ -776,33 +779,49 @@ export class Merlin extends Falco {
     female: { body: '#6a5440', head: '#6a5440', wing: '#5e4a38', tail: '#6a5440' },
   };
 
-  protected override stoopHeight = 14;
-
+  // research/birds/falconidae.md, Merlin.
   static override behaviors: BehaviorTable<Merlin> = {
+    forage: {
+      eats: 'flock',
+      label: 'Stoop at a flock',
+      cue: 'Climbs high in plain view, then stoops at a flock of small birds and chases down one that gets separated. It seldom dives as steeply as a Peregrine.',
+    },
     lowChase: {
       eats: 'flock',
       label: 'Low chase',
       feeding: true,
-      cue: 'Streaks across open ground a few feet up on rapid, shallow wingbeats, following every jink of a small bird, with no ambush and no cover. A Sharp-shinned Hawk waits hidden and comes through trees; the Merlin runs the prey down in the open.',
+      cue: 'Drops from a low perch and streaks across open ground a few feet up on rapid wingbeats, then runs a small bird down in a level chase, swooping again and again as it jinks. A Sharp-shinned Hawk comes through the trees; the Merlin sprints after its prey in the open air.',
     },
   };
 
-  *lowChase(): Script {
-    yield* this.toPerch();
-    yield* this.lookAround(1);
-    const x0 = this.pos.x;
-    const mark = this.preySpot({ x: clamp(x0 + (x0 < 50 ? 55 : -55), 6, 94), y: 2 });
-    // Low and fast at the flock, which scatters; it stays on one bird through every turn.
-    this.startlePrey();
-    for (const [f, y] of [[0.35, 2.5], [0.7, 1.5]]) {
-      yield* this.flyTo({ x: x0 + (mark.x - x0) * f, y }, { land: false, speed: 1.4 });
-    }
-    yield* this.strikeAt({ x: mark.x, y: mark.y + 3 }, { speed: 1.6, hold: Infinity });
-    yield* this.flyTo({ x: clamp(this.pos.x + (mark.x > x0 ? 6 : -6), 6, 94), y: 18 }, { land: false });
-    // Plucks it on the perch and eats it.
-    yield* this.toPerch();
+  /** A sparrow breaks from the shrub over the open lawn, doubling back at each of `turns`, and is run down near the shrub again. */
+  private *chaseSparrow(turns: number[]): Script {
+    const [lo, hi] = this.mealRange() ?? [44, 56];
+    yield* this.runDown(new HouseSparrow(this.world, false), { x: lo + 0.15 * (hi - lo), y: 2.5 }, [...turns, lo - rand(0, 1.5)]);
+    // Up over the shrub to a perch to pluck and eat it.
+    yield* this.flyTo({ x: (lo + hi) / 2, y: 14 }, { land: false });
+    yield* this.toPerch(['post']);
     yield* this.eatCatch();
     yield* this.relax();
+  }
+
+  *lowChase(): Script {
+    yield* this.toPerch(['post']);
+    yield* this.lookAround(1);
+    // Down to just over the ground first, then along it.
+    yield* this.flyTo({ x: this.pos.x - 5, y: 3.5 }, { land: false });
+    yield* this.chaseSparrow([rand(14, 17), rand(31, 35), rand(17, 21)]);
+  }
+
+  override *stoop(): Script {
+    yield* this.toPerch(['post']);
+    // Up over the clearing one way and back the other, to well above everything.
+    yield* this.flyTo({ x: 40, y: 24 }, { land: false });
+    yield* this.flyTo({ x: 86, y: 46 }, { land: false });
+    yield* this.swingRound(5);
+    const flock = this.mealRange() ?? [44, 56];
+    yield* this.flyTo({ x: flock[1], y: 9 }, { land: false, speed: 1.4, hold: { sweep: 0.6, flap: 0.3 } });
+    yield* this.chaseSparrow([rand(18, 24)]);
   }
 }
 

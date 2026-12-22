@@ -231,7 +231,67 @@ function strokes(rows: Trace['rows']) {
 /** Seeds every claim is checked on: a description holds every time the behavior runs, not on one lucky run. */
 const SEEDS = [1, 2, 3];
 
+/** A Merlin's chase (Bird.runDown): the rows from the sparrow breaking cover to the catch, which it holds afterwards. */
+function chase(rows: Row[]) {
+  const from = rows.findIndex((r) => r.others.length > 0);
+  const to = rows.findIndex((r) => r.carry === 'prey');
+  expect(from, 'a small bird breaks out').toBeGreaterThan(0);
+  expect(to, 'catches it').toBeGreaterThan(from);
+  return rows.slice(from, to).filter((r) => r.others.length > 0);
+}
+/** Times a bird's x turns about. */
+const reversals = (xs: number[]) => xs.map((x, i) => (i ? Math.sign(x - xs[i - 1]) : 0)).filter(Boolean).filter((d, i, ds) => i && d !== ds[i - 1]).length;
+const gapTo = (r: Row) => Math.hypot(r.x - r.others[0][0], r.y - r.others[0][1]);
+
 const CLAIMS: Claim[] = [
+  {
+    species: 'Merlin', scene: 'yard', behavior: 'lowChase',
+    claim: 'drops from a low perch and streaks across open ground a few feet up on rapid wingbeats',
+    check: ({ rows }) => {
+      const run = chase(rows);
+      const start = rows.indexOf(run[0]);
+      const perch = rows.slice(0, start).filter((r) => r.state === 'perch').pop()!;
+      expect(perch.alt, 'a low perch').toBeLessThan(8);
+      const flight = rows.slice(rows.indexOf(perch) + 1, start + run.length);
+      expect(Math.max(...flight.map((r) => r.alt)), 'stays low all the way').toBeLessThan(11);
+      expect(Math.max(...run.map((r) => r.speed)), 'faster than it cruises').toBeGreaterThan(36);
+      // Beats: the wings pass level twice each. Seven a second, set only for the final approach.
+      const beats = run.filter((r, i) => i && r.flap * run[i - 1].flap < 0).length / 2;
+      expect(beats / (run[run.length - 1].t - run[0].t), 'beats a second').toBeGreaterThan(5);
+    },
+  },
+  {
+    species: 'Merlin', scene: 'yard', behavior: 'lowChase',
+    claim: 'runs a small bird down in a level chase, swooping again and again as it jinks',
+    check: ({ rows }) => {
+      const run = chase(rows);
+      expect(reversals(run.map((r) => r.others[0][0])), 'the small bird doubles back').toBe(3);
+      expect(reversals(run.map((r) => r.x)), 'and the Merlin after it each time').toBe(3);
+      // Each swoop brings it within a body length or so, and it draws off again before the next.
+      let swoops = 0, off = true;
+      for (const r of run) {
+        if (off && gapTo(r) < 3) swoops++, (off = false);
+        if (gapTo(r) > 5) off = true;
+      }
+      expect(swoops, 'three misses, then the catch').toBeGreaterThanOrEqual(4);
+      expect(gapTo(run[run.length - 1]), 'caught in the air, at the bird').toBeLessThan(2);
+    },
+  },
+  {
+    species: 'Merlin', scene: 'yard', behavior: 'forage',
+    claim: 'climbs high, stoops at a flock and chases down one that gets separated, less steeply than a Peregrine',
+    check: ({ rows }) => {
+      const run = chase(rows);
+      const start = rows.indexOf(run[0]);
+      const top = rows.slice(0, start).reduce((a, b) => (b.alt > a.alt ? b : a));
+      expect(top.alt, 'climbs high').toBeGreaterThan(40);
+      const dive = (Math.atan2(top.y - run[0].y, Math.abs(top.x - run[0].x)) * 180) / Math.PI;
+      expect(dive, 'a dive').toBeGreaterThan(35);
+      expect(dive, 'but not a steep one').toBeLessThan(55);
+      expect(reversals(run.map((r) => r.others[0][0])), 'the one bird doubles back').toBe(1);
+      expect(gapTo(run[run.length - 1]), 'caught in the air, at the bird').toBeLessThan(2);
+    },
+  },
   {
     species: 'Hermit Thrush', scene: 'yard', behavior: 'tailRaise',
     claim: 'The tail jerks up, then sinks back slowly over a couple of seconds',
@@ -2311,6 +2371,7 @@ describe('Turns: foreshortened, never a flip', () => {
     ['Pigeon Guillemot', 'beach', 'fly'],
     ['Band-tailed Pigeon', 'yard', 'wheelTogether'],
     ['Dunlin', 'beach', 'wheelTogether'],
+    ['Merlin', 'yard', 'lowChase'],
   ];
   for (const [species, scene, key] of TURNING)
     // A plain flight turns only when it heads back the way it faces, so it is checked on more runs.
