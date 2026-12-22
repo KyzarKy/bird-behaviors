@@ -1480,6 +1480,19 @@ const CLAIMS: Claim[] = [
     },
   },
   {
+    species: 'House Sparrow', scene: 'yard', behavior: 'flyTogether',
+    claim: 'The flock flies off together on a straight line, wings beating all the way, and lands again as a group',
+    check({ birds, size }) {
+      const mid = (at: (rows: Row[]) => Row) => birds.reduce((s, b) => s + at(b.rows).x, 0) / birds.length;
+      expect(Math.abs(mid((r) => r[r.length - 1]) - mid((r) => r[0])) / size, 'how far the flock goes').toBeGreaterThan(2);
+      const up = birds.map((b) => b.rows.find((r) => r.state === 'air')!.t);
+      expect(Math.max(...up) - Math.min(...up), 'seconds from the first up to the last').toBeLessThan(1);
+      const xs = birds.map((b) => b.rows[b.rows.length - 1].x);
+      expect(Math.max(...xs) - Math.min(...xs), 'down within one frame of each other').toBeLessThan(45);
+      for (const b of birds) expect(b.rows.filter((r) => r.state === 'air').slice(2).every((r) => r.wings === 'open'), 'wings beating').toBe(true);
+    },
+  },
+  {
     species: 'House Sparrow', scene: 'yard', behavior: 'chorus',
     claim: 'The flock chirps together inside a dense shrub, out of sight, and all fall silent',
     check({ birds, size }) {

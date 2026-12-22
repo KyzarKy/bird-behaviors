@@ -1111,7 +1111,7 @@ export abstract class Passeridae extends Passeriformes {
     },
     flyTogether: {
       label: 'Fly off together',
-      cue: 'The flock flies off together on a straight line, wings beating all the way, and comes down again as a group.',
+      cue: 'The flock flies off together on a straight line, wings beating all the way, and lands again as a group.',
       flock: true,
       weight: 2,
     },
@@ -1162,6 +1162,15 @@ export abstract class Passeridae extends Passeriformes {
     if (this.flock) return yield* super.fly();
     const low = this.pos.y < 10 ? this.findPerch(['shrub', 'post'], 'far') : null;
     yield* this.flyOver(low && Math.abs(low.x - this.pos.x) > 25 ? low : this.groundSpot(this.mid + this.inward * 30, 6));
+    yield* this.relax();
+  }
+
+  /** All up within a moment, and down together on perches in another part of the scene. */
+  override *flyTogether(): Script {
+    const seat = this.flock?.seat(this, this.ecology.perches, 5, this.size * 0.6, true);
+    if (!seat) return yield* super.flyTogether();
+    yield* this.wait(this.stagger * 0.5);
+    yield* this.flyOver(seat);
     yield* this.relax();
   }
 
