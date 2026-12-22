@@ -103,6 +103,22 @@ function checkFishEaten({ rows, size }: Trace) {
   expect(back[back.length - 1].carry).toBeNull();
 }
 
+/** The longest any two of these birds, both down, are drawn closer than MIN_GAP, in seconds. */
+function mergedFor(birds: { x: number; y: number; down: boolean }[][], size: number) {
+  let longest = 0;
+  birds.forEach((p, i) =>
+    birds.slice(i + 1).forEach((q) => {
+      let run = 0;
+      p.forEach((r, k) => {
+        const o = q[k];
+        run = o && r.down && o.down && Math.hypot(r.x - o.x, r.y - o.y) / size < MIN_GAP - 0.01 ? run + 1 : 0;
+        longest = Math.max(longest, run);
+      });
+    }),
+  );
+  return longest / 30;
+}
+
 /** A Mourning Dove's wing whistle: a sound of its wings, not its voice. */
 const whistles = (rows: Row[]) => {
   const heard = rows.filter((r) => r.speech === 'whistling\u00a0wings');
@@ -1451,7 +1467,10 @@ const CLAIMS: Claim[] = [
     species: 'House Sparrow', scene: 'yard', behavior: 'dustBath',
     claim: 'Several bathe together, and the shallow hollows remain',
     check({ rows, size }) {
-      const end = rows[rows.length - 1];
+      const last = rows.filter((r) => r.others.length).pop()!;
+      expect(last.scrapes.length, 'and after they have gone').toBe(3);
+      expect(last.others.length === 2 && last.others.every((o) => o[0] < 0 || o[0] > 100), 'the others fly off').toBe(true);
+      const end = rows.filter((r) => r.others.every((o) => o[1] < 0.01)).pop()!;
       expect(end.scrapes.length, 'a hollow for each bird, still there at the end').toBe(3);
       const xs = [end.x, ...end.others.map((o) => o[0])];
       for (const [x] of end.scrapes) expect(Math.min(...xs.map((b) => Math.abs(b - x))) / size, 'its bird off to one side').toBeGreaterThan(0.3);
@@ -1459,7 +1478,7 @@ const CLAIMS: Claim[] = [
   },
   {
     species: 'House Sparrow', scene: 'yard', behavior: 'feedTogether',
-    claim: 'The flock hops and pecks together and squabbles; startled, they fly up together into the nearest cover',
+    claim: 'The flock hops and pecks together and squabbles; startled, it bursts up and dives into the nearest bushes',
     check({ birds, size }) {
       expect(birds.length).toBe(12);
       const flush = birds.map((b) => b.rows.reduce((last, r, i) => (i && r.state === 'air' && b.rows[i - 1].state !== 'air' ? i : last), -1));
@@ -1474,9 +1493,11 @@ const CLAIMS: Claim[] = [
         if (fed.some((r) => r.wings === 'open' && r.state === 'ground' && r.flap > 0.7 && r.beakOpen > 0.9)) threats++;
         const end = b.rows[b.rows.length - 1];
         expect(Math.abs(end.x - shrub.x), 'in the shrub').toBeLessThan(9);
-        expect(end.cover, 'in among its leaves').toBe(1);
+        expect(end.cover, 'in among its leaves').toBeGreaterThanOrEqual(0.6);
       });
       expect(threats, 'squabbles').toBe(2);
+      // No two feeding birds read as one: apart along the seed or in depth.
+      expect(mergedFor(birds.map((b) => b.rows.slice(60, Math.min(...flush)).map((r) => ({ x: r.x, y: r.y - r.depth, down: r.state !== 'air' }))), size), 'longest two are drawn as one, seconds').toBeLessThan(0.4);
     },
   },
   {
@@ -1497,9 +1518,12 @@ const CLAIMS: Claim[] = [
     claim: 'The flock chirps together inside a dense shrub, out of sight, and all fall silent',
     check({ birds, size }) {
       const n = Math.min(...birds.map((b) => b.rows.length));
-      const inside = birds.map((b) => b.rows.findIndex((r) => r.cover === 1));
+      const inside = birds.map((b) => b.rows.findIndex((r, i) => r.cover >= 0.6 && b.rows[i + 1]?.cover === r.cover));
       expect(Math.min(...inside), 'every bird goes in').toBeGreaterThan(0);
-      birds.forEach((b, i) => expect(b.rows.slice(inside[i]).every((r) => r.cover === 1 && r.state === 'perch'), 'and stays').toBe(true));
+      birds.forEach((b, i) => expect(b.rows.slice(inside[i]).every((r) => r.cover >= 0.6 && r.state === 'perch'), 'and stays').toBe(true));
+      const hidden = birds.filter((b) => b.rows[n - 1].cover === 1).length;
+      expect(hidden, 'most out of sight').toBeGreaterThanOrEqual(7);
+      expect(hidden, 'a few looking out').toBeLessThanOrEqual(10);
       for (const [i, b] of birds.entries())
         for (const o of birds.slice(i + 1)) {
           const [p, q] = [b.rows[n - 1], o.rows[n - 1]];

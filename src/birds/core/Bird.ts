@@ -127,7 +127,7 @@ export interface Pose {
   puff: number;
   /** 0 open .. 1 shut: a roosting nightjar's squint. */
   eyeShut: number;
-  /** 0 in full view .. 1 in among the leaves of a shrub, only glimpses of it showing between them. Lasts until it flies. */
+  /** 0 in full view .. 1 hidden among the leaves of a shrub; between, only what is round its head and breast shows, as through a gap in them. Lasts until it flies. */
   cover: number;
   carry: Item | null;
   carryInFeet: boolean;
@@ -153,6 +153,8 @@ export interface FlyOpts {
   hold?: Partial<NumericPose>;
   /** Bring the tip of the bill to the target, not the body: a catch on the wing. */
   bill?: boolean;
+  /** Fly on past the edge of the scene, out of sight. */
+  exit?: boolean;
 }
 
 type PerchPick = 'near' | 'far' | 'any';
@@ -1680,7 +1682,7 @@ export abstract class Bird {
    *   restPose, glide              what resting costs in height
    *   endurance, ceiling           when it has to give up
    */
-  protected *flyTo(target: Vec, { speed = 1, land = true, glide = false, pace, ease = false, hold, bill = false }: FlyOpts = {}): Script<boolean> {
+  protected *flyTo(target: Vec, { speed = 1, land = true, glide = false, pace, ease = false, hold, bill = false, exit = false }: FlyOpts = {}): Script<boolean> {
     const f = { ...this.flight, ...this.stroke };
     const cruise = f.cruiseSpeed * SPEED * speed;
     const accel = 12 + 80 * f.power;
@@ -1696,7 +1698,7 @@ export abstract class Bird {
 
     // The bird stays between x 1 and 99, so a target past that is reached at the edge, not chased into it forever;
     // a flock that is away (see flyTogether) goes on past the edge, out of sight, and a bird still out there comes back in.
-    const off = this.flock?.away ? 20 : Math.max(0, 1 - this.pos.x, this.pos.x - 99);
+    const off = exit || this.flock?.away ? 20 : Math.max(0, 1 - this.pos.x, this.pos.x - 99);
     let goal = { x: clamp(target.x, 1 - off, 99 + off), y: target.y };
     let reached = true;
     // Which way a turn back toward the goal goes (see below), kept for the whole leg.
@@ -2698,7 +2700,7 @@ export abstract class Bird {
         const step = Math.min(this.size * long, Math.abs(x - this.pos.x));
         const x0 = this.pos.x;
         const d0 = this.depth;
-        const toward = clamp(this.depthTo - d0, -0.4, 0.4);
+        const toward = clamp(this.depthTo - d0, -1.2, 1.2);
         yield* this.tween(0.16 / speedMul, (t) => {
           this.pos.x = x0 + dir * step * t;
           this.pos.y = this.restY(this.pos.x) + this.size * high * Math.sin(Math.PI * t);
@@ -3875,14 +3877,15 @@ export abstract class Bird {
   /**
    * Up to `n` others of its kind join in, each doing the script `doing` gives it: flockmates standing by with nothing to
    * do, the nearest first; alone, birds drawn for it (`variants` as in company), which fly in from the nearer edge and
-   * stay until the behavior ends. A flockmate's script has to end by itself.
+   * stay until the behavior ends (partyLeaves sends them off first). `edge` picks the edge for each (-1 left). A
+   * flockmate's script has to end by itself.
    */
-  protected joinedBy(n: number, doing: (bird: this, i: number) => Script, variants: Variant[] = ['female', 'adult']): this[] {
+  protected joinedBy(n: number, doing: (bird: this, i: number) => Script, { variants = ['female', 'adult'], edge }: { variants?: Variant[]; edge?: (i: number) => -1 | 1 } = {}): this[] {
     const far = (b: Bird) => Math.hypot(b.pos.x - this.pos.x, b.pos.y - this.pos.y);
     const birds = (this.flock ? this.flock.birds.filter((b) => b !== this && b.current === null && !b.airborne).sort((a, b) => far(a) - far(b)).slice(0, n) : this.company(n, [-Infinity, Infinity], variants)) as this[];
-    const left = this.pos.x < STAGE.width / 2;
     birds.forEach((b, i) => {
       if (!this.flock) {
+        const left = edge ? edge(i) < 0 : this.pos.x < STAGE.width / 2;
         b.pos = { x: left ? -6 - 4 * i : STAGE.width + 6 + 4 * i, y: 7 + i };
         b.pose.facing = left ? 1 : -1;
         b.airborne = true;
@@ -3892,6 +3895,22 @@ export abstract class Bird {
     });
     if (!this.flock) this.others = (dt) => birds.forEach((b) => b.update(dt));
     return birds;
+  }
+
+  /** The birds drawn for this behavior (see joinedBy) fly off one after another past the nearer edge, while this one looks round. */
+  protected *partyLeaves(): Script {
+    this.party.forEach((b, i) => {
+      b.current = this.current;
+      b.script = (function* (): Script {
+        yield* b.wait(0.25 * i);
+        const dir = b.pos.x < STAGE.width / 2 ? -1 : 1;
+        yield* b.flyTo({ x: b.pos.x + dir * 6, y: 7 + i }, { land: false });
+        yield* b.flyTo({ x: dir < 0 ? -12 : STAGE.width + 12, y: 9 + i }, { land: false, exit: true });
+        // Out there until the behavior ends, not back in to perch.
+        yield* b.wait(Infinity);
+      })();
+    });
+    for (let t = 0; t < 7 && !this.party.every(offStage); t += 0.25) yield* this.wait(0.25);
   }
 
   /**

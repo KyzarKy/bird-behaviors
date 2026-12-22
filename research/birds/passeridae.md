@@ -4,7 +4,7 @@ Last researched: 2026-12-22, for roadmap item 2 (animations match descriptions).
 
 Scope: House Sparrow, every behavior in the app. Fetches were read through a summarizing tool. Points marked "search snippet" were seen only in a search summary: leads, not sources.
 
-Not found in any source read: hop length or height; feeding spacing in numbers; wingbeats per bout; dust-bath length in seconds; a House Sparrow page that says the whole flock flies to the nearest hedge at once.
+Not found in any source read: hop length or height; feeding spacing in numbers; wingbeats per bout; dust-bath length in seconds.
 
 ## House Sparrow (Passer domesticus)
 ### Flock, gait, companions
@@ -39,10 +39,11 @@ Description now: "Hops about on the ground in a chattering group, picking up fal
 Description now: "The flock hops and pecks together for fallen seed, chirping constantly, and flies up into the nearest hedge all at once when startled."
 - Hops and pecks together: right [AU, READ, ADW].
 - Chirping constantly: no source for feeding birds. A lone sparrow that finds food chirrups to bring others in (Elgar 1986): search snippet.
-- To the hedge at once: no page read says this. In cattle sheds they watch more the farther they are from cover, and less in bigger flocks [READ]. Search snippets, both naming papers that could not be opened: when a feeding flock was disturbed the others "retreated to cover" (Auk); a disturbed flock "may take flight instantaneously" (Some geometric aspects of house sparrow flocks, Animal Behaviour). Together they fit the claim.
-- Verdict: incomplete. First part right; "constantly" unsourced; the flush is likely but rests on snippets.
+- Startled: weak fliers, they stay close to vegetation, ready to dash for cover if a predator appears [RSPB]. Rock Doves flying over startled a feeding flock: a first wave went up, the rest about 3 s later; some dived into bushes, others flew off, and soon all were back feeding [XC]. In cattle sheds they watch more the farther they are from cover, and less in bigger flocks [READ].
+- Also [RSPB]: hops on the ground in groups; the song is the cheep repeated; groups chorus from deep within hedges and bushes in spring; males and females differ.
+- Verdict: incomplete. First part right; "constantly" unsourced; the flush is right, in quick waves, mostly into bushes [RSPB, XC].
 - Audit: ❌ nothing startles the flock is a real gap if the flush claim stays.
-- Proposed wording: "The flock hops and pecks together for fallen seed. If something startles them, they fly up together into the nearest cover." (Second sentence depends on the browser list.)
+- Wording used: "... Startled, the flock bursts up and dives into the nearest bushes."
 
 ### Dust-bathe (`dustBath`)
 Description now: "Squats on bare ground, flutters the wings and shuffles in a cloud of dust. It does this in groups, and the shallow dents it makes remain."
@@ -101,4 +102,6 @@ Accessed 2026-12-22.
 - [GWCT] Game & Wildlife Conservation Trust, Big Farmland Bird Count sheet, House sparrow, 2019, https://www.gwct.org.uk/media/948284/BFBC-species-information-sheet-2019__House-sparrow.pdf
 
 Refused or unreadable: All About Birds (not tried, browser only); Birds of the World full account (paywall); SORA PDFs (redirect to digitalcommons.usf.edu, 403); ScienceDirect, publishing.csiro.au, collectionscanada.gc.ca, birdforum.net, kamloopsnews.ca (403); PMC (browser check); Nature and Springer (login redirect).
+- [RSPB] RSPB, House Sparrow, https://www.rspb.org.uk/birds-and-wildlife/house-sparrow, read in the browser 2026-12-22
+- [XC] xeno-canto XC441749, A. McGeehan, 2018, field note, https://xeno-canto.org/441749, read in the browser 2026-12-22
 - [AAB] All About Birds, House Sparrow, Life History, https://www.allaboutbirds.org/guide/House_Sparrow/lifehistory, read 2026-12-22
