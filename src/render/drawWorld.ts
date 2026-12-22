@@ -8,6 +8,9 @@ import { drawItem } from './drawBird';
 const TAU = Math.PI * 2;
 type Ctx = CanvasRenderingContext2D;
 
+/** Height the open water shows in front of the far shore: room for the lanes of a flock on it (LANE in Bird.ts). */
+const OPEN_WATER = 3;
+
 export function drawBackdrop(ctx: Ctx, world: World) {
   const h = world.habitat;
   const { width, top, bottom } = STAGE;
@@ -27,6 +30,9 @@ export function drawBackdrop(ctx: Ctx, world: World) {
     ctx.lineTo(100, 0);
     ctx.lineTo(h.water.from, 0);
     ctx.fill();
+    // The open water in front of it.
+    ctx.fillStyle = '#7fb0c6';
+    ctx.fillRect(h.water.from, 0, width - h.water.from, OPEN_WATER);
   } else {
     // Distant tree line.
     ctx.fillStyle = '#a9c4b0';

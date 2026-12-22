@@ -18,8 +18,11 @@ const SHARE_GAP = 0.6;
  */
 export const MIN_GAP = 0.25;
 
-/** Body lengths between two lanes of a flock on the water (see Bird.depth), a little over MIN_GAP: birds in different lanes are never one bird. */
-export const LANE = 0.32;
+/**
+ * Body lengths between two lanes of a flock on the water (see Bird.depth). The lanes fit on the strip of open water in
+ * front of the far shore (OPEN_WATER), and the first and last are over MIN_GAP apart; birds in neighbouring lanes also keep apart along x.
+ */
+export const LANE = 0.14;
 
 /** Seconds a wagging tail takes to go down, up and back (see Bird.wagTail). No source gives a rate; this one reads as a pump, not a quiver. */
 const WAG_SECONDS = 0.36;
@@ -319,7 +322,7 @@ export abstract class Bird {
   party: Bird[] = [];
   /**
    * How much nearer the viewer than y 0 of the ground it is, in stage units: drawn that much lower and over the birds
-   * behind it (see drawBirds), so a flock on a field has depth. On the water, below 0: farther out, the surface drawn up to it. Drawn only: `pos` and all the checks on it leave it out.
+   * behind it (see drawBirds), so a flock on a field has depth. On the water, below 0: farther out, higher on the open water in front of the far shore. Drawn only: `pos` and all the checks on it leave it out.
    */
   depth = 0;
   /** The depth it is making for: it gets there flying or walking, never standing. */
@@ -2183,21 +2186,22 @@ export abstract class Bird {
     return this.upendCache;
   }
 
-  /** How many lanes deep a flock tips up to feed (see depth); 1 is all in one row. */
-  protected feedLanes = 1;
+  /** A flock tips up to feed in two lanes (see depth), not all in one row. */
+  protected twoLanes = false;
 
   /**
-   * In a flock with `feedLanes`, this bird's own place to tip up, clear of the rest: one bird in the near lane, at
-   * `spot`, where its bill just reaches the bottom we see; the others farther out from us, spread along the bed on past it.
+   * In a flock with `twoLanes`, this bird's own place to tip up over the bed `m`, clear of the rest: one bird in the near
+   * lane, where its bill just reaches the bottom we see; the others farther out from us, spread along the bed on past it, not quite in line.
    */
-  private feedPlace(spot: number, end: number): { x: number; depth: number } {
+  private feedPlace(m: [number, number]): { x: number; depth: number } {
     const birds = this.group;
     const i = birds.indexOf(this) - 1;
-    if (this.feedLanes < 2 || i < 0) return { x: spot, depth: 0 };
-    const back = this.feedLanes - 1;
-    const cols = Math.ceil((birds.length - 1) / back);
-    const lane = i % back;
-    return { x: spot + ((Math.floor(i / back) + (lane + 1) / back) / cols) * Math.max(0, end - spot), depth: -(lane + 1) * LANE * birds[0].size };
+    // All by the first bird's reach (a hen's is not a drake's), so that they are evenly spaced.
+    const { depth, ahead } = birds[0].upended;
+    const spot = clamp(Math.min(m[1], this.world.habitat.water!.from + (depth - 0.1) / SHELVE) - ahead, this.world.habitat.water!.from + 2, 94);
+    const end = Math.min(m[1], this.box?.x[1] ?? 94, 94) - ahead;
+    if (i < 0) return { x: spot, depth: 0 };
+    return { x: spot + (i / Math.max(1, birds.length - 2)) * Math.max(0, end - spot), depth: -(i % 2 ? 2.6 : 2) * LANE * birds[0].size };
   }
 
   /** Swim to `x` and `depth` in a straight line over the surface. */
@@ -2231,8 +2235,8 @@ export abstract class Bird {
       // `full`: always where it must tip all the way (a short-necked coot would otherwise just dip its head).
       const at = full ? (deepest ?? 0) : rand(Math.max(m?.[0] ?? 0, (deepest ?? 0) - 3), deepest ?? 0);
       const x = m && deepest ? clamp(at - ahead, water.from + (full ? 2 : 4), 94) : this.foodSpot(6).x;
-      if (m && this.feedLanes > 1 && this.group.length > 1) {
-        const place = this.feedPlace(x, Math.min(m[1], this.box?.x[1] ?? 94, 94) - ahead);
+      if (m && this.twoLanes && this.group.length > 1) {
+        const place = this.feedPlace(m);
         yield* this.swimAcross(place.x, place.depth, 1.5);
       } else yield* this.moveOnGround(x);
       // Head and neck straight down, then the neck stretches and the stern tips up until the bill is on

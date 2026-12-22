@@ -4,7 +4,6 @@
  *
  * Expects a y-up context scaled to stage units.
  */
-import { STAGE } from '../birds/core/World';
 import type { Bird } from '../birds/core/Bird';
 import type { Item, Look } from '../birds/core/traits';
 
@@ -602,18 +601,21 @@ function drawTail(ctx: Ctx, k: Look, a: number, b: number, angle: number, fan: n
 /** Every bird of a flock and the others in its story, those farther off first. */
 export function drawBirds(ctx: Ctx, birds: Bird[]) {
   for (const b of [...birds].sort((p, q) => p.depth - q.depth)) {
-    drawBird(ctx, b);
-    // Farther out on the water than the edge of it we look in at: the surface between, over what of it is under.
-    const water = b.world.habitat.water;
-    if (water && b.afloat && b.depth < 0) {
-      ctx.fillStyle = '#7fb0c6';
-      ctx.beginPath();
-      ctx.moveTo(water.from, 0);
-      ctx.lineTo(water.from - b.depth * 0.6, -b.depth);
-      ctx.lineTo(STAGE.width, -b.depth);
-      ctx.lineTo(STAGE.width, 0);
-      ctx.fill();
-    }
+    if (b.afloat && b.depth < 0) {
+      // Farther out on the water than the edge of it we look in at: what is above its own waterline, then the rest dim
+      // under the surface. Tipped up out there, its head is under a surface we look at from above.
+      const part = (from: number, to: number, alpha: number) => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(b.pos.x - 50, from, 100, to - from);
+        ctx.clip();
+        ctx.globalAlpha = alpha;
+        drawBird(ctx, b);
+        ctx.restore();
+      };
+      part(b.pose.pitch < -0.35 ? 0 : -50, -b.depth, 0.45);
+      part(-b.depth, 100, 1);
+    } else drawBird(ctx, b);
     for (const other of b.party) drawBird(ctx, other);
   }
 }
@@ -637,12 +639,6 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   if (bird.rim) {
     ctx.beginPath();
     ctx.rect(bird.pos.x - 50, bird.rim.y, 100, 100);
-    ctx.clip();
-  }
-  // Tipped up, farther out: its head is under a surface we look at from above.
-  if (afloat && bird.depth < 0 && p.pitch < -0.35) {
-    ctx.beginPath();
-    ctx.rect(bird.pos.x - 50, 0, 100, 100);
     ctx.clip();
   }
   ctx.translate(bird.pos.x, bird.pos.y + lift - bird.depth);

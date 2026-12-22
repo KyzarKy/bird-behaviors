@@ -169,7 +169,8 @@ export abstract class Anatidae extends Anseriformes {
     if (!this.airborne) yield* this.takeOff(away);
     // The last leg heads for where they come down, and stops halfway.
     const last = dest.x < 50 ? [{ x: 24, y: 6 }] : [{ x: 24, y: 32 }, { x: 80, y: 6 }];
-    yield* this.wheelThrough([away, { x: 78, y: 37 }, ...last], { speed: 0.75, spread: this.airSpread, ripple: 0.2, joins: { at, from, rank } });
+    // The turn runs through the flock front to back, so that at no moment most of them are edge-on.
+    yield* this.wheelThrough([away, { x: 78, y: 37 }, ...last], { speed: 0.75, spread: this.airSpread, ripple: 0.045 * this.airSpread.x, joins: { at, from, rank } });
     if (f.foodBound) f.depart();
     yield* this.flyTo(dest, { ease: true });
     yield* this.relax();
@@ -269,7 +270,7 @@ export abstract class Anas extends Anatidae {
   };
 
   protected override springUp = 1;
-  protected override feedLanes = 3;
+  protected override twoLanes = true;
 
   /** Bottoms straight up, whatever the length of the neck. */
   protected override get tipAngle(): number {
@@ -281,8 +282,9 @@ export abstract class Anas extends Anatidae {
   }
 
   /**
-   * The hens in a row, swimming to and fro with the neck stretched low, and the drakes on a ring round them: past
-   * the hens in front, round the end and back behind them (see depth). Three stops, each drake displaying toward a hen at each.
+   * The hens in a row, swimming to and fro with the neck stretched low by turns, and the drakes on a ring round them: past
+   * the hens in front, round the end and back behind them (see depth). They stop three times, each in a gap of the hens' row,
+   * and display toward a hen one after another.
    */
   *courtGroup(): Script {
     const water = this.world.habitat.water;
@@ -298,17 +300,24 @@ export abstract class Anas extends Anatidae {
     const mid = (lo + hi) / 2;
     const wide = (hi - lo) / 2;
     const lane = LANE * size;
-    const half = Math.min(0.4 * size * Math.max(0, hens - 1), wide - 0.85 * size);
-    // The ring: out in the front and back lanes by the time it comes to the end of the hens' row.
-    const steep = 1 / Math.sin(Math.acos(Math.min(0.9, (half + 0.15 * size) / wide)));
+    // Everyone's place along the water when the drakes stop, evenly spaced over it, the hens' spread among the drakes'.
+    const across = birds.map((_, k) => (birds.length > 1 ? (2 * k) / (birds.length - 1) - 1 : 0));
+    const hensAt = Array.from({ length: hens }, (_, k) => across[Math.floor(((k + 0.5) * birds.length) / hens)]);
+    // The ring: out in the front and back lanes well before it comes to the end of the hens' row.
+    const steep = 1.4 / Math.sin(Math.acos(Math.min(0.9, Math.max(0, ...hensAt))));
     const ring = (a: number) => ({ x: mid + wide * Math.cos(a), depth: -lane - lane * clamp(steep * Math.sin(a), -1, 1) });
     const j = mine.indexOf(this);
     const start = this.world.time;
-    const [GATHER, SHOW, SWIM] = [3, 3.2, 4.5];
+    // One drake starts to display every `STEP` seconds, so no more than two are at it at once.
+    const drakes = birds.length - hens;
+    const STEP = 0.8;
+    const [GATHER, SHOW, SWIM] = [3, 2 + STEP * (drakes - 1), 4.5];
     yield* this.toWater();
     const p = this.pose;
     if (!drake) {
-      const slot = mid + (hens > 1 ? half * ((2 * j) / (hens - 1) - 1) : 0);
+      const slot = mid + wide * hensAt[j];
+      // As far as leaves her clear of the drakes on either side.
+      const roam = clamp((2 * wide) / (birds.length - 1) - 0.27 * size, 0.05 * size, 0.25 * size);
       yield* this.swimAcross(slot, -lane, 2);
       const end = start + GATHER + 3 * SHOW + 2 * SWIM;
       const from = this.world.time;
@@ -316,12 +325,12 @@ export abstract class Anas extends Anatidae {
       while (this.world.time < end) {
         const dt = yield;
         const t = this.world.time - from;
-        // To and fro with the row; up for a look round about a quarter of the time, each in her own turn.
-        const x = slot + 0.3 * size * Math.sin(0.9 * t) * Math.min(1, t);
+        // To and fro with the row; every other hen low, then the rest, so no neck is stretched over the next hen's back for long.
+        const x = slot + roam * Math.sin(0.9 * t) * Math.min(1, t);
         if (Math.abs(x - this.pos.x) > 0.01) p.facing = x > this.pos.x ? 1 : -1;
         this.pos.x = x;
         p.stride = Math.sin(t * 5);
-        const low = (t + j * 2) % 8 < 6;
+        const low = (t + (j % 2) * 4) % 8 < 4.4;
         const k = Math.min(1, 6 * dt);
         p.pitch += ((low ? 0 : rest.pitch) - p.pitch) * k;
         p.neck += ((low ? 0 : rest.neck) - p.neck) * k;
@@ -332,20 +341,23 @@ export abstract class Anas extends Anatidae {
       p.stride = p.headThrust = 0;
       return yield* this.relax(0.4);
     }
-    // Places evenly round the ring, taken in the order the drakes are in along it.
-    const places = mine.map((_, i) => Math.PI + (i * 2 * Math.PI) / mine.length).sort((a, b) => ring(a).x - ring(b).x);
-    let at = places[j];
-    const turn = (Math.max(1, Math.round(mine.length * 0.4)) * 2 * Math.PI) / mine.length;
+    // Their places as angles on the ring, in front of the hens and behind them by turns, taken in the order the drakes are in.
+    const angles = across.filter((u) => !hensAt.includes(u)).map((u, i) => (i % 2 ? 2 * Math.PI - Math.acos(u) : (u < 0 && i === 0 ? 0 : 2 * Math.PI) + Math.acos(u)));
+    const round = [...angles].sort((a, b) => a - b);
+    let k = round.indexOf(angles[j]);
+    const stop = (n: number) => round[n % drakes] + 2 * Math.PI * Math.floor(n / drakes);
+    let at = stop(k);
+    const turn = Math.max(1, Math.round(drakes * 0.4));
     const first = ring(at);
     yield* this.swimAcross(first.x, first.depth, 2);
     for (let i = 0; i < 3; i++) {
-      yield* this.wait(Math.max(0, start + GATHER + i * (SHOW + SWIM) - this.world.time) + rand(0, 0.6));
+      yield* this.wait(Math.max(0, start + GATHER + i * (SHOW + SWIM) + STEP * (k % drakes) - this.world.time) + rand(0, 0.2));
       p.facing = this.towardHen();
       yield* (i + j) % 2 ? this.headUpTailUp() : this.gruntWhistle();
       yield* this.wait(Math.max(0, start + GATHER + i * (SHOW + SWIM) + SHOW - this.world.time));
       if (i === 2) break;
       const a0 = at;
-      at += turn;
+      at = stop((k += turn));
       const x0 = this.pos.x;
       let gone = 0;
       yield* this.tween(SWIM, (t) => {

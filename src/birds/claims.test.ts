@@ -3298,7 +3298,7 @@ describe('Dabbling ducks', () => {
         }
       });
 
-  /** Body lengths between the nearest two of `rows` on the water, across it and out from us (Bird.depth), or in the air. */
+  /** Body lengths between the nearest two of `rows`, on the water (across it and out from us, Bird.depth) or in the air. */
   const nearest = (rows: Row[], size: number) => {
     let d = Infinity;
     rows.forEach((p, i) => rows.slice(i + 1).forEach((q) => (d = Math.min(d, Math.hypot(p.x - q.x, p.y - p.depth - q.y + q.depth)))));
@@ -3319,15 +3319,17 @@ describe('Dabbling ducks', () => {
         expect(high[top], 'high over the scene').toBeGreaterThan(30);
         // Between turns, when none is edge-on: how far apart neighbours are.
         const gaps: number[] = [];
-        let brief = 0;
+        let [brief, edgeOn] = [0, 0];
         for (let k = Math.max(...off) + 15; k < n; k++) {
           const up = at(k).filter((r) => r.state === 'air');
           if (up.length < 2) continue;
+          if (up.filter((r) => Math.abs(r.roll) > 1).length > up.length * 0.6) edgeOn++;
           const d = nearest(up, size);
           if (d < MIN_GAP) brief++;
           if (k > 90 && k < top) gaps.push(d);
         }
         expect(brief / 30, 'seconds with two birds in the air as one').toBeLessThan(0.5);
+        if (!/Teal|Shoveler/.test(species)) expect(edgeOn / 30, 'seconds with most of a loose group edge-on').toBeLessThan(0.1);
         const mean = gaps.reduce((a, d) => a + d, 0) / gaps.length;
         if (/Teal|Shoveler/.test(species)) expect(mean, 'tight').toBeLessThan(0.5);
         else expect(mean, 'loose').toBeGreaterThan(0.5);
@@ -3351,8 +3353,8 @@ describe('Dabbling ducks', () => {
         for (const { rows } of drakes) {
           // Past them in front (nearer us) one way, and behind them the other.
           const past = rows.slice(105).filter((r, k) => r.speed > 1 && Math.abs(r.x - mid(k + 105)) < size);
-          if (past.some((r) => r.depth > lane + MIN_GAP * size && r.facing > 0)) front++;
-          if (past.some((r) => r.depth < lane - MIN_GAP * size && r.facing < 0)) behind++;
+          if (past.some((r) => r.depth > lane + 0.1 * size && r.facing > 0)) front++;
+          if (past.some((r) => r.depth < lane - 0.1 * size && r.facing < 0)) behind++;
           const up = rows.findIndex((r) => r.pitch > 0.85);
           expect(Math.min(...rows.slice(up - 12, up).map((r) => r.bill[1])), 'dips the bill in the water first').toBeLessThan(0);
           rows.forEach((r, at) => {
@@ -3361,7 +3363,7 @@ describe('Dabbling ducks', () => {
             const ahead = (all: BirdTrace[]) => Math.min(...all.map((b) => (b.rows[at].x - r.x) * r.facing).filter((d) => d > 0.2 * size));
             expect(ahead(hens) / size, 'a hen ahead of him, in body lengths').toBeLessThan(2);
             // On his own side of the hens, no drake as near as where the spray comes down.
-            const same = drakes.filter((b) => b.rows !== rows && Math.abs(b.rows[at].depth - r.depth) < 0.2 * size);
+            const same = drakes.filter((b) => b.rows !== rows && Math.abs(b.rows[at].depth - r.depth) < 0.07 * size);
             expect(ahead(same) / size, 'and no drake in the spray').toBeGreaterThan(1.2);
           });
           const show = rows.findIndex((r) => r.hunch > 0.95);
@@ -3374,12 +3376,30 @@ describe('Dabbling ducks', () => {
         expect(behind, 'drakes that pass behind').toBeGreaterThanOrEqual(drakes.length * 0.6);
         for (const { rows } of hens) {
           const low = rows.filter((r) => r.neck < 0.15);
-          expect(low.length / rows.length, 'share of the time neck low').toBeGreaterThan(0.5);
+          expect(low.length / rows.length, 'share of the time neck low').toBeGreaterThan(0.4);
           expect(Math.min(...low.map((r) => r.bill[1])), 'bill clear of the water').toBeGreaterThan(0);
         }
-        // Once they are in place, swimming or stopped, none ever reads as one with another.
         const n = Math.min(...birds.map((b) => b.rows.length));
-        for (let k = 90; k < n; k++) expect(nearest(birds.map((b) => b.rows[k]), size), `gap at ${k / 30}`).toBeGreaterThan(MIN_GAP - 0.01);
+        let [close, allLow] = [0, 0];
+        for (let k = 90; k < n; k++) {
+          const now = birds.map((b) => b.rows[k]);
+          // Stopped, none reads as one with another; swimming round, a drake is right in front of a hen only as he passes her.
+          if (nearest(now, size) < MIN_GAP - 0.01) {
+            close++;
+            expect(drakes.some((b) => b.rows[k].speed > 1), `a drake swimming past at ${k / 30}`).toBe(true);
+          }
+          expect(nearest(drakes.map((b) => b.rows[k]), size), `gap between drakes at ${k / 30}`).toBeGreaterThan(MIN_GAP - 0.01);
+          expect(nearest(hens.map((b) => b.rows[k]), size), `gap between hens at ${k / 30}`).toBeGreaterThan(species === 'Mallard' ? 0.65 : MIN_GAP);
+          if (hens.every((b) => b.rows[k].neck < 0.15)) allLow++;
+          expect(drakes.filter((b) => b.rows[k].pitch > 0.6 || b.rows[k].hunch > 0.6).length, `drakes displaying at ${k / 30}`).toBeLessThanOrEqual(2);
+          // On the strip of open water: the front lane at the waterline, none below it.
+          for (const r of now) {
+            expect(r.depth, 'not nearer than the waterline').toBeLessThanOrEqual(0);
+            expect(r.depth / size, 'nor far up the bay').toBeGreaterThan(-0.3);
+          }
+        }
+        expect(allLow / n, 'share of the time all the hens are low at once').toBeLessThan(0.05);
+        expect(close / n, 'share of the time some drake is passing close by a hen').toBeLessThan(0.3);
       });
 
   // In flock mode, over ten turns of two minutes: birds tipping up keep off everyone else on the water.

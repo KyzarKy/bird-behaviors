@@ -183,7 +183,7 @@ for (const [name, scene, key] of todo) {
           const voice = [b.ecology.call, b.ecology.song].includes(b.pose.speech) || b.pose.speech?.startsWith('\u266a');
           if (!b.pose.speech || (voice && b.pose.beakOpen < 0.2)) continue;
           const sung = b.pose.speech.startsWith('\u266a') || b.pose.speech === b.ecology.song;
-          const word = sung ? (b.pose.speech.match(/^\u266a+/)?.[0] ?? '\u266a') : b.pose.speech.split(/[ ,(!]/)[0];
+          const word = sung ? (b.pose.speech.match(/^\u266a+/)?.[0] ?? '\u266a') : b.pose.speech.replace(/^an? /, '').split(/[ ,(!]/)[0];
           const bw = ctx.measureText(word).width + 6;
           const sx = W / 2 + (b.pos.x - cx) * k - bw / 2, sy = H / 2 - (b.pos.y + b.size * 0.9 - cy) * k - 12;
           ctx.fillStyle = 'rgba(255,255,255,0.9)';
