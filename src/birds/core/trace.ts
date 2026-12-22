@@ -16,6 +16,8 @@ export interface TraceRow {
   speed: number;
   state: TraceState;
   pitch: number; rotation: number; roll: number; neck: number; neckExt: number; head: number; headThrust: number;
+  /** The head turned about the neck (Pose.headTurn), and how far a catch held head first has gone down (Pose.swallow). */
+  headTurn: number; swallow: number;
   crouch: number; wings: 'folded' | 'open'; flap: number; facing: number; stride: number;
   /** Running on the water's surface, feet slapping (Pose.patter, 0..1). */
   patter: number;
@@ -147,7 +149,7 @@ export class Tracer implements BirdTrace {
     const speed = dt > 0 ? Math.hypot(x - this.last.x, bird.pos.y - this.last.y) / dt : 0;
     this.rows.push({
       t: r2(t), x: r2(x), y: r2(bird.pos.y), alt: r2(alt), speed: r2(speed), state: s, ...pose,
-      roll: r2(p.roll), neckExt: r2(p.neckExt), headThrust: r2(p.headThrust), stride: r2(p.stride), patter: r2(p.patter),
+      roll: r2(p.roll), neckExt: r2(p.neckExt), headThrust: r2(p.headThrust), headTurn: r2(p.headTurn), swallow: r2(p.swallow), stride: r2(p.stride), patter: r2(p.patter),
       inside: r2(bird.rim ? Math.max(0, bird.rim.y - bird.pos.y) : 0),
       kick: r2(Math.abs(p.kickNear) > Math.abs(p.kickFar) ? p.kickNear : p.kickFar),
       crest: r2(p.crest), tailAngle: r2(p.tailAngle), tailFan: r2(p.tailFan), beakOpen: r2(p.beakOpen),

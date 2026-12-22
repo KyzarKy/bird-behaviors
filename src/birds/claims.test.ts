@@ -73,6 +73,25 @@ function bouts(rows: Trace['rows']) {
 
 type Row = Trace['rows'][number];
 
+/** A Belted Kingfisher's catch, back on the perch: whacked on the wood, flipped, swallowed head first. */
+function checkFishEaten({ rows, size }: Trace) {
+  const back = rows.slice(rows.map((r) => r.state).lastIndexOf('air') + 1);
+  const post = back[0];
+  // The blows: the head swung over from one side to the other, the bill coming down onto the top of the post.
+  const down = (r: Row) => r.headTurn > 2 && Math.abs(r.bill[0] - post.x) < 0.2 * size && Math.abs(r.bill[1] - post.y) < 0.15 * size;
+  const blows = back.filter((r, i) => i && down(r) && !down(back[i - 1]));
+  expect(blows.length, 'blows on the wood').toBeGreaterThanOrEqual(4);
+  expect(blows.every((r) => r.carry === 'fish')).toBe(true);
+  const tossed = back.findIndex((r) => r.leaping > 0);
+  expect(back[tossed].t, 'then flips it').toBeGreaterThan(blows[blows.length - 1].t);
+  expect(back[tossed].carry, 'out of the bill').toBeNull();
+  const gulp = back.slice(tossed).filter((r) => r.carry === 'fish' && r.swallow > 0);
+  expect(gulp.length / 30, 'head first, bill up, going down').toBeGreaterThan(0.5);
+  expect(gulp.every((r) => r.head > 0.9)).toBe(true);
+  expect(Math.max(...gulp.map((r) => r.swallow))).toBeGreaterThan(0.9);
+  expect(back[back.length - 1].carry).toBeNull();
+}
+
 /**
  * An oystercatcher's mussel, from its trace: where the shell it opened lies (the first piece gone), when it opened,
  * the blows before that (each a drop of the bill tip onto the shell from at least `rise` higher, within 0.15 s), and
@@ -2251,6 +2270,75 @@ const CLAIMS: Claim[] = [
       const all = (t: number) => dives.every((d) => d.some((u) => Math.abs(u - t) <= 0.6));
       expect(dives[0].filter(all).length, 'a round when all go under at almost the same moment').toBeGreaterThanOrEqual(1);
       expect(dives[0].some((t) => !all(t)), 'other rounds one by one ("sometimes")').toBe(true);
+    },
+  },
+  {
+    species: 'Belted Kingfisher', scene: 'beach', behavior: 'forage',
+    claim: 'sits staring down, then drops headfirst and goes right under',
+    check({ rows, size }) {
+      const under = rows.findIndex((r) => r.state === 'under');
+      const drop = rows.slice(0, under).map((r) => r.state).lastIndexOf('perch');
+      const stare = rows.slice(0, drop).filter((r) => r.state === 'perch' && r.head < -0.6 && r.prey);
+      expect(stare.length / 30, 'seconds staring down at the fish').toBeGreaterThan(1.3);
+      expect(rows[under].pitch, 'body head down').toBeLessThan(-1);
+      expect(rows[under].head, 'bill down').toBeLessThan(-1);
+      expect(rows.slice(drop, under).some((r) => r.wings === 'folded' && r.alt > 1), 'wings folded').toBe(true);
+      // The back, a third of a body length above the feet, and the crest are under too.
+      expect(Math.min(...rows.map((r) => r.alt)) / size).toBeLessThan(-0.45);
+    },
+  },
+  {
+    species: 'Belted Kingfisher', scene: 'beach', behavior: 'forage',
+    claim: 'whacks the fish against the wood with sideways swings of the head, flips it into the air, and swallows it head first',
+    check: checkFishEaten,
+  },
+  {
+    species: 'Belted Kingfisher', scene: 'beach', behavior: 'hoverHunt',
+    claim: 'hovers on rapidly beating wings, head held dead still while the wings and tail work, then folds its wings and plunges headfirst',
+    check(trace) {
+      const { rows } = trace;
+      const fan = rows.filter((r) => r.tailFan === 1);
+      const [first, last] = [fan[0].t, fan[fan.length - 1].t];
+      expect(last - first, 'hovers, seconds').toBeGreaterThan(4);
+      expect(fan[0].alt, 'high over the water').toBeGreaterThan(14);
+      // The bill tip stays put (so the head does), while the body, the tail and the wings move.
+      const span = (xs: number[]) => Math.max(...xs) - Math.min(...xs);
+      expect(span(fan.map((r) => r.bill[0])) + span(fan.map((r) => r.bill[1])), 'the head held still').toBeLessThan(0.05);
+      expect(span(fan.map((r) => r.tailAngle)), 'the tail pumps').toBeGreaterThan(0.4);
+      expect(reversals(fan.map((r) => r.flap)) / 2 / (last - first), 'beats a second').toBeGreaterThan(6);
+      const under = rows.findIndex((r) => r.state === 'under');
+      const drop = rows.slice(0, under).filter((r) => r.t > last);
+      expect(drop.filter((r) => r.wings === 'folded').length / drop.length, 'wings folded for most of the drop').toBeGreaterThan(0.6);
+      expect(rows[under].pitch, 'headfirst').toBeLessThan(-1);
+      expect(rows[under].head).toBeLessThan(-1);
+      checkFishEaten(trace);
+    },
+  },
+  {
+    species: 'Belted Kingfisher', scene: 'beach', behavior: 'patrol',
+    claim: 'flies low and direct along the shore in uneven bursts, two or three wingbeats then a short glide',
+    check({ rows, size }) {
+      const low = rows.filter((r) => r.state === 'air' && r.alt / size < 0.8);
+      expect(low.length / 30, 'seconds low over the water').toBeGreaterThan(3.5);
+      const bursts: { n: number; secs: number }[] = [];
+      const glides: number[] = [];
+      const air = rows.filter((r) => r.state === 'air');
+      for (let i = 0; i < air.length; ) {
+        const gliding = air[i].flap === 0.35;
+        let j = i;
+        while (j < air.length && (air[j].flap === 0.35) === gliding) j++;
+        // Whole ones only, not the takeoff's or the landing's.
+        if (i && j < air.length) {
+          if (gliding) glides.push((j - i) / 30);
+          else bursts.push({ n: (reversals(air.slice(i, j).map((r) => r.flap)) + 1) / 2, secs: (j - i) / 30 });
+        }
+        i = j;
+      }
+      expect(bursts.length, 'bursts').toBeGreaterThanOrEqual(5);
+      const typical = bursts.filter((b) => b.n >= 1.5 && b.n <= 3.5).length / bursts.length;
+      expect(typical, 'two or three beats a burst').toBeGreaterThanOrEqual(0.7);
+      expect(Math.max(...glides), 'short glides').toBeLessThan(0.5);
+      expect(Math.max(...bursts.map((b) => b.secs)) / Math.min(...bursts.map((b) => b.secs)), 'uneven').toBeGreaterThan(1.3);
     },
   },
 ];

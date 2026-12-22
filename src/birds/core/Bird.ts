@@ -67,6 +67,10 @@ export interface Pose {
   /** Head angle: 0 level, negative bill-down. */
   head: number;
   headThrust: number;
+  /** The head turned about the neck, in radians: 0 in profile, about 1.5 the bill straight at us (or away), past that swung over to the other side. */
+  headTurn: number;
+  /** A catch in the bill: 0 held crosswise, above 0 lengthwise, its head in the bill, going down: 1 is gone. */
+  swallow: number;
   tailAngle: number;
   tailFan: number;
   /** 0 standing tall .. 1 sitting on its belly. */
@@ -1561,6 +1565,8 @@ export abstract class Bird {
       // On bark or a stem the body leans out from it (posture), so the head tips back in: the bill toward what it climbs.
       head: this.clinging ? -(this.ecology.posture + 0.25) : 0,
       headThrust: 0,
+      headTurn: 0,
+      swallow: 0,
       tailAngle: this.look.tailCock,
       tailFan: 0,
       crouch: 0,
@@ -1804,9 +1810,10 @@ export abstract class Bird {
    * Hold position in the air for up to `seconds`. The `hover` trait decides
    * how long that really lasts, how much the bird wobbles and how upright it
    * has to hang to manage it. `drift` moves the hover point, which is how a
-   * hummingbird flies backward; weak hoverers should leave it alone.
+   * hummingbird flies backward; weak hoverers should leave it alone. `headStill` keeps the head at one point in the
+   * air while the wings and tail beat and the body rocks under it (a kingfisher watching a fish).
    */
-  protected *hoverFor(seconds: number, { aim = 0, drift = { x: 0, y: 0 } }: { aim?: number; drift?: Vec } = {}): Script {
+  protected *hoverFor(seconds: number, { aim = 0, drift = { x: 0, y: 0 }, headStill = false }: { aim?: number; drift?: Vec; headStill?: boolean } = {}): Script {
     const h = this.flight.hover;
     if (!this.airborne || h < 0.15) return;
     const hold = h > 0.9 ? seconds : Math.min(seconds, 1 + 9 * h);
@@ -1816,6 +1823,7 @@ export abstract class Bird {
     this.vel = { x: 0, y: 0 };
     p.wings = 'open';
     p.rotation = 0;
+    let head: Vec | null = null;
     for (let t = 0; t < hold; ) {
       const dt = yield;
       t += dt;
@@ -1829,7 +1837,18 @@ export abstract class Bird {
       p.neck = 0.6;
       p.head = aim;
       p.flap = this.beat(this.airTime, 1.3);
+      if (headStill) {
+        // The tail pumps with the wings, and the body tips a little on each stroke.
+        p.tailAngle += 0.35 * p.flap;
+        p.pitch += 0.05 * p.flap;
+      }
       this.adjustFlightPose();
+      if (headStill) {
+        const at = this.headPoint();
+        head ??= at;
+        this.pos.x += head.x - at.x;
+        this.pos.y += head.y - at.y;
+      }
     }
     p.tailFan = 0;
     p.tailAngle = this.look.tailCock;
@@ -3272,8 +3291,10 @@ export abstract class Bird {
   /** A point `along` the head's axis from its center: 0 is the center of the head. */
   private alongHead(along: number): Vec {
     const f = this.frame;
-    const turn = this.pose.head - this.pose.pitch;
-    return this.toStage(f.hx + along * Math.cos(turn), f.hy + along * Math.sin(turn));
+    const { head, headTurn, pitch } = this.pose;
+    // In the scene's frame, a turned head is foreshortened along x only; then into the body's frame (see drawBird).
+    const u = along * Math.cos(head) * Math.cos(headTurn), v = along * Math.sin(head);
+    return this.toStage(f.hx + u * Math.cos(pitch) + v * Math.sin(pitch), f.hy + v * Math.cos(pitch) - u * Math.sin(pitch));
   }
 
   /** The tip of the bill, where it is drawn. */
@@ -3436,13 +3457,16 @@ export abstract class Bird {
    * -1 with the bill pointing down along the body, and rolls the body `twist` radians on the way down. `splash` throws up a narrow column of spray that high
    * (stage units) instead of the small burst. `surface` comes up and sits on the water, wings folded, instead of
    * bursting back out into the air (a swimmer only).
+   *
+   * With `shut` in `fold`, the wings close right against the body once they have swung back. `under` goes right under (ENGINE.md M1): it moves out to where the
+   * water is deep enough, goes on down below the surface, levelling, meets the fish there, and swims up before it bursts out.
    */
   protected *plungeAt(
     x: number,
-    { speed = 1.6, depth = 1.2, miss = false, fold, splash = 0, surface = false }: {
+    { speed = 1.6, depth = 1.2, miss = false, fold, splash = 0, surface = false, under = false }: {
       speed?: number; depth?: number; miss?: boolean;
-      fold?: { sweep: number; raise: number; pitch: number; twist: number };
-      splash?: number; surface?: boolean;
+      fold?: { sweep: number; raise: number; pitch: number; twist: number; shut?: boolean };
+      splash?: number; surface?: boolean; under?: boolean;
     } = {},
   ): Script {
     // The body drops at x, head down, the bill going in a little ahead of it; in shallows too thin for the bill to
@@ -3466,7 +3490,8 @@ export abstract class Bird {
         return { x: bx, y: Math.max(Math.min(-depth, -0.7 - dy), this.world.floorY(bx) + this.size * 0.4) };
       };
       let body = bodyAt(bill ?? x + dx);
-      while (body.y + dy > -0.5 && body.x + dx < Math.min(94, hi)) body = bodyAt(body.x + dx + 0.5);
+      const shallow = () => body.y + dy > -0.5 || (under && this.world.floorY(body.x) > -this.size * 0.8);
+      while (shallow() && body.x + dx < Math.min(94, hi)) body = bodyAt(body.x + dx + 0.5);
       return { f, dx, body, back: (body.x - this.pos.x) * f < -0.5 };
     };
     const f0: 1 | -1 = Math.abs(x - this.pos.x) > 1 ? (x > this.pos.x ? 1 : -1) : this.pose.facing;
@@ -3486,10 +3511,14 @@ export abstract class Bird {
     const shown = this.world.prey;
     if (shown && this.lead && Math.hypot(shown.x - this.lead.x, shown.y - this.lead.y) < 0.01) miss = false;
     const fish = shown ?? (this.meal ? this.aimAt({ x, y: -0.6 }) && this.world.prey : null);
+    // Going under, it swims to where the bill comes to it down there, the body levelled, clear of the bottom.
+    const sunk = { x: body.x, y: Math.max(-this.size * 0.65, this.world.floorY(body.x) + this.size * 0.15) };
+    const levelled = { pitch: dive.pitch! * 0.3, head: -0.3, neck: dive.neck! };
+    const meet = under ? this.billWith(levelled, sunk, false) : { x, y: -0.6 };
     const swim = (dt: number) => {
       if (!fish) return;
       const k = Math.min(1, dt * 6);
-      const [mx, my] = [(x - fish.x) * k, (-0.6 - fish.y) * k];
+      const [mx, my] = [(meet.x - fish.x) * k, (meet.y - fish.y) * k];
       const cap = Math.min(1, (12 * dt) / (Math.hypot(mx, my) || 1));
       fish.x += mx * cap;
       fish.y += my * cap;
@@ -3515,20 +3544,30 @@ export abstract class Bird {
       fell += dt;
       const tip = Math.min(1, fell / 0.35);
       tilt += (dive.pitch! - tilt) * Math.min(1, dt * 6);
-      Object.assign(this.pose, { pitch: tilt, head: tilt, wings: 'open', flap: fold.raise * tip, sweep: fold.sweep * tip, roll: fold.twist * Math.min(1, fell / 0.8) });
+      Object.assign(this.pose, { pitch: tilt, head: tilt, wings: fold.shut && tip > 0.3 ? 'folded' : 'open', flap: fold.raise * tip, sweep: fold.sweep * tip, roll: fold.twist * Math.min(1, fell / 0.8) });
     }
     this.pose.facing = f;
     yield* this.alongside(this.poseTo({ ...dive, ...(fold && { flap: fold.raise, sweep: fold.sweep, roll: fold.twist }) }, 0.06), swim);
+    if (under) {
+      // In, and on down until the tail is under too, the body levelling as it goes, clear of the bottom.
+      this.world.burst('splash', body.x, 0, 12);
+      const from = this.pos.y, p0 = this.pose.pitch, h0 = this.pose.head;
+      this.vel = { x: 0, y: 0 };
+      yield* this.alongside(this.tween(0.25, (t) => {
+        this.pos.y = from + (sunk.y - from) * t;
+        Object.assign(this.pose, { pitch: p0 + (levelled.pitch - p0) * t, head: h0 + (levelled.head - h0) * t });
+      }), swim);
+    }
     // The last of the way to wherever the bill really went in: just under the surface, if the shallows kept the bill
     // from going deeper.
     const bill = this.billTip();
-    const at = { x: bill.x, y: clamp(bill.y, -0.6, -0.3) };
+    const at = under ? bill : { x: bill.x, y: clamp(bill.y, -0.6, -0.3) };
     if (fish) {
       const from = { x: fish.x, y: fish.y };
       yield* this.tween(Math.max(0.1, Math.hypot(at.x - from.x, at.y - from.y) / 10), (t) => Object.assign(fish, { x: from.x + (at.x - from.x) * t, y: from.y + (at.y - from.y) * t }));
     }
     if (splash > 0) this.world.spout(body.x, splash);
-    else this.world.burst('splash', body.x, 0, 12);
+    else if (!under) this.world.burst('splash', body.x, 0, 12);
     // Held head-down in the water while it grabs, so the bill stays on the fish.
     const held = { ...this.pose };
     yield* this.alongside(this.wait(0.35), () => Object.assign(this.pose, held));
@@ -3546,6 +3585,15 @@ export abstract class Bird {
       this.world.burst('splash', this.pos.x, 0, 6);
       this.touchDown();
       return;
+    }
+    if (under) {
+      // Turns up and swims for the surface.
+      const from = this.pos.y, p0 = this.pose.pitch;
+      this.pose.sweep = 0;
+      yield* this.tween(0.3, (t) => {
+        this.pos.y = from * (1 - t);
+        Object.assign(this.pose, { pitch: p0 + (0.8 - p0) * t, head: 0.3 * t });
+      });
     }
     this.vel = { x: 0, y: 8 };
     this.world.burst('splash', body.x, 0, 6);
@@ -3790,6 +3838,57 @@ export abstract class Bird {
     // Picks the kernel out and swallows it.
     yield* this.poseTo(strike, 0.15);
     yield* this.swallowCatch();
+  }
+
+  /**
+   * Beat a catch held in the bill against the perch: `blows` swings of the head from one side, up, over to the other
+   * and down onto the wood, the head turning as it swings. `down` is the end of the swing, where the bill brings the
+   * catch onto this bird's perch. Kingfishers.
+   */
+  protected *whackCatch(blows: number, down: Partial<NumericPose>): Script {
+    if (!this.pose.carry) return;
+    this.hold(this.pose.carry);
+    for (let i = 0; i < blows; i++) {
+      yield* this.poseTo({ neck: 1.1, head: 0.35, headTurn: 0.5, crest: 0.6 }, 0.16);
+      yield* this.poseTo(down, 0.1);
+      yield* this.wait(0.09);
+    }
+    yield* this.poseTo({ neck: 0.9, head: 0.1, headTurn: 0 }, 0.18);
+    yield* this.wait(0.25);
+  }
+
+  /** Flip a catch into the air, end over end, catch it by the head and swallow it head first, the tail last to go. */
+  protected *flipAndSwallow(): Script {
+    const item = this.pose.carry;
+    if (!item) return;
+    yield* this.poseTo({ neck: 0.7, head: -0.3 }, 0.12);
+    yield* this.poseTo({ neck: 1.2, head: 0.9, beakOpen: 0.5 }, 0.1);
+    const from = this.billTip();
+    const to = this.billWith({ neck: 1.2, head: 1.15 });
+    this.hold(null);
+    const tossed = this.world.emit(item, from.x, from.y, { life: 9, by: this, turn: this.pose.facing * 0.9, r: this.size });
+    const [seconds, rise] = [0.6, this.size * 0.55];
+    for (let t = 0; t < seconds; ) {
+      t += yield;
+      const k = Math.min(1, t / seconds);
+      tossed.x = from.x + (to.x - from.x) * k;
+      tossed.y = from.y + (to.y - from.y) * k + 4 * rise * k * (1 - k);
+      // From crosswise in the bill, end over end, to lengthwise along it, head down.
+      tossed.turn = this.pose.facing * (0.9 + (1.15 - 1.5 * Math.PI - 0.9) * k);
+      this.pose.head = 0.9 + 0.25 * k;
+    }
+    tossed.life = 0;
+    this.pose.swallow = 0.01;
+    this.hold(item);
+    yield* this.wait(0.2);
+    // Down in gulps.
+    for (const s of [0.35, 0.7, 1]) {
+      yield* this.poseTo({ swallow: s, beakOpen: 0.35, neck: 1.1 }, 0.16);
+      yield* this.poseTo({ beakOpen: 0.2, neck: 1.25 }, 0.12);
+    }
+    this.hold(null);
+    this.pose.swallow = 0;
+    yield* this.poseTo({ head: 0.3, beakOpen: 0 }, 0.2);
   }
 
   /** Swallow what it came up with, head back. */

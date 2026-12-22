@@ -430,8 +430,17 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
   else shape(ctx, k.eye, () => ctx.arc(hr * 0.3, hr * 0.2, eye, 0, TAU), false);
   if (k.eye !== '#111111' && !p.eyeShut) shape(ctx, '#111', () => ctx.arc(hr * 0.3, hr * 0.2, eye * 0.5, 0, TAU), false);
 
-  if (p.carry && !p.carryInFeet && !p.underfoot) {
+  if (p.carry && !p.carryInFeet && !p.underfoot && !p.headTurn) {
     ctx.translate(hr * 0.75 + len * 0.9, 0);
+    if (p.swallow > 0) {
+      // Lengthwise, head in, the part already down the bill out of sight.
+      const down = p.swallow * bird.size * 0.3;
+      ctx.beginPath();
+      ctx.rect(-len * 0.45, -bird.size, bird.size, bird.size * 2);
+      ctx.clip();
+      ctx.translate(-down - len * 0.45 * p.swallow, 0);
+      ctx.rotate(Math.PI / 2);
+    }
     drawItem(ctx, p.carry, bird.size);
   }
 }
@@ -691,9 +700,26 @@ export function drawBird(ctx: Ctx, bird: Bird) {
 
   ctx.save();
   ctx.translate(hx, hy);
-  ctx.rotate(p.head - p.pitch);
+  // Turned, the head is foreshortened along the scene's x (see Bird.alongHead).
+  ctx.rotate(-p.pitch);
+  // The head itself stays round however far it turns; only the face and the bill narrow.
+  if (p.headTurn) shape(ctx, k.head, () => ctx.arc(0, 0, hr, 0, TAU));
+  ctx.scale(Math.cos(p.headTurn) || 0.01, 1);
+  ctx.rotate(p.head);
   drawHead(ctx, bird, hr);
   ctx.restore();
+  if (p.headTurn && p.carry && !p.carryInFeet && !p.underfoot) {
+    // Swung round with a turned head, the catch goes to the other side with the bill but isn't foreshortened with it.
+    const [tip, turned] = [hr * 0.75 + k.beakLength * hr * 2 * 0.9, Math.cos(p.headTurn)];
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.rotate(-p.pitch);
+    ctx.translate(tip * Math.cos(p.head) * turned, tip * Math.sin(p.head));
+    ctx.scale(turned < 0 ? -1 : 1, 1);
+    ctx.rotate(p.head);
+    drawItem(ctx, p.carry, L);
+    ctx.restore();
+  }
 
   if (open && k.wingShape === 'angled') drawAngledWing(ctx, k.wing, a, b, span, p.flap - tilt, p.sweep, k.wingBar);
   else if (k.wingShape === 'angled') drawLongFoldedWing(ctx, k, a, b);

@@ -61,8 +61,10 @@ export interface Particle extends Vec {
   life: number;
   /** The bird whose behavior put it down, so only that behavior's end clears it. */
   by?: Bird;
-  /** Drawn radius, if not the kind's usual size. */
+  /** Drawn radius, if not the kind's usual size; for an item, the length of the bird it is drawn to scale with. */
   r?: number;
+  /** An item turned this far, in radians counterclockwise. */
+  turn?: number;
 }
 
 /** A food on show. A piece a bird takes is gone until its behavior ends, then the food is as it was. */

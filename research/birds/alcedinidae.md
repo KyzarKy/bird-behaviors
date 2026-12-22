@@ -18,6 +18,12 @@ Not found in any source read: hover height in feet or metres, hover duration, bo
 - Wingbeat rate in numbers: no source found. Takeoff and landing: no source found.
 - Note: sources split between "uneven/irregular" [SW, TAS, OPUS-snippet] and a regular burst-then-glide/undulation [PGC, MVT, AU "Flap/Glide"]. Both agree it is not a steady sine flap.
 
+### What the app uses (2026-12-21, kingfisher true-up)
+- The proposed wordings below, with two changes: "watching for fish" added to the hover ([BW] "watching for prey", dives "for fish"), and "You will often hear" ([MDC] "Often, you hear the rattling call before you spy the bird").
+- Dropped as unsourced: the head bob before the dive, the hover's height in feet, its near-vertical body, the bill straight down, "no perch handy", "swings up", the hummingbird contrast, and the family note's "steeply hanging body, tail fanned, a few seconds at a time". Second look at [PGC] and [BW] on 2026-12-21: neither mentions a head bob or gives a hover height or posture.
+- Our choices, not sourced figures: hover height and length, body and bill angle in the hover, five blows, the size of the toss, wingbeat rate (7 a second).
+- Species and genus notes check out: "a large head with a ragged-looking double-pointed crest", a white neck ring, the female's "belt of rusty feathers" the male lacks, both sexes defending "1,000 yards of stream or lake bank" [PGC]; "highly territorial", common year round [BW].
+
 ### Plunge from a perch (`plungeDive`) (audit: matches, one 🟡)
 Description now: "Sits over the water staring down, bobs its head, then drops headfirst and goes right under. Back on the perch it beats the fish against the wood before swallowing it head first."
 - Perch over water: "watches for prey from branches, wires, rocks, or other perches above the water" [AU]; "typically perches over clear open water before plunge-diving" [BOW]; "branches, utility wires, pilings, and bridge-supports" [PGC]. Mean Belted Kingfisher perch height 550.8 cm (± 449.4 SD) in Texas (Chodacki & Skipper 2019, Waterbirds, abstract via search; not read in full).
