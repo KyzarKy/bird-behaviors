@@ -53,6 +53,7 @@ export function drawBackdrop(ctx: Ctx, world: World) {
   }
   // Holes cut in the bark: fresh pale wood round a dark opening.
   for (const o of world.holes) {
+    if (o.ground !== undefined) continue;
     const rim = Math.min(0.12, o.w * 0.2, o.h * 0.2);
     ctx.fillStyle = '#c9a46a';
     ctx.fillRect(o.x - o.w / 2, o.y - o.h / 2, o.w, o.h);
@@ -103,6 +104,18 @@ export function drawBackdrop(ctx: Ctx, world: World) {
   ctx.fillStyle = h.ground === 'grass' ? '#5e8747' : '#c9b78d';
   // The soil below the surface, on land only: under the water it would hide the seabed.
   ctx.fillRect(0, bottom, h.water ? h.water.from : width, -bottom - 3.5);
+
+  // Holes pried open in the soil: dark, widest at the surface.
+  ctx.fillStyle = '#21160f';
+  for (const o of world.holes) {
+    if (o.ground === undefined) continue;
+    const top = o.y + o.h / 2 - o.ground;
+    ctx.beginPath();
+    ctx.ellipse(o.x, top, o.w / 2, 0.14, 0, 0, Math.PI);
+    ctx.quadraticCurveTo(o.x - o.w * 0.4, top - o.h * 1.1, o.x, top - o.h * 1.15);
+    ctx.quadraticCurveTo(o.x + o.w * 0.4, top - o.h * 1.1, o.x + o.w / 2, top);
+    ctx.fill();
+  }
 
   if (h.litter) {
     const [from, to] = h.litter;

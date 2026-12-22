@@ -162,6 +162,7 @@ const BACK: Record<FoodKind, Draw> = {
     ctx.fill();
   },
   worms: nothing,
+  lawnWorms: nothing,
   grassBugs: nothing,
   fieldBugs: nothing,
   litterBugs: nothing,
@@ -302,6 +303,9 @@ export const PEEKS: Partial<Record<FoodKind, PeekDraw>> = {
     ctx.quadraticCurveTo(0.25 * e, 0.5 * e, -0.1, 1.1 * e);
     ctx.stroke();
   },
+  lawnWorms(ctx, p, t, world) {
+    PEEKS.worms!(ctx, p, t, world);
+  },
   grassBugs(ctx, p, t, world) {
     // A grasshopper hops out of the grass and lands again.
     const s = peekSpot(p, world.habitat);
@@ -403,6 +407,9 @@ export const PREY: Partial<Record<FoodKind, PreyDraw>> = {
     ctx.moveTo(0, 0);
     ctx.quadraticCurveTo(0.3 + sway, 0.4, sway, 0.8);
     ctx.stroke();
+  },
+  lawnWorms(ctx, time, ...rest) {
+    PREY.worms!(ctx, time, ...rest);
   },
   grassBugs(ctx, time) {
     ctx.translate(0, 0.15);

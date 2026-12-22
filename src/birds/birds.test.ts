@@ -1064,6 +1064,7 @@ describe('food in the scene', () => {
     grass: /grass|graz/i,
     eelgrass: /eelgrass|weed|green/i,
     worms: /worm/i,
+    lawnWorms: /worm/i,
     ants: /\bants?\b/i,
     grassBugs: /grasshopper|insect|bug|beetle|cricket/i,
     fieldBugs: /insect/i,

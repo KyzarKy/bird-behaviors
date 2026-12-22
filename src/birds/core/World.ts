@@ -142,12 +142,14 @@ export interface Prey extends Vec {
 
 /**
  * A hole a bird has cut in a trunk's bark (ENGINE.md S5): a Pileated's excavation, a sapsucker's fresh well. `x`, `y`
- * is its centre, `w` by `h` its size; it can grow while the bird works. Gone when that bird's behavior ends.
+ * is its centre, `w` by `h` its size; it can grow while the bird works. With `ground`, one pried open in the soil instead,
+ * from the surface down, by a bird that far nearer the viewer (Bird.depth). Gone when that bird's behavior ends.
  */
 export interface Hole extends Vec {
   w: number;
   h: number;
   by?: Bird;
+  ground?: number;
 }
 
 /**
@@ -327,9 +329,9 @@ export class World {
     }
   }
 
-  /** Cut a hole in the bark at x, y, `w` by `h`; it lasts until `by`'s behavior ends. Grow it by changing its size. */
-  cut(x: number, y: number, w: number, h: number, by?: Bird): Hole {
-    const hole = { x, y, w, h, by };
+  /** Cut a hole in the bark (or the `ground`, see Hole) at x, y, `w` by `h`; it lasts until `by`'s behavior ends. Grow it by changing its size. */
+  cut(x: number, y: number, w: number, h: number, by?: Bird, ground?: number): Hole {
+    const hole = { x, y, w, h, by, ground };
     this.holes.push(hole);
     return hole;
   }

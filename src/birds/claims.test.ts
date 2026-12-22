@@ -3242,6 +3242,112 @@ describe('American Pipit (research/birds/motacillidae.md)', () => {
   }
 });
 
+describe('European Starling (research/birds/sturnidae.md)', () => {
+  const STARLING = 'European Starling';
+  /** Each probe: the rows with the bill in the ground, from going in to coming out. */
+  const probes = (rows: Row[]) => {
+    const out: Row[][] = [];
+    rows.forEach((r, i) => {
+      if (r.state !== 'ground' || r.bill[1] > -0.1) return;
+      if (i && rows[i - 1].state === 'ground' && rows[i - 1].bill[1] <= -0.1) out.at(-1)?.push(r);
+      else out.push([r]);
+    });
+    return out;
+  };
+  /** In shut, opened there in a hole that widens, and only then the food shows, in the hole. */
+  const pries = (probe: Row[], who: string) => {
+    const open = probe.findIndex((r) => r.beakOpen > 0.05);
+    expect(probe.slice(0, open).length, `${who}: in with the bill shut, frames`).toBeGreaterThanOrEqual(3);
+    const shut = probe.slice(0, open);
+    const wide = probe.findIndex((r) => r.beakOpen > 0.95);
+    expect(wide, `${who}: opens it in the ground`).toBeGreaterThan(open);
+    const holes = (r: Row) => r.holes.filter((h) => Math.abs(h[0] - r.bill[0]) < 0.3 && h[1] < 0).map((h) => h[2]);
+    expect(Math.min(...holes(shut.at(-1)!)), `${who}: a narrow hole round the shut bill`).toBeLessThan(0.4);
+    expect(Math.max(...holes(probe[wide])), `${who}: which widens`).toBeGreaterThan(1);
+    expect(shut.every((r) => !r.prey), `${who}: no food in view before it opens`).toBe(true);
+    const seen = probe.slice(wide).filter((r) => r.prey && Math.abs(r.prey[0] - r.bill[0]) < 0.5 && r.prey[1] < 0 && r.beakOpen > 0.9);
+    expect(seen.length / 30, `${who}: looks into the hole at it, seconds`).toBeGreaterThan(0.2);
+  };
+
+  for (const seed of SEEDS) {
+    for (const scene of ['yard', 'beach'] as const)
+      it(`forage (${scene}), seed ${seed}: walks, often fast, and pries: the bill in shut, opened in the ground, food in the hole`, () => {
+        const { rows, takes, size } = traceBehavior(STARLING, scene, 'forage', seed);
+        const all = probes(rows);
+        expect(all.length).toBe(3);
+        all.forEach((p, i) => pries(p, `probe ${i}`));
+        expect(takes.length).toBe(3);
+        const ground = rows.filter((r) => r.state === 'ground');
+        expect(ground.every((r) => r.y < 0.05), 'never hops').toBe(true);
+        const fast = ground.filter((r) => r.speed > size * 1.5 && r.stride);
+        // On the narrow strip of beach wrack its walks are too short to tell.
+        if (scene === 'yard') expect(fast.length / 30, 'walks fast, over 1.5 body lengths a second, seconds').toBeGreaterThan(0.2);
+      });
+
+    it(`rollFeed, seed ${seed}: the flock moves across the grass probing, birds at the back overtaking the leaders, one way`, () => {
+      const { birds, size } = traceBehavior(STARLING, 'yard', 'rollFeed', seed);
+      expect(birds.length).toBe(15);
+      birds.forEach((b, k) => {
+        const all = probes(b.rows);
+        expect(all.length, `bird ${k} probes`).toBeGreaterThanOrEqual(3);
+        pries(all[1], `bird ${k}`);
+      });
+      const down = Math.max(...birds.map((b) => probes(b.rows)[0][0].t));
+      const at = birds[0].rows.findIndex((r) => r.t >= down);
+      const mean = (i: number) => birds.reduce((s, b) => s + b.rows[i].x, 0) / birds.length;
+      const last = birds[0].rows.length - 1;
+      const dir = Math.sign(mean(last) - mean(at));
+      expect(Math.abs(mean(last) - mean(at)), 'the whole flock moves on').toBeGreaterThan(size);
+      // Each flight is from behind the flock's middle to in front of every bird on the ground.
+      let leaps = 0;
+      birds.forEach((b, k) => b.rows.forEach((r, i) => {
+        if (i <= at || r.state !== 'air' || b.rows[i - 1].state === 'air') return;
+        const end = b.rows.findIndex((q, j) => j > i && q.state !== 'air');
+        const others = birds.filter((o, m) => m !== k && o.rows[end].state === 'ground').map((o) => o.rows[end].x * dir);
+        expect(birds.filter((o, m) => m !== k && o.rows[i].state === 'ground' && o.rows[i].x * dir < r.x * dir - size * 0.15).length, `behind bird ${k} at ${r.t} s`).toBe(0);
+        expect(b.rows[end].x * dir, `bird ${k} lands in front at ${b.rows[end].t} s`).toBeGreaterThan(Math.max(...others));
+        leaps++;
+      }));
+      expect(leaps, 'birds overtaking').toBeGreaterThanOrEqual(5);
+      const back = birds.flatMap((b) => b.rows.slice(at).filter((r, i, a) => i && r.state === 'ground' && a[i - 1].state === 'ground' && (r.x - a[i - 1].x) * dir < -0.05));
+      expect(back.length, 'steps back the other way').toBe(0);
+      for (let i = at; i <= last; i++) {
+        const g = birds.map((b) => b.rows[i]).filter((r) => r.state === 'ground').map((r) => r.x).sort((p, q) => p - q);
+        for (let k = 1; k < g.length; k++) expect(g[k] - g[k - 1], `apart at ${birds[0].rows[i].t} s`).toBeGreaterThanOrEqual(size * MIN_GAP - 0.02);
+      }
+    });
+
+    for (const scene of ['yard', 'beach'] as const)
+      it(`murmurate (${scene}), seed ${seed}: one cloud wheels, tilts, stretches and bunches up, then all drop into one tree`, () => {
+        const { birds, size } = traceBehavior(STARLING, scene, 'murmurate', seed);
+        expect(birds.length).toBe(15);
+        // The cloud: every bird up, from the first turn to the first bird coming down to the roost.
+        const n = birds[0].rows.length;
+        const up = [...Array(n).keys()].filter((i) => birds.every((b) => b.rows[i].state === 'air' && b.rows[i].y > 20));
+        expect(up.length / 30, 'seconds in the air together').toBeGreaterThan(6);
+        const shape = up.map((i) => {
+          const q = birds.map((b) => b.rows[i]);
+          const [mx, my] = [q.reduce((s, r) => s + r.x, 0) / q.length, q.reduce((s, r) => s + r.y, 0) / q.length];
+          const sum = (f: (r: Row) => number) => q.reduce((s, r) => s + f(r), 0) / q.length;
+          const xx = sum((r) => (r.x - mx) ** 2);
+          return { wide: Math.sqrt(xx), tilt: sum((r) => (r.x - mx) * (r.y - my)) / xx, far: Math.max(...q.map((r) => Math.hypot(r.x - mx, r.y - my))) };
+        });
+        expect(Math.max(...shape.map((s) => s.far)), 'one cloud, no bird far off').toBeLessThan(size * 4);
+        expect(Math.max(...shape.map((s) => s.wide)) / Math.min(...shape.map((s) => s.wide)), 'stretches and bunches up').toBeGreaterThan(1.5);
+        expect(Math.max(...shape.map((s) => s.tilt)), 'tilts one way').toBeGreaterThan(0.1);
+        expect(Math.min(...shape.map((s) => s.tilt)), 'and the other').toBeLessThan(-0.1);
+        // Every bird makes the same turns, within a moment of the rest.
+        const turns = birds.map((b) => up.filter((i) => i > up[0] && b.rows[i].facing !== b.rows[i - 1].facing).map((i) => b.rows[i].t).slice(0, 5));
+        expect(Math.min(...turns.map((t) => t.length)), 'turns').toBe(5);
+        for (let j = 0; j < 5; j++) expect(Math.max(...turns.map((t) => t[j])) - Math.min(...turns.map((t) => t[j])), `turn ${j}, seconds from first bird to last`).toBeLessThan(0.7);
+        const land = birds.map((b) => b.rows[b.rows.map((r) => r.state).lastIndexOf('air')].t);
+        expect(Math.max(...land) - Math.min(...land), 'down together, seconds').toBeLessThan(2);
+        const end = birds.map((b) => b.rows.at(-1)!);
+        expect(HABITATS[scene].trunks.some((t) => end.every((r) => r.state === 'perch' && r.y > 12 && Math.abs(r.x - t.x) <= 16.5)), 'all in one tree').toBe(true);
+      });
+  }
+});
+
 describe('American Robin (research/birds/turdidae.md)', () => {
   const ROBIN = 'American Robin';
   for (const scene of ['yard', 'beach'] as const)
