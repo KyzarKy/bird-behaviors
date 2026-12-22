@@ -3816,12 +3816,11 @@ export abstract class Bird {
    */
   protected *snatchAt(at: Vec, { reach = 8, speed = 1 }: { reach?: number; speed?: number } = {}): Script {
     const dir = at.x >= this.pos.x ? 1 : -1;
-    const strike: Partial<NumericPose> = { feet: 2, pitch: 0.3, neck: 0, flap: 0.5 };
+    const strike: Partial<NumericPose> = { feet: 2, pitch: 0.05, neck: 0, flap: 0.5 };
     const tip = this.billWith({ ...strike, roll: 0, rotation: 0, facing: dir }, { x: 0, y: 0 }, false, true);
     const goal = { x: at.x - tip.x, y: at.y - tip.y };
-    // Straight down the line to it, so it doesn't sink below it as it levels out.
-    const k = Math.min(1, reach / Math.max(1, Math.hypot(goal.x - this.pos.x, goal.y - this.pos.y)));
-    yield* this.flyTo({ x: goal.x + (this.pos.x - goal.x) * k, y: goal.y + (this.pos.y - goal.y) * k }, { land: false, glide: true, speed });
+    // Leveling out short of it, so it doesn't sink past it into the water.
+    yield* this.flyTo({ x: goal.x - dir * reach, y: goal.y + 1.2 }, { land: false, glide: true, speed });
     yield* this.flyTo(goal, { land: false, glide: true, speed, hold: strike });
     this.world.burst('splash', at.x, 0, 5);
     this.take(Infinity, this.footTip());
@@ -3832,7 +3831,7 @@ export abstract class Bird {
    * then rows to the shore with both wings at once, towing the catch, and walks out with it to `to`. For a bird that
    * doesn't swim otherwise.
    */
-  protected *haulAshore(to: number, { speed = 3.2, strokes = 0.8 }: { speed?: number; strokes?: number } = {}): Script {
+  protected *haulAshore(to: number, { speed = 2.6, strokes = 0.8 }: { speed?: number; strokes?: number } = {}): Script {
     const water = this.world.habitat.water;
     if (!water || this.pos.x <= water.from) return;
     this.hold('bigFish');
@@ -3855,6 +3854,7 @@ export abstract class Bird {
       p.flap = was.flap * (1 - ease) + ease * Math.sin(t * TAU * drawnFlapRate(this.flight.flapRate * 1.4));
       p.feet = was.feet * (1 - u);
       p.pitch = was.pitch + (0.2 - was.pitch) * u;
+      p.wingTilt = was.wingTilt * (1 - ease);
       p.neck = was.neck + (0.7 - was.neck) * u;
     }
     this.world.burst('splash', this.pos.x, 0, 8);

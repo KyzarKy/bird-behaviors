@@ -80,7 +80,7 @@ export interface FlightProfile {
    * soarCircles shows the banking cycle; about 0.55 is a raised V (a vulture's dihedral).
    */
   setWing?: number;
-  /** Set wings drawn as if seen a little from below: the near one this much up and the far one down, so level wings show as one straight line, not edge-on. */
+  /** Set wings drawn as if seen a little from below: the near one this much up and the far one as much down, so level wings (setWing 0) show as one straight line, not edge-on. */
   fromBelow?: number;
   /** How far it tips from side to side on set wings, as `wingTilt` (0 steady). The rocking is irregular, as if unsteady. */
   teeter?: number;

@@ -200,6 +200,15 @@ function plunge(rows: Trace['rows']) {
   return { entry, top, drop: rows.slice(top, entry), after: rows.slice(entry) };
 }
 
+/** A Bald Eagle's two catches: the frame each fish is first in its feet. */
+function eagleCatches(rows: Trace['rows']) {
+  const light = rows.findIndex((r) => r.carry === 'fish');
+  const heavy = rows.findIndex((r) => r.carry === 'bigFish');
+  expect(light, 'catches a fish').toBeGreaterThan(0);
+  expect(heavy, 'and then a heavy one').toBeGreaterThan(light);
+  return { light, heavy };
+}
+
 /** An Osprey's hover (`hover`, its legs down), the start of its dive (`top`) and its feet touching the water (`hit`). */
 function ospreyDive(rows: Trace['rows']) {
   const hover = rows.findIndex((r) => r.feet >= 0.99);
@@ -394,6 +403,75 @@ const CLAIMS: Claim[] = [
       }
     },
   },
+  {
+    species: 'Bald Eagle', scene: 'beach', behavior: 'forage',
+    claim: 'Swoops down from a high perch or cruises low over the water',
+    check({ rows, size }) {
+      const { light, heavy } = eagleCatches(rows);
+      let off = light;
+      while (rows[off].state !== 'perch') off--;
+      expect(rows[off].y / size, 'from high up').toBeGreaterThan(2.5);
+      const swoop = rows.slice(off + 10, light);
+      expect(swoop.every((r) => Math.abs(r.flap) < 0.6 && r.wings === 'open'), 'on set wings').toBe(true);
+      // Low: half a body length up, for a couple of seconds, out along the water and back.
+      const cruise = rows.slice(light, heavy).filter((r) => r.state === 'air' && r.carry === null && r.x > 62 && r.y < 0.7 * size);
+      expect(cruise.length / 30, 'low for a while').toBeGreaterThan(1.5);
+      expect(Math.max(...cruise.map((r) => r.x)) - Math.min(...cruise.map((r) => r.x)), 'along the water').toBeGreaterThan(20);
+      expect(new Set(cruise.map((r) => r.facing)).size, 'and back').toBe(2);
+    },
+  },
+  {
+    species: 'Bald Eagle', scene: 'beach', behavior: 'forage',
+    claim: 'Thrusts its feet forward and snatches the fish off the surface, staying dry',
+    check({ rows, size, takes }) {
+      const { light, heavy } = eagleCatches(rows);
+      for (const at of [light, heavy]) {
+        const r = rows[at - 1];
+        expect(r.feet, 'feet thrust forward').toBeGreaterThan(1.8);
+        expect((r.foot[0] - r.x) * r.facing, 'out ahead').toBeGreaterThan(0.2 * size);
+        expect(r.foot[1], 'lower than the bill').toBeLessThan(r.bill[1] - 1);
+      }
+      expect(takes).toHaveLength(2);
+      for (const t of takes) expect(Math.abs(t.y), 'at the surface').toBeLessThan(0.7);
+      const perched = rows.findIndex((r, i) => i > light && r.state === 'perch');
+      const flight = rows.slice(light - 30, perched);
+      expect(flight.every((r) => r.state === 'air' && r.y > 0), 'the body never touches the water').toBe(true);
+      expect(Math.max(...flight.map((r) => r.splash)), 'hardly a splash').toBeLessThan(size / 2);
+      expect(rows.slice(light, perched).every((r) => r.carry === 'fish'), 'lifts it and carries it off').toBe(true);
+    },
+  },
+  {
+    species: 'Bald Eagle', scene: 'beach', behavior: 'forage',
+    claim: 'A fish too heavy to lift gets towed to shore as the eagle rows with its wings',
+    check({ rows, size }) {
+      const { heavy } = eagleCatches(rows);
+      const down = rows.findIndex((r, i) => i > heavy + 10 && r.state === 'afloat' && r.y === 0);
+      expect(Math.max(...rows.slice(heavy, down).map((r) => r.y)), 'cannot lift it').toBeLessThan(size / 2);
+      const ashore = rows.findIndex((r, i) => i > down && r.state !== 'afloat');
+      const row = rows.slice(down, ashore);
+      expect(row.length / 30, 'swims a while').toBeGreaterThan(2);
+      const strokes = row.filter((r, i) => i > 0 && row[i - 1].flap >= 0.2 && r.flap < 0.2).length;
+      expect(strokes, 'strokes of both wings').toBeGreaterThanOrEqual(3);
+      expect(row.every((r) => r.wings === 'open' && r.wingTilt === 0), 'both together').toBe(true);
+      expect(row.every((r, i) => i === 0 || (r.x <= row[i - 1].x && r.facing === -1)), 'toward the shore').toBe(true);
+      expect(rows[ashore].state).toBe('ground');
+      const last = rows.length - 1 - [...rows].reverse().findIndex((r) => r.carry === 'bigFish');
+      expect(rows.slice(heavy, last).every((r) => r.carry === 'bigFish'), 'holding on all the way').toBe(true);
+      expect(rows[last].x, 'eats it on the beach').toBeLessThan(HABITATS.beach.water!.from);
+    },
+  },
+  ...(['beach', 'yard'] as const).map((scene): Claim => ({
+    species: 'Bald Eagle', scene, behavior: 'soar',
+    claim: 'Wide circles without flapping, the wings flat as a plank: one straight line, not raised in a V, not teetering',
+    check({ rows, size }) {
+      const circling = rows.slice(rows.findIndex((r) => r.t > 3));
+      expect(circling.length / 30).toBeGreaterThan(8);
+      expect(Math.max(...circling.map((r) => r.x)) - Math.min(...circling.map((r) => r.x)), 'wide').toBeGreaterThan(3 * size);
+      // `flap` is how far both wings are raised; the tilt puts one up and one down by the same amount.
+      expect(circling.every((r) => Math.abs(r.flap) < 0.05), 'level, and never beating').toBe(true);
+      expect(new Set(circling.map((r) => r.wingTilt)).size, 'steady').toBe(1);
+    },
+  })),
   {
     species: 'Osprey', scene: 'beach', behavior: 'forage',
     claim: 'Flies slowly 30 to 100 feet over the water (high up the stage: heights are relative)',
@@ -2784,6 +2862,7 @@ describe('Turns: foreshortened, never a flip', () => {
     ['Turkey Vulture', 'beach', 'forage'],
     ['Turkey Vulture', 'beach', 'sunTogether'],
     ['Bald Eagle', 'beach', 'soar'],
+    ['Bald Eagle', 'beach', 'forage'],
     ['Glaucous-winged Gull', 'beach', 'soar'],
     ['Pigeon Guillemot', 'beach', 'fly'],
     ['Band-tailed Pigeon', 'yard', 'wheelTogether'],

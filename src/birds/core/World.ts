@@ -122,6 +122,8 @@ export function peekSpot(p: Peek, _habitat: Habitat): Vec {
 export interface Prey extends Vec {
   kind: FoodKind;
   by?: Bird;
+  /** Drawn this many times its usual size: a fish too heavy to lift. */
+  scale?: number;
   /** The way a chased fish swims, 1 right. */
   facing?: 1 | -1;
 }

@@ -67,7 +67,7 @@ export abstract class Haliaeetus extends Accipitridae {
   };
 
   // Bigger and heavier than a hawk: slower wingbeats, wider turns, longer glides, wings held flat [BW].
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 14, power: 0.35, agility: 0.2, glide: 0.95, flapRate: 2.5, flapDuty: 0.15, cyclePeriod: 6, setWing: 0.12, fromBelow: 0.16 };
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 14, power: 0.35, agility: 0.2, glide: 0.95, flapRate: 2.5, flapDuty: 0.15, cyclePeriod: 6, setWing: 0, fromBelow: 0.42 };
 
   static override behaviors: BehaviorTable<Haliaeetus> = {
     forage: {
@@ -89,11 +89,11 @@ export abstract class Haliaeetus extends Accipitridae {
     yield* this.toPerch(['treetop', 'snag']);
     const perch = { ...this.pos };
     yield* this.lookAround(1.5);
-    const first = clamp(this.preySpot({ x: rand(74, 82), y: 0 }).x, 74, 82);
+    const first = clamp(this.preySpot({ x: rand(76, 84), y: 0 }).x, 76, 84);
     // The fish it has spotted, just under the surface.
     this.aimAt({ x: first, y: -0.4 });
-    yield* this.flyTo({ x: water.from + 2, y: 7 }, { land: false, glide: true });
-    yield* this.snatchAt({ x: first, y: -0.4 });
+    yield* this.flyTo({ x: water.from - 4, y: 6 }, { land: false, glide: true });
+    yield* this.snatchAt({ x: first, y: -0.2 });
     // Up and away with it on strong beats, back to the perch to eat.
     this.stroke = { flapDuty: 1 };
     yield* this.flyTo({ x: first + 10, y: 10 }, { land: false, speed: 0.8, ease: true });
@@ -102,12 +102,13 @@ export abstract class Haliaeetus extends Accipitridae {
     yield* this.eatCatch(3);
     yield* this.lookAround(1);
     // "Also hunts by cruising very low over sea or land" [AU]: out along the water, round, and back toward the shore.
-    yield* this.flyTo({ x: water.from + 3, y: 7 }, { land: false });
-    yield* this.flyTo({ x: 90, y: 5.5 }, { land: false, speed: 0.8 });
+    yield* this.flyTo({ x: water.from + 2, y: 5 }, { land: false });
+    yield* this.flyTo({ x: 90, y: 4.5 }, { land: false, speed: 0.8 });
     yield* this.swingRound(5, true, 0.8);
     // This one is too heavy to lift: it swims, "towing the meal to shore", "rowing" with its wings [ADFG].
-    const second = { x: rand(73, 77), y: -0.4 };
+    const second = { x: rand(71, 74), y: -0.2 };
     this.aimAt(second);
+    if (this.world.prey) this.world.prey.scale = 3;
     yield* this.snatchAt(second, { speed: 0.8 });
     yield* this.haulAshore(water.from - 5);
     yield* this.eatCatch(4);

@@ -876,6 +876,9 @@ describe('food in the scene', () => {
   // A Merlin runs a small bird down in a chase, following every turn it makes (research/birds/falconidae.md, SOD, RSPB).
   const NEEDS_OTHERS = new Set(['Merlin:forage', 'Merlin:lowChase', 'Cedar Waxwing:forage', 'American Coot:forage', 'Parasitic Jaeger:forage', 'Heermann’s Gull:pirate', 'Red-breasted Sapsucker:forage']);
 
+  // Bald Eagles carry the first fish up to a high perch to eat, then come back for another (Haliaeetus.snatchFish).
+  const EATS_ON_PERCH = new Set(['Bald Eagle:forage']);
+
   // Every feeding behavior ends with the bird eating: it takes its food at least once, always where that food is,
   // and holds the catch in its bill or feet unless there is nothing to show (nectar, sap, plankton, carrion).
   // A behavior that lists more than one food may take any of them, each where that food is. Returns the foods taken.
@@ -937,7 +940,8 @@ describe('food in the scene', () => {
         expect(bird.party, 'other birds stay after the behavior').toEqual([]);
         // From the first bite to the last it stays at the food (at its foods, when it moves from one to another).
         // Insects caught in the air are taken on sallies from a perch, so a flycatcher goes back to its perch between catches.
-        const margin = kinds.includes('swarm') ? Infinity : Math.max(8, bird.size);
+        // One that carries its catch up to a perch to eat goes back out for the next.
+        const margin = kinds.includes('swarm') || EATS_ON_PERCH.has(`${cls.taxon.common}:${b.key}`) ? Infinity : Math.max(8, bird.size);
         const [lo, hi] = [Math.min(...sites.map((s) => s.x[0])), Math.max(...sites.map((s) => s.x[1]))];
         for (const x of track.slice(takes[0], takes[takes.length - 1]))
           expect(x, `wanders to x=${x.toFixed(1)} between bites, away from the ${kinds.join(' and ')}`).toBeGreaterThanOrEqual(lo - margin);
