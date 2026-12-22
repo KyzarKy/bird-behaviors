@@ -47,6 +47,8 @@ export interface TraceRow {
   speech: string | null;
   /** How far the eye is shut (Pose.eyeShut, 0..1). */
   eyeShut: number;
+  /** How far in among a shrub's leaves it is hidden (Pose.cover, 0..1). */
+  cover: number;
   /** Which side a banking bird shows (Pose.bank): 1 its underside, -1 its back. */
   bank: number;
   /** Where the front of the wave on the beach is (World.wash), or null with no waves running. */
@@ -59,6 +61,10 @@ export interface TraceRow {
   leaping: number;
   /** Holes cut in the bark (`World.holes`): centre x, y and size w, h of each. */
   holes: [number, number, number, number][];
+  /** Hollows dug in the ground (`World.scrapes`): x, width and how deep, 0..1, of each. */
+  scrapes: [number, number, number][];
+  /** Specks of dust in the air, and the height of the highest. */
+  dust: [number, number];
   /** Chips lying on the ground (thrown with `stay`, they don't fade) and the size they are drawn. */
   chipsDown: number; chipR: number;
   /** Food pieces taken and not yet back (`World.eat`), each x, y: a mussel opened and left lying as an empty shell. */
@@ -163,11 +169,13 @@ export class Tracer implements BirdTrace {
       crest: r2(p.crest), tailAngle: r2(p.tailAngle), tailFan: r2(p.tailFan), beakOpen: r2(p.beakOpen),
       carry: p.carry ?? null, underfoot: p.underfoot, bill: [r2(bill.x), r2(bill.y)],
       tongue: r2(p.tongue * (bird.look.tongueReach ?? 0) * (bird.size / bird.look.length)), tongueSide: r2(p.tongueSide),
-      sweep: r2(p.sweep), feet: r2(p.feet), foot: [r2(foot.x), r2(foot.y)], throat: r2(p.throat), wingTilt: r2(p.wingTilt), epaulet: r2(p.epaulet), puff: r2(p.puff), drape: r2(p.drape), speech: p.speech, eyeShut: r2(p.eyeShut), bank: r2(p.bank), wash: bird.world.surf > 0 ? r2(bird.world.wash) : null,
+      sweep: r2(p.sweep), feet: r2(p.feet), foot: [r2(foot.x), r2(foot.y)], throat: r2(p.throat), wingTilt: r2(p.wingTilt), epaulet: r2(p.epaulet), puff: r2(p.puff), drape: r2(p.drape), speech: p.speech, eyeShut: r2(p.eyeShut), cover: r2(p.cover), bank: r2(p.bank), wash: bird.world.surf > 0 ? r2(bird.world.wash) : null,
       splash: r2(Math.max(0, ...bird.world.particles.filter((q) => q.kind === 'splash').map((q) => q.y))),
       prey: at ? [r2(at.x), r2(at.y)] : null,
       leaping: bird.world.particles.filter((q) => q.kind === 'fish').length,
       holes: bird.world.holes.map((h) => [r2(h.x), r2(h.y), r2(h.w), r2(h.h)]),
+      scrapes: bird.world.scrapes.map((s) => [r2(s.x), r2(s.w), r2(s.deep)]),
+      dust: ((d) => [d.length, r2(Math.max(0, ...d.map((q) => q.y)))])(bird.world.particles.filter((q) => q.kind === 'dust' && q.y > 0)),
       ...chips(bird),
       gone: bird.world.food.flatMap((f) => f.units.filter((u) => u.gone).map((u): [number, number] => [r2(u.x), r2(u.y)])),
       others: bird.party.map((o) => [r2(o.pos.x), r2(o.pos.y), r2(o.cruise), r2(o.pose.neck), r2(o.pose.patter), r2(o.pose.head), r2(o.pose.crest)]),

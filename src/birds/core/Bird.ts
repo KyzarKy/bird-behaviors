@@ -127,6 +127,8 @@ export interface Pose {
   puff: number;
   /** 0 open .. 1 shut: a roosting nightjar's squint. */
   eyeShut: number;
+  /** 0 in full view .. 1 in among the leaves of a shrub, only glimpses of it showing between them. Lasts until it flies. */
+  cover: number;
   carry: Item | null;
   carryInFeet: boolean;
   /** What it carries is held down on the perch between its feet, to be hammered (see Bird.hammerHeld). */
@@ -1647,6 +1649,7 @@ export abstract class Bird {
       puff: 0,
       drape: 0,
       eyeShut: 0,
+      cover: this.pose?.cover ?? 0,
     };
   }
 
@@ -2004,7 +2007,7 @@ export abstract class Bird {
     // Heavy, underpowered birds need a visible wind-up.
     if (p.rotation === 0) yield* this.poseTo({ crouch: 0.5, pitch: 0.2 }, 0.08 + 0.25 * (1 - this.flight.power));
     p.rotation = 0;
-    p.crouch = 0;
+    p.crouch = p.cover = 0;
     this.airborne = true;
     this.airTime = 0;
     const lift = 3 + 10 * this.flight.power;
@@ -2690,12 +2693,16 @@ export abstract class Bird {
     // Already there: it keeps facing the way it was (toward its food).
     if (Math.abs(x - this.pos.x) > 0.05) p.facing = dir;
     if (gait === 'hop') {
+      const [long, high] = this.ecology.hop ?? [0.45, 0.12];
       while (Math.abs(x - this.pos.x) > 0.3) {
-        const step = Math.min(this.size * 0.45, Math.abs(x - this.pos.x));
+        const step = Math.min(this.size * long, Math.abs(x - this.pos.x));
         const x0 = this.pos.x;
+        const d0 = this.depth;
+        const toward = clamp(this.depthTo - d0, -0.4, 0.4);
         yield* this.tween(0.16 / speedMul, (t) => {
           this.pos.x = x0 + dir * step * t;
-          this.pos.y = this.restY(this.pos.x) + this.size * 0.12 * Math.sin(Math.PI * t);
+          this.pos.y = this.restY(this.pos.x) + this.size * high * Math.sin(Math.PI * t);
+          this.depth = d0 + toward * t;
           p.crouch = 0.3 * Math.sin(Math.PI * t);
         });
         yield* this.wait(0.07);
@@ -3863,6 +3870,28 @@ export abstract class Bird {
     }
     this.party = flock;
     return flock;
+  }
+
+  /**
+   * Up to `n` others of its kind join in, each doing the script `doing` gives it: flockmates standing by with nothing to
+   * do, the nearest first; alone, birds drawn for it (`variants` as in company), which fly in from the nearer edge and
+   * stay until the behavior ends. A flockmate's script has to end by itself.
+   */
+  protected joinedBy(n: number, doing: (bird: this, i: number) => Script, variants: Variant[] = ['female', 'adult']): this[] {
+    const far = (b: Bird) => Math.hypot(b.pos.x - this.pos.x, b.pos.y - this.pos.y);
+    const birds = (this.flock ? this.flock.birds.filter((b) => b !== this && b.current === null && !b.airborne).sort((a, b) => far(a) - far(b)).slice(0, n) : this.company(n, [-Infinity, Infinity], variants)) as this[];
+    const left = this.pos.x < STAGE.width / 2;
+    birds.forEach((b, i) => {
+      if (!this.flock) {
+        b.pos = { x: left ? -6 - 4 * i : STAGE.width + 6 + 4 * i, y: 7 + i };
+        b.pose.facing = left ? 1 : -1;
+        b.airborne = true;
+      }
+      b.current = this.current;
+      b.script = doing(b, i);
+    });
+    if (!this.flock) this.others = (dt) => birds.forEach((b) => b.update(dt));
+    return birds;
   }
 
   /**

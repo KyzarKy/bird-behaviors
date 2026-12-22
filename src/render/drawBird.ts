@@ -626,6 +626,29 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.rect(bird.pos.x - 50, bird.rim.y, 100, 100);
     ctx.clip();
   }
+  // In among leaves (Pose.cover): it shows only inside the foliage, through the few gaps left in it as it goes in.
+  if (p.cover) {
+    if (p.cover > 0.5) {
+      ctx.beginPath();
+      for (const f of bird.world.habitat.foliage) {
+        ctx.moveTo(f.x + f.r, f.y);
+        ctx.arc(f.x, f.y, f.r, 0, TAU);
+      }
+      ctx.clip();
+    }
+    const r = 1.1 - 0.55 * p.cover;
+    const [x0, y0] = [Math.floor(bird.pos.x - L * 1.5), Math.floor(bird.pos.y - 1)];
+    ctx.beginPath();
+    for (let x = x0; x < x0 + L * 3; x++)
+      for (let y = y0; y < y0 + L * 2; y++) {
+        // Which gaps close last is fixed by the place, so the leaves stay still as the bird moves.
+        const gap = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+        if (gap - Math.floor(gap) < 0.8 * p.cover) continue;
+        ctx.moveTo(x + r, y);
+        ctx.arc(x, y, r, 0, TAU);
+      }
+    ctx.clip();
+  }
   ctx.translate(bird.pos.x, bird.pos.y + lift - bird.depth);
   ctx.rotate(p.rotation);
   ctx.scale(p.facing, 1);
