@@ -1265,7 +1265,7 @@ export abstract class Sturnidae extends Passeriformes {
     const inward = roost > STAGE.width / 2 ? -1 : 1;
     // As near over the roost as the cloud fits in the scene. Wide loops and tight ones, so the turns come at uneven
     // intervals; the last leg stops halfway, high over the roost, and they drop from there.
-    const turns = [2, 22, 4, 14, 0, 28, -14].map((x, j, all) => ({ x: clamp(roost, 13, 87) + inward * x, y: j === all.length - 1 ? 36 : 34 }));
+    const turns = [2, 22, 4, 14, 0, 28, -14].map((x, j, all) => ({ x: clamp(roost, 13, 87) + inward * x, y: j === all.length - 1 ? 32 : 34 }));
     yield* this.wheelThrough(turns, {
       speed: 0.6,
       spread: { x: 11, y: 5.5 },

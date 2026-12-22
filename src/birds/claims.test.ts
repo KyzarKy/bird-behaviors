@@ -3387,6 +3387,10 @@ describe('European Starling (research/birds/sturnidae.md)', () => {
         expect(HABITATS[scene].trunks.some((t) => end.every((r) => r.state === 'perch' && r.y > 12 && Math.abs(r.x - t.x) <= 16.5)), 'all in one tree').toBe(true);
         const perched = end.flatMap((p, a) => end.slice(0, a).map((q) => Math.hypot(p.x - q.x, p.y - q.y) / size));
         expect(Math.min(...perched), 'nearest two in the roost, body lengths').toBeGreaterThan(0.4);
+        const stacked = end.some((p, a) => end.slice(0, a).some((q) => Math.abs(p.x - q.x) < size * 0.2 && Math.abs(p.y - q.y) < size * 0.5));
+        expect(stacked, 'one standing on another').toBe(false);
+        expect(end.every((r) => r.x > size / 2 && r.x < 100 - size / 2), 'all whole in the scene').toBe(true);
+        expect(Math.max(...birds.flatMap((b) => b.rows.map((r) => r.y))), 'none flies out of the top').toBeLessThan(47.5);
       });
   }
 });
