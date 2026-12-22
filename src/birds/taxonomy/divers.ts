@@ -717,11 +717,11 @@ export abstract class Phalacrocoracidae extends Suliformes {
   /** Seconds it holds the wings out. */
   protected dryTime = 6;
   /**
-   * How often it goes to a perch to dry its wings after a bout of fishing alone. Above 0, a run is two bouts with
+   * Whether it goes to a perch to dry its wings after fishing alone. If so, a run is two bouts with
    * drying after the second (owner decision 10: a "sometimes" shows as some rounds of one animation; the drying comes
    * last because a bird stays at its food from the first catch to the last).
    */
-  protected dryAfter = 0;
+  protected dryAfter = false;
 
   override forage(): Script {
     return this.fishDive();
@@ -730,7 +730,7 @@ export abstract class Phalacrocoracidae extends Suliformes {
   *fishDive(): Script {
     if (!this.world.habitat.water) return;
     // A bird fishing with the flock stays with it.
-    const rounds = this.dryAfter > 0 && !this.flock?.on ? 2 : 1;
+    const rounds = this.dryAfter && !this.flock?.on ? 2 : 1;
     for (let round = 0; round < rounds; round++) {
       yield* this.fishBout();
       // A rest on the water between bouts; the drying after the last.
@@ -812,13 +812,8 @@ export abstract class Nannopterum extends Phalacrocoracidae {
     },
   };
 
-  protected override dryAfter = 0.6;
+  protected override dryAfter = true;
 
-  /**
-   * One row along the shore, from the rocks (birds over them stand on top) to the sand by the water (BW: "rocks,
-   * sandbars, or pilings"), as far apart as the flock's room allows; then every other bird along it holds its wings
-   * out, so many do and their wings have room (nine big birds don't fit a frame a wingspan apart).
-   */
   /** The neck rises a little from the body and bends at the head: a crook just behind it (AU, BW). */
   protected override adjustFlightPose() {
     super.adjustFlightPose();
