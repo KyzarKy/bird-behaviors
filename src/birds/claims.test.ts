@@ -3333,6 +3333,11 @@ describe('European Starling (research/birds/sturnidae.md)', () => {
       });
       expect(over.size, 'birds that overtake, of 15').toBeGreaterThanOrEqual(11);
       expect(first - rows0[at].t, 'from the start, seconds after the last is down').toBeLessThan(1);
+      // To the end: in every half second of the last three, some of them are walking or have the bill in the ground.
+      for (let k = 0; k < 6; k++) {
+        const busy = birds.filter((b) => b.rows.slice(last - 15 * (k + 1), last - 15 * k).some((r) => r.stride || r.bill[1] < -0.1));
+        expect(busy.length, `feeding on, ${(k + 1) / 2} s before the end`).toBeGreaterThanOrEqual(4);
+      }
       const aloft = rows0.map((_, i) => (i > at ? birds.filter((b) => b.rows[i].state === 'air').length : 0));
       expect(Math.max(...aloft), 'several over at once').toBeGreaterThanOrEqual(2);
       const back = birds.flatMap((b) => b.rows.slice(at).filter((r, i, a) => i && r.state === 'ground' && a[i - 1].state === 'ground' && (r.x - a[i - 1].x) * dir < -0.05));

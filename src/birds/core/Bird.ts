@@ -928,7 +928,7 @@ export abstract class Bird {
    * once, to land in front (rollAcross goes one at a time). `spacing` is the most body lengths between
    * one bird and the next along the way, in whichever row; `step` takes about `stepSeconds`.
    */
-  protected *rollInRows(step: () => Script, { rows = 3, spacing = 0.3, stepSeconds = 1.5 }: { rows?: number; spacing?: number; stepSeconds?: number } = {}): Script {
+  protected *rollInRows(step: () => Script, { rows = 3, spacing = 0.3, stepSeconds = 2 }: { rows?: number; spacing?: number; stepSeconds?: number } = {}): Script {
     const f = this.flock;
     const all = this.meal && this.world.site(this.meal.kind);
     if (!f || !all) return;
@@ -944,13 +944,15 @@ export abstract class Bird {
     // One timetable for the whole flock, worked out in the same step by every bird. Place `i` counts from the back and
     // moves on at `pace`; a bird that flies over takes the next place in front of all.
     const gap = Math.min(size * spacing, (length * 0.45) / Math.max(1, n - 1));
-    const every = Math.max(0.47, 4 / n);
+    const every = Math.max(0.42, 4 / n);
     const pace = size * 0.15;
-    const until = (length - gap * (n - 1)) / (gap / every + pace);
+    // After the last has gone over they feed and walk on for `after` seconds, at half the pace.
+    const after = stepSeconds * 2;
+    const until = (length - gap * (n - 1) - (pace * after) / 2) / (gap / every + pace);
     this.place = [...f.birds].sort((p, q) => p.pos.x * dir - q.pos.x * dir).indexOf(this);
     // Not in even ranks.
     const off = rand(-0.08, 0.08) * size;
-    const at = (t: number) => start + dir * clamp(gap * this.place + pace * clamp(t, 0, until) + off, 0, length);
+    const at = (t: number) => start + dir * clamp(gap * this.place + pace * (clamp(t, 0, until) + clamp(t - until, 0, after) / 2) + off, 0, length);
     const row = () => (this.depthTo = (this.place % rows) * size * 0.3);
     row();
     // The clock starts when most of them are down.
@@ -965,7 +967,7 @@ export abstract class Bird {
     this.claim = null;
     yield* this.stepToDepth();
     let fed = false;
-    while (now() < until) {
+    const round = function* (this: Bird): Script {
       const leap = this.place * every;
       if (leap < until && now() > leap - stepSeconds * 0.8) {
         // Its turn: head up till then, and over the backs of the rest.
@@ -988,16 +990,16 @@ export abstract class Bird {
         const x = Math.min(at(now()) * dir, next - (MIN_GAP + 0.03) * size) * dir;
         // Never the same spot twice: with no room to go on, it looks up till there is.
         if (fed && (x - this.pos.x) * dir < size * 0.13) {
-          yield* this.lookAround(0.3);
-          continue;
+          return yield* this.lookAround(0.3);
         }
         if ((x - this.pos.x) * dir > 0.25) yield* this.moveOnGround(x, 0.7, true);
       }
       yield* step();
       fed = true;
-    }
-    // All stop together, or the rows would close up into one while some still feed.
-    yield* this.regroup(() => this.lookAround(0.5));
+    }.bind(this);
+    while (now() < until + after / 2) yield* round();
+    // Feeding on till all are done: they stop together, or the rows would close up into one while some still feed.
+    yield* this.regroup(round);
   }
 
   /** The whole flock feeds at once, a perch or spot each, with a contact call as it starts. Listed by flocking families. */
