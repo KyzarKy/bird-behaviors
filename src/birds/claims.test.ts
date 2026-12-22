@@ -349,12 +349,22 @@ const CLAIMS: Claim[] = [
         const bite = held.find((r) => r.state === 'ground' && r.bill[1] < 0.3);
         expect(bite, 'bites down on it on the ground').toBeDefined();
         const shook = held.filter((r) => r.state === 'ground' && r.carry === 'prey');
-        expect(shook.filter((r, i) => i > 1 && (r.head - shook[i - 1].head) * (shook[i - 1].head - shook[i - 2].head) < 0).length, 'shakes its head').toBeGreaterThanOrEqual(5);
+        // The head swings over from one side to the other, not up and down.
+        const side = shook.map((r) => Math.cos(r.headTurn) > 0);
+        expect(side.filter((v, i) => i && v !== side[i - 1]).length, 'shakes its head from side to side').toBeGreaterThanOrEqual(6);
+        const off = shook.findIndex((r) => r.headTurn > 0.1);
+        expect(shook[off].t - bite!.t, 'after a clear bite').toBeGreaterThan(0.4);
         expect(held.filter((r) => r.state !== 'ground').every((r) => r.carry === 'prey'), 'carried only as a dark bundle').toBe(true);
-        const wedged = held[held.length - 1];
-        expect(wedged.state).toBe('perch');
-        expect(wedged.cover, 'in among the leaves').toBeGreaterThan(0.5);
-        expect(wedged.y, 'under the top of the shrub').toBeLessThan(9.2 - size * 0.5);
+        const n = takes.indexOf(k);
+        const fork = HABITATS.yard.forks![n];
+        const wedged = rows.findIndex((r) => r.stuck.length === n + 1);
+        const [x, y] = rows[wedged].stuck[n];
+        expect(Math.abs(x - fork.x), 'in the fork').toBeLessThan(0.1);
+        expect(y - fork.y, 'resting in its crotch').toBeLessThan(size * 0.2);
+        expect(Math.hypot(rows[wedged].bill[0] - x, rows[wedged].bill[1] - y), 'pushed in with the bill').toBeLessThan(0.4);
+        expect(rows[wedged].state, 'standing beside it').toBe('perch');
+        expect(rows[wedged].cover, 'in view').toBe(0);
+        expect(rows.slice(wedged, -2).every((r) => r.stuck.length > n), 'and left there').toBe(true);
       }
     },
   },
@@ -363,14 +373,14 @@ const CLAIMS: Claim[] = [
     claim: 'Sticks its catch on a thorn, tears off pieces with its hooked bill, leaves the rest there and comes back to it',
     check({ rows, size }) {
       const thorn = HABITATS.yard.thorn!;
-      const on = rows.findIndex((r) => r.stuck);
+      const on = rows.findIndex((r) => r.stuck.length);
       expect(rows[on - 1].carry).toBe('grasshopper');
       const reach = (r: Row) => Math.hypot(r.bill[0] - thorn.x, r.bill[1] - thorn.y);
       expect(reach(rows[on]), 'put on the thorn with the bill').toBeLessThan(0.3);
       const before = rows.slice(on - 30, on);
       expect(before.filter((r, i) => i && reach(r) < 0.3 && reach(before[i - 1]) >= 0.3).length, 'pushed down onto it').toBeGreaterThanOrEqual(2);
       // Each piece: the catch is smaller, and the bill was at it as it came away.
-      const torn = rows.map((_, i) => i).filter((i) => i > on && rows[i - 1].stuck && (rows[i].stuck?.[2] ?? 0) < rows[i - 1].stuck![2]);
+      const torn = rows.map((_, i) => i).filter((i) => i > on && rows[i - 1].stuck.length && (rows[i].stuck[0]?.[2] ?? 0) < rows[i - 1].stuck[0][2]);
       expect(torn.length, 'pieces').toBe(4);
       for (const i of torn) {
         expect(reach(rows[i]), 'torn off with the bill').toBeLessThan(size * 0.15);
@@ -378,7 +388,7 @@ const CLAIMS: Claim[] = [
       }
       const away = rows.filter((r) => r.t > rows[torn[1]].t && r.t < rows[torn[2]].t && reach(r) > size * 3);
       expect(away.length / 30, 'away, the rest left hanging').toBeGreaterThan(2);
-      expect(away.every((r) => r.stuck), 'still there').toBe(true);
+      expect(away.every((r) => r.stuck.length), 'still there').toBe(true);
       expect(away.some((r) => r.state === 'perch' && r.alt > 30), 'back at its lookout').toBe(true);
     },
   },

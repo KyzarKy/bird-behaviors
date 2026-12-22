@@ -4600,12 +4600,35 @@ export abstract class Bird {
 
   /** Bites down on a catch on the ground and shakes its head hard with it. From then on it is only a dark bundle in the bill (CLAUDE.md, carrion). Shrikes. */
   protected *killBite(shakes = 4): Script {
+    yield* this.poseTo({ beakOpen: 0.6 }, 0.08);
     yield* this.reachDown(this.peckPose(), 0.09, this.peckHeight() ?? -Infinity);
-    yield* this.wait(0.15);
+    yield* this.poseTo({ beakOpen: 0 }, 0.06);
+    yield* this.wait(0.45);
     this.hold('prey');
-    const { head, neck } = this.pose;
-    for (let i = 0; i < shakes * 2; i++) yield* this.poseTo({ head: head + (i % 2 ? 0 : 0.5), neck: neck + (i % 2 ? 0 : 0.25) }, 0.07);
+    // Head up off the ground, then swung from one side right over to the other and back.
+    yield* this.poseTo({ pitch: this.restingPose().pitch - 0.3, neck: 0.6, head: -0.4, crouch: 0.1 }, 0.12);
+    for (let i = 0; i < shakes * 2; i++) yield* this.poseTo({ headTurn: i % 2 ? 0.5 : 2.6 }, 0.09);
     yield* this.relax();
+  }
+
+  /** Fixes what the bill holds at `at` in front of it (on a thorn, in a fork): held over it and pushed down, three times, and left there until the behavior ends. Shrikes. */
+  protected *fixCatch(at: Vec): Script<Particle | null> {
+    const item = this.pose.carry;
+    if (!item) return null;
+    this.pose.facing = at.x > this.pos.x ? 1 : -1;
+    const over = this.bendTo({ x: at.x, y: at.y + this.size * 0.14 });
+    const on = this.bendTo(at);
+    yield* this.poseTo(over, 0.3);
+    for (let i = 0; i < 3; i++) {
+      yield* this.poseTo(on, 0.1);
+      yield* this.wait(0.12);
+      if (i < 2) yield* this.poseTo(over, 0.14);
+    }
+    this.hold(null);
+    const fixed = this.world.emit(item, at.x, at.y, { life: Infinity, by: this, r: this.size * (this.look.itemScale ?? 1) });
+    yield* this.wait(0.12);
+    yield* this.relax();
+    return fixed;
   }
 
   /** The pose that brings the bill tip nearest `at` from where the bird stands, with the least bending. */
@@ -4635,7 +4658,7 @@ export abstract class Bird {
         yield* this.poseTo({ pitch: at.pitch! + 0.12, head: at.head! + 0.15 }, 0.09);
         yield* this.poseTo(at, 0.07);
       }
-      catchOn.r = from + (left * this.size - from) * (i / bites);
+      catchOn.r = from + (left * this.size * (this.look.itemScale ?? 1) - from) * (i / bites);
       if (catchOn.r < 0.01) catchOn.life = 0;
       this.hold('meat');
       yield* this.relax(0.15);

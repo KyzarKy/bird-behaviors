@@ -499,7 +499,7 @@ export abstract class Laniidae extends Passeriformes {
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 10, hover: 0.3, flapRate: 10, flapDuty: 0.65, cyclePeriod: 0.6 };
   static override ecology: Partial<Ecology> = { perches: ['shrub', 'treetop', 'post'], posture: 0.5 };
-  static override look: Partial<Look> = { build: 0.65, headSize: 1.1, beakShape: 'hook', beakLength: 0.5, tailLength: 0.7 };
+  static override look: Partial<Look> = { build: 0.65, headSize: 1.1, beakShape: 'hook', beakLength: 0.5, tailLength: 0.7, itemScale: 1.6 };
 
   static override behaviors: BehaviorTable<Laniidae> = {
     forage: {
@@ -534,23 +534,14 @@ export abstract class Laniidae extends Passeriformes {
       }
       yield* this.strikeAt(spot, { land: true, speed: 1.4, hold: Infinity });
       yield* this.killBite();
-      // In among the leaves of the shrub to wedge it in a fork there, out of sight, and up to the top again.
+      // Up onto the shrub beside a forked twig, to push it down into the fork, where it stays.
       const top = this.findPerch(['shrub'], 'near');
-      if (!top) return yield* this.relax();
-      const seats = this.world.seatsOn({ ...top, kind: 'shrub' }, this.size * 0.3, true, true);
-      yield* this.flyOver(seats.find((q) => q.y < top.y - this.size * 0.7 && q.x < top.x) ?? seats[0]);
-      yield* this.poseTo({ cover: 0.7 }, 0.2);
-      const rest = this.restingPose();
-      for (let k = 0; k < 3; k++) {
-        yield* this.poseTo({ pitch: rest.pitch - 0.3, neck: 0.3, head: -0.8 }, 0.12);
-        if (k < 2) yield* this.poseTo({ pitch: rest.pitch, neck: 0.8, head: -0.3 }, 0.14);
-      }
-      // It slips down between the twigs, and the leaves close over it.
-      const { x, y } = this.billTip();
-      this.hold(null);
-      this.world.emit('prey', x, y, { vy: -1.5, floor: 0, life: 0.6, by: this, r: this.size });
-      yield* this.wait(0.4);
-      yield* this.relax();
+      const fork = this.world.habitat.forks?.[hover ? 1 : 0];
+      if (!top || !fork) return yield* this.relax();
+      const off = (q: Vec) => Math.abs(q.x - (fork.x - this.size * 0.5));
+      yield* this.flyOver(this.world.seatsOn({ ...top, kind: 'shrub' }, this.size * 0.2).reduce((a, b) => (off(b) < off(a) ? b : a)));
+      yield* this.fixCatch({ x: fork.x, y: fork.y + this.size * 0.17 });
+      yield* this.wait(0.5);
       yield* this.flyTo(top);
     }
     yield* this.lookAround(0.8);
@@ -572,23 +563,11 @@ export abstract class Laniidae extends Passeriformes {
     yield* this.lookAround(1.2);
     yield* this.strikeAt(this.preySpot(this.groundSpot(this.pos.x + this.inward * 9, 2)), { land: true, speed: 1.4, hold: Infinity });
     yield* this.wait(0.3);
-    const item = this.pose.carry;
     const perch = this.findPerch(['shrub'], 'near');
-    if (!thorn || !perch || !item) return yield* this.relax();
+    if (!thorn || !perch) return yield* this.relax();
     yield* this.flyOver(perch);
-    this.pose.facing = thorn.x > this.pos.x ? 1 : -1;
-    // Held over the thorn, then down onto it.
-    const over = this.bendTo({ x: thorn.x, y: thorn.y + this.size * 0.14 });
-    const on = this.bendTo(thorn);
-    yield* this.poseTo(over, 0.3);
-    for (let i = 0; i < 3; i++) {
-      yield* this.poseTo(on, 0.1);
-      yield* this.wait(0.12);
-      if (i < 2) yield* this.poseTo(over, 0.14);
-    }
-    this.hold(null);
-    const stuck = this.world.emit(item, thorn.x, thorn.y, { life: Infinity, by: this, r: this.size });
-    yield* this.relax();
+    const stuck = yield* this.fixCatch(thorn);
+    if (!stuck) return;
     yield* this.wait(0.4);
     yield* this.tearAt(stuck, 2, 0.6);
     // Off to its lookout with the rest left hanging, and back to finish it.

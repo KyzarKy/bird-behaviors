@@ -483,7 +483,7 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
       ctx.rotate(Math.PI / 2);
     }
     if (p.carryTurn) ctx.rotate(p.carryTurn);
-    drawItem(ctx, p.carry, bird.size);
+    drawItem(ctx, p.carry, bird.size * (k.itemScale ?? 1));
   }
 }
 
@@ -892,7 +892,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.rotate(-p.pitch);
     ctx.translate(tip * Math.cos(p.head) * turned, tip * Math.sin(p.head));
     ctx.rotate(p.head);
-    drawItem(ctx, p.carry, L);
+    drawItem(ctx, p.carry, L * (k.itemScale ?? 1));
     ctx.restore();
   }
 

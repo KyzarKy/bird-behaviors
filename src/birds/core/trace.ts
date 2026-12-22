@@ -75,8 +75,8 @@ export interface TraceRow {
   preyScale: number;
   /** Small fish in the air over the water, flicking up out of a school at the surface. */
   leaping: number;
-  /** A catch this bird has fixed in place (on a thorn): x, y and the bird length it is drawn to scale with, so it shrinks as pieces are torn off. Null with none. */
-  stuck: [number, number, number] | null;
+  /** Each catch this bird has fixed in place (on a thorn, in a fork): x, y and the bird length it is drawn to scale with, so it shrinks as pieces are torn off. */
+  stuck: [number, number, number][];
   /** Holes cut in the bark (`World.holes`): centre x, y and size w, h of each. */
   holes: [number, number, number, number][];
   /** Hollows dug in the ground (`World.scrapes`): x, width and how deep, 0..1, of each. */
@@ -193,7 +193,7 @@ export class Tracer implements BirdTrace {
       splash: r2(Math.max(0, ...bird.world.particles.filter((q) => q.kind === 'splash').map((q) => q.y))),
       prey: at ? [r2(at.x), r2(at.y)] : null, preyScale: at ? r2(at.scale ?? 1) : 0,
       leaping: bird.world.particles.filter((q) => q.kind === 'fish').length,
-      stuck: ((q) => (q ? [r2(q.x), r2(q.y), r2(q.r ?? 0)] : null) as [number, number, number] | null)(bird.world.particles.find((q) => q.by === bird && q.kind === 'grasshopper' && q.life === Infinity)),
+      stuck: bird.world.particles.filter((q) => q.by === bird && (q.kind === 'grasshopper' || q.kind === 'prey') && q.life === Infinity).map((q) => [r2(q.x), r2(q.y), r2(q.r ?? 0)]),
       holes: bird.world.holes.map((h) => [r2(h.x), r2(h.y), r2(h.w), r2(h.h)]),
       scrapes: bird.world.scrapes.map((s) => [r2(s.x), r2(s.w), r2(s.deep)]),
       dust: ((d) => [d.length, r2(Math.max(0, ...d.map((q) => q.y)))])(bird.world.particles.filter((q) => q.kind === 'dust' && q.y > 0)),

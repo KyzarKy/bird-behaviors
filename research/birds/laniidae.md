@@ -31,7 +31,7 @@ Description before: "Carries its catch (a vole, a small bird, or early and late 
 - Large insects are taken when available [BW, AU]; grasshoppers, beetles and bumblebees in summer [AUF].
 - Verdict: thorn, fork, wire, tearing right. No source for the splinter, for grasshoppers "early and late in the season", or for prey on a thorn as "the sign of a shrike".
 Description now: "Sticks its catch (a vole, a small bird, or a large insect such as a grasshopper) on a thorn or a barb of wire, or wedges it in a fork of twigs, because its feet are too weak to hold it. Then it tears off pieces with its hooked bill, and often leaves the rest there and comes back to it later."
-- App: the prey seen on the thorn is a grasshopper; a vole becomes a dark bundle once bitten, and goes in among the leaves (carrion rule).
+- App: the prey seen on the thorn is a grasshopper; a vole becomes a shapeless dark bundle once bitten, and stays so in the fork, partly behind leaves (carrion rule).
 
 ## Sources (accessed 2026-12-22)
 - [BW] https://www.birdweb.org/birdweb/bird/northern_shrike
