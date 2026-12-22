@@ -406,9 +406,7 @@ export abstract class Callipepla extends Odontophoridae {
     yield* this.poseTo({ crouch: 0.7, neck: 0.8 }, 0.2);
     yield* this.wait(rand(4, 6));
     yield* this.relax();
-    this.say(this.ecology.call, 1.2);
-    yield* this.poseTo({ beakOpen: 1, head: 0.3 }, 0.1);
-    yield* this.poseTo({ beakOpen: 0, head: 0 }, 0.15);
+    yield* this.callOut(0);
     // They gather closer than they spread out to feed: a tight knot around where the flock's line would be.
     f?.depart();
     const meet = f?.destination(this);
@@ -429,10 +427,7 @@ export abstract class Callipepla extends Odontophoridae {
     yield* this.flutterUpTo(post);
     for (let i = 0; i < 3; i++) {
       yield* this.lookAround(rand(1.2, 1.8));
-      this.say(this.ecology.call, 1.3);
-      yield* this.poseTo({ beakOpen: 1, head: 0.3 }, 0.1);
-      yield* this.wait(0.4);
-      yield* this.poseTo({ beakOpen: 0, head: 0 }, 0.1);
+      yield* this.callOut(0.4);
     }
     yield* this.lookAround(rand(1.2, 1.8));
     yield* this.relax();

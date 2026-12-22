@@ -678,6 +678,20 @@ export abstract class Bird {
     return this.forage();
   }
 
+  /** Waits, 10 s at most, until every bird of the flock is out of sight past an edge. */
+  private *untilAllOff(f: Flock): Script {
+    const out = (b: Bird) => b.pos.x < -10 || b.pos.x > STAGE.width + 10;
+    for (let t = 0; t < 10 && !f.birds.every(out); t += 0.25) yield* this.wait(0.25);
+  }
+
+  /** One contact call, the bill open while it lasts. */
+  protected *callOut(open = 0.3): Script {
+    this.say(this.ecology.call, 1.2);
+    yield* this.poseTo({ beakOpen: 1, head: 0.3 }, 0.1);
+    yield* this.wait(open);
+    yield* this.poseTo({ beakOpen: 0, head: 0 }, 0.1);
+  }
+
   /**
    * A flock feeding on the ground with `lookouts` of its birds (the first to set off) keeping watch, heads up and
    * calling now and then, while the rest feed: each from a perch of `kinds` in the flock's room if there is one, else
@@ -703,10 +717,7 @@ export abstract class Bird {
         // Standing tall, neck stretched up: plainly not feeding.
         yield* this.poseTo({ neck: rest.neck + 0.5, neckExt: rest.neckExt + 0.3, pitch: rest.pitch + 0.15 }, 0.2);
         yield* this.lookAround(rand(1.6, 2.4));
-        this.say(this.ecology.call, 1.2);
-        yield* this.poseTo({ beakOpen: 1, head: 0.3 }, 0.1);
-        yield* this.wait(0.3);
-        yield* this.poseTo({ beakOpen: 0, head: 0 }, 0.1);
+        yield* this.callOut();
       }
       return yield* this.relax();
     }
@@ -939,11 +950,10 @@ export abstract class Bird {
       // In groups (see awayGroups), each bird keeps a pace of its own, so the stream straggles.
       const groups = Math.min(this.awayGroups, f.birds.length);
       const pace = groups > 1 ? rand(0.85, 1.15) : 1;
-      const out = (b: Bird) => b.pos.x < -10 || b.pos.x > STAGE.width + 10;
       // One still off stage from a run cut short (even just past the edge) is back in at once; the rest go and come back.
       if (this.pos.x >= 0 && this.pos.x <= STAGE.width) {
         yield* this.flyTo({ x: f.heading > 0 ? STAGE.width + 15 : -15, y: Math.min(14, this.flight.ceiling) }, { land: false, speed: pace });
-        for (let t = 0; t < 10 && !f.birds.every(out); t += 0.25) yield* this.wait(0.25);
+        yield* this.untilAllOff(f);
         // Its group, in the order the birds stand in the flock, so each group is birds from all along it; every other
         // group comes back in from the far edge, out of sight, and each a few seconds after the one before.
         const g = groups > 1 ? [...f.birds].sort((p, q) => f.delay(p) - f.delay(q)).indexOf(this) % groups : 0;
@@ -1017,10 +1027,9 @@ export abstract class Bird {
     const left = water ? water.from > STAGE.width / 2 : f.course.from < STAGE.width / 2;
     const edge = left ? -15 : STAGE.width + 15;
     const dir = edge < 0 ? 1 : -1;
-    const out = (b: Bird) => b.pos.x < -10 || b.pos.x > STAGE.width + 10;
     yield* this.wait(this.stagger);
     yield* this.flyTo({ x: edge, y: Math.min(14, this.flight.ceiling) }, { land: false });
-    for (let t = 0; t < 10 && !f.birds.every(out); t += 0.25) yield* this.wait(0.25);
+    yield* this.untilAllOff(f);
     // Out of sight at the edge, each bird takes its height, and sets off as far behind the lead as its station.
     const speed = 0.4;
     this.pos = { x: edge, y };
@@ -2045,10 +2054,10 @@ export abstract class Bird {
     }
   }
 
-  /** Get to `target` by whichever means suits the distance. */
   /** How far a walking or running bird goes on foot before it flies instead (see travelTo). */
   protected footRange = 30;
 
+  /** Get to `target` by whichever means suits the distance. */
   protected *travelTo(target: Vec): Script {
     if (target.y <= 0.05 && target.x > this.wadeMax()) target = { x: this.wadeMax(), y: this.restY(this.wadeMax()) };
     const gait = this.ecology.gait;
