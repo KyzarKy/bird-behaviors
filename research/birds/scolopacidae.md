@@ -121,6 +121,12 @@ Description now: "The rear half pumps up and down about three times a second, wh
 - Verdict on the description: incomplete. Rear half pumping: right [AU-SPSA, BW-SPSA]. "About three times a second": unsourced and possibly wrong (lead says every second or two). "Feeding, standing or alarmed": only walking/feeding and "constantly" are sourced. "Nearly enough to name it": right in substance [BW-SPSA, AU-SPSA]. Keep the unsourced parts while the browser and video search is open.
 - Proposed wording (if rate and alarm stay unsourced): "Bobs the rear half of its body up and down almost constantly as it walks the water's edge, nodding as it goes. The teetering, with its stiff, low flight, is enough to name it."
 
+### What the app uses (2026-12-21)
+- Teeter: "constantly raises and lowers its rear in a characteristic 'teetering' gait while walking and feeding" [ABC-SPSA], with [AU-SPSA, BW-SPSA, MDC-SPSA]. The rear and tail pump all the while it is on its feet; the head nods as it walks [MDC-SPSA].
+- Forage: "may probe into sand or mud with its bill, chase prey on foot or in mid-air, and glean insects off vegetation" [ABC-SPSA]; picking, plucking from shallow water, crouch, stalk, dash and flying insects [AU-SPSA, BW-SPSA]. ABC's "may probe" is not in the description.
+- Prey also: "midges, mayflies, flies and their aquatic larvae"; "grasshoppers, beetles, worms, snails, and small crustaceans" [ABC-SPSA].
+- Still unsourced: the bob rate (the app keeps 2.9 a second, from before) and teetering while alarmed. The Grinnell and Storer page still can't be fetched (nps.gov serves the landing page, npshistory.com resets the connection).
+
 ### For the browser (All About Birds, Macaulay Library)
 - Teeter: rate per second, rear vs head movement, does it teeter standing still and when alarmed; a search snippet says AAB calls it "almost constantly bobbing their tail end in a smooth motion" while foraging — https://www.allaboutbirds.org/guide/Spotted_Sandpiper/id and /lifehistory; ML clips of a standing and a walking bird (count bobs per second, how many clips agree).
 - Forage: pick vs probe, crouch-stalk-dash sequence, picks per minute, steps between picks — https://www.allaboutbirds.org/guide/Spotted_Sandpiper/lifehistory and /food; ML foraging clips.
@@ -131,4 +137,5 @@ Description now: "The rear half pumps up and down about three times a second, wh
 - [BW-SPSA] Seattle Audubon BirdWeb, Spotted Sandpiper, https://www.birdweb.org/birdweb/bird/spotted_sandpiper, accessed 2026-12-10
 - [AU-SPSA] Audubon Guide to North American Birds, Spotted Sandpiper, https://www.audubon.org/field-guide/bird/spotted-sandpiper, accessed 2026-12-10
 - [BOW-SPSA] Birds of the World, Spotted Sandpiper, introduction (free part), https://birdsoftheworld.org/bow/species/sposan/cur/introduction, accessed 2026-12-10
+- [ABC-SPSA] American Bird Conservancy, Spotted Sandpiper, https://abcbirds.org/birds/spotted-sandpiper/, accessed 2026-12-21
 - [MDC-SPSA] Missouri Department of Conservation, Field Guide: Spotted Sandpiper, https://mdc.mo.gov/node/219150, accessed 2026-12-10

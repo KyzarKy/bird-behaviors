@@ -2657,6 +2657,68 @@ describe('American Pipit (research/birds/motacillidae.md)', () => {
   }
 });
 
+describe('Spotted Sandpiper (research/birds/scolopacidae.md)', () => {
+  const SPOTTED = 'Spotted Sandpiper';
+  /** Height of the tail end of its back, and of the base of its neck, from the body's middle (body half-length 0.27 of its size). */
+  const rear = (r: Row, size: number) => bodyY(r, size) - 0.27 * size * Math.sin(r.pitch);
+  const front = (r: Row, size: number) => bodyY(r, size) + 0.27 * 0.7 * size * Math.sin(r.pitch);
+  const bodyY = (r: Row, size: number) => r.y + 0.22 * size * (1 - r.crouch);
+  const swing = (v: number[]) => Math.max(...v) - Math.min(...v);
+  /** The rear goes up and down in every half second it is on its feet, while the front half stays much stiller. */
+  const teeters = (rows: Row[], size: number) => {
+    const spans = rows.map((_, i) => rows.slice(i, i + 15)).filter((s) => s.length === 15 && s.every((r) => r.state === 'ground'));
+    // Past the first moment on its feet, as the bob starts up after a landing.
+    const all = spans.filter((s) => rows.some((r) => r.state === 'ground' && r.t < s[0].t - 0.3 && r.t > s[0].t - 0.4));
+    expect(all.length).toBeGreaterThan(60);
+    for (const s of all) {
+      expect(swing(s.map((r) => rear(r, size))) / size, `rear moves at ${s[0].t}`).toBeGreaterThan(0.05);
+      expect(swing(s.map((r) => r.tailAngle)), `tail moves at ${s[0].t}`).toBeGreaterThan(0.3);
+    }
+    // While the pose under the bob holds still (standing or walking upright), the front is the still half.
+    const upright = all.filter((s) => s.every((r) => r.neck === s[0].neck && r.neck > 0.9 && r.y === s[0].y));
+    expect(upright.length).toBeGreaterThan(20);
+    const calm = upright.filter((s) => swing(s.map((r) => front(r, size))) < 0.3 * swing(s.map((r) => rear(r, size))));
+    expect(calm.length / upright.length, 'the front half stays still').toBeGreaterThan(0.9);
+  };
+
+  for (const seed of SEEDS) {
+    it(`teeter, seed ${seed}: bobs its rear and tail constantly, walking the water's edge and standing, nodding as it walks`, () => {
+      const { rows, size } = traceBehavior(SPOTTED, 'beach', 'teeter', seed);
+      teeters(rows, size);
+      const walking = rows.filter((r) => r.state === 'ground' && r.speed > 1);
+      expect(walking.length / 30, 'seconds walking').toBeGreaterThan(3);
+      expect(swing(walking.map((r) => r.headThrust)), 'nods').toBeGreaterThan(0.7);
+      const xs = walking.map((r) => r.x);
+      expect(Math.min(...xs), "stays by the water's edge").toBeGreaterThan(47);
+      expect(Math.max(...xs)).toBeGreaterThan(56);
+    });
+
+    it(`forage, seed ${seed}: teeters all along, picks insects and crabs off the ground and the shallows, stalks and dashes, and snaps an insect out of the air`, () => {
+      const { rows, size, takes } = traceBehavior(SPOTTED, 'beach', 'forage', seed);
+      teeters(rows, size);
+      expect(takes.length).toBe(6);
+      expect(new Set(rows.map((r) => r.carry).filter(Boolean))).toEqual(new Set(['insect', 'crab']));
+      expect(takes.filter((k) => k.y > 4).length, 'one out of the air').toBe(1);
+      expect(rows.some((r) => r.state === 'ground' && r.prey && r.prey[1] > 4), 'which flew in').toBe(true);
+      expect(takes.filter((k) => k.y < 0.5 && k.x > 58).length, 'one from the shallows').toBe(1);
+      for (const k of takes) expect(k.gap).toBeLessThan(0.5);
+      // Low and slow (under half its walk), then at once a dash at over twice its walk, with the crab in sight all along.
+      const dash = rows.filter((r) => r.state === 'ground' && r.speed > 6 && r.prey);
+      expect(Math.max(...dash.map((r) => r.speed)), 'fast').toBeGreaterThan(12);
+      expect(Math.abs(dash.at(-1)!.x - dash[0].x), 'dashes').toBeGreaterThan(size * 0.4);
+      const stalk = rows.filter((r) => r.t < dash[0].t && r.t > dash[0].t - 1.4 && r.speed > 0.5);
+      expect(stalk.length / 30, 'seconds of stalking').toBeGreaterThan(0.5);
+      for (const r of stalk) {
+        expect(r.speed).toBeLessThan(2.5);
+        expect(r.crouch, 'crouched').toBeGreaterThan(0.35);
+        expect(r.facing, 'toward the crab').toBe(dash[0].facing);
+      }
+      for (const r of rows.filter((r) => r.t >= stalk[0].t && r.t <= dash.at(-1)!.t)) expect(r.prey, 'the crab in sight').not.toBeNull();
+      expect(takes.some((k) => k.t > dash.at(-1)!.t && k.t < dash.at(-1)!.t + 0.4), 'and grabs it').toBe(true);
+    });
+  }
+});
+
 describe('Turns: foreshortened, never a flip', () => {
   // Owner decision 2 (notes/anim-audit/HANDOFF.md): a flying bird that comes round rolls edge-on as it turns, as in a
   // level U-turn, and swaps sides only at the narrowest. A one-frame flip from side to side mid-turn is what it replaces.

@@ -20,6 +20,8 @@ export const MIN_GAP = 0.25;
 
 /** Seconds a wagging tail takes to go down, up and back (see Bird.wagTail). No source gives a rate; this one reads as a pump, not a quiver. */
 const WAG_SECONDS = 0.36;
+/** Pumps a second of the rear bob (Ecology.rearBob). No source gives a rate (research/birds/scolopacidae.md). */
+const REAR_BOBS = 2.9;
 
 /** Out of sight past an edge of the scene. */
 const offStage = (b: Bird) => b.pos.x < -10 || b.pos.x > STAGE.width + 10;
@@ -275,7 +277,7 @@ export abstract class Bird {
   private pause = 0;
   private last: string | null = null;
   /** The food the running behavior is after, so the bird goes where it is and takes it there. */
-  private meal: { kind: FoodKind; site: FoodSite } | null = null;
+  protected meal: { kind: FoodKind; site: FoodSite } | null = null;
   /** Every food the running behavior lists, the first being the one it started on unless a peek showed another. */
   private foods: FoodKind[] = [];
   /**
@@ -310,6 +312,8 @@ export abstract class Bird {
   private met = 0;
   /** The tail wag (see wagTail): seconds into the present pump (below 0, the pause before it) and pumps left till the next pause. */
   private wag = { t: 0, left: 3 };
+  /** The rear bob (see bobRear): its clock, its size (0..1, easing in after a landing), and what it added to the pose last frame. */
+  private bobbing = { t: 0, ease: 0, pitch: 0, crouch: 0, tailAngle: 0 };
 
   /**
    * `stock` false is a bird that only plays a part in another's behavior, such as the tern a jaeger robs: it leaves the scene's food alone.
@@ -566,9 +570,11 @@ export abstract class Bird {
     this.others?.(dt);
     // Mid-roll the drawn facing lags (see rollOver): the script sees, and sets, the facing it asked for.
     if (this.turn) this.pose.facing = this.turn.to;
+    if (this.ecology.rearBob) this.unbob();
     const done = this.script.next(dt).done;
     this.rollOver(dt);
     if (this.ecology.tailWag) this.wagTail(dt, this.ecology.tailWag);
+    if (this.ecology.rearBob) this.bobRear(dt, this.ecology.rearBob);
     if (done) {
       this.world.feeders.delete(this);
       if (this.current) {
@@ -640,6 +646,32 @@ export abstract class Bird {
     }
     p.tailAngle = rest - reach * Math.sin((Math.max(0, w.t) / WAG_SECONDS) * TAU);
   }
+  /**
+   * A species with `ecology.rearBob` pumps the rear half of its body and its tail up and down without a stop, standing,
+   * walking or feeding. It goes on top of whatever pose the script holds: the body tips and the legs give just enough to
+   * keep the base of the neck at its height, so the head and the bill stay where the script put them.
+   */
+  private bobRear(dt: number, reach: number): void {
+    const b = this.bobbing;
+    const p = this.pose;
+    if (this.airborne || this.afloat || this.submerged || this.clinging) return void (b.ease = 0);
+    b.t += dt;
+    b.ease = Math.min(1, b.ease + dt / 0.2);
+    const head = this.headPoint().y;
+    b.pitch = reach * b.ease * Math.sin(b.t * REAR_BOBS * TAU);
+    b.tailAngle = -1.2 * b.pitch;
+    p.pitch += b.pitch;
+    p.tailAngle += b.tailAngle;
+    b.crouch = (this.headPoint().y - head) / this.frame.legFull;
+    p.crouch += b.crouch;
+  }
+
+  /** Takes last frame's rear bob back out of the pose, so the script goes on from the pose it set. */
+  private unbob(): void {
+    const b = this.bobbing;
+    for (const k of ['pitch', 'crouch', 'tailAngle'] as const) (this.pose[k] -= b[k]), (b[k] = 0);
+  }
+
   /** How long a roll-over takes (see rollOver). */
   static readonly TURN_SECONDS = 0.3;
   private turn: { to: 1 | -1; elapsed: number; roll: number } | null = null;
@@ -2724,6 +2756,45 @@ export abstract class Bird {
       yield* this.poseTo({ pitch: rest.pitch, neck: rest.neck, head: rest.head, crouch: rest.crouch }, 0.11);
       yield* this.wait(rand(0.08, 0.22));
     }
+  }
+
+  /**
+   * Hunts an animal it has seen some way off on the ground: crouched
+   * low (`stance`) it stalks at `slow` times its walk, then dashes the last `dash` body lengths at `fast` times and grabs it. The animal
+   * shows from before it starts until it is taken.
+   */
+  protected *stalkAndDash(range: number, { dash = 0.9, slow = 0.3, fast = 3.5, stance = { crouch: 0.55, pitch: 0, neck: 0.2 } }: { dash?: number; slow?: number; fast?: number; stance?: Partial<NumericPose> } = {}): Script {
+    // The farthest of a few, for room to stalk (the one it saw in a peek is every one of them).
+    const far = (x: number) => Math.abs(x - this.pos.x);
+    const x = Array.from({ length: 12 }, () => this.foodSpot(range).x).reduce((a, b) => (far(b) > far(a) ? b : a));
+    // One nearer than that it still stalks part of the way.
+    const run = Math.min(this.size * dash, far(x) * 0.6);
+    const dir = x > this.pos.x ? 1 : -1;
+    this.reveal({ x: x + dir * this.groundReach, y: this.restY(x) });
+    this.pose.facing = dir;
+    yield* this.wait(0.3);
+    yield* this.poseTo(stance, 0.3);
+    yield* this.moveOnGround(x - dir * run, slow);
+    yield* this.wait(0.25);
+    yield* this.moveOnGround(x, fast);
+    yield* this.reachDown(this.peckPose(), 0.09, this.peckHeight() ?? -Infinity);
+    this.aimAt(this.billTip());
+    this.takeOrHide(true);
+    yield* this.wait(0.05);
+    yield* this.relax();
+  }
+
+  /** From the ground, snaps up an insect that flies in over its head: a quick reach up (`reach`), the bill shutting on it. */
+  protected *snapUp(reach: Partial<NumericPose> = { pitch: 0.75, neck: 1.3, neckExt: 1.8, head: 0.9 }): Script {
+    const p = this.pose;
+    const bug = this.billWith(reach);
+    yield* this.poseTo({ head: 0.4 }, 0.1);
+    yield* this.tween(0.5, (t) => void this.aimAt({ x: bug.x + p.facing * 4 * (1 - t), y: bug.y + 2 * (1 - t) + 0.4 * Math.sin(t * 9) * (1 - t) }));
+    yield* this.poseTo({ ...reach, beakOpen: 0.6 }, 0.08);
+    this.take(0.6, bug);
+    yield* this.poseTo({ beakOpen: 0 }, 0.05);
+    yield* this.wait(0.1);
+    yield* this.relax();
   }
 
   /**

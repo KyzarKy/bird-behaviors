@@ -95,6 +95,8 @@ export interface Ecology {
   headBob: boolean;
   /** How far the tail is pumped down and up, in radians either way, all the while it is on the ground (see Bird.wagTail): pipits and wagtails. Unset: it isn't. */
   tailWag?: number;
+  /** How far the rear half of the body is pumped up and down, in radians of body angle either way, all the while it is on its feet (see Bird.bobRear): the teetering sandpipers. Unset: it isn't. */
+  rearBob?: number;
   /**
    * Other scenes it turns up in, each with the most it is ever seen there
    * (0..3, as in `presence`). Its own `habitat` always counts as 3.
