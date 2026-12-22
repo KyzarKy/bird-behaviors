@@ -195,6 +195,8 @@ export interface Look {
   tailEdge?: string;
   /** Only the outer tips of the tail (a Bewick's Wren's small white corners), widest when the tail is spread. Unset: like the rest. */
   tailCorners?: string;
+  /** Insects it holds in the bill are drawn as a sizable beetle or spider, legs and all, not a speck (a bird whose cue shows what it does with one). */
+  bigInsects?: boolean;
   beak: string;
   legs: string;
   eye: string;

@@ -551,11 +551,31 @@ export abstract class Thryomanes extends Troglodytidae {
     if (this.meal?.kind !== 'litterBugs') this.feedOn('litterBugs');
     yield* this.travelTo(this.foodSpot(4));
     for (let i = 0; i < 3; i++) {
-      yield* this.moveOnGround(this.foodSpot(4, this.size * 0.8).x, 1.5);
+      // To the animal it saw, else the farthest of a few spots in the litter, several hops off; the tail cocked on the way.
+      yield* this.cockTail();
+      const seen = !!this.takeLead();
+      let x = Array.from({ length: seen ? 1 : 6 }, () => this.foodSpot(13).x).reduce((a, b) => (Math.abs(b - this.pos.x) > Math.abs(a - this.pos.x) ? b : a));
+      if (!seen) {
+        // Short of the litter's edge by the length of its head and bill, so it needn't turn round to find leaves.
+        const dir = Math.sign(x - this.pos.x) || this.pose.facing;
+        const reach = Math.abs(this.billWith(this.restingPose()).x - this.pos.x) + 0.1;
+        const [lo, hi] = this.meal!.site.x;
+        x = clamp(x, dir < 0 ? lo + reach : lo, dir > 0 ? hi - reach : hi);
+        this.aimAt({ x: x + dir * this.groundReach, y: 0 }, false);
+      }
+      yield* this.moveOnGround(x, 1.2);
+      yield* this.wait(0.25);
+      yield* this.poseTo({ tailAngle: this.look.tailCock }, 0.12);
       yield* this.flipLeaves();
-      yield* this.peck(2);
-      yield* this.wait(rand(0.1, 0.3));
+      yield* this.peck(1, 1, false);
+      yield* this.peck(1);
+      yield* this.tossDown();
     }
+  }
+
+  /** The long tail cocked right up over the back, until the next relax() or tailAngle. */
+  private cockTail(): Script {
+    return this.poseTo({ tailAngle: this.look.tailCock + 0.8 }, 0.15);
   }
 
   /** Up a trunk in hitches, a probe into the bark after every two and once round to the other side; the last catch stays in the bill. */
@@ -573,8 +593,10 @@ export abstract class Thryomanes extends Troglodytidae {
         yield* this.wait(0.12);
       }
       if (i === 1) side = yield* this.hitch(0, trunk);
-      // Bill into the bark. The last time one jab, so the catch is still in the bill after it.
-      yield* this.peck(i < 2 ? 2 : 1, 1.15);
+      // Bill into the bark, twice.
+      yield* this.peck(1, 1.15, false);
+      yield* this.peck(1, 1.15);
+      if (i < 2) yield* this.tossDown();
     }
     this.hold(this.pose.carry);
     return { trunk, side };
@@ -591,25 +613,29 @@ export abstract class Thryomanes extends Troglodytidae {
     const down = { pitch: -0.45, neck: -0.9, head: -1.3 };
     const top = (x: number) => on(Math.abs(x - x1)).y;
     yield* this.whackCatch(4, this.bentTo({ ...down, headTurn: 1 }, top));
-    yield* this.swallowCatch();
+    yield* this.tossDown();
     yield* this.relax();
     yield* this.wipeBill(6, this.bentTo(down, top));
+    yield* this.cockTail();
+    yield* this.wait(0.3);
     for (let i = 1; i <= 4; i++) {
       yield* this.clamber(on(start + i * this.size * 0.22));
       if (i % 2 === 0) {
-        yield* this.poseTo(this.bentTo(down, top, 0.4), 0.1);
+        yield* this.poseTo(this.bentTo({ ...down, tailAngle: this.look.tailCock }, top, 0.4), 0.12);
         yield* this.wait(0.25);
         yield* this.relax(0.12);
+        yield* this.cockTail();
+        yield* this.wait(0.35);
       }
     }
   }
 
   *tailFlick(): Script {
     yield* this.toPerch(['shrub', 'twig']);
-    yield* this.poseTo({ tailAngle: this.look.tailCock + 0.3 }, 0.2);
-    // Bouts of wagging, every other one with the tail fanned.
+    yield* this.poseTo({ tailAngle: this.look.tailCock + 0.7 }, 0.25);
+    // Bouts of wagging, every other one with the tail fanned wide.
     for (let i = 0; i < 4; i++) {
-      yield* this.swingTail(6, { sway: 1.05, fan: i % 2 });
+      yield* this.swingTail(4, { fan: i % 2 ? 1 : 0.25 });
       yield* this.wait(rand(0.3, 0.7));
     }
     yield* this.relax();
@@ -627,7 +653,7 @@ export class BewicksWren extends Thryomanes {
   static override ecology: Partial<Ecology> = {
     habitat: 'yard',
     call: 'jeeet (a harsh, buzzy note)',
-    song: 'see-see-see-chrrr (thin, like a Song Sparrow’s)',
+    song: 'a loud, melodious, bubbly warble (a little like a Song Sparrow’s)',
     presence: [1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1, 1],
   };
 
@@ -637,6 +663,7 @@ export class BewicksWren extends Thryomanes {
     length: 0.13,
     tailLength: 0.75,
     tailCorners: '#f4f1ea',
+    bigInsects: true,
     tailCock: 0.5,
     beakLength: 0.8,
     body: '#7a6048',

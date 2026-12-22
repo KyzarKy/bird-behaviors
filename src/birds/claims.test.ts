@@ -3687,7 +3687,9 @@ describe('Bewick’s Wren', () => {
       const down = rows.filter((r, i) => r.t < ground[2].t + 1 && r.state === 'ground' && r.bill[1] < 0.3 && rows[i - 1]?.bill[1] >= 0.3);
       expect(down.length, 'bill down: a flip and two pecks a stop').toBeGreaterThanOrEqual(8);
       const hops = rows.filter((r, i) => r.t < ground[2].t && r.t > ground[0].t && r.alt > 0.05 && rows[i - 1].alt <= 0.05);
-      expect(hops.length, 'hops between stops').toBeGreaterThanOrEqual(2);
+      expect(hops.length, 'hops between stops').toBeGreaterThanOrEqual(4);
+      // It feeds where it turned the leaves, not behind it.
+      for (const k of ground) expect(new Set(rows.filter((r) => r.t > k.t - 1.1 && r.t <= k.t).map((r) => r.facing)).size, `faces one way at the leaves before ${k.t} s`).toBe(1);
       expect(bark.length, 'takes on the trunk').toBe(3);
       for (const k of bark) expect(oak.width / 2 - Math.abs(k.x - oak.x), 'bill into the bark').toBeGreaterThan(0.1);
       expect(bark[2].y - bark[0].y, 'climbs').toBeGreaterThan(size * 0.7);
@@ -3696,8 +3698,11 @@ describe('Bewick’s Wren', () => {
       expect(Math.max(...limb.map((r) => r.x)) - Math.min(...limb.map((r) => r.x)), 'along the branch').toBeGreaterThan(size * 0.7);
       const probes = limb.filter((r, i) => i && !r.carry && r.headTurn === 0 && overLimb(r.bill) < -0.2 && overLimb(limb[i - 1].bill) >= -0.2);
       expect(probes.length, 'probes in the branch').toBe(2);
-      const still = rows.filter((r) => r.state !== 'air');
-      expect(still.filter((r) => r.tailAngle >= 0.5).length / still.length, 'tail cocked').toBeGreaterThan(0.95);
+      // Right up over the back, again and again, on the ground and on the branch.
+      const cocks = (where: Row[]) => where.filter((r, i) => i && r.tailAngle > 1.1 && where[i - 1].tailAngle <= 1.1).length;
+      expect(cocks(rows.filter((r) => r.t < bark[0].t && r.state !== 'air')), 'tail cocked in the litter').toBeGreaterThanOrEqual(2);
+      expect(cocks(limb), 'and on the branch').toBeGreaterThanOrEqual(2);
+      expect(rows.filter((r) => r.tailAngle > 1.1).length / 30, 'seconds cocked').toBeGreaterThan(3);
     });
 
   for (const seed of SEEDS)
@@ -3707,6 +3712,10 @@ describe('Bewick’s Wren', () => {
       const held = on.filter((r) => r.carry === 'insect'), after = on.filter((r) => !r.carry);
       const hit = held.map((r) => Math.abs(overLimb(r.bill)) < 0.2);
       expect(hit.filter((h, i) => h && !hit[i - 1]).length, 'blows on the wood').toBe(4);
+      // Every catch, in the litter and on the bark too, goes down with a toss of the head.
+      const gone = rows.filter((r, i) => r.carry === 'insect' && rows[i + 1] && !rows[i + 1].carry);
+      expect(gone.length, 'swallowed').toBe(6);
+      for (const r of gone) expect([r.swallow > 0.8, r.beakOpen], `tossed down at ${r.t} s`).toEqual([true, 0.5]);
       expect(held[held.length - 1].head, 'head up to swallow').toBeGreaterThan(0.4);
       const wipe = after.filter((r) => r.headTurn > 0.15);
       expect(reversals(wipe.map((r) => r.headThrust)), 'strokes to and fro').toBeGreaterThanOrEqual(5);
@@ -3717,9 +3726,11 @@ describe('Bewick’s Wren', () => {
     it(`tailFlick, seed ${seed}: the tail cocked, wagged from side to side, fanned in some bouts and not in others`, () => {
       const { rows } = traceBehavior('Bewick’s Wren', 'yard', 'tailFlick', seed);
       const wag = rows.filter((r) => Math.abs(r.tailSway) > 0.9);
-      expect(wag.filter((r, i) => i && Math.sign(r.tailSway) !== Math.sign(wag[i - 1].tailSway)).length, 'swings from one side to the other').toBeGreaterThanOrEqual(20);
-      expect(Math.min(...wag.map((r) => r.tailAngle)), 'cocked').toBeGreaterThan(0.7);
-      expect(wag.some((r) => r.tailFan > 0.95) && wag.some((r) => r.tailFan === 0), 'some fanned, some not').toBe(true);
+      expect(wag.filter((r, i) => i && Math.sign(r.tailSway) !== Math.sign(wag[i - 1].tailSway)).length, 'swings from one side to the other').toBeGreaterThanOrEqual(12);
+      expect(Math.min(...wag.map((r) => r.tailAngle)), 'cocked').toBeGreaterThan(1.1);
+      // Smoothly: no jump from one frame to the next.
+      expect(Math.max(...rows.slice(1).map((r, i) => Math.abs(r.tailSway - rows[i].tailSway))), 'radians in 1/30 s').toBeLessThan(0.4);
+      expect(wag.some((r) => r.tailFan > 0.95) && wag.some((r) => r.tailFan < 0.3), 'some fanned, some not').toBe(true);
     });
 
   for (const seed of SEEDS)

@@ -131,6 +131,23 @@ const ITEMS: Record<Item, (ctx: Ctx, s: number) => void> = {
   },
 };
 
+/** An insect big enough to make out in the bill (Look.bigInsects): a beetle's body held crosswise, legs sticking out. */
+function drawBigInsect(ctx: Ctx, s: number) {
+  ctx.save();
+  ctx.strokeStyle = '#1d1712';
+  ctx.lineWidth = s * 0.01;
+  ctx.beginPath();
+  for (const y of [-0.045, -0.01, 0.025])
+    for (const side of [-1, 1]) {
+      ctx.moveTo(0, s * y);
+      ctx.lineTo(side * s * 0.06, s * (y + (y < 0 ? -0.015 : 0.015)));
+    }
+  ctx.stroke();
+  shape(ctx, '#3a2418', () => ctx.ellipse(0, -s * 0.01, s * 0.032, s * 0.06, 0, 0, TAU));
+  shape(ctx, '#1d1712', () => ctx.arc(0, s * 0.055, s * 0.02, 0, TAU), false);
+  ctx.restore();
+}
+
 export function drawItem(ctx: Ctx, kind: Item | string, s: number) {
   ctx.save();
   ctx.lineWidth = s * 0.02;
@@ -483,7 +500,8 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
       ctx.rotate(Math.PI / 2);
     }
     if (p.carryTurn) ctx.rotate(p.carryTurn);
-    drawItem(ctx, p.carry, bird.size);
+    if (k.bigInsects && p.carry === 'insect') drawBigInsect(ctx, bird.size);
+    else drawItem(ctx, p.carry, bird.size);
   }
 }
 
@@ -568,9 +586,9 @@ function drawTail(ctx: Ctx, k: Look, a: number, b: number, angle: number, fan: n
   const w1 = b * (0.35 + 1.1 * spread);
   ctx.save();
   ctx.translate(-a * 0.8, b * 0.1);
-  ctx.rotate(-angle);
   // Swung to the side it is foreshortened, and seen from a little above its tip comes lower toward us, higher away.
-  if (sway) ctx.transform(Math.cos(sway), 0.28 * Math.sin(sway), 0, 1, 0, 0);
+  ctx.rotate(0.25 * Math.sin(sway) - angle);
+  ctx.scale(Math.cos(sway), 1);
   const outline = () => {
     ctx.moveTo(0, w0);
     if (k.tailShape === 'pointed') {
@@ -871,7 +889,8 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.rotate(-p.pitch);
     ctx.translate(tip * Math.cos(p.head) * turned, tip * Math.sin(p.head));
     ctx.rotate(p.head);
-    drawItem(ctx, p.carry, L);
+    if (k.bigInsects && p.carry === 'insect') drawBigInsect(ctx, L);
+    else drawItem(ctx, p.carry, L);
     ctx.restore();
   }
 

@@ -4483,10 +4483,30 @@ export abstract class Bird {
     yield* this.relax();
   }
 
-  /** Swing the tail from side to side `swings` times, `sway` radians either way (Pose.tailSway), spread by `fan`, then straight back again. */
-  protected *swingTail(swings: number, { sway = 0.9, fan = 0, seconds = 0.16 }: { sway?: number; fan?: number; seconds?: number } = {}): Script {
-    for (let i = 0; i < swings; i++) yield* this.poseTo({ tailSway: i % 2 ? -sway : sway, tailFan: fan }, i ? seconds : seconds / 2);
-    yield* this.poseTo({ tailSway: 0, tailFan: 0 }, seconds / 2);
+  /**
+   * Swing the tail from side to side `swings` times, `sway` radians either way (Pose.tailSway), `seconds` from one side to
+   * the other. It spreads by `fan` before the first swing and closes after the last, straight back again.
+   */
+  protected *swingTail(swings: number, { sway = 1, fan = 0, seconds = 0.3 }: { sway?: number; fan?: number; seconds?: number } = {}): Script {
+    yield* this.poseTo({ tailFan: fan }, 0.25);
+    for (let i = 0; i < swings; i++) yield* this.poseTo({ tailSway: i % 2 ? -sway : sway }, i ? seconds : seconds / 2);
+    yield* this.poseTo({ tailSway: 0 }, seconds / 2);
+    yield* this.poseTo({ tailFan: 0 }, 0.25);
+  }
+
+  /** Swallow a small catch with a short toss of the head: dipped, thrown up and back, the catch sliding in, and level again. */
+  protected *tossDown(): Script {
+    if (!this.pose.carry) return;
+    this.hold(this.pose.carry);
+    const rest = this.restingPose();
+    yield* this.poseTo({ pitch: rest.pitch, neck: rest.neck, head: rest.head - 0.2, headTurn: 0 }, 0.12);
+    yield* this.wait(0.25);
+    yield* this.poseTo({ neck: rest.neck + 0.3, head: rest.head + 0.9, beakOpen: 0.5 }, 0.12);
+    yield* this.poseTo({ swallow: 1 }, 0.15);
+    this.hold(null);
+    this.pose.swallow = 0;
+    yield* this.poseTo({ beakOpen: 0 }, 0.08);
+    yield* this.poseTo({ neck: rest.neck, head: rest.head }, 0.15);
   }
 
   /** Turn leaves over on the ground with the bill: down under them, then a quick flick up that sends `leaves` off it. */
