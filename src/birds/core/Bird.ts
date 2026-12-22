@@ -17,6 +17,9 @@ const SHARE_GAP = 0.6;
  * has to have it), but closer than this two birds read as one. A project rule (CLAUDE.md): change it here.
  */
 export const MIN_GAP = 0.25;
+
+/** Out of sight past an edge of the scene. */
+const offStage = (b: Bird) => b.pos.x < -10 || b.pos.x > STAGE.width + 10;
 /** Wingbeats up to this rate are drawn at their real speed: at 60 frames a second each beat still gets six frames. */
 const TRUE_TO_LIFE_FLAP = 10;
 /** The fastest beat a 60 Hz screen draws smoothly, three frames per beat. The hummingbird's 45 is drawn here. */
@@ -680,8 +683,7 @@ export abstract class Bird {
 
   /** Waits, 10 s at most, until every bird of the flock is out of sight past an edge. */
   private *untilAllOff(f: Flock): Script {
-    const out = (b: Bird) => b.pos.x < -10 || b.pos.x > STAGE.width + 10;
-    for (let t = 0; t < 10 && !f.birds.every(out); t += 0.25) yield* this.wait(0.25);
+    for (let t = 0; t < 10 && !f.birds.every(offStage); t += 0.25) yield* this.wait(0.25);
   }
 
   /** One contact call, the bill open while it lasts. */
@@ -969,7 +971,7 @@ export abstract class Bird {
         f.depart();
         const seat = f.seat(this, this.awayRoost, 4, this.size * 0.9) ?? this.findPerch(this.awayRoost, 'near');
         if (!seat || !(yield* this.flyTo(seat, { speed: pace }))) yield* this.flyTo({ x: this.world.clampLand(this.mid), y: 0 });
-        if (!f.birds.some(out)) f.away = false;
+        if (!f.birds.some(offStage)) f.away = false;
         return yield* this.relax();
       }
     }
