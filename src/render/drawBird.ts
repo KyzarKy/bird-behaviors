@@ -40,6 +40,7 @@ const ITEMS: Record<Item, (ctx: Ctx, s: number) => void> = {
     });
     shape(ctx, '#222', () => ctx.arc(s * 0.014, -s * 0.005, s * 0.009, 0, TAU), false);
   },
+  bigFish: (ctx, s) => ITEMS.fish(ctx, s * 2),
   meat(ctx, s) {
     shape(ctx, '#e3a26b', () => ctx.ellipse(0, -s * 0.02, s * 0.035, s * 0.025, 0, 0, TAU));
   },
@@ -444,7 +445,7 @@ function drawInFeet(ctx: Ctx, item: Item, s: number, x: number, y: number, pinne
   ctx.save();
   ctx.translate(pinned ? s * 0.06 : x, y);
   // A fish is drawn hanging by the head, the rest lying level with their tops at 0. The head goes in front.
-  if (item === 'fish') {
+  if (item === 'fish' || item === 'bigFish') {
     ctx.translate(s * (pinned ? 0.27 : 0.14), 0);
     ctx.rotate(-Math.PI / 2);
   } else if (!pinned) ctx.rotate(Math.PI / 2);

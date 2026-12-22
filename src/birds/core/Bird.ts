@@ -361,6 +361,7 @@ export abstract class Bird {
     const p = this.pose;
     p.kickNear = p.kickFar = p.stride = p.headThrust = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = p.epaulet = p.puff = p.eyeShut = p.bank = 0;
     this.stroke = {};
+    this.rowing = false;
     this.hold(null);
     this.world.feeders.delete(this);
     this.world.restore(this);
@@ -1958,7 +1959,7 @@ export abstract class Bird {
     this.pose.wings = 'open';
     this.pose.flap = f.setWing ?? 0.12;
     const tilt = (f.teeter ?? 0) * (0.65 * Math.sin(t * 3.1) + 0.35 * Math.sin(t * 7.3 + 1));
-    this.pose.wingTilt = tilt;
+    this.pose.wingTilt = tilt - (f.fromBelow ?? 0);
     // The body rolls with the wings (drawn edge-on a little, see drawBird).
     if (f.teeter) this.pose.roll = 0.6 * tilt;
   }
@@ -1978,14 +1979,17 @@ export abstract class Bird {
     // Up on the log the food is on.
     const site = this.meal?.site;
     if (site?.stand && x >= site.stand[0] && x <= site.stand[1]) return site.y;
-    return this.ecology.swims && water && x > water.from ? 0 : this.world.floorY(x);
+    return (this.ecology.swims || this.rowing) && water && x > water.from ? 0 : this.world.floorY(x);
   }
 
   /** Sitting on the water. The renderer hides the legs and lowers the body. */
   get afloat(): boolean {
     const water = this.world.habitat.water;
-    return this.ecology.swims && !this.airborne && !!water && this.pos.x > water.from && Math.abs(this.pos.y) < 0.05;
+    return (this.ecology.swims || this.rowing) && !this.airborne && !!water && this.pos.x > water.from && Math.abs(this.pos.y) < 0.05;
   }
+
+  /** Down on the water, though it is no swimmer: an eagle rowing a heavy fish ashore (see haulAshore). */
+  private rowing = false;
 
   /** A random place out on the water, for birds that swim. */
   protected waterSpot(): Vec | null {
@@ -3798,6 +3802,86 @@ export abstract class Bird {
     this.party = [];
     this.others = null;
     this.take(Infinity, { ...this.pos });
+  }
+
+  /**
+   * Comes in low on set wings and takes what is at the surface at `at` in its feet as it passes, staying in the air:
+   * the feet swing out ahead (Pose.feet) over the last `reach` units, and the talons are what reaches it. Hardly a splash.
+   */
+  protected *snatchAt(at: Vec, { reach = 8, speed = 1 }: { reach?: number; speed?: number } = {}): Script {
+    const dir = at.x >= this.pos.x ? 1 : -1;
+    const strike: Partial<NumericPose> = { feet: 2, pitch: 0.3, neck: 0, flap: 0.5 };
+    const tip = this.billWith({ ...strike, roll: 0, rotation: 0, facing: dir }, { x: 0, y: 0 }, false, true);
+    const goal = { x: at.x - tip.x, y: at.y - tip.y };
+    // Straight down the line to it, so it doesn't sink below it as it levels out.
+    const k = Math.min(1, reach / Math.max(1, Math.hypot(goal.x - this.pos.x, goal.y - this.pos.y)));
+    yield* this.flyTo({ x: goal.x + (this.pos.x - goal.x) * k, y: goal.y + (this.pos.y - goal.y) * k }, { land: false, glide: true, speed });
+    yield* this.flyTo(goal, { land: false, glide: true, speed, hold: strike });
+    this.world.burst('splash', at.x, 0, 5);
+    this.take(Infinity, this.footTip());
+  }
+
+  /**
+   * What it has just snatched (snatchAt) is too heavy to lift: it beats hard, gets nowhere and comes down on the water,
+   * then rows to the shore with both wings at once, towing the catch, and walks out with it to `to`. For a bird that
+   * doesn't swim otherwise.
+   */
+  protected *haulAshore(to: number, { speed = 3.2, strokes = 0.8 }: { speed?: number; strokes?: number } = {}): Script {
+    const water = this.world.habitat.water;
+    if (!water || this.pos.x <= water.from) return;
+    this.hold('bigFish');
+    const p = this.pose;
+    const was = { ...p }, y0 = this.pos.y, v0 = this.vel.x;
+    // Where the body floats, measured from the feet (see frame).
+    const { b } = this.frame;
+    const down = b * (0.45 - this.look.draft) - b * 0.85;
+    let t = 0;
+    while (t < 1.4) {
+      const dt = yield;
+      t += dt;
+      this.airTime += dt;
+      const u = Math.min(1, t / 1.4);
+      this.pos.x += v0 * (1 - u) ** 3 * dt;
+      // Up a little on the first beats, then the weight wins.
+      this.pos.y = y0 + (down - y0) * u * u + 1.2 * Math.sin(Math.PI * u);
+      p.wings = 'open';
+      const ease = Math.min(1, t / 0.2);
+      p.flap = was.flap * (1 - ease) + ease * Math.sin(t * TAU * drawnFlapRate(this.flight.flapRate * 1.4));
+      p.feet = was.feet * (1 - u);
+      p.pitch = was.pitch + (0.2 - was.pitch) * u;
+      p.neck = was.neck + (0.7 - was.neck) * u;
+    }
+    this.world.burst('splash', this.pos.x, 0, 8);
+    this.airborne = false;
+    this.rowing = true;
+    this.vel = { x: 0, y: 0 };
+    this.pos.y = 0;
+    p.facing = -1;
+    const from = { flap: p.flap, sweep: p.sweep };
+    // One stroke: wings lifted out of the water and forward, then pulled down and back through it; the bird surges on the pull.
+    for (let c = 0; this.pos.x > water.from + 0.3; ) {
+      const dt = yield;
+      const a = c * TAU * strokes;
+      c += dt;
+      const next = c * TAU * strokes;
+      const pull = Math.max(0, Math.sin(next));
+      const ease = Math.min(1, c / 0.25);
+      p.flap = from.flap * (1 - ease) + ease * (0.2 + 0.7 * Math.cos(next));
+      p.sweep = from.sweep * (1 - ease) + ease * (0.35 - 0.35 * Math.cos(next));
+      p.pitch = 0.2 + 0.08 * Math.sin(next);
+      this.pos.x = Math.max(water.from + 0.2, this.pos.x - speed * (0.45 + 1.7 * pull) * dt);
+      // The wings slap down on the water a third of the way through the pull.
+      if (Math.floor(a / TAU + 0.8) !== Math.floor(next / TAU + 0.8)) this.world.burst('splash', this.pos.x + 1, 0, 6);
+    }
+    // Aground: up on its feet, wings shut, and out of the water on foot, dragging it.
+    this.rowing = false;
+    this.pos.x = water.from;
+    this.pos.y = this.restY(water.from);
+    p.crouch = 1;
+    p.wings = 'folded';
+    p.sweep = p.flap = 0;
+    yield* this.poseTo(this.restingPose(), 0.5);
+    yield* this.moveOnGround(to);
   }
 
   /** Tear at a catch held in the feet, bite by bite, until it is gone. Hawks, falcons and owls on a perch. */
