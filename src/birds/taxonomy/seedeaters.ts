@@ -1259,16 +1259,18 @@ export abstract class Sturnidae extends Passeriformes {
     const f = this.flock;
     if (!f) return yield* this.fly();
     const seat = f.seat(this, ['branch', 'twig', 'snag', 'roost', 'treetop'], 8, this.size * 0.55);
-    // The middle of the tree, the same for every bird.
-    const roost = f.area ? (f.area.x[0] + f.area.x[1]) / 2 : this.mid;
+    // The trunk of the tree they roost in, the same for every bird.
+    const near = seat?.x ?? this.mid;
+    const roost = this.world.habitat.trunks.reduce((a, t) => (Math.abs(t.x - near) < Math.abs(a - near) ? t.x : a), Infinity);
     const inward = roost > STAGE.width / 2 ? -1 : 1;
-    // Wide loops and tight ones, so the turns come at uneven intervals; the last leg heads for the roost.
-    const turns = [30, 2, 18, 0, 42, 4].map((x, j) => ({ x: clamp(roost, 14, 86) + inward * x, y: 30 + 2 * Math.sin(j * 1.7) }));
+    // As near over the roost as the cloud fits in the scene. Wide loops and tight ones, so the turns come at uneven
+    // intervals; the last leg stops halfway, high over the roost, and they drop from there.
+    const turns = [2, 22, 4, 14, 0, 28, -14].map((x, j, all) => ({ x: clamp(roost, 13, 87) + inward * x, y: j === all.length - 1 ? 36 : 34 }));
     yield* this.wheelThrough(turns, {
-      speed: 0.75,
+      speed: 0.6,
       spread: { x: 11, y: 5.5 },
       ripple: 0.4,
-      arch: 3.5,
+      arch: 2.2,
       shape: (j) => ({ x: 0.95 + 0.3 * Math.sin(j * 1.9), y: 0.95 - 0.3 * Math.sin(j * 1.9), tilt: 0.25 * Math.cos(j * 1.3) }),
     });
     yield* this.flyTo(seat ?? this.findPerch(['branch', 'twig', 'snag', 'treetop'], 'near') ?? this.groundSpot(this.pos.x, 8), { ease: true });

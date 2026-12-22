@@ -3356,7 +3356,7 @@ describe('European Starling (research/birds/sturnidae.md)', () => {
           const xx = sum((r) => (r.x - mx) ** 2);
           return { wide: Math.sqrt(xx), tilt: sum((r) => (r.x - mx) * (r.y - my)) / xx, far: Math.max(...q.map((r) => Math.hypot(r.x - mx, r.y - my))) };
         });
-        expect(Math.max(...shape.map((s) => s.far)), 'one cloud, no bird far off').toBeLessThan(size * 4);
+        expect(Math.max(...shape.filter((_, k) => up[k] > 75).map((s) => s.far)), 'one cloud once gathered (2.5 s), no bird far off').toBeLessThan(size * 4);
         expect(Math.max(...shape.map((s) => s.wide)) / Math.min(...shape.map((s) => s.wide)), 'stretches and bunches up').toBeGreaterThan(1.5);
         expect(Math.max(...shape.map((s) => s.tilt)), 'tilts one way').toBeGreaterThan(0.1);
         expect(Math.min(...shape.map((s) => s.tilt)), 'and the other').toBeLessThan(-0.1);
@@ -3373,6 +3373,16 @@ describe('European Starling (research/birds/sturnidae.md)', () => {
         expect(birds[0].rows.filter((r) => r.t > turns[0][0] - 0.3 && r.t < turns[0].at(-1)! + 0.3 && r.roll > 1.21).length, 'never edge-on in a turn').toBe(0);
         const land = birds.map((b) => b.rows[b.rows.map((r) => r.state).lastIndexOf('air')].t);
         expect(Math.max(...land) - Math.min(...land), 'down together, seconds').toBeLessThan(2);
+        // Over the roost: the loops pass right over its trunk and stay about it.
+        const mean = (i: number, k: 'x' | 'y') => birds.reduce((a, b) => a + b.rows[i][k], 0) / birds.length;
+        const trunk = scene === 'yard' ? 86 : 8;
+        const off = up.map((i) => Math.abs(mean(i, 'x') - trunk) / size);
+        expect(off.reduce((a, d) => a + d, 0) / off.length, 'how far off the roost on average, body lengths').toBeLessThan(3.2);
+        expect(Math.min(...off), 'and at its nearest').toBeLessThan(1.5);
+        // Down onto it from above, falling all the way.
+        const high = up.reduce((a, i) => (i > n - 90 && mean(i, 'y') > mean(a, 'y') ? i : a), up.at(-1)!);
+        expect((mean(high, 'y') - mean(n - 1, 'y')) / size, 'drops, body lengths').toBeGreaterThan(2);
+        for (let i = high + 1; i < n; i++) expect(mean(i, 'y') - mean(i - 1, 'y'), `falling at ${birds[0].rows[i].t} s`).toBeLessThan(0.05);
         const end = birds.map((b) => b.rows.at(-1)!);
         expect(HABITATS[scene].trunks.some((t) => end.every((r) => r.state === 'perch' && r.y > 12 && Math.abs(r.x - t.x) <= 16.5)), 'all in one tree').toBe(true);
         const perched = end.flatMap((p, a) => end.slice(0, a).map((q) => Math.hypot(p.x - q.x, p.y - q.y) / size));
