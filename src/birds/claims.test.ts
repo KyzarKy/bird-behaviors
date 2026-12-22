@@ -1307,6 +1307,60 @@ const CLAIMS: Claim[] = [
     },
   },
   {
+    species: 'Western Grebe', scene: 'beach', behavior: 'rush',
+    claim: 'Rises upright, neck curved and wings held back, and runs across the surface with its feet slapping',
+    check({ rows, size }) {
+      const run = rows.filter((r) => r.patter > 1.3);
+      // About 4 s (14-20 steps a second, 5-20 m: Clifton et al. 2015); the water holds about 3 body lengths of it.
+      expect(run.length / 30, 'seconds').toBeGreaterThan(3);
+      expect(run.length / 30, 'seconds').toBeLessThan(7);
+      expect((run.at(-1)!.x - run[0].x) / size, 'across the water, body lengths').toBeGreaterThan(2.5);
+      for (const r of run) {
+        expect(r.state).toBe('afloat');
+        expect(r.pitch, 'upright').toBeGreaterThan(0.95);
+        expect(r.neckCurve, 'neck curved').toBeGreaterThan(0.9);
+        expect(r.wings).toBe('open');
+        expect(r.sweep, 'wings back').toBeGreaterThan(0.7);
+        expect(Math.abs(r.flap - 0.5), 'held, not beating').toBeLessThan(0.05);
+      }
+      // The neck held still, the feet not.
+      expect(Math.max(...run.map((r) => r.neck)) - Math.min(...run.map((r) => r.neck)), 'neck still').toBeLessThan(0.1);
+      const steps = run.filter((r, i) => i && Math.sign(r.stride) !== Math.sign(run[i - 1].stride)).length / (run.length / 30);
+      expect(steps, 'steps a second').toBeGreaterThan(11);
+      expect(steps, 'steps a second').toBeLessThan(20.5);
+      expect(run.filter((r) => r.splash > 0).length / run.length, 'splashing').toBeGreaterThan(0.9);
+    },
+  },
+  {
+    species: 'Western Grebe', scene: 'beach', behavior: 'rush',
+    claim: 'Then tips forward and dives',
+    check({ rows }) {
+      const end = rows.map((r) => r.patter > 1.3).lastIndexOf(true);
+      const under = rows.findIndex((r, i) => i > end && r.state === 'under');
+      expect(under, 'dives').toBeGreaterThan(end);
+      expect((under - end) / 30, 'straight from the run, seconds').toBeLessThan(0.7);
+      const tip = rows.slice(end, under + 1).map((r) => r.pitch);
+      tip.slice(1).forEach((p, i) => expect(p, 'forward all the way').toBeLessThanOrEqual(tip[i] + 0.01));
+      expect(rows.slice(under, under + 10).some((r) => r.pitch < -0.7), 'head first').toBe(true);
+    },
+  },
+  {
+    species: 'Western Grebe', scene: 'beach', behavior: 'rush',
+    claim: 'Two birds rush side by side at the same speed, and both dive',
+    check({ rows, size }) {
+      const run = rows.filter((r) => r.patter > 1.3);
+      const apart = run.map((r) => {
+        expect(r.others.length, 'a partner').toBe(1);
+        expect(r.others[0][4], 'running too').toBeGreaterThan(1);
+        return Math.abs(r.others[0][0] - r.x) / size;
+      });
+      expect(Math.min(...apart), 'apart, body lengths').toBeGreaterThan(MIN_GAP);
+      expect(Math.max(...apart), 'side by side').toBeLessThan(0.6);
+      expect(Math.max(...apart) - Math.min(...apart), 'at one speed').toBeLessThan(0.05);
+      expect(rows.some((r) => r.state === 'under' && r.others[0]?.[1] < -0.5), 'both under').toBe(true);
+    },
+  },
+  {
     species: 'American Coot', scene: 'beach', behavior: 'patter',
     claim: 'Charges a rival head low and level; the rival runs off ahead of it head up, then dives to escape',
     check({ rows, size }) {

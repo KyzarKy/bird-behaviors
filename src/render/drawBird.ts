@@ -787,8 +787,10 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   ctx.lineCap = ctx.lineJoin = 'round';
 
   if (lift > 0) {
-    const hipX = -a * 0.05 * cos + b * 0.55 * sin;
-    const hipY = cy - a * 0.05 * sin - b * 0.55 * cos;
+    // From under the belly, or the more upright the body, from its lower end.
+    const back = a * (0.05 + 0.65 * clamp((p.pitch - 0.4) / 0.5, 0, 1));
+    const hipX = -back * cos + b * 0.55 * sin;
+    const hipY = cy - back * sin - b * 0.55 * cos;
     ctx.strokeStyle = k.legs;
     ctx.lineWidth = Math.max(0.15, L * 0.03);
     // One foot down on the water, the other swung up behind or ahead, in turn; a lobed foot is drawn broad.
@@ -995,7 +997,9 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   ctx.lineWidth = hr * 1.5;
   ctx.beginPath();
   ctx.moveTo(nx, ny);
-  ctx.lineTo(hx, hy);
+  const [dx, dy, bow] = [hx - nx, hy - ny, 0.6 * p.neckCurve];
+  if (bow) ctx.bezierCurveTo(nx + dx * 0.3 + dy * bow, ny + dy * 0.3 - dx * bow, nx + dx * 0.7 - dy * bow, ny + dy * 0.7 + dx * bow, hx, hy);
+  else ctx.lineTo(hx, hy);
   ctx.stroke();
   ctx.restore();
 

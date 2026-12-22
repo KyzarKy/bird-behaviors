@@ -18,7 +18,7 @@ export interface TraceRow {
   /** Along the path, vertical too, in units per second. */
   speed: number;
   state: TraceState;
-  pitch: number; rotation: number; roll: number; neck: number; neckExt: number; head: number; headThrust: number;
+  pitch: number; rotation: number; roll: number; neck: number; neckExt: number; neckCurve: number; head: number; headThrust: number;
   /** The head rolled over to turn the near eye down (positive) or the far eye down (negative): Pose.headTilt. */
   headTilt: number;
   /** The head turned about the neck (Pose.headTurn), and how far a catch held head first has gone down (Pose.swallow). */
@@ -190,7 +190,7 @@ export class Tracer implements BirdTrace {
     const speed = dt > 0 ? Math.hypot(x - this.last.x, bird.pos.y - this.last.y) / dt : 0;
     this.rows.push({
       t: r2(t), x: r2(x), y: r2(bird.pos.y), depth: r2(bird.depth), alt: r2(alt), speed: r2(speed), state: s, ...pose,
-      roll: r2(p.roll), neckExt: r2(p.neckExt), headThrust: r2(p.headThrust), headTilt: r2(p.headTilt), headTurn: r2(p.headTurn), swallow: r2(p.swallow), carryTurn: r2(p.carryTurn), carryGrip: r2(p.carryGrip), wingBend: r2(p.wingBend), stride: r2(p.stride), patter: r2(p.patter),
+      roll: r2(p.roll), neckExt: r2(p.neckExt), neckCurve: r2(p.neckCurve), headThrust: r2(p.headThrust), headTilt: r2(p.headTilt), headTurn: r2(p.headTurn), swallow: r2(p.swallow), carryTurn: r2(p.carryTurn), carryGrip: r2(p.carryGrip), wingBend: r2(p.wingBend), stride: r2(p.stride), patter: r2(p.patter),
       inside: r2(bird.rim ? Math.max(0, bird.rim.y - bird.pos.y) : 0),
       kick: r2(Math.abs(p.kickNear) > Math.abs(p.kickFar) ? p.kickNear : p.kickFar),
       crest: r2(p.crest), tailAngle: r2(p.tailAngle), tailFan: r2(p.tailFan), tailSway: r2(p.tailSway), beakOpen: r2(p.beakOpen),

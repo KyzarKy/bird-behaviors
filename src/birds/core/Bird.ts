@@ -90,6 +90,8 @@ export interface Pose {
   /** Neck direction and how far it is extended (0..1+). */
   neck: number;
   neckExt: number;
+  /** 0 straight .. 1 the neck curved in an S between the breast and the head: bowed forward below, back above. The head stays where neck and neckExt put it. */
+  neckCurve: number;
   /** Head angle: 0 level, negative bill-down. */
   head: number;
   headThrust: number;
@@ -122,7 +124,7 @@ export interface Pose {
   throat: number;
   /** -1..1 walking leg swing. */
   stride: number;
-  /** 0 swimming .. 1 running on the water's surface: the body rides up and the feet, swinging with `stride`, slap the water. */
+  /** 0 swimming .. 1 running on the water's surface: the body rides up and the feet, swinging with `stride`, slap the water. Above 1 it rides higher still, for an upright body to clear the water. */
   patter: number;
   /** -1 reaching forward .. 1 raked back, per foot. */
   kickNear: number;
@@ -425,7 +427,7 @@ export abstract class Bird {
     const method = (this as unknown as Record<string, unknown>)[key];
     if (typeof method !== 'function') throw new Error(`${this.constructor.name} has no behavior "${key}"`);
     const p = this.pose;
-    p.kickNear = p.kickFar = p.stride = p.headThrust = p.headTilt = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = p.epaulet = p.puff = p.drape = p.hunch = p.eyeShut = p.legUp = p.bank = p.leaves = p.tailSway = 0;
+    p.kickNear = p.kickFar = p.stride = p.headThrust = p.headTilt = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = p.neckCurve = p.epaulet = p.puff = p.drape = p.hunch = p.eyeShut = p.legUp = p.bank = p.leaves = p.tailSway = 0;
     p.headTurn = 0;
     this.stroke = {};
     this.rowing = false;
@@ -1930,6 +1932,7 @@ export abstract class Bird {
       pitch: this.ecology.posture,
       neck: 0.95,
       neckExt: 1,
+      neckCurve: 0,
       // On bark or a stem the body leans out from it (posture), so the head tips back in: the bill toward what it climbs.
       head: this.clinging ? -(this.ecology.posture + 0.25) : 0,
       headThrust: 0,
@@ -4500,13 +4503,13 @@ export abstract class Bird {
    * Up to `n` others of its kind join in, each doing the script `doing` gives it: flockmates standing by with nothing to
    * do, the nearest first; alone, birds drawn for it (`variants` as in company), which fly in from the nearer edge and
    * stay until the behavior ends (partyLeaves sends them off first). `edge` picks the edge for each (-1 left). A
-   * flockmate's script has to end by itself.
+   * flockmate's script has to end by itself. With `beside`, drawn birds are next to it from the start, as company puts them.
    */
-  protected joinedBy(n: number, doing: (bird: this, i: number) => Script, { variants = ['female', 'adult'], edge }: { variants?: Variant[]; edge?: (i: number) => -1 | 1 } = {}): this[] {
+  protected joinedBy(n: number, doing: (bird: this, i: number) => Script, { variants = ['female', 'adult'], edge, beside = false }: { variants?: Variant[]; edge?: (i: number) => -1 | 1; beside?: boolean } = {}): this[] {
     const far = (b: Bird) => Math.hypot(b.pos.x - this.pos.x, b.pos.y - this.pos.y);
-    const birds = (this.flock ? this.flock.birds.filter((b) => b !== this && b.current === null && !b.airborne).sort((a, b) => far(a) - far(b)).slice(0, n) : this.company(n, [-Infinity, Infinity], variants)) as this[];
+    const birds = (this.flock ? this.flock.birds.filter((b) => b !== this && b.current === null && !b.airborne).sort((a, b) => far(a) - far(b)).slice(0, n) : this.company(n, beside && this.afloat ? this.world.swimRange()! : [-Infinity, Infinity], variants)) as this[];
     birds.forEach((b, i) => {
-      if (!this.flock) {
+      if (!this.flock && !beside) {
         const left = edge ? edge(i) < 0 : this.pos.x < STAGE.width / 2;
         b.pos = { x: left ? -6 - 4 * i : STAGE.width + 6 + 4 * i, y: 7 + i };
         b.pose.facing = left ? 1 : -1;
