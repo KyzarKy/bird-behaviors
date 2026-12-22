@@ -1949,7 +1949,11 @@ const CLAIMS: Claim[] = [
     check({ rows, size }) {
       const sail = rows.filter((r) => r.state === 'air' && r.wings === 'open' && Math.abs(r.flap + 0.3) < 0.01);
       const from = rows.indexOf(sail[0]);
-      expect(rows.slice(0, from).some((r) => r.state === 'perch'), 'from a perch').toBe(true);
+      const perched = rows.slice(0, from).filter((r) => r.state === 'perch').pop()!;
+      expect(perched, 'from a perch').toBeDefined();
+      const climb = rows.slice(rows.indexOf(perched) + 1, from);
+      expect(sail[0].alt - perched.alt, 'up').toBeGreaterThan(8);
+      expect(Math.max(...climb.map((r) => r.flap)) - Math.min(...climb.map((r) => r.flap)), 'on beating wings').toBeGreaterThan(1);
       expect(sail.length / 30, 'long, seconds').toBeGreaterThan(4);
       const flapped = rows.filter((r) => r.t >= sail[0].t && r.t <= sail[sail.length - 1].t && Math.abs(r.flap + 0.3) > 0.02);
       expect(flapped.length, 'no wingbeat on the way round').toBeLessThanOrEqual(8);

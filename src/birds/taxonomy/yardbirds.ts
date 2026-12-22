@@ -1065,7 +1065,8 @@ export abstract class Zenaida extends Columbidae {
   /** Up over his mate, a flockmate or a bird drawn on the ground, and down round two circles, each seen from the side as a sweep out one way and back, then the other. */
   override *displayFlight(): Script {
     const f = this.flock;
-    yield* this.toPerch();
+    // Not from a treetop: there is no sky left above it to climb into.
+    yield* this.toPerch(['branch', 'post']);
     const near = f?.birds.filter((b) => b !== this).sort((a, b) => Math.abs(a.pos.x - this.pos.x) - Math.abs(b.pos.x - this.pos.x))[0];
     const [lo, hi] = this.box?.x ?? [8, 92];
     const mate = near ?? this.company(1)[0];
@@ -1078,7 +1079,7 @@ export abstract class Zenaida extends Columbidae {
     const x = clamp(mate.pos.x, Math.min(lo + 10, this.mid), Math.max(hi - 10, this.mid));
     const width = clamp(Math.min(x - lo, hi - x), 6, 16);
     this.say(this.wingSound, 1.5);
-    yield* this.flyTo({ x, y: this.displayHeight }, { land: false, speed: 1.1 });
+    yield* this.flyTo({ x, y: Math.min(this.sky, Math.max(this.displayHeight, this.pos.y + 14)) }, { land: false, speed: 1.1 });
     const drop = Math.max(0, this.pos.y - 10) / 4;
     const bowed = () => {
       if (this.airborne) this.pose.flap = -0.3;
