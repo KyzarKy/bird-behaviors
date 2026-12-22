@@ -1116,6 +1116,41 @@ describe('food in the scene', () => {
     }
   });
 
+  // In water shallower than the school swims, a fish that showed used to lie under the seabed, so a loon's chase began
+  // with the fish jumping up out of it.
+  it('shows a baitfish in the water, not under the bottom', () => {
+    const world = new World(HABITATS.beach);
+    world.stock(['baitfish']);
+    const { x, y } = world.food.find((f) => f.kind === 'baitfish')!.site;
+    for (let at = x[0]; at <= x[1]; at += 0.5) {
+      const s = peekSpot({ kind: 'baitfish', x: at, y, t: 1, seconds: 2 }, world.habitat);
+      expect(s.y, `at ${at}`).toBeGreaterThan(world.floorY(at) + 0.5);
+      expect(s.y, `at ${at}`).toBeLessThan(-0.8);
+    }
+  });
+
+  // It can only stand inland of a crab near the water's edge, so stalking one from the water side made it jump.
+  it('a Spotted Sandpiper takes a crab it saw where it showed, from either side of it', () =>
+    seeded(1, () => {
+      for (let at = 46; at <= 56; at++)
+        for (const from of [44, 50, 55, 60]) {
+          const bird = make(SPECIES.find((c) => c.taxon.common === 'Spotted Sandpiper')!, 'beach');
+          const world = bird.world;
+          bird.update(1 / 60);
+          bird.pos = { x: from, y: world.floorY(from) };
+          world.peek = { kind: 'sandCritters', x: at, y: 0, t: 1, seconds: 2 };
+          const spot = peekSpot(world.peek, world.habitat);
+          let took: number | null = null;
+          world.eat = (_, w) => void (took ??= w.x);
+          bird.perform('forage');
+          for (let i = 0; i < 60 * 60 && took === null && bird.current; i++) {
+            world.step(1 / 60);
+            bird.update(1 / 60);
+          }
+          expect(Math.abs(took! - spot.x), `crab at ${spot.x}, bird from ${from}`).toBeLessThan(1);
+        }
+    }));
+
   it('puts back what a bird took once its behavior is over', () => {
     const world = new World(HABITATS.yard);
     const berries = world.food.find((f) => f.kind === 'berries')!;
