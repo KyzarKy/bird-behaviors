@@ -3,7 +3,7 @@
  * New World vultures, falcons and owls. Each order is small here, so they share a file.
  */
 import { Bird, clamp, rand } from '../core/Bird';
-import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
+import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants, Vec } from '../core/traits';
 import { HouseSparrow } from './seedeaters';
 import { Accipitridae, Accipitriformes } from './waterside';
 
@@ -957,6 +957,7 @@ export abstract class Strigiformes extends Bird {
     build: 0.75,
     neckLength: 0.05,
     headSize: 1.3,
+    frontEyes: true,
     beakShape: 'hook',
     beakLength: 0.35,
     tailLength: 0.35,
@@ -968,12 +969,12 @@ export abstract class Strigiformes extends Bird {
   static override behaviors: BehaviorTable<Strigiformes> = {
     headSwivel: {
       label: 'Swivel the head',
-      cue: 'The body stays put while the head turns far around, up to 270 degrees, and tilts or bobs to line up a sound. Owls cannot move their eyes, so this is how they look.',
+      cue: 'The body stays put while the head turns far around, up to 270 degrees either way, and bobs up and down to judge how far off something is. Owls cannot move their eyes, so this is how they look.',
     },
     forage: {
       eats: 'voles',
       label: 'Pounce from a perch',
-      cue: 'Sits motionless, stares down at a vole in the grass, then drops without a sound on spread wings with the feet thrust forward, and mantles over it. Normally a dusk and night hunt; shown here in daylight.',
+      cue: 'Sits quietly, stares down at a vole in the grass, then swoops without a sound on open wings. At the last moment it pulls its head back and throws its feet forward, talons spread. Mostly a dusk and night hunt; shown here in daylight.',
     },
   };
 
@@ -986,11 +987,19 @@ export abstract class Strigiformes extends Bird {
 
   *headSwivel(): Script {
     yield* this.settle();
-    yield* this.poseTo({ neck: 1.45, head: 1, neckExt: 1.15 }, 0.35);
-    yield* this.wait(1);
-    yield* this.poseTo({ head: 0.4, neck: 1.1 }, 0.1);
-    yield* this.poseTo({ head: -0.3, neck: 0.9 }, 0.1);
-    yield* this.wait(0.4);
+    // 270 degrees round one way, back, and round the other [JHU] (research/birds/strigidae.md); the speed is ours.
+    yield* this.poseTo({ neck: 1.4, head: 0 }, 0.2);
+    for (const way of [-1, 1]) {
+      yield* this.poseTo({ headTurn: way * 1.5 * Math.PI }, 1.2);
+      yield* this.wait(0.7);
+      yield* this.poseTo({ headTurn: 0 }, 1.1);
+      yield* this.wait(0.3);
+    }
+    // Then bobs, looking at something out ahead.
+    for (let i = 0; i < 3; i++) {
+      yield* this.poseTo({ neck: 1.4, neckExt: 2.6 }, 0.22);
+      yield* this.poseTo({ neck: -0.3, neckExt: 1 }, 0.22);
+    }
     yield* this.relax(0.3);
   }
 
@@ -998,14 +1007,22 @@ export abstract class Strigiformes extends Bird {
     yield* this.toPerch();
     const perch = { ...this.pos };
     yield* this.lookAround(1.5);
+    const mark = this.preySpot(this.groundSpot(perch.x + (perch.x < 50 ? 1 : -1) * this.pounceRange, 2), this.size * 1.2);
+    // Straight down onto one right under it.
+    const under = Math.abs(mark.x - perch.x) < this.size * 0.7;
+    this.pose.facing = mark.x > perch.x ? 1 : -1;
     yield* this.poseTo({ neck: 0.3, head: -1, pitch: 0.3 }, 0.25);
-    yield* this.wait(0.6);
-    yield* this.grab(this.preySpot(this.groundSpot(perch.x + (perch.x < 50 ? 1 : -1) * this.pounceRange, 2)));
+    yield* this.wait(1.2);
+    // Down on set, open wings, the head in line with the prey "until the last moment"; then it "pulls its head back,
+    // and thrusts its feet forward with the talons spread wide" [OP-HUNT] (research/birds/strigidae.md).
+    const y = Math.min(8, perch.y * 0.4);
+    // Short of it by the reach of the feet.
+    const x = mark.x - (under ? 0 : this.pose.facing * this.size * 0.45);
+    yield* this.flyTo({ x: x + ((perch.x - x) * y) / perch.y, y }, { land: false, glide: true, hold: { flap: 0.6, head: -1.1 } });
+    yield* this.grab(mark, 2, { feet: under ? 1 : 2, pitch: 0.3, neck: 1.2, head: -0.6, headThrust: -0.8, flap: 0.9, tailFan: 0.7 });
     yield* this.flyTo(perch);
     yield* this.relax();
   }
-
-  /** Glide down on set wings, land on the prey and mantle over it. */
 
 }
 
@@ -1020,7 +1037,7 @@ export abstract class Strigidae extends Strigiformes {
   static override behaviors: BehaviorTable<Strigidae> = {
     hoot: {
       label: 'Hoot',
-      cue: 'Upright on a branch, leaning forward with the bill opening for each note. The rhythm names the species: a Barred Owl’s eight or nine notes in two phrases against a Great Horned Owl’s five deeper ones. Really a dusk-to-night behavior, shown in daylight.',
+      cue: 'Calls from a perch, and the rhythm names the species: a Barred Owl’s eight or nine notes in two phrases against a Great Horned Owl’s five deeper ones. Mostly heard from dusk to dawn; shown here in daylight.',
     },
   };
 
@@ -1029,6 +1046,11 @@ export abstract class Strigidae extends Strigiformes {
 
   *hoot(): Script {
     yield* this.toPerch();
+    yield* this.hootOnce();
+  }
+
+  /** The whole call, once. */
+  protected *hootOnce(): Script {
     yield* this.poseTo({ pitch: 0.85, neck: 1.1 }, 0.3);
     this.say(this.ecology.call, this.hootGaps.reduce((a, b) => a + b, 1.5));
     for (const gap of [...this.hootGaps, 0]) {
@@ -1085,6 +1107,34 @@ export class BarredOwl extends Strix {
 
   protected override hootGaps = [0.3, 0.3, 0.3, 0.8, 0.3, 0.3, 0.3, 0.3];
   protected override pounceRange = 8;
+
+  // research/birds/strigidae.md, Hoot.
+  static override behaviors: BehaviorTable<BarredOwl> = {
+    hoot: {
+      label: 'Hoot',
+      cue: 'Calls from a perch, eight or nine notes in two phrases: “who cooks for you, who cooks for you-all”. A mate often answers. Mostly heard from dusk to dawn, though a Barred Owl also calls by day.',
+    },
+  };
+
+  /** Pairs "often call back and forth with their mates" [BW-B]: with no flock about, a mate on a perch near by answers. */
+  override *hoot(): Script {
+    yield* this.toPerch();
+    const off = (q: Vec) => Math.hypot(q.x - this.pos.x, q.y - this.pos.y);
+    // In a tree of its own, not at this one's shoulder.
+    const at = this.flock?.on ? null : this.world.habitat.perches.filter((q) => this.ecology.perches.includes(q.kind) && off(q) > 2 * this.size).sort((a, b) => off(a) - off(b))[0];
+    const mate = at && (this.company(1, [-Infinity, Infinity])[0] as BarredOwl);
+    if (mate) {
+      mate.pos = { x: at.x, y: at.y };
+      mate.pose.facing = this.pos.x > at.x ? 1 : -1;
+      this.pose.facing = this.pos.x > at.x ? -1 : 1;
+    }
+    yield* this.hootOnce();
+    if (!mate) return;
+    yield* this.wait(0.5);
+    yield* mate.hootOnce();
+    mate.pose.speech = null;
+    yield* this.wait(0.8);
+  }
 }
 
 export abstract class Bubo extends Strigidae {

@@ -159,6 +159,8 @@ export interface Look {
   wingSpan: number;
   /** 1 is typical for a songbird. */
   headSize: number;
+  /** Both eyes face forward, as an owl's: a turned head (`Pose.headTurn`) shows the face from the front, and its plain back. */
+  frontEyes?: boolean;
   /** Multiple of head diameter. */
   beakLength: number;
   /** How far the tongue reaches past the bill tip, in meters, from a source (`Pose.tongue` 1 is this far). */

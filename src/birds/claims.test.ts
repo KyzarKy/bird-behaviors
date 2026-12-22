@@ -287,6 +287,16 @@ function strokes(rows: Trace['rows']) {
 }
 
 /** Seeds every claim is checked on: a description holds every time the behavior runs, not on one lucky run. */
+/** A Barred Owl's pounce: where it leaves the perch (`off`), the drop on set wings (`swoop`), the row its feet start out (`out`) and the row it has the vole (`took`). */
+function owlStrike(rows: Row[]) {
+  const took = rows.findIndex((r) => r.carry === 'vole');
+  // It may fly to its perch first.
+  const off = rows.slice(0, took).map((r) => r.state !== 'air').lastIndexOf(true) + 1;
+  const out = rows.findIndex((r, i) => i > off && r.feet > 0);
+  expect(out, 'the feet come out on the way down').toBeGreaterThan(off);
+  return { off, swoop: rows.slice(off, out).filter((r) => r.t > rows[off].t + 0.3), out, took };
+}
+
 const SEEDS = [1, 2, 3];
 
 /** A Merlin's chase (Bird.runDown): the rows from the sparrow breaking cover to the catch, which it holds afterwards. */
@@ -536,6 +546,81 @@ const CLAIMS: Claim[] = [
       expect(Math.max(...circling.map((r) => r.y)) + 1.1 * size, 'the whole bird in the scene').toBeLessThanOrEqual(STAGE.top + 0.01);
     },
   })),
+  {
+    species: 'Barred Owl', scene: 'yard', behavior: 'forage',
+    claim: 'Sits quietly, stares down at a vole in the grass',
+    check({ rows }) {
+      const sat = rows.slice(0, owlStrike(rows).off);
+      const stare = sat.filter((r) => r.head < -0.95 && r.prey);
+      expect(stare.length / 30, 'seconds staring down').toBeGreaterThan(1);
+      expect(stare.every((r) => (r.prey![0] - r.x) * r.facing > 0), 'toward the vole').toBe(true);
+    },
+  },
+  {
+    species: 'Barred Owl', scene: 'yard', behavior: 'forage',
+    claim: 'Swoops on open wings',
+    check({ rows }) {
+      const { swoop } = owlStrike(rows);
+      expect(swoop.length / 30, 'seconds on set wings').toBeGreaterThan(0.4);
+      expect(swoop.every((r) => r.wings === 'open' && Math.abs(r.flap - 0.6) < 0.05 && r.head < -0.8), 'wings held open and still, face to the prey').toBe(true);
+      expect(swoop[0].y - swoop[swoop.length - 1].y, 'units down').toBeGreaterThan(5);
+    },
+  },
+  {
+    species: 'Barred Owl', scene: 'yard', behavior: 'forage',
+    claim: 'At the last moment it pulls its head back and throws its feet forward, talons spread',
+    check({ rows, takes, size }) {
+      const { out, took } = owlStrike(rows);
+      expect(rows[took].t - rows[out].t, 'seconds before the catch the feet come out').toBeLessThan(0.8);
+      const strike = rows[took - 1];
+      expect(strike.feet, 'thrust forward').toBeGreaterThan(1.9);
+      expect((strike.foot[0] - strike.x) * strike.facing, 'out ahead of the body').toBeGreaterThan(0.25 * size);
+      expect(strike.headThrust, 'head back').toBeLessThan(-0.7);
+      expect(Math.hypot(strike.foot[0] - takes[0].x, strike.foot[1] - takes[0].y), 'the talons on the vole').toBeLessThan(0.15 * size);
+      const after = rows.slice(took, took + 12);
+      expect(Math.max(...after.map((r, i) => (i ? Math.hypot(r.x - after[i - 1].x, r.y - after[i - 1].y) : 0))), 'no jump as it lands').toBeLessThan(0.2 * size);
+    },
+  },
+  {
+    species: 'Barred Owl', scene: 'yard', behavior: 'headSwivel',
+    claim: 'The body stays put while the head turns far around, up to 270 degrees either way',
+    check({ rows }) {
+      const turned = rows.filter((r) => r.headTurn);
+      expect(Math.max(...turned.map((r) => r.headTurn)), 'one way').toBeCloseTo(1.5 * Math.PI, 1);
+      expect(Math.min(...turned.map((r) => r.headTurn)), 'and the other').toBeCloseTo(-1.5 * Math.PI, 1);
+      expect(new Set(turned.map((r) => `${r.x} ${r.y} ${r.pitch} ${r.facing}`)).size, 'the body still').toBe(1);
+      expect(rows[rows.length - 1].headTurn).toBe(0);
+    },
+  },
+  {
+    species: 'Barred Owl', scene: 'yard', behavior: 'headSwivel',
+    claim: 'Bobs up and down',
+    check({ rows, size }) {
+      const bob = rows.slice(rows.map((r) => r.headTurn !== 0).lastIndexOf(true) + 1);
+      const ys = bob.map((r) => r.bill[1]);
+      const mid = (Math.max(...ys) + Math.min(...ys)) / 2;
+      expect(Math.max(...ys) - Math.min(...ys), 'units up and down').toBeGreaterThan(0.15 * size);
+      expect(ys.filter((y, i) => i && y < mid && ys[i - 1] >= mid).length, 'dips').toBe(3);
+    },
+  },
+  {
+    species: 'Barred Owl', scene: 'yard', behavior: 'hoot',
+    claim: 'Eight or nine notes in two phrases, and a mate answers',
+    check({ rows }) {
+      // The times each note begins: this bird's from its bill, its mate's from the head it lifts with each.
+      const notes = (up: (r: Row) => boolean) => rows.filter((r, i) => i && up(r) && !up(rows[i - 1])).map((r) => r.t);
+      const own = notes((r) => r.beakOpen > 0.3), mates = notes((r) => r.others.length === 1 && r.others[0][5] > 0.12);
+      for (const call of [own, mates]) {
+        expect(call.length).toBe(9);
+        const gaps = call.slice(1).map((t, i) => t - call[i]);
+        expect(gaps.indexOf(Math.max(...gaps)), 'the pause after the fourth').toBe(3);
+        expect(gaps[3]).toBeGreaterThan(1.5 * gaps[2]);
+      }
+      expect(mates[0], 'in turn').toBeGreaterThan(own[8]);
+      const { x, y, others } = rows[rows.findIndex((r) => r.others.length)];
+      expect(Math.hypot(others[0][0] - x, others[0][1] - y), 'on a perch of its own').toBeGreaterThan(10);
+    },
+  },
   {
     species: 'Osprey', scene: 'beach', behavior: 'forage',
     claim: 'Flies slowly 30 to 100 feet over the water (high up the stage: heights are relative)',

@@ -487,6 +487,63 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
   }
 }
 
+/**
+ * An owl's head turned away from profile (Look.frontEyes, Pose.headTurn): both eyes, the bill and the ear tufts carried
+ * round the ball of the head, those on the far side out of sight. Meets drawHead's profile at 0.
+ */
+function drawTurnedOwlHead(ctx: Ctx, bird: Bird, hr: number) {
+  const k = bird.look, p = bird.pose;
+  // Where the bill points: c forward or back along the scene, s at us or away.
+  const c = Math.cos(p.headTurn), s = Math.sin(p.headTurn), front = Math.abs(s);
+  const up = hr * Math.sin(p.head);
+  const depth = 0.9 * hr, tip = c * (hr * 0.75 + k.beakLength * 2 * hr);
+  const bill = () => shape(ctx, k.beak, () => {
+    const x = c * hr * 0.75, w = hr * 0.22 * front * (c < 0 ? -1 : 1);
+    const top = up + depth * (0.5 - 0.35 * front), low = up - (depth / 2) * Math.abs(c);
+    ctx.moveTo(x, top);
+    // From the side the ridge runs straight to the tip; from the front it widens to both sides first.
+    ctx.lineTo(x + w, top + (low - top) * front);
+    ctx.lineTo(tip, up - depth * (0.4 + 0.2 * front));
+    ctx.lineTo(x - w, low);
+    ctx.closePath();
+  });
+  if (k.crest === 'pointed') {
+    for (const side of [-1, 1]) {
+      const x = side * s * hr * 0.6, w = hr * 0.28 * front;
+      shape(ctx, k.cap ?? k.head, () => {
+        ctx.moveTo(x + c * hr * 0.6 + w, hr * 0.7);
+        ctx.lineTo(x * 1.35 - c * hr * (1.3 - 1.1 * p.crest), hr * (1.2 + 0.9 * p.crest) + hr * 0.2 * front);
+        ctx.lineTo(x - c * hr * 0.7 - w, hr * 0.5);
+        ctx.closePath();
+      });
+    }
+  }
+  if (s <= 0) bill();
+  shape(ctx, k.head, () => ctx.arc(0, 0, hr, 0, TAU));
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(0, 0, hr, 0, TAU);
+  ctx.clip();
+  if (k.cap) shape(ctx, k.cap, () => {
+    ctx.arc(0, 0, hr, 0.35 * Math.min(1, 1 + c), Math.PI - 0.35 * Math.min(1, 1 - c));
+    ctx.closePath();
+  }, false);
+  if (k.throat && s > -0.7) shape(ctx, k.throat, () => ctx.ellipse(c * hr * 0.55, -hr * 0.85, hr * 0.75, hr * 0.45, 0, 0, TAU), false);
+  // From the side the near eye sits well back on the head; from the front the two look out side by side, in a wider ring.
+  const apart = 1.266 - 0.75 * front;
+  const r = Math.max(hr * 0.17, 0.07) * (1 + 0.2 * front);
+  const y = hr * 0.2 + up;
+  const eyes = [-apart, apart].map((e) => ({ x: hr * Math.cos(p.headTurn + e), z: Math.sin(p.headTurn + e) })).filter((e) => e.z > 0.1);
+  const disc = (color: string, size: number) => {
+    for (const { x, z } of eyes) shape(ctx, color, () => ctx.ellipse(x, y, size * Math.min(1, z + 0.05), size, 0, 0, TAU), false);
+  };
+  if (k.eyeRing) disc(k.eyeRing, r * (1.6 + 0.5 * front));
+  disc(k.eye, r);
+  disc('#111', r * 0.5);
+  ctx.restore();
+  if (s > 0) bill();
+}
+
 /** How far level set wings slant along the body for each unit they stand off it. */
 const PLANK = 3.5;
 
@@ -846,10 +903,13 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   // Turned, the head is foreshortened along the scene's x (see Bird.alongHead).
   ctx.rotate(-p.pitch);
   // The head itself stays round however far it turns; only the face and the bill narrow.
-  if (p.headTurn) shape(ctx, k.head, () => ctx.arc(0, 0, hr, 0, TAU));
-  ctx.scale(Math.cos(p.headTurn) || 0.01, 1);
-  ctx.rotate(p.head);
-  drawHead(ctx, bird, hr);
+  if (p.headTurn && k.frontEyes) drawTurnedOwlHead(ctx, bird, hr);
+  else {
+    if (p.headTurn) shape(ctx, k.head, () => ctx.arc(0, 0, hr, 0, TAU));
+    ctx.scale(Math.cos(p.headTurn) || 0.01, 1);
+    ctx.rotate(p.head);
+    drawHead(ctx, bird, hr);
+  }
   ctx.restore();
   if (p.headTurn && p.carry && !p.carryInFeet && !p.underfoot) {
     // Swung round with a turned head, the catch goes over with the bill but isn't foreshortened with it.
