@@ -51,7 +51,7 @@ export interface Habitat {
 
 const DEBRIS = ['dust', 'splash', 'chip', 'leaf'] as const;
 const isDebris = (k: string): boolean => (DEBRIS as readonly string[]).includes(k);
-export type ParticleKind = (typeof DEBRIS)[number] | Item;
+export type ParticleKind = (typeof DEBRIS)[number] | Item | 'egg';
 
 export interface Particle extends Vec {
   kind: ParticleKind;
@@ -96,7 +96,7 @@ export interface Peek extends Vec {
  * Where the animal in a peek is at this moment of it: some run, hop or swim while they show. The
  * drawing follows this, and so does a bird that goes after the one it saw.
  */
-export function peekSpot(p: Peek, _habitat: Habitat): Vec {
+export function peekSpot(p: Peek, habitat: Habitat): Vec {
   const t = p.t / p.seconds;
   switch (p.kind) {
     case 'grassBugs':
@@ -117,15 +117,25 @@ export function peekSpot(p: Peek, _habitat: Habitat): Vec {
       return { x: p.x + 3 * t, y: p.y };
     case 'voles':
       return { x: p.x + 5 * t, y: p.y };
+    case 'baitfish':
+      // The school's depth, or just off the bottom where the water is shallower than that.
+      return { x: p.x, y: Math.max(p.y, floorAt(habitat, p.x) + 0.6) };
     default:
       return { x: p.x, y: p.y };
   }
+}
+
+/** The ground at x: 0 on land, the bottom under water. */
+function floorAt({ water }: Habitat, x: number): number {
+  return water && x > water.from ? -Math.min(DEEP, (x - water.from) * SHELVE) : 0;
 }
 
 /** The one animal a hunting bird is going after, drawn where it is until the bird takes it. */
 export interface Prey extends Vec {
   kind: FoodKind;
   by?: Bird;
+  /** Drawn this many times its usual size: a fish as big as it will look in the feet (see Bird.aimAtFish). */
+  scale?: number;
   /** The way a chased fish swims, 1 right. */
   facing?: 1 | -1;
   /** Bird.depth of the bird after it: drawn that much lower. */
@@ -309,6 +319,11 @@ export class World {
     return p;
   }
 
+  /** A nest on the bare ground at x, four eggs in a scrape, there until `by`'s behavior ends. Drawn behind the birds, so one sitting on it hides it. */
+  layEggs(x: number, by: Bird) {
+    for (let i = 0; i < 4; i++) this.emit('egg', x + (i - 1.5) * 0.75, 0.3, { life: Infinity, by });
+  }
+
   /**
    * A puff of debris. `dirX` biases which way it flies. Options: `speed` scales how fast it is thrown, `r` its drawn
    * size, and `stay` (the bird whose behavior threw it) leaves it lying where it falls until that behavior ends.
@@ -363,8 +378,7 @@ export class World {
 
   /** Height of whatever a bird's feet would rest on: 0 on land, the bottom under water. */
   floorY(x: number): number {
-    const w = this.habitat.water;
-    return w && x > w.from ? -Math.min(DEEP, (x - w.from) * SHELVE) : 0;
+    return floorAt(this.habitat, x);
   }
 
   /** x range of open water a swimming bird keeps to, clear of the shore and the right edge of the scene; null with no water. */

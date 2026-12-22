@@ -138,6 +138,25 @@ export function drawBackdrop(ctx: Ctx, world: World) {
       ctx.fillRect(o.x - o.w / 2, o.y, o.w, o.h);
     }
   }
+  drawEggs(ctx, world);
+}
+
+/** The eggs of a nest on open ground: buff, blotched with brown, in a shallow scrape. */
+function drawEggs(ctx: Ctx, world: World) {
+  const eggs = world.particles.filter((p) => p.kind === 'egg');
+  if (!eggs.length) return;
+  const mid = eggs.reduce((s, p) => s + p.x, 0) / eggs.length;
+  ctx.fillStyle = '#8f7a55';
+  ctx.beginPath();
+  ctx.ellipse(mid, 0, eggs.length * 0.55, 0.3, 0, 0, TAU);
+  ctx.fill();
+  for (const p of eggs) {
+    ctx.fillStyle = '#d9c9a3';
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, 0.5, 0.38, 0, 0, TAU);
+    ctx.fill();
+    for (const [x, y] of [[-0.25, 0.1], [0.05, -0.12], [0.22, 0.12], [-0.05, 0.2]]) dot(ctx, '#4a3524', 0.08, p.x + x, p.y + y);
+  }
 }
 
 export function drawForeground(ctx: Ctx, world: World) {
@@ -205,6 +224,9 @@ export function drawForeground(ctx: Ctx, world: World) {
     switch (p.kind) {
       case 'dust':
         dot(ctx, '#b79f7a', p.r ?? 0.3);
+        break;
+      case 'egg':
+        // Behind the birds (drawEggs).
         break;
       case 'splash':
         dot(ctx, '#eaf6fb', p.r ?? 0.25);

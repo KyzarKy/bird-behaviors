@@ -896,6 +896,9 @@ describe('food in the scene', () => {
   // A Merlin runs a small bird down in a chase, following every turn it makes (research/birds/falconidae.md, SOD, RSPB).
   const NEEDS_OTHERS = new Set(['Merlin:forage', 'Merlin:lowChase', 'Cedar Waxwing:forage', 'American Coot:forage', 'Parasitic Jaeger:forage', 'Heermann’s Gull:pirate', 'Red-breasted Sapsucker:forage', 'House Sparrow:forage']);
 
+  // Bald Eagles carry the first fish up to a high perch to eat, then come back for another (Haliaeetus.snatchFish).
+  const EATS_ON_PERCH = new Set(['Bald Eagle:forage']);
+
   // Every feeding behavior ends with the bird eating: it takes its food at least once, always where that food is,
   // and holds the catch in its bill or feet unless there is nothing to show (nectar, sap, plankton, carrion).
   // A behavior that lists more than one food may take any of them, each where that food is. Returns the foods taken.
@@ -957,7 +960,8 @@ describe('food in the scene', () => {
         expect(bird.party, 'other birds stay after the behavior').toEqual([]);
         // From the first bite to the last it stays at the food (at its foods, when it moves from one to another).
         // Insects caught in the air are taken on sallies from a perch, so a flycatcher goes back to its perch between catches.
-        const margin = kinds.includes('swarm') ? Infinity : Math.max(8, bird.size);
+        // One that carries its catch up to a perch to eat goes back out for the next.
+        const margin = kinds.includes('swarm') || EATS_ON_PERCH.has(`${cls.taxon.common}:${b.key}`) ? Infinity : Math.max(8, bird.size);
         const [lo, hi] = [Math.min(...sites.map((s) => s.x[0])), Math.max(...sites.map((s) => s.x[1]))];
         for (const x of track.slice(takes[0], takes[takes.length - 1]))
           expect(x, `wanders to x=${x.toFixed(1)} between bites, away from the ${kinds.join(' and ')}`).toBeGreaterThanOrEqual(lo - margin);
@@ -1115,6 +1119,41 @@ describe('food in the scene', () => {
       }
     }
   });
+
+  // In water shallower than the school swims, a fish that showed used to lie under the seabed, so a loon's chase began
+  // with the fish jumping up out of it.
+  it('shows a baitfish in the water, not under the bottom', () => {
+    const world = new World(HABITATS.beach);
+    world.stock(['baitfish']);
+    const { x, y } = world.food.find((f) => f.kind === 'baitfish')!.site;
+    for (let at = x[0]; at <= x[1]; at += 0.5) {
+      const s = peekSpot({ kind: 'baitfish', x: at, y, t: 1, seconds: 2 }, world.habitat);
+      expect(s.y, `at ${at}`).toBeGreaterThan(world.floorY(at) + 0.5);
+      expect(s.y, `at ${at}`).toBeLessThan(-0.8);
+    }
+  });
+
+  // It can only stand inland of a crab near the water's edge, so stalking one from the water side made it jump.
+  it('a Spotted Sandpiper takes a crab it saw where it showed, from either side of it', () =>
+    seeded(1, () => {
+      for (let at = 46; at <= 56; at++)
+        for (const from of [44, 50, 55, 60]) {
+          const bird = make(SPECIES.find((c) => c.taxon.common === 'Spotted Sandpiper')!, 'beach');
+          const world = bird.world;
+          bird.update(1 / 60);
+          bird.pos = { x: from, y: world.floorY(from) };
+          world.peek = { kind: 'sandCritters', x: at, y: 0, t: 1, seconds: 2 };
+          const spot = peekSpot(world.peek, world.habitat);
+          let took: number | null = null;
+          world.eat = (_, w) => void (took ??= w.x);
+          bird.perform('forage');
+          for (let i = 0; i < 60 * 60 && took === null && bird.current; i++) {
+            world.step(1 / 60);
+            bird.update(1 / 60);
+          }
+          expect(Math.abs(took! - spot.x), `crab at ${spot.x}, bird from ${from}`).toBeLessThan(1);
+        }
+    }));
 
   it('puts back what a bird took once its behavior is over', () => {
     const world = new World(HABITATS.yard);
