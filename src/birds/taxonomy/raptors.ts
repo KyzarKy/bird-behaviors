@@ -53,27 +53,27 @@ export abstract class Pandionidae extends Accipitriformes {
     const water = this.world.habitat.water;
     if (!water) return;
     // Where it goes in: at the fish, or out where the water is deep enough to go right under.
-    const x = clamp(this.preySpot({ x: water.from + rand(26, 29), y: 0 }).x, water.from + 26, water.from + 29);
+    const x = clamp(this.preySpot({ x: water.from + rand(24, 26), y: 0 }).x, water.from + 24, water.from + 26);
     // The search: one slow pass over the water high up (30 to 100 ft [WM]; heights in the scene are relative), round in
     // a level turn, and back to where it saw the fish.
     const y = this.searchHeight;
     yield* this.flyTo({ x: water.from + 4, y }, { land: false });
-    yield* this.flyTo({ x: 94, y }, { land: false, speed: 0.42 });
-    yield* this.swingRound(4, false, 0.42);
-    yield* this.flyTo({ x: x + 5, y: y - 1 }, { land: false, speed: 0.4 });
+    yield* this.flyTo({ x: 88, y }, { land: false, speed: 0.42 });
+    yield* this.swingRound(3.5, false, 0.42);
+    yield* this.flyTo({ x: x + 3, y: y - 1 }, { land: false, speed: 0.4 });
     // Hangs there "fanning its wings and letting its legs dangle" [WM].
     yield* this.hoverFor(2.5, { aim: -0.9, feet: 1 });
     // Dives between 45 degrees and nearly vertical [WM]; "at the last second" the wings go back and the talons forward
     // [POOLE-snippet]; "disappears completely beneath the water with a dramatic splash" [WM].
     yield* this.plungeAt(x, {
-      speed: 1.7, depth: 4.4, splash: this.size * 1.3,
+      speed: 1.7, depth: 4, splash: this.size * 1.3,
       fold: { sweep: 0.4, raise: 0.55, pitch: -1, twist: 0 },
-      strike: { pitch: -0.45, neck: 0.1, head: -0.5, flap: 0.75, sweep: 0.9, feet: 2 },
+      strike: { pitch: -0.1, neck: 0.1, head: -0.6, flap: 0.75, sweep: 0.9, feet: 2 },
     });
-    // "Rises heavily from the water" [AU]: slow, flapping all the way, then the shake.
+    // "Rises heavily from the water" [AU]: a moment laboring at the surface, slow deep beats, then the shake.
     const dir = this.pose.facing;
+    yield* this.heaveOut({ x: this.pos.x + dir * 9, y: 12 });
     this.stroke = { flapDuty: 1 };
-    yield* this.flyTo({ x: this.pos.x + dir * 8, y: 12 }, { land: false, speed: 0.42, ease: true });
     yield* this.shakeOff(this.flyTo({ x: this.pos.x + dir * 12, y: 14 }, { land: false, speed: 0.45 }));
     this.stroke = {};
     yield* this.toPerch();

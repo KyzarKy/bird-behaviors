@@ -52,6 +52,9 @@ const angleDiff = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos
 /** Small birds are drawn larger than life so their movements stay readable. */
 export const drawLength = (meters: number) => 3 + 7 * meters ** 0.6;
 
+/** Pose.feet of a bird flying with a fish in its feet: the legs partly let down, the fish clear of the belly. */
+const HELD_FEET = 0.45;
+
 /** What the renderer reads each frame. Behaviors animate a bird by writing here. */
 export interface Pose {
   facing: 1 | -1;
@@ -1933,7 +1936,9 @@ export abstract class Bird {
     p.neck = 0.25;
     p.neckExt = 1;
     p.head = 0;
-    p.stride = p.crouch = p.sweep = p.feet = 0;
+    p.stride = p.crouch = p.sweep = 0;
+    // A fish hangs below the belly in the feet; the legs draw back to that from a strike over a few frames.
+    p.feet = p.carry === 'fish' && p.carryInFeet ? HELD_FEET + (p.feet - HELD_FEET) * 0.85 : 0;
     p.wingTilt = 0;
     if (flapping) {
       p.wings = 'open';
@@ -3265,9 +3270,9 @@ export abstract class Bird {
     const out = Math.min(1, p.feet);
     const swing = Math.max(0, p.feet - 1);
     const hang = -Math.PI / 2 - p.pitch * out;
-    const legAngle = hang + (-0.75 - hang) * swing;
-    const leg = b * 0.4 + (L * 0.34 - b * 0.4) * out;
-    const hip = { x: -a * 0.05 + a * 0.3 * swing, y: -b * 0.6 };
+    const legAngle = hang + (-0.6 - hang) * swing;
+    const leg = b * 0.4 + (L * 0.34 - b * 0.4) * out + L * 0.08 * swing;
+    const hip = { x: -a * 0.05 + a * 0.4 * swing, y: -b * 0.6 };
     const foot = { x: hip.x + leg * Math.cos(legAngle), y: hip.y + leg * Math.sin(legAngle) };
     return { a, b, hr, legFull, legLen, cy, neckLen, hx, hy, hip, foot, beakLen: k.beakLength * 2 * hr };
   }
@@ -3532,7 +3537,8 @@ export abstract class Bird {
     const splashUp = () => {
       wet = true;
       const at = strike ? tipNow().x : body.x;
-      if (splash > 0) this.world.spout(at, splash);
+      // A body going in feet first throws the water out to the sides, wider than itself.
+      if (splash > 0) this.world.spout(at, splash, strike ? 170 : undefined, strike ? this.size * 1.6 : 0);
       if (strike || !splash) this.world.burst('splash', at, 0, strike ? 30 : 12, 0, { speed: strike ? 1.6 : 1 });
     };
     for (;;) {
@@ -3927,6 +3933,39 @@ export abstract class Bird {
   }
 
   /**
+   * Struggles up out of the water with a load: `seconds` laboring at the surface, the wings beating deep and slow and
+   * spray flying at each stroke, then a climb to `to` that starts slow and surges a little with every downstroke. Ospreys.
+   */
+  protected *heaveOut(to: Vec, { seconds = 1, speed = 0.45, flapRate = 2.5 } = {}): Script {
+    const stroke = this.stroke;
+    this.stroke = { flapRate, flapDuty: 1 };
+    const from = { ...this.pos };
+    const p = this.pose, p0 = { ...p }, dir = p.facing;
+    let beats = Math.floor(this.airTime * flapRate);
+    this.vel = { x: 0, y: 0 };
+    yield* this.alongside(this.tween(seconds, (t) => {
+      const up = ease(Math.min(1, t / 0.45));
+      this.flightPose(true);
+      p.pitch = p0.pitch + (0.55 - p0.pitch) * up;
+      p.sweep = p0.sweep * (1 - up);
+      p.flap = p0.flap + (p.flap - p0.flap) * up;
+      // Up to the surface, then wallowing there, half out at each stroke.
+      this.pos = { x: from.x + dir * t, y: from.y * (1 - up) + up * (-0.5 - 0.4 * p.flap) };
+    }), (dt) => {
+      this.airTime += dt;
+      const n = Math.floor(this.airTime * flapRate);
+      if (n > beats && this.pos.y > -1.5) this.world.burst('splash', this.pos.x, 0, 12, 0, { speed: 1.2 });
+      beats = n;
+    });
+    let t = 0;
+    const pace = () => Math.min(1, 0.25 + t * 0.5) * (1 - 0.35 * Math.cos(this.airTime * TAU * drawnFlapRate(flapRate)));
+    // Shallow at first, then steeper, so it isn't a ruler-straight line.
+    const legs = [{ x: this.pos.x + (to.x - this.pos.x) * 0.45, y: to.y * 0.22 }, to];
+    for (const leg of legs) yield* this.alongside(this.flyTo(leg, { land: false, speed, pace, ease: true }), (dt) => (t += dt));
+    this.stroke = stroke;
+  }
+
+  /**
    * Shakes the water off as it flies on along `flight` (a flyTo), the way a wet dog does: the whole body rocking
    * quickly to and fro, the wings with it, and drops flying off. Ospreys.
    */
@@ -3938,14 +3977,13 @@ export abstract class Bird {
       const on = t < seconds ? Math.sin(Math.PI * Math.min(1, (t / seconds) * 1.2)) : 0;
       const s = Math.max(0, on) * Math.sin(t * TAU * hz);
       p.rotation = 0.35 * s;
-      p.wingTilt = 0.45 * s;
       if (t < seconds && t > drops * 0.07) {
         drops++;
         const { x, y } = this.toStage(0, 0);
         this.world.burst('splash', x, y, 4, s > 0 ? 1 : -1);
       }
     }, { after: true });
-    p.rotation = p.wingTilt = 0;
+    p.rotation = 0;
   }
 
   /** Drop onto prey on the ground, mantle over it with wings spread, then tear at it. Hawks, owls and the harrier. */
