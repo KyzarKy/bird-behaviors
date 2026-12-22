@@ -9,6 +9,7 @@
  * sparrows hop and peck, and the Savannah Sparrow runs.
  */
 import { clamp, MIN_GAP, rand, type Bird, type NumericPose } from '../core/Bird';
+import { CONE_TWIG } from '../core/food';
 import { STAGE } from '../core/World';
 import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
 import { Passerellidae, Passeriformes } from './passeriformes';
@@ -830,7 +831,7 @@ export abstract class Loxia extends Fringillidae {
 
   static override ecology: Partial<Ecology> = { perches: ['treetop', 'branch'] };
   // The tongue lifts the seeds out from between the scales. No length found: only just past the bill's tip.
-  static override look: Partial<Look> = { beakShape: 'crossed', beakLength: 0.8, headSize: 1.1, tailLength: 0.4, tongueReach: 0.003 };
+  static override look: Partial<Look> = { beakShape: 'crossed', beakLength: 0.8, headSize: 1.1, tailLength: 0.4, tongueReach: 0.008 };
 
   static override behaviors: BehaviorTable<Loxia> = {
     fly: {
@@ -862,6 +863,7 @@ export abstract class Loxia extends Fringillidae {
   protected partySize = 4;
   protected partyGap = 1.6;
   protected override fliesAsOne = true;
+  protected override callEvery = 1;
 
   /** Its number in the flock for the behavior under way (see Flock.station). */
   private get place(): number {
@@ -869,9 +871,9 @@ export abstract class Loxia extends Fringillidae {
     return 2 * rank - (side === 1 ? 1 : 0);
   }
 
-  /** One in each group. */
+  /** One in each group, and the flock's first bird. */
   protected override get isCaller(): boolean {
-    return this.place % this.partySize === 0;
+    return this.place % this.partySize === 0 || this.flock?.lead === this;
   }
 
   override forage(): Script {
@@ -879,23 +881,57 @@ export abstract class Loxia extends Fringillidae {
   }
 
   *pryCones(): Script {
-    // From cone to cone in the crown of a conifer, hanging at every other one, with several seeds out of each (BENK).
+    // From cone to cone high in a conifer, hanging at every other one, with several seeds out of each (BENK).
     for (let i = 0; i < 3; i++) if (!(yield* this.pryCone(i % 2 === 0, (n) => n < 2, i > 0))) break;
     yield* this.toPerch();
     yield* this.relax();
   }
 
+  /** The bill at a cone, for a bird standing on its twig and for one hanging from it: either way the feet are on the twig. */
+  private readonly leaning = { pitch: -0.8, neck: -0.7, head: -1.25 };
+  private readonly hung = { pitch: 0.3, neck: 0.4, head: -0.9 };
+
+  /** Where its body and its middle (between bill and feet) are, or will be at the cone it is going to; null on its way to neither. */
+  private room: { body: Vec; mid: Vec } | null = null;
+
+  private roomAt(cone: Vec, feet: Vec, hang: boolean) {
+    return { body: { x: feet.x, y: feet.y + (hang ? -1 : 1) * this.size * 0.31 }, mid: { x: (cone.x + feet.x) / 2, y: (cone.y + feet.y) / 2 } };
+  }
+
+  /** Whether its body there would be `gap` body lengths clear of every flockmate's, where they are and where they are going. */
+  private hasRoom(cone: Vec, feet: Vec, hang: boolean, gap: number): boolean {
+    const mine = this.roomAt(cone, feet, hang);
+    const far = (a: Vec, b: Vec) => Math.hypot(a.x - b.x, a.y - b.y) / this.size;
+    return this.group.every((b) => {
+      if (b === this || !(b instanceof Loxia) || !b.room) return true;
+      return far(mine.body, b.room.body) >= gap && far(mine.mid, b.room.mid) >= gap * 0.7;
+    });
+  }
+
   /** Seeds out of one cone for as long as there is to be `more` (after so many), upside down if it `hang`s; with `next`, a cone it can clamber to from here. False if none is free. */
   protected *pryCone(hang: boolean, more: (seeds: number) => boolean, next = false): Script<boolean> {
-    const reach = { pitch: -0.3, neck: 0.3, head: -0.9 };
-    const cone = this.pieceInReach(reach, hang, undefined, next ? this.size * 2 : undefined);
+    const reach = hang ? this.hung : this.leaning;
+    const near = (u: Vec, by: number) => !next || Math.hypot(u.x - this.pos.x, u.y - this.pos.y) < this.size * by;
+    // Far enough to climb for: a step or more with the bill, two on its own.
+    const off = (feet: Vec) => !next || Math.hypot(feet.x - this.pos.x, feet.y - this.pos.y) > this.size * (this.flock ? 0.52 : 0.88);
+    // In the top of the tree on its own; a flock takes all of it.
+    const high = (u: Vec) => !!this.flock || u.y > 27;
+    const cone = this.pieceInReach(reach, hang, undefined, [
+      (u, feet) => near(u, 1.6) && off(feet) && high(u) && this.hasRoom(u, feet, hang, 0.65),
+      ...[0.65, 0.5, MIN_GAP + 0.1].map((gap) => (u: Vec, feet: Vec) => near(u, 2.4) && this.hasRoom(u, feet, hang, gap)),
+    ]);
     if (!cone) return false;
-    yield* this.reachFor(cone, reach, { hang, climb: true, hold: Infinity, work: () => this.prySeed(reach) });
+    const trees = this.world.food.flatMap((f) => (f.kind === 'cones' ? f.units : []));
+    // The cone it was at last stays open as it goes; one before that is full again.
+    for (const u of trees) if (u.by === this && Math.hypot(u.x - this.pos.x, u.y - this.pos.y) > this.size) u.gone = false;
+    this.room = this.roomAt(cone, this.claim ?? this.pos, hang);
+    const climb = { twigs: trees.map((u) => ({ x: u.x, y: u.y + CONE_TWIG.up })), half: CONE_TWIG.half };
+    yield* this.reachFor(cone, reach, { hang, climb, hold: Infinity, work: () => this.prySeed(reach) });
     yield* this.eatSeed(reach);
     for (let n = 1; more(n); n++) {
       yield* this.prySeed(reach);
       // The same cone again: it holds many seeds.
-      for (const f of this.world.food) for (const u of f.units) if (u.by === this && u.x === cone.x && u.y === cone.y) u.gone = false;
+      for (const u of trees) if (u.by === this && u.x === cone.x && u.y === cone.y) u.gone = false;
       this.take(Infinity, cone);
       yield* this.eatSeed(reach);
     }
@@ -910,13 +946,13 @@ export abstract class Loxia extends Fringillidae {
     const at = (deep: number) => ({ ...reach, neckExt: 0.7 + 0.3 * deep });
     yield* this.poseTo({ ...at(0), beakOpen: 0.25 }, 0.15);
     for (const deep of [0.6, 1]) {
-      yield* this.poseTo({ ...at(deep), beakOpen: 0.1 }, 0.12);
+      yield* this.poseTo({ ...at(deep), beakOpen: 0 }, 0.12);
       yield* this.poseTo({ jaw: 1 }, 0.22);
       yield* this.wait(0.2);
-      if (deep < 1) yield* this.poseTo({ jaw: 0.3 }, 0.1);
+      if (deep < 1) yield* this.poseTo({ jaw: 0.2 }, 0.1);
     }
-    yield* this.poseTo({ tongue: 1, beakOpen: 0.3 }, 0.12);
-    yield* this.wait(0.12);
+    yield* this.poseTo({ tongue: 1, beakOpen: 0.2 }, 0.15);
+    yield* this.wait(0.35);
     yield* this.poseTo({ tongue: 0, jaw: 0, beakOpen: 0.15 }, 0.15);
   }
 
@@ -929,23 +965,34 @@ export abstract class Loxia extends Fringillidae {
     yield* this.poseTo({ beakOpen: 0 }, 0.08);
   }
 
-  /** The flock spreads through the conifer, two cones a bird, then leaves for perches in the next tree a group at a time. */
+  /** The flock spreads through the conifer, each bird from cone to cone in its own time, then leaves for perches in the next tree a group at a time. */
   override *feedTogether(): Script {
     const f = this.flock;
     if (!f) return yield* this.forage();
     const start = this.world.time;
-    this.feedUp();
+    this.room = null;
+    // The room takes in the whole crown.
+    if (f.lead === this) f.moveTo(12, 27);
     const place = this.place;
     const leave = start + 17 + Math.floor(place / this.partySize) * this.partyGap;
     yield* this.wait(this.stagger * 1.5);
-    // On at the second cone, seed after seed, until its group goes.
-    const stay = () => this.world.time < leave - 4;
-    const up = place % 2 === 0;
-    const fed = (yield* this.pryCone(up, () => false)) && ((yield* this.pryCone(!up, stay, true)) || (yield* this.pryCone(up, stay, true)));
-    if (!fed && !this.inBox(this.pos)) yield* this.toPerch();
+    let hang = place % 2 === 0;
+    let at = false;
+    while (this.world.time < leave - 7) {
+      const seeds = Math.random() < 0.5 ? 1 : 2;
+      // With no time for another cone it goes on at this one until its group leaves.
+      const more = (n: number) => this.world.time < leave - 4 && (n < seeds || this.world.time > leave - 7);
+      const fed: boolean = (yield* this.pryCone(hang, more, at)) || (yield* this.pryCone(!hang, more, at));
+      if (!fed) yield* this.lookAround(0.5);
+      at ||= fed;
+      hang = !hang;
+    }
     yield* this.wait(leave - this.world.time);
     yield* this.poseTo({ ...this.restingPose(), rotation: 0 }, 0.2);
-    yield* this.wait(rand(0, 0.5));
+    // The caller goes first, calling.
+    if (this.isCaller) yield* this.callOut(0.1);
+    else yield* this.wait(rand(0.3, 0.7));
+    this.room = null;
     const seat = f.seat(this, this.ecology.perches, 5, this.size * 0.6, true);
     if (seat) yield* this.flyOver(seat, { ease: true });
     else yield* this.toPerch();

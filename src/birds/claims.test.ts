@@ -6,7 +6,7 @@ import { seededRandom, withRandom } from './core/seed';
 import { runTraced, type BirdTrace } from './core/trace';
 import { HELD_FISH, type HabitatId } from './core/traits';
 import { HABITATS, STAGE, World, type Trunk } from './core/World';
-import { FOOD_SITES, GALL_TOP, STAND, WELL } from './core/food';
+import { CONE_TWIG, FOOD_SITES, GALL_TOP, STAND, WELL } from './core/food';
 import { SPECIES } from './taxonomy';
 
 /**
@@ -3535,23 +3535,31 @@ describe('Dunlin and Sanderling', () => {
 
 describe('Red Crossbill (research/birds/fringillidae.md)', () => {
   const CONES = FOOD_SITES.yard.cones!.units!;
-  /** Steps of a climb: over 0.2 s the feet move up to where the bill, holding on, stays put. */
+  const hangs = (r: Row) => Math.abs(Math.abs(r.rotation) - Math.PI) < 0.1;
+  /** How far a point is from the nearest drawn twig. */
+  const offTwig = (x: number, y: number) => Math.min(...CONES.map((u) => Math.hypot(Math.max(0, Math.abs(x - u.x) - CONE_TWIG.half), y - u.y - CONE_TWIG.up)));
+
+  /** Steps of a climb: the bill shut on a drawn twig, still, the feet on theirs; then the feet come over to where it holds. */
   const pulls = (rows: Row[]) => {
     let n = 0;
-    for (let i = 6; i < rows.length; i++) {
-      const [a, b] = [rows[i - 6], rows[i]];
-      if (rows.slice(i - 6, i + 1).some((r) => r.state !== 'perch')) continue;
-      if (Math.hypot(b.x - a.x, b.y - a.y) > 0.6 && Math.hypot(b.bill[0] - a.bill[0], b.bill[1] - a.bill[1]) < 0.3) (n++, (i += 6));
+    for (let i = 3; i < rows.length; i++) {
+      const [x, y] = rows[i].bill;
+      const still = rows.slice(i - 3, i + 1).every((q) => q.state === 'perch' && q.beakOpen < 0.1 && Math.hypot(q.bill[0] - x, q.bill[1] - y) < 0.05 && q.x === rows[i].x && q.y === rows[i].y);
+      if (!still || offTwig(x, y) > 0.3 || offTwig(rows[i].x, rows[i].y) > 0.3) continue;
+      if (Math.hypot(x - rows[i].x, y - rows[i].y) < 2.5) continue;
+      const over = rows.slice(i, i + 25).findIndex((q) => q.state === 'perch' && Math.hypot(q.x - x, q.y - y) < 0.3);
+      if (over > 0) (n++, (i += over));
     }
     return n;
   };
-  const hangs = (r: Row) => Math.abs(Math.abs(r.rotation) - Math.PI) < 0.1;
 
   for (const seed of SEEDS) {
     it(`forage, seed ${seed}: clambers with bill and feet, often hanging; pushes the bill between the scales, the jaw sideways, and the tongue lifts the seed`, () => {
       const { rows, takes } = traceBehavior('Red Crossbill', 'yard', 'forage', seed);
-      expect(pulls(rows), 'steps with the bill holding on').toBeGreaterThanOrEqual(3);
+      expect(pulls(rows), 'steps, the bill holding a twig').toBeGreaterThanOrEqual(3);
       const at = takes.map((k) => rows.findIndex((r) => r.t >= k.t));
+      for (const i of at) expect(offTwig(rows[i].x, rows[i].y), 'feet on a twig').toBeLessThan(0.3);
+      expect(takes[0].y, 'high in the tree').toBeGreaterThan(27);
       expect(takes.length).toBeGreaterThanOrEqual(4);
       expect(at.filter((i) => hangs(rows[i])).length / at.length, 'hanging').toBeGreaterThanOrEqual(0.5);
       takes.forEach((k, n) => {
@@ -3575,17 +3583,35 @@ describe('Red Crossbill (research/birds/fringillidae.md)', () => {
         for (const k of takes) expect(CONES.some((u) => Math.hypot(u.x - k.x, u.y - k.y) < 0.1)).toBe(true);
         const fed = rows.filter((r) => r.t > takes[0].t && r.t <= takes[takes.length - 1].t);
         expect(fed.every((r) => r.state !== 'ground'), 'in the tree').toBe(true);
-        expect(fed.some(hangs), 'hangs').toBe(true);
         const end = rows[rows.length - 1];
         expect(end.state).toBe('perch');
         expect(end.x, 'in the next tree').toBeGreaterThan(65);
         const away = rows.filter((r) => r.t > takes[takes.length - 1].t && r.state === 'air');
         left.push(away[0].t);
       }
+      expect(birds.filter((b) => b.rows.some((r) => r.carry && hangs(r))).length, 'hang').toBeGreaterThan(birds.length * 0.7);
       expect(birds.filter((b) => pulls(b.rows) > 0).length, 'clamber').toBeGreaterThan(birds.length * 0.7);
       left.sort((a, b) => a - b);
       const calling = birds.filter((b) => b.rows.some((r) => r.t > left[0] && r.state === 'air' && r.beakOpen > 0.5 && r.speech?.startsWith('kip-kip')));
-      expect(calling.length, 'calling on the way').toBeGreaterThanOrEqual(3);
+      expect(calling.length, 'calling on the way').toBeGreaterThanOrEqual(4);
+      expect(calling, 'the first bird too').toContain(birds[0]);
+      // Bodies apart, hanging ones too: the body is over the feet or under them, its middle between bill and feet.
+      const [from, to] = [6, left[0]];
+      const body = (r: Row) => ({ x: r.x - Math.sin(r.rotation) * 0.31 * size, y: r.y + Math.cos(r.rotation) * 0.31 * size });
+      const mid = (r: Row) => ({ x: (r.x + r.bill[0]) / 2, y: (r.y + r.bill[1]) / 2 });
+      const far = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y) / size;
+      const fed = birds.map((b) => b.rows.filter((r) => r.t > from && r.t < to));
+      fed.forEach((a, i) => fed.slice(i + 1).forEach((b) => {
+        let run = 0, longest = 0;
+        a.forEach((r, k) => (longest = Math.max(longest, (run = far(body(r), body(b[k])) < MIN_GAP || far(mid(r), mid(b[k])) < 0.15 ? run + 1 : 0))));
+        expect(longest / 30, 'seconds two bodies are as one (one climbing past)').toBeLessThan(1.5);
+      }));
+      // Never a frozen clump: over any 3 s some birds get about while others stay at their cones.
+      for (let t = from; t + 3 < to; t += 1) {
+        const got = fed.filter((a) => { const w = a.filter((r) => r.t >= t && r.t <= t + 3); return Math.max(...w.map((r) => r.x)) - Math.min(...w.map((r) => r.x)) + Math.max(...w.map((r) => r.y)) - Math.min(...w.map((r) => r.y)) > 1; }).length;
+        expect(got, `on the move at ${t} s`).toBeGreaterThan(0);
+        expect(got, `on the move at ${t} s`).toBeLessThan(birds.length);
+      }
       expect(left.filter((t, i) => i && t - left[i - 1] > 0.8).length + 1, 'groups').toBeGreaterThanOrEqual(3);
       const ends = birds.map((b) => b.rows[b.rows.length - 1]);
       ends.forEach((p, i) => ends.slice(i + 1).forEach((q) => expect(Math.hypot(p.x - q.x, p.y - q.y), 'apart').toBeGreaterThan(MIN_GAP * size)));

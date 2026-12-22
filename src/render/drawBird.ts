@@ -374,8 +374,11 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
       ctx.closePath();
     });
   }
-  // Pushed sideways, a crossed bill's lower half swings on past the upper one, the way its tip points.
-  if (k.beakShape === 'crossed') ctx.rotate(p.jaw * 0.75);
+  // Pushed sideways, a crossed bill's lower half slides across the upper one, the way its tip points: a shift, not a gape.
+  if (k.beakShape === 'crossed') {
+    ctx.translate(0, p.jaw * depth * 0.6);
+    ctx.rotate(p.jaw * 0.2);
+  }
   shape(ctx, k.beak, () => {
     if (k.beakShape === 'crossed') {
       // Its tip curves up past the upper one's, on the side nearer us.
