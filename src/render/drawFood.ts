@@ -3,8 +3,9 @@
  * Expects a y-up context in stage units.
  * drawFoodBack goes under the bird. drawFoodFront goes over it: the cover that hides carrion.
  */
-import { GALL_TOP, STAND, WELL, type FoodKind } from '../birds/core/food';
-import { peekSpot, type FoodPatch, type Peek, type World } from '../birds/core/World';
+import { FOODS, GALL_TOP, STAND, WELL, type FoodKind } from '../birds/core/food';
+import { drawBigInsect } from './drawBird';
+import { flockSpots, peekSpot, type FoodPatch, type Peek, type World } from '../birds/core/World';
 
 const TAU = Math.PI * 2;
 type Ctx = CanvasRenderingContext2D;
@@ -160,6 +161,7 @@ const BACK: Record<FoodKind, Draw> = {
     ctx.fill();
   },
   worms: nothing,
+  lawnWorms: nothing,
   grassBugs: nothing,
   fieldBugs: nothing,
   litterBugs: nothing,
@@ -192,7 +194,8 @@ const BACK: Record<FoodKind, Draw> = {
   sandCritters: nothing,
   minnows: nothing,
   baitfish: nothing,
-  voles: nothing,
+  // Dune grass on the beach; the yard's lawn is already grass.
+  voles: (ctx, f, world) => BACK.grass(ctx, f, world),
 };
 
 export function drawFoodBack(ctx: Ctx, world: World) {
@@ -203,7 +206,9 @@ export function drawFoodBack(ctx: Ctx, world: World) {
     ctx.save();
     ctx.translate(q.x, q.y - (q.depth ?? 0));
     if (q.scale) ctx.scale(q.scale, q.scale);
-    prey(ctx, world.time, world, q.facing);
+    // The same insect the bird will hold in its bill.
+    if (q.by?.look.bigInsects && FOODS[q.kind].item === 'insect') drawBigInsect(ctx, q.by.size);
+    else prey(ctx, world.time, world, q.facing);
     ctx.restore();
   }
   const p = world.peek;
@@ -224,6 +229,10 @@ function drawFlock(ctx: Ctx, f: FoodPatch, world: World) {
   // 0 while settled; climbs to 1 as they burst away, and falls back to 0 as they drift in again.
   const away = f.away;
   if (away >= 1) return;
+  if (f.side) {
+    for (const q of flockSpots(f)) smallBird(ctx, q.x, q.y, q.face, sand, q.flying);
+    return;
+  }
   ctx.save();
   ctx.globalAlpha = 1 - away;
   for (const [dx, dy, face] of [[0.15, 0.2, 1], [0.5, 0.55, -1], [0.85, 0.3, 1]] as const) {
@@ -311,6 +320,9 @@ export const PEEKS: Partial<Record<FoodKind, PeekDraw>> = {
     ctx.moveTo(0, 0);
     ctx.quadraticCurveTo(0.25 * e, 0.5 * e, -0.1, 1.1 * e);
     ctx.stroke();
+  },
+  lawnWorms(ctx, p, t, world) {
+    PEEKS.worms!(ctx, p, t, world);
   },
   grassBugs(ctx, p, t, world) {
     // A grasshopper hops out of the grass and lands again.
@@ -413,6 +425,9 @@ export const PREY: Partial<Record<FoodKind, PreyDraw>> = {
     ctx.moveTo(0, 0);
     ctx.quadraticCurveTo(0.3 + sway, 0.4, sway, 0.8);
     ctx.stroke();
+  },
+  lawnWorms(ctx, time, ...rest) {
+    PREY.worms!(ctx, time, ...rest);
   },
   grassBugs(ctx, time) {
     ctx.translate(0, 0.15);

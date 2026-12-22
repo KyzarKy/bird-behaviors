@@ -21,6 +21,7 @@ export type FoodKind =
   | 'eelgrass'
   // Small animals
   | 'worms'
+  | 'lawnWorms'
   | 'ants'
   | 'grassBugs'
   | 'fieldBugs'
@@ -69,6 +70,7 @@ export const FOODS: Record<FoodKind, FoodSpec> = {
   grass: { item: 'grass' },
   eelgrass: { item: 'weed' },
   worms: { item: 'worm', hidden: true },
+  lawnWorms: { item: 'worm', hidden: true },
   ants: { item: 'insect', hidden: true },
   grassBugs: { item: 'grasshopper', hidden: true },
   fieldBugs: { item: 'insect', hidden: true },
@@ -197,6 +199,9 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     nectar: { x: [43, 57], y: 8.5, spread: 2.5 },
     grass: { x: [16, 44], y: 0 },
     worms: { x: [14, 44], y: 0 },
+    // Over the open lawn, short of the shrub, room for a flock of starlings to roll across it (research/birds/sturnidae.md). A food of its
+    // own, so the birds that take worms stay where they are.
+    lawnWorms: { x: [5, 41], y: 0 },
     ants: { x: [24, 27], y: 0 },
     grassBugs: { x: [15, 30], y: 0 },
     // All over the open lawn, room for a whole flock of pipits to walk across (research/birds/motacillidae.md). A food of its

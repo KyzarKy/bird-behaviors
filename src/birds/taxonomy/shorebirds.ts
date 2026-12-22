@@ -1464,9 +1464,14 @@ export abstract class Hydroprogne extends Laridae {
     forage: {
       eats: 'baitfish',
       label: 'Hover and plunge',
-      cue: 'Patrols with the bill angled down, stops to hover for a moment over a fish, then folds and drops headfirst into the water. A gull never dives from the air like this.',
+      needs: 'water',
+      cue: 'Patrols high over the water with its bill angled down, stops to hover for a moment over a fish, then flexes its wings and drops headfirst, usually going right under. It swallows most fish in flight, soon after the catch.',
     },
   };
+
+  protected override holdsCrosswise = true;
+  /** It meets the fish head down, on the line of its dive. */
+  protected override sunkPose = { pitch: -1.3, head: -1.3 };
 
   override forage(): Script {
     return this.plungeDive();
@@ -1475,15 +1480,22 @@ export abstract class Hydroprogne extends Laridae {
   *plungeDive(): Script {
     const water = this.world.habitat.water;
     if (!water) return;
-    const x = this.preySpot({ x: water.from + rand(14, 24), y: 0 }).x;
-    yield* this.flyTo({ x: x - 6, y: 8 }, { land: false });
-    yield* this.flyTo({ x, y: 9 }, { land: false, speed: 0.7 });
-    yield* this.hoverFor(1.5, { aim: -1.1 });
-    yield* this.plungeAt(x + 1, { depth: 1 });
-    yield* this.flyTo({ x: x - 6, y: 6 }, { land: false });
-    yield* this.flyTo(this.findPerch() ?? this.groundSpot(water.from - 8, 6));
-    yield* this.poseTo({ head: 0.7, neck: 1.2 }, 0.15);
-    this.hold(null);
+    // Out along the water and back [ADW: usually along a shoreline], 3 to 30 m up (heights in the scene are relative),
+    // the bill down all the way [BOW, BW, AAB].
+    const f = -1;
+    const x = this.pickFish(f, water.from + 25, water.from + 30);
+    this.showAsHeld('fish', f);
+    const y = 18;
+    yield* this.flyTo({ x: water.from + 2, y: y - 2 }, { land: false });
+    yield* this.billDown(this.flyTo({ x: 93, y }, { land: false, speed: 0.5 }), -0.8);
+    yield* this.billDown(this.swingRound(3.5, false, 0.5), -0.8);
+    yield* this.billDown(this.flyTo({ x: x + 3.4, y }, { land: false, speed: 0.4 }), -0.8);
+    yield* this.watchFish(x, f, this.hoverFor(1.5, { aim: -1.1, settle: { x, y } }));
+    // "Flexes its wings and plunge-dives, usually submerging completely" [BOW]: bent and partly drawn in, not shut.
+    yield* this.plungeAt(x, { fold: { sweep: 0.6, raise: 0.5, pitch: -1.3, twist: 0, bend: 1 }, under: true });
+    yield* this.swallowInFlight(this.flyTo({ x: water.from + 6, y: 14 }, { land: false, speed: 0.45 }));
+    // On to the beach ahead of it to rest.
+    yield* this.flareDown(this.groundSpot(water.from - 13, 4));
     yield* this.relax();
   }
 }
@@ -1493,7 +1505,7 @@ export class CaspianTern extends Hydroprogne {
     rank: 'species',
     name: 'Hydroprogne caspia',
     common: 'Caspian Tern',
-    note: 'Gull-sized and white with a black cap, a thick coral-red bill with a dark tip, and dark undersides to the wingtips. Fishes over Discovery Bay and the Gardiner shallows from April to September. Often rests in small groups on beaches and spits.',
+    note: 'The largest tern, as big as many gulls: white with a black cap, a thick coral-red bill, sometimes dark at the tip, and dark undersides to the wingtips. Fishes over Discovery Bay and the Gardiner shallows from April to September. Often rests in small groups on beaches and spits.',
   };
 
   static override ecology: Partial<Ecology> = { flockSize: 8,
