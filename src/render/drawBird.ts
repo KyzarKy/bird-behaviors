@@ -152,7 +152,7 @@ function drawEpaulet(ctx: Ctx, k: Look, a: number, b: number, show: number) {
   if (k.epaulet && s > 0.2) shape(ctx, k.epaulet, () => ctx.ellipse(a * 0.02, b * 0.05 * s, a * (0.1 + 0.28 * s), b * 0.3 * s, -0.15, 0, TAU), false);
 }
 
-function drawWing(ctx: Ctx, color: string, a: number, b: number, span: number, flap: number, sweep = 0, pointed = false, feathers?: string, stripe?: string) {
+function drawWing(ctx: Ctx, color: string, a: number, b: number, span: number, flap: number, sweep = 0, pointed = false, feathers?: string, stripe?: string, bend = 0) {
   // A pointed wing narrows all the way to its tip: the trailing edge runs close under the leading edge instead of
   // bowing out toward the tail.
   let { lift, tipX } = wingReach(a, span, flap, sweep, pointed);
@@ -160,6 +160,15 @@ function drawWing(ctx: Ctx, color: string, a: number, b: number, span: number, f
   if (Math.abs(lift) < span * 0.1) lift = span * 0.1 * (lift < 0 ? -1 : 1);
   const outline = () => {
     ctx.moveTo(a * 0.5, b * 0.25);
+    // Bent at the wrist (Pose.wingBend): out and forward to the wrist, then the hand swept back from it to the tip.
+    if (bend > 0) {
+      const mix = (from: number, to: number) => from + (to - from) * bend;
+      ctx.quadraticCurveTo(a * mix(0.4, 0.95), lift * mix(0.45, 0.2) + b * 0.25, a * mix(0.2, 0.75), lift * mix(0.75, 0.55) + b * 0.25);
+      ctx.quadraticCurveTo(a * mix(0, 0.5), lift * mix(0.95, 0.85) + b * 0.25, tipX - span * 0.2 * bend, lift + b * 0.25);
+      ctx.quadraticCurveTo(a * mix(-0.6, -0.1), lift * mix(0.4, 0.5) + b * 0.25, -a * 0.65, b * 0.25);
+      ctx.closePath();
+      return;
+    }
     ctx.quadraticCurveTo(a * 0.35, lift * 0.9 + b * 0.25, tipX, lift + b * 0.25);
     if (pointed) ctx.quadraticCurveTo(-a * 0.15, lift * 0.62 + b * 0.25, -a * 0.45, b * 0.25);
     else ctx.quadraticCurveTo(-a * 0.75, lift * 0.4 + b * 0.25, -a * 0.65, b * 0.25);
@@ -482,7 +491,10 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
       ctx.translate(-down - len * 0.45 * p.swallow, 0);
       ctx.rotate(Math.PI / 2);
     }
+    // Held by the middle, a little in from the tip of the bill, instead of by the end.
+    if (p.carryGrip) ctx.translate(-len * 0.2 * p.carryGrip, 0);
     if (p.carryTurn) ctx.rotate(p.carryTurn);
+    if (p.carryGrip) ctx.translate(0, bird.size * 0.135 * p.carryGrip);
     drawItem(ctx, p.carry, bird.size);
   }
 }
@@ -786,7 +798,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     if (k.wingShape === 'angled' || k.wingShape === 'kinked') drawAngledWing(ctx, p.bank < 0 ? k.wing : (k.underwing ?? k.wing), a, b, span, p.flap + tilt, p.sweep, k.wingBar, k.wingShape === 'kinked');
     // The far wing shows its underside, unless the bird banks its back toward us.
     else if (p.bank < 0) drawWing(ctx, k.wing, a, b, span, p.flap + tilt, p.sweep, k.wingShape === 'pointed', undefined, k.wingStripe);
-    else drawWing(ctx, k.underwing ?? k.wing, a, b, span, p.flap + tilt, p.sweep, k.wingShape === 'pointed', k.flightFeathers);
+    else drawWing(ctx, k.underwing ?? k.wing, a, b, span, p.flap + tilt, p.sweep, k.wingShape === 'pointed', k.flightFeathers, undefined, p.wingBend);
     ctx.restore();
   }
 
@@ -870,7 +882,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.save();
     slant();
     if (p.bank > 0) drawWing(ctx, k.underwing ?? k.belly, a, b, span, p.flap - tilt, p.sweep, k.wingShape === 'pointed', k.flightFeathers);
-    else drawWing(ctx, k.wing, a, b, span, p.flap - tilt, p.sweep, k.wingShape === 'pointed', k.flightFeathers, k.wingStripe);
+    else drawWing(ctx, k.wing, a, b, span, p.flap - tilt, p.sweep, k.wingShape === 'pointed', k.flightFeathers, k.wingStripe, p.wingBend);
     ctx.restore();
   } else if (p.drape > 0) drawDrapedWing(ctx, k.wing, a, b, floor, p.drape);
   else {

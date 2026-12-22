@@ -2634,7 +2634,7 @@ const CLAIMS: Claim[] = [
     species: 'Caspian Tern', scene: 'beach', behavior: 'forage',
     claim: 'patrols high over the water with its bill angled down, stops to hover for a moment over a fish',
     check({ rows, size }) {
-      const fan = rows.filter((r) => r.tailFan === 1);
+      const fan = rows.filter((r) => r.tailFan === 1 && r.prey);
       const from = rows.indexOf(fan[0]);
       const patrol = rows.slice(0, from).filter((r) => r.x > 66 && r.y > 2 * size);
       expect(patrol.length / 30, 'seconds on patrol').toBeGreaterThan(2);
@@ -2644,7 +2644,9 @@ const CLAIMS: Claim[] = [
       expect(hover, 'hovers').toBeGreaterThan(1);
       expect(hover, 'only for a moment').toBeLessThan(2.5);
       expect(fan.every((r) => r.speed < 5 && r.head < -0.9 && r.prey), 'in place, looking down at a fish').toBe(true);
-      expect(Math.abs(fan[0].x - fan[0].prey![0]), 'over it').toBeLessThan(size);
+      expect(fan.every((r) => Math.abs(r.bill[0] - r.prey![0]) < 0.1 * size), 'the bill right over it').toBe(true);
+      const slowing = rows.slice(from - 18, from);
+      expect(Math.max(...slowing.map((r, i) => (i ? Math.abs(r.pitch - slowing[i - 1].pitch) : 0))), 'eases into it').toBeLessThan(0.15);
     },
   },
   {
@@ -2659,22 +2661,30 @@ const CLAIMS: Claim[] = [
       const drop = rows.slice(under - 10, under);
       expect(drop.every((r) => r.wings === 'open' && r.sweep > 0.3 && r.sweep < 0.8), 'wings bent, neither spread nor shut').toBe(true);
       expect(Math.min(...rows.map((r) => r.alt)) / size, 'back and tail under').toBeLessThan(-0.45);
+      expect(Math.max(...drop.map((r) => r.wingBend)), 'bent at the wrist').toBeGreaterThan(0.9);
+      expect(drop.every((r) => Math.abs(r.bill[0] - r.prey![0]) < 0.1 * size), 'straight down onto the fish').toBe(true);
+      expect(rows.filter((r) => r.state === 'under' && r.alt < -0.4 * size).every((r) => r.wings === 'folded'), 'wings shut once under').toBe(true);
       checkSeized(rows);
     },
   },
   {
     species: 'Caspian Tern', scene: 'beach', behavior: 'forage',
     claim: 'swallows most fish in flight, soon after the catch',
-    check({ rows }) {
+    check({ rows, size }) {
       const took = rows.findIndex((r) => r.carry === 'fish');
       const gone = rows.findIndex((r, i) => i > took && !r.carry);
       expect(rows[gone].state, 'still flying').toBe('air');
       expect(rows[gone].alt).toBeGreaterThan(4);
       expect(rows[gone].t - rows[took].t, 'soon').toBeLessThan(3);
+      expect(Math.abs(rows[took - 1].preyScale * 1.5 - 0.3 * size), 'the same fish, no bigger in the bill').toBeLessThan(0.05);
+      expect(rows[took].carryGrip, 'crosswise in the bill').toBe(1);
       const gulp = rows.slice(took, gone).filter((r) => r.swallow > 0);
       expect(gulp.length / 30, 'going down head first').toBeGreaterThan(0.6);
       expect(gulp.every((r) => r.state === 'air' && r.head > 0.4), 'bill up').toBe(true);
       expect(Math.max(...gulp.map((r) => r.swallow))).toBeGreaterThan(0.9);
+      const down = rows.map((r) => r.state).lastIndexOf('air');
+      expect(rows[down].speed, 'lands slowly').toBeLessThan(10);
+      expect(rows[down].pitch, 'reared up to brake').toBeGreaterThan(0.4);
     },
   },
   {
