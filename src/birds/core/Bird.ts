@@ -1694,7 +1694,7 @@ export abstract class Bird {
     const turnRate = this.turnRate;
     // Height lost per second while not flapping: a closed-wing bound drops like a
     // thrown ball, set wings sink only as fast as the glide ratio allows.
-    const sink = f.restPose === 'folded' ? 10 * (f.boundDepth ?? 1) : 7 * (1 - f.glide);
+    const sink = f.restPose === 'folded' ? 10 : 7 * (1 - f.glide);
 
     // Already there: no flight at all, not a pop straight up and a loop back down onto the same spot.
     if (!this.airborne && Math.hypot(target.x - this.pos.x, target.y - this.pos.y) < 0.6) return true;
@@ -1762,8 +1762,10 @@ export abstract class Bird {
       const wantSpeed = land ? Math.min(now, Math.sqrt(2 * decel * dist) + 1.5) : now;
       let wx = (dx / dist) * wantSpeed;
       let wy = (dy / dist) * wantSpeed;
-      // The flap/rest cycle shows up as a rise and fall around the line of travel.
-      if (cruising && !glide && f.flapDuty < 1) wy += flapping ? (sink * (1 - f.flapDuty)) / f.flapDuty : -sink;
+      // The flap/rest cycle shows up as a rise and fall around the line of travel. Bounds are deepest flying level:
+      // going up to a perch overhead, a deep drop would eat the whole climb.
+      const drop = sink * (1 + ((f.boundDepth ?? 1) - 1) * Math.abs(dx / dist));
+      if (cruising && !glide && f.flapDuty < 1) wy += flapping ? (drop * (1 - f.flapDuty)) / f.flapDuty : -drop;
 
       const want = Math.atan2(wy, wx);
       const wantMag = Math.hypot(wx, wy);

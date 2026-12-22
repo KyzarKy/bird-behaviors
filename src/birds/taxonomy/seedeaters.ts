@@ -456,10 +456,12 @@ export abstract class Fringillidae extends Passeriformes {
   protected override adjustFlightPose() {
     if (this.airTime < 0.05) this.bound = -1;
     const n = Math.floor(this.airTime / this.flight.cyclePeriod);
+    // In a flock a few of the calls are written out, not one over another.
+    const calls = n % this.callEvery === 0 && (this.flock?.station(this).rank ?? 0) < 2;
+    this.pose.beakOpen = calls && this.airTime % this.flight.cyclePeriod < 0.35 ? 0.7 : 0;
     if (n === this.bound) return;
     this.bound = n;
-    // In a flock a few of the calls are written out, not one over another.
-    if (n % this.callEvery === 0 && (this.flock?.station(this).rank ?? 0) < 2) this.say(this.ecology.call, 0.35);
+    if (calls) this.say(this.ecology.call, 0.35);
   }
 
   override forage(): Script {
@@ -478,6 +480,8 @@ export abstract class Fringillidae extends Passeriformes {
    */
   protected *huskSeeds(count: number, depth = 1): Script {
     for (let i = 0; i < count; i++) {
+      // One seed at a time is gone: a head holds many, so a flock at one patch doesn't strip it.
+      this.world.restore(this);
       yield* this.peck(1, depth);
       this.hold(this.pose.carry);
       // The canary's bill moves 13 to 20 times a second [AND]; 10 is about the fastest that still shows.
@@ -567,7 +571,9 @@ export class HouseFinch extends Haemorhous {
     }
     if (this.canReach('lawnSeed')) {
       this.feedOn('lawnSeed');
-      yield* this.toGround();
+      // Under the weeds, or nearby in a flock that has them out of its room.
+      const under = this.inBoxX(this.canReach('seedHeads') ? clamp(this.pos.x + rand(-6, 6), 34, 41) : this.pos.x);
+      if (!this.onGround) yield* this.flyTo({ x: under, y: 0 }, { ease: true });
       this.claim = null;
       for (let i = 0; i < 2; i++) {
         yield* this.moveOnGround(this.foodSpot(this.size, this.size * 0.5).x);
@@ -587,8 +593,10 @@ export class HouseFinch extends Haemorhous {
     if (!f || !weeds?.units) return yield* this.forage();
     const mid = (weeds.x[0] + weeds.x[1]) / 2;
     if (f.birds[0] === this) f.moveTo(mid);
+    // One size for everybody's sums: the females are drawn smaller.
+    const size = Math.max(...f.birds.map((b) => b.size));
     const seats: Vec[] = [];
-    for (const u of [...weeds.units].sort((a, b) => a.x - b.x)) if (!seats.length || u.x - seats[seats.length - 1].x > this.size * 0.35) seats.push(u);
+    for (const u of [...weeds.units].sort((a, b) => a.x - b.x)) if (!seats.length || u.x - seats[seats.length - 1].x > size * 0.35) seats.push(u);
     const near = [...f.birds].sort((a, b) => Math.hypot(a.pos.x - mid, a.pos.y - weeds.y) - Math.hypot(b.pos.x - mid, b.pos.y - weeds.y));
     const byX = (birds: Bird[]) => birds.sort((a, b) => a.pos.x - b.pos.x).indexOf(this);
     const up = byX(near.slice(0, seats.length));
@@ -596,12 +604,12 @@ export class HouseFinch extends Haemorhous {
     // On the grass, short of the shrub.
     this.feedOn('lawnSeed');
     const [lo, hi] = this.mealRange(true)!;
-    const end = Math.min(hi, this.world.habitat.brush?.x[0] ?? hi) - this.size * 0.4;
+    const end = Math.min(hi, this.world.habitat.brush?.x[0] ?? hi) - size * 0.4;
     const n = Math.max(1, near.length - seats.length - 1);
-    const step = clamp((end - lo) / n, MIN_GAP * this.size, this.size * 0.5);
+    const step = clamp((end - lo) / n, MIN_GAP * size, size * 0.5);
     const home = clamp(mid - (step * n) / 2, lo, Math.max(lo, end - step * n)) + down * step;
     this.claim = up >= 0 ? { ...seats[up] } : { x: home, y: 0 };
-    if (down >= 0) this.depthTo = (down % 3) * this.size * 0.3;
+    if (down >= 0) this.depthTo = (down % 3) * size * 0.3;
     yield* this.wait(this.stagger * 1.5);
     if (f.station(this).rank < 2) this.say(this.ecology.call, 1.2);
     if (up >= 0) {
@@ -612,11 +620,12 @@ export class HouseFinch extends Haemorhous {
     }
     if (this.onGround && Math.abs(home - this.pos.x) < 10) yield* this.moveOnGround(home, 1, true);
     else yield* this.flyOver({ x: home, y: 0 }, { ease: true });
-    // A hop to one side and back between seeds, no nearer the next bird than MIN_GAP even if that one comes this way.
-    const slack = (step - MIN_GAP * this.size) / 2;
+    // A hop along and back between seeds, everyone the same way, no nearer the next bird than MIN_GAP even if that one
+    // hasn't moved yet (a hop can end 0.3 short).
+    const slack = Math.max(0, step - MIN_GAP * size - 0.3);
     for (let i = 0; i < 4; i++) {
       yield* this.huskSeeds(1);
-      yield* this.moveOnGround(home + (i % 2 ? 0 : slack * (down % 2 ? 1 : -1)), 1, true);
+      yield* this.moveOnGround(home + (i % 2 ? 0 : slack), 1, true);
     }
     yield* this.relax();
   }
@@ -693,7 +702,7 @@ export abstract class Spinus extends Fringillidae {
     note: 'Small, slender-billed finches that hang from the thin tips of seed heads and cones. They fly in a deep bound and call on every bound.',
   };
 
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 9, flapRate: 15, flapDuty: 0.4, cyclePeriod: 0.4 };
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 9, flapRate: 15, flapDuty: 0.4, cyclePeriod: 0.4, boundDepth: 1 };
   static override ecology: Partial<Ecology> = { perches: ['branch', 'twig', 'flower'] };
   static override look: Partial<Look> = { build: 0.55, beakLength: 0.4 };
 
