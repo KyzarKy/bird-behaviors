@@ -2720,8 +2720,11 @@ describe('American Robin (research/birds/turdidae.md)', () => {
         expect(Math.max(...prey) - Math.min(...prey), 'and stays put').toBeLessThan(0.3);
         // The stab: from upright to the ground within 0.2 s, into the soil for a worm.
         expect(takes.length).toBe(1);
-        expect(Math.max(...rows.slice(take - 6, take + 1).map((r) => r.bill[1])) - rows[take].bill[1], 'a fast stab').toBeGreaterThan(size * 0.4);
-        const low = Math.min(...rows.slice(take - 2, take + 3).map((r) => r.bill[1]));
+        const near = rows.slice(take - 12, take + 1).map((r) => r.bill[1]);
+        const low = Math.min(...near);
+        const hit = take - 12 + near.findIndex((y) => y < low + 0.05);
+        expect(Math.max(...rows.slice(hit - 6, hit).map((r) => r.bill[1])) - low, 'a fast stab').toBeGreaterThan(size * 0.4);
+        expect(rows.every((r) => !r.carry || r.bill[1] > -0.05), 'never holds the catch under the ground').toBe(true);
         if (scene === 'yard') expect(low, 'into the soil').toBeLessThan(-0.3);
         else expect(low, 'on the ground').toBeCloseTo(0, 1);
         expect(rows.some((r) => r.carry === (scene === 'yard' ? 'worm' : 'grasshopper'))).toBe(true);

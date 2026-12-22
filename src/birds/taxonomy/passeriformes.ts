@@ -476,7 +476,8 @@ export abstract class Turdus extends Turdidae {
     const x0 = this.pos.x;
     const hopped = Math.floor(Math.random() * 3);
     let side = Math.random() < 0.5 ? 1 : -1;
-    const cock = () => this.poseTo({ head: -0.3, headTilt: 0.7 * (side *= -1) }, 0.12);
+    // The bill tips with it: down with the near eye down, up a little with the far eye down.
+    const cock = () => this.poseTo({ headTilt: 0.7 * (side *= -1), head: side > 0 ? -0.6 : 0.35 }, 0.12);
     for (let i = 0; i < 3; i++) {
       yield* this.poseTo({ pitch: 0.15, neck: this.restingPose().neck, head: 0, headTilt: 0 }, 0.08);
       const x = x0 + ((stand - x0) * (i + 1)) / 3;
@@ -495,10 +496,17 @@ export abstract class Turdus extends Turdidae {
     }
     // The stab, straight from the look: into the soil for a worm, onto an insect.
     const worm = this.world.prey?.kind === 'worms';
-    yield* this.reachDown({ ...this.peckPose(1, 0), headTilt: 0 }, 0.12, undefined, worm ? 0.5 : 0);
+    const jab = { ...this.peckPose(1, 0), headTilt: 0 };
+    yield* this.reachDown(jab, 0.12);
+    if (worm) {
+      // On into the soil beside the worm, which shows above it, and out again with the worm in the bill.
+      this.aimAt({ x: this.billTip().x, y: 0 });
+      yield* this.reachDown(jab, 0.05, undefined, 0.5);
+      yield* this.wait(0.12);
+      yield* this.poseTo({ pitch: -0.25, neck: -0.9, head: -0.8, crouch: 0.2 }, 0.1);
+    }
     this.takeOrHide(true);
     this.hold(this.pose.carry);
-    yield* this.wait(0.15);
     // Tug of war.
     if (worm)
       for (let i = 0; i < 3; i++) {

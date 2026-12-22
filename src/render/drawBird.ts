@@ -353,7 +353,9 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
   });
   ctx.restore();
 
-  shape(ctx, k.head, () => ctx.arc(0, 0, hr, 0, TAU));
+  // Cocked (headTilt), the back of the crown stands out.
+  const crown = 0.14 * Math.abs(p.headTilt) * hr;
+  shape(ctx, k.head, () => ctx.ellipse(-crown * 0.6, crown * 0.8, hr + crown, hr, 2.2, 0, TAU));
   if (k.crest === 'fan') {
     // A crest that grows from a thin stripe trailing behind the head (lowered) to a round disc larger than the rest of
     // the head (raised): the white (cap) is the crest itself, edged in the head colour, and widens with it. Its front
@@ -435,7 +437,8 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
     });
   }
   const eye = Math.max(hr * 0.17, 0.07);
-  const eyeY = hr * 0.2 + slide;
+  // Inside the outline, its ring too.
+  const eyeY = Math.min(hr * 0.2 + slide, hr * 0.6);
   if (k.eyeRing) shape(ctx, k.eyeRing, () => ctx.arc(hr * 0.3, eyeY, eye * 1.6, 0, TAU), false);
   // Squinting, the lids close over the eye to a slit.
   if (p.eyeShut) shape(ctx, k.eye, () => ctx.ellipse(hr * 0.3, eyeY, eye * (1 + 0.5 * p.eyeShut), eye * (1 - 0.8 * p.eyeShut), 0, 0, TAU), false);
