@@ -326,7 +326,7 @@ function drawTail(ctx: Ctx, k: Look, a: number, b: number, angle: number, fan: n
   ctx.save();
   ctx.translate(-a * 0.8, b * 0.1);
   ctx.rotate(-angle);
-  shape(ctx, k.tail, () => {
+  const outline = () => {
     ctx.moveTo(0, w0);
     if (k.tailShape === 'pointed') {
       ctx.lineTo(-len * 0.8, w1);
@@ -342,7 +342,18 @@ function drawTail(ctx: Ctx, k: Look, a: number, b: number, angle: number, fan: n
     }
     ctx.lineTo(0, -w0);
     ctx.closePath();
-  });
+  };
+  shape(ctx, k.tail, outline);
+  if (k.tailBand) {
+    // The last quarter of the tail, clipped to its outline.
+    ctx.save();
+    ctx.beginPath();
+    outline();
+    ctx.clip();
+    shape(ctx, k.tailBand, () => ctx.rect(-len * 1.2, -w1 * 1.2, len * 0.45, w1 * 2.4), false);
+    ctx.restore();
+    shape(ctx, 'transparent', outline);
+  }
   ctx.restore();
 }
 

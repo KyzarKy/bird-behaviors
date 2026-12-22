@@ -2,10 +2,11 @@
  * Yard birds from three orders: woodpeckers (extending Picidae), pigeons and
  * doves, swifts (extending Apodiformes) and nighthawks.
  */
-import { Bird, clamp, rand, type Pose } from '../core/Bird';
+import { Bird, clamp, drawnFlapRate, rand, type Pose } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Vec } from '../core/traits';
 import type { Trunk, World } from '../core/World';
 import { GALL_TOP, WELL } from '../core/food';
+import { Flock, FRAME } from '../core/Flock';
 import { Picidae } from './piciformes';
 import { Apodiformes, RufousHummingbird } from './apodiformes';
 
@@ -680,32 +681,128 @@ export abstract class Patagioenas extends Columbidae {
       eats: 'berries',
       label: 'Reach for berries',
       feeding: true,
-      cue: 'A pigeon in the treetop, neck stretched out far and body tilted up, flapping to stay balanced on a thin twig. A ground-feeding dove or town pigeon almost never does this.',
+      // research/birds/columbidae.md: leans forward off balance on slender branches, wings and tail half spread to steady
+      // it, and hangs upside down for berries (Peeters 1962, Audubon); shrub fruits too (All About Birds). No source for
+      // flapping, the tilt up or the dove contrast, so they are gone (owner, 2026-12-18).
+      cue: 'A pigeon in a fruiting tree or shrub leans far out along a thin twig for one berry after another, wings and tail half open for balance, and for one of them tips right over and hangs upside down.',
+    },
+    // Display flight, feeding flock and wheeling flock per research/birds/columbidae.md (Peeters 1962, Grinnell &
+    // Storer 1924, BirdWeb, Audubon, All About Birds). The other pigeons and doves keep the family's cues.
+    displayFlight: {
+      label: 'Display flight',
+      cue: 'A male glides out from a high perch on fully spread wings and tail, head stretched forward, and sails a wide circle with a chirping call. Near the end the wingtips quiver in fast, shallow beats and he slows as he finishes the circle. It marks his nesting grove; several males often fly it at once.',
     },
     feedTogether: {
-      eats: 'berries',
-      label: 'Feed together in a fruiting tree',
-      cue: 'The flock settles into a fruiting tree together, climbing about among the branches, sometimes hanging upside down to reach the berries.',
+      // Acorns in the oak (Band-tailed Pigeons hang upside down for acorns too: All About Birds; Willard 1916 in
+      // Peeters 1962) and berries in the shrub: the flock feeds in both at once (owner, 2026-12-18; see feedTogether).
+      eats: ['acorns', 'berries'],
+      label: 'Feed together in fruiting trees and shrubs',
+      cue: 'The flock settles into fruiting trees and shrubs and spreads through them, climbing out along thin branches. Some tip forward and hang upside down by their feet, wings and tail half open, to pick acorns or berries, then drop to a lower branch.',
+    },
+    wheelTogether: {
+      label: 'Wheel around together',
+      cue: 'Startled, often by a hawk, the flock bursts up together with clapping wings, spread tails showing white, and circles wide over the trees several times. Then a few birds settle back, and the rest follow.',
     },
   };
 
-  *canopyFeed(): Script {
-    // Clambers into the shrub and stretches up for a berry, flapping to keep its balance on the thin twigs.
-    const reach = { pitch: 0.7, neckExt: 1.7, head: 0.3 };
-    for (let i = 0; i < 3; i++) {
-      const berry = this.pieceInReach(reach);
-      if (!berry) break;
-      yield* this.alongside(this.reachFor(berry, reach, { hold: 0.5 }), () => {
-        if (this.airborne) return;
-        this.pose.wings = 'open';
-        this.pose.flap = Math.sin(this.world.time * 9) * 0.5;
-      });
-      yield* this.poseTo({ flap: -0.4 }, 0.12);
-      yield* this.poseTo({ flap: 0.4 }, 0.12);
-      this.pose.wings = 'folded';
-      yield* this.poseTo({ pitch: this.restingPose().pitch, neckExt: 1, head: 0, flap: 0 }, 0.2);
-      yield* this.wait(rand(0.2, 0.4));
+  /**
+   * From the top of a tall tree: out on a level glide, wings and tail spread and head forward, then a wide circle on
+   * set wings, seen from the side as a sweep out one way and back, then out the other way and back. On the last half the
+   * wingtips quiver and it slows, then it lands in a tree (Peeters 1962).
+   */
+  override *displayFlight(): Script {
+    const p = this.pose;
+    yield* this.toPerch(['treetop'], 'any');
+    const [lo, hi] = this.box?.x ?? [8, 92];
+    const out = this.within(this.pos.x + this.inward * 10);
+    const width = clamp(Math.min(out - lo, hi - out) - 3, 6, 20);
+    const spread = () => {
+      p.tailFan = 1;
+      p.neck = 0.05;
+      p.neckExt = 1.4;
+      p.head = 0;
+    };
+    this.say('chirping call', 7);
+    yield* this.alongside(this.flyTo({ x: out, y: this.pos.y - 2 }, { land: false, glide: true, speed: 0.8 }), spread, { after: true });
+    yield* this.alongside(this.swingRound(width, true), spread, { after: true });
+    // Fast, shallow beats of the outer wing, about twice its flying wingbeat (Peeters: "rapid, shallow, almost
+    // quivering"), slowing, from the last half of the circle all the way in to land.
+    const rate = drawnFlapRate(this.flight.flapRate * 2) * Math.PI * 2;
+    const quiver = () => {
+      spread();
+      if (this.airborne) p.flap = 0.12 + 0.2 * Math.sin(this.world.time * rate);
+    };
+    yield* this.alongside(this.swingRound(width, true, 0.45), quiver, { after: true });
+    // On into a tree ahead: turning back to one behind would loop.
+    const ahead = this.world.habitat.perches
+      .filter((q) => (q.kind === 'treetop' || q.kind === 'branch') && (q.x - this.pos.x) * p.facing > 5 && this.inBox(q))
+      .sort((a, b) => Math.abs(a.x - this.pos.x) - Math.abs(b.x - this.pos.x))[0];
+    if (ahead) yield* this.alongside(this.flyTo(ahead, { glide: true, speed: 0.45 }), quiver, { after: true });
+    else yield* this.toPerch(['treetop', 'branch']);
+    yield* this.relax();
+  }
+
+  /**
+   * The flock spreads over both foods: the room covers the shrub and the oak's low limbs nearest it, and every other
+   * bird takes acorns, the rest berries. Each picks there, a share of them hanging upside down.
+   */
+  override *feedTogether(): Script {
+    const f = this.flock;
+    const shrub = this.world.site('berries');
+    if (f && shrub && f.birds[0] === this) f.moveTo(shrub.x[0] - 1 + FRAME.width / 2 - Flock.pad(this.size).x - Flock.turn(this.size));
+    yield* this.wait(this.stagger * 1.5 + 0.05);
+    if (f) this.feedOn(f.birds.indexOf(this) % 2 ? 'acorns' : 'berries');
+    yield* this.feedInFlock();
+    yield* this.relax();
+  }
+
+  protected override feedInFlock(): Script {
+    const reach = { neck: 1.5, head: 0.3, pitch: this.restingPose().pitch - 0.2 };
+    // Hanging, wings and tail half spread to steady it (Peeters 1962). The flock's first bird hangs for its first piece,
+    // so every run shows some hanging (owner decision 10).
+    return this.swallowFruit(reach, 3, { hang: 0.25, hangPose: { flap: -0.35, tailFan: 0.5 }, hangFirst: !this.flock || this.flock.birds[0] === this });
+  }
+
+  /**
+   * Up all at once with a clap of wings and tails spread, wide circles up over the trees in a loose flock, each turn a
+   * level swing seen from the side, then a few birds settle back down and the rest come after one more circle.
+   */
+  override *wheelTogether(): Script {
+    const f = this.flock;
+    if (!f) return yield* this.fly();
+    const home = f.course.from;
+    const lead = f.birds[0] === this;
+    if (lead) {
+      f.moveTo(f.center().x, 36);
+      this.say(this.wingSound, 1.4);
     }
+    const box = this.box!;
+    const swing = 6;
+    // Its own place in the loose flock.
+    const off = { x: rand(-3, 3), y: rand(-3, 3) };
+    const mid = (box.y[0] + box.y[1]) / 2;
+    const ends = [box.x[0] + swing + 3, box.x[1] - swing - 3];
+    let end = this.pos.x - ends[0] > ends[1] - this.pos.x ? 0 : 1;
+    this.pose.tailFan = 1;
+    // The first few birds back down after three circles, the rest after a fourth.
+    const legs = f.birds.indexOf(this) < 3 ? 6 : 8;
+    for (let i = 0; i < legs; i++) {
+      yield* this.flyTo({ x: ends[end] + off.x, y: mid + off.y + rand(-1.5, 1.5) }, { land: false });
+      this.pose.tailFan = 1;
+      if (i < legs - 1) yield* this.swingRound(swing);
+      end = 1 - end;
+    }
+    yield* this.flyTo(this.groundSpot(home, f.reach / 2));
+    yield* this.relax();
+  }
+
+  /**
+   * Leans far out along a twig for each berry, neck long, wings and tail half open and held to steady it, and the
+   * first it hangs upside down for (Peeters 1962).
+   */
+  *canopyFeed(): Script {
+    const lean = { neck: 1.5, head: 0.3, pitch: this.restingPose().pitch - 0.2, flap: -0.35, tailFan: 0.5 };
+    yield* this.swallowFruit(lean, 3, { hangFirst: true, hangPose: lean });
     yield* this.relax();
   }
 }
@@ -735,6 +832,8 @@ export class BandTailedPigeon extends Patagioenas {
     band: '#f2f2f0',
     wing: '#767689',
     tail: '#8a8a96',
+    // "gray fading to a pale gray band at the tip" (All About Birds).
+    tailBand: '#c9c9cc',
     beak: '#e8c030',
     legs: '#e8c030',
     eye: '#2a2a2a',
@@ -742,7 +841,6 @@ export class BandTailedPigeon extends Patagioenas {
 
   // The loudest takeoff of the group.
   protected override wingSound = 'CLAP-clap-clap! (loud wings)';
-  protected override displayHeight = 34;
 }
 
 // --------------------------------------------------------------- Columba
