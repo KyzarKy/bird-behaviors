@@ -241,17 +241,28 @@ export abstract class Anatidae extends Anseriformes {
     const GATHER = 3.5;
     const cycle = Math.max(3.6, step * drakes.length);
     const until = (t: number) => this.wait(Math.max(0, start + t - this.world.time));
-    // Places outward from the hen on each side: the drakes by turns in front of her lane and behind it, then the other hens.
-    const others = hens.filter((b) => b !== hen);
-    const [d, h] = [Math.ceil(drakes.length / 2), Math.floor(others.length / 2)];
-    const left = [...drakes.slice(0, d).reverse(), ...others.slice(0, h).reverse()];
-    const right = [...drakes.slice(d), ...others.slice(h)];
-    const side = left.includes(this) ? -1 : 1;
-    const k = (side < 0 ? left : right).indexOf(this);
-    const out = (n: number) => 0.7 + 0.36 * n;
-    const fit = Math.min(1, (wet[1] - wet[0]) / 2 / size / out(Math.max(left.length, right.length) - 1));
-    if (this !== hen) yield* this.swimAcross(mid + side * out(k) * fit * size, (k + (side > 0 ? 1 : 0)) % 2 ? -2 * LANE * size : 0, 2.2);
-    else yield* this.swimAcross(mid, -LANE * size, 1.5);
+    // Places outward from the hen: the drakes close in, by turns in the lane in front of hers and the one behind it. The
+    // other hens are out at the ends, clear of them, in hers.
+    const [d, h] = [Math.floor(drakes.length / 2), hens.indexOf(hen)];
+    const edge = Math.min(1.95, (wet[1] - wet[0]) / 2 / size);
+    const place = () => {
+      if (this === hen) return { x: 0, lane: 1 };
+      if (this.variant === 'adult') {
+        const i = drakes.indexOf(this);
+        const [side, k] = i < d ? [-1, d - 1 - i] : [1, i - d];
+        return { x: side * (0.6 + 0.3 * k), lane: (k + (side > 0 ? 1 : 0)) % 2 ? 2 : 0 };
+      }
+      const i = hens.indexOf(this);
+      return { x: i < h ? 0.36 * i - edge : edge - 0.36 * (hens.length - 1 - i), lane: 1 };
+    };
+    const to = place();
+    const side = to.x < 0 ? -1 : 1;
+    const depth = -to.lane * LANE * size;
+    // Into its lane first, then along it, all arriving together: those in one lane keep their order, so none swims through another.
+    yield* this.swimAcross(this.pos.x, depth, 1);
+    yield* until(0.9);
+    const x = mid + to.x * size;
+    yield* this.swimAcross(x, depth, Math.max(0.1, Math.abs(x - this.pos.x) / 2.4 / this.ecology.groundSpeed));
     const end = GATHER + rounds * cycle + 1;
     if (this.variant !== 'adult') {
       // She turns from one side to the other; the rest look about.
@@ -1062,6 +1073,7 @@ export abstract class Clangula extends Anatidae {
   protected override underwaterFold = 0.6;
   protected override quickUnder = 3;
   protected override surfacesClear = true;
+  protected override bottomRun = 3.5;
   protected override runUp = 8;
 
   *yodel(): Script {
@@ -1076,9 +1088,9 @@ export abstract class Clangula extends Anatidae {
     yield* this.poseTo({ neck: 0.1, head: -0.7, neckExt: 1.3 }, 0.25);
     yield* this.wait(0.15);
     this.say(this.ecology.call, 0.85);
-    yield* this.poseTo({ neck: 1.8, head: 1.75, neckExt: 1.8, pitch: 0.2, beakOpen: 1 }, 0.2);
-    // Four notes, the bill opening on each.
-    yield* this.tween(0.9, (t) => (this.pose.beakOpen = 0.55 + 0.45 * Math.cos(4 * Math.PI * 2 * t)));
+    yield* this.poseTo({ neck: 1.8, head: 1.95, neckExt: 1.8, pitch: 0.2, beakOpen: 0.45 }, 0.2);
+    // Four notes, the bill opening a little on each: wide open and upright, the halves read as two horns.
+    yield* this.tween(0.9, (t) => (this.pose.beakOpen = 0.28 + 0.17 * Math.cos(4 * Math.PI * 2 * t)));
     this.pose.beakOpen = 0;
     yield* this.relax(0.3);
   }

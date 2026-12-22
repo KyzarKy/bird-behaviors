@@ -759,25 +759,27 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   // Feet kick behind the body as it swims under water (held still by a bird that only flies there).
   if (bird.submerged) {
     ctx.save();
-    ctx.strokeStyle = k.legs;
     ctx.lineCap = 'round';
     for (const side of [-1, 1]) {
-      const swing = side * p.stride * 0.5 - 0.25;
-      const hx0 = -a * 0.75;
-      const hy0 = -b * 0.3;
-      const fx = hx0 - Math.cos(swing) * L * 0.2;
-      const fy = hy0 + Math.sin(swing) * L * 0.2;
-      ctx.lineWidth = Math.max(0.12, L * 0.022);
-      ctx.beginPath();
-      ctx.moveTo(hx0, hy0);
-      ctx.lineTo(fx, fy);
-      ctx.stroke();
-      // The spread foot, broad side to the stroke.
-      ctx.lineWidth = L * 0.035;
-      ctx.beginPath();
-      ctx.moveTo(fx - Math.sin(swing) * L * 0.045, fy - Math.cos(swing) * L * 0.045);
-      ctx.lineTo(fx + Math.sin(swing) * L * 0.045, fy + Math.cos(swing) * L * 0.045);
-      ctx.stroke();
+      const swing = side * p.stride * 0.6 - 0.55;
+      const hx0 = -a * 0.7;
+      const hy0 = -b * 0.45;
+      const fx = hx0 - Math.cos(swing) * L * 0.23;
+      const fy = hy0 + Math.sin(swing) * L * 0.23;
+      // The shank and the spread foot, broad side to the stroke, over a dark edge: gray feet were lost against the water.
+      for (const [color, edge] of [['#16242e', L * 0.022], [k.legs, 0]] as const) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = L * 0.03 + edge;
+        ctx.beginPath();
+        ctx.moveTo(hx0, hy0);
+        ctx.lineTo(fx, fy);
+        ctx.stroke();
+        ctx.lineWidth = L * 0.045 + edge;
+        ctx.beginPath();
+        ctx.moveTo(fx - Math.sin(swing) * L * 0.06, fy - Math.cos(swing) * L * 0.06);
+        ctx.lineTo(fx + Math.sin(swing) * L * 0.06, fy + Math.cos(swing) * L * 0.06);
+        ctx.stroke();
+      }
     }
     ctx.restore();
   }

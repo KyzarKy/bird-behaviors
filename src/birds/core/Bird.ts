@@ -2670,14 +2670,15 @@ export abstract class Bird {
     // Food at least a bill's reach away, so it swims forward to it rather than backing up under the bill.
     // A fish already showing (where the bird picked its spot on the surface) swims to the one it dives for.
     const shown = this.world.prey && { x: this.world.prey.x, y: this.world.prey.y };
-    const caught = this.catchPoint(from.x + dx, from.x, ahead + 0.3);
+    const caught = this.catchPoint(from.x + dx, from.x, ahead + 0.3 + this.bottomRun);
     if (shown && this.world.prey) Object.assign(this.world.prey, shown);
     // Paddle on the surface first to food farther off than a dive's swim, or back off from food nearer than the bill
     // reaches, so it dives forward onto it.
     if (caught) {
       const gap = caught.x - from.x;
       const side = Math.sign(gap) || p.facing;
-      const to = Math.abs(gap) > 8 ? caught.x - side * 5 : Math.abs(gap) < ahead ? caught.x - side * (ahead + 0.3) : null;
+      const [swim, start] = this.bottomRun ? [ahead + this.bottomRun + 3, ahead + this.bottomRun] : [8, 5];
+      const to = Math.abs(gap) > swim ? caught.x - side * start : Math.abs(gap) < ahead + this.bottomRun * 0.7 ? caught.x - side * (ahead + 0.3 + this.bottomRun) : null;
       if (to !== null && Math.abs(clamp(to, lo, hi) - from.x) > 0.3) {
         yield* this.moveOnGround(clamp(to, lo, hi));
         from = { ...this.pos };
@@ -2942,6 +2943,8 @@ export abstract class Bird {
   protected underwaterFold = 0;
   /** How much of the way down it makes at the start of a dive: 1 sinks steadily, above 1 is out of sight fast and levels off along the bottom, for a long dive. */
   protected quickUnder = 1;
+  /** Units it swims along on a dive before the food is at its bill, where there is food that far off: a long dive keeps going instead of hanging in one place. */
+  protected bottomRun = 0;
   /** In a flock, comes up from a dive (diveUnder) only where there is room among the birds on the water (clearWater). */
   protected surfacesClear = false;
   /** How far past its catch it swims before it comes up, in units: far for a bird that surfaces well away. */

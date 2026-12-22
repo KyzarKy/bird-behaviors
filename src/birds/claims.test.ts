@@ -4064,6 +4064,10 @@ describe('Long-tailed Duck', () => {
         expect(-Math.min(...dive.map((r) => r.y)) / size, 'depth in body lengths').toBeGreaterThan(0.35);
       }
       for (const { x, y } of takes) expect(y - new World(HABITATS.beach).floorY(x), 'the bill within a fifth of a body length of the bottom').toBeLessThan(0.2 * size);
+      for (const { t } of takes) {
+        const from = rows.findIndex((r) => r.t >= t - 1.5), to = rows.findIndex((r) => r.t >= t);
+        expect(Math.abs(rows[to].x - rows[from].x) / size, 'still swimming along until the food is at its bill').toBeGreaterThan(0.15);
+      }
       const feeding = rows.slice(starts[0], starts[2]);
       const under = feeding.filter((r) => r.state === 'under').length;
       expect(under / (feeding.length - under), 'time under over time on top').toBeGreaterThan(3);
@@ -4078,8 +4082,15 @@ describe('Long-tailed Duck', () => {
       const mid = drakes.reduce((a, b) => a + b.rows[at].x, 0) / drakes.length;
       const hen = hens.reduce((q, b) => (Math.abs(b.rows[at].x - mid) < Math.abs(q.rows[at].x - mid) ? b : q));
       for (const side of [-1, 1]) expect(drakes.filter((b) => (b.rows[at].x - hen.rows[at].x) * side > 0).length, 'drakes on each side of her').toBeGreaterThanOrEqual(2);
+      const [far, near] = [Math.min(...hens.filter((b) => b !== hen).map((b) => Math.abs(b.rows[at].x - hen.rows[at].x))), Math.max(...drakes.map((b) => Math.abs(b.rows[at].x - hen.rows[at].x)))];
+      expect((far - near) / size, 'the other hens clear of the ring').toBeGreaterThan(0.3);
+      // On the way there, two in one lane never swap places.
+      for (const p of birds) for (const q of birds) {
+        const same = p.rows.slice(0, at).map((r, k) => (Math.abs(r.depth - q.rows[k].depth) < 0.02 * size ? Math.sign(r.x - q.rows[k].x) : 0)).filter(Boolean);
+        if (p !== q) expect(new Set(same.slice(15)).size, 'sides').toBeLessThanOrEqual(1);
+      }
       for (const b of drakes) {
-        expect(Math.abs(b.rows[at].x - hen.rows[at].x) / size, 'near her').toBeLessThan(1.6);
+        expect(Math.abs(b.rows[at].x - hen.rows[at].x) / size, 'near her').toBeLessThan(1.3);
         const cs = calls(b);
         expect(cs.length, 'calls').toBe(3);
         for (const i of cs) {
@@ -4090,7 +4101,8 @@ describe('Long-tailed Duck', () => {
           const toss = b.rows.slice(i, i + 27);
           expect(Math.max(...toss.map((r) => r.head)), 'bill to the sky').toBeGreaterThan(1.5);
           expect(Math.max(...toss.map((r) => r.neck)), 'head back').toBeGreaterThan(Math.PI / 2);
-          expect(Math.max(...toss.map((r) => r.beakOpen))).toBeGreaterThan(0.9);
+          expect(reversals(toss.map((r) => r.beakOpen)), 'the bill opens on each note').toBeGreaterThanOrEqual(6);
+          expect(Math.max(...toss.map((r) => r.headTurn)), 'in profile, not face on').toBeLessThan(0.05);
           expect(b.rows[i].tailAngle, 'tail high').toBeGreaterThan(1);
         }
       }
