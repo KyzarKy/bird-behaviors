@@ -104,6 +104,7 @@ export function peekSpot(p: Peek, _habitat: Habitat): Vec {
       return { x: p.x + 0.3, y: p.y + 1.5 * t };
     case 'leafBugs':
     case 'treeBugs':
+    case 'stemBugs':
       return { x: p.x - 0.4 + 0.6 * t, y: p.y };
     case 'sandCritters':
       return { x: p.x + 2 * t, y: p.y };
@@ -132,6 +133,12 @@ export interface Hole extends Vec {
   by?: Bird;
 }
 
+/**
+ * The waves on a beach (ENGINE.md S3), seconds: each runs `up` the sand, slides `back`, and the next comes `every` so
+ * often, reaching `reach` units above the waterline. No source gives a period or a length; these are ours.
+ */
+export const WAVE = { up: 1.4, back: 1.5, every: 4.6, reach: 11 };
+
 /** How far from the bill a piece of food can be and still be taken. */
 const REACH = 4;
 
@@ -143,6 +150,17 @@ export class World {
   holes: Hole[] = [];
   /** Birds feeding right now. While any is, no peeks start, so none shows beside the animal one is after. */
   feeders = new Set<Bird>();
+  /** Birds working the wave edge: while any is, waves run up the beach. Drawn only; the waterline birds wade from stays put. */
+  surfers = new Set<Bird>();
+  /** 0 calm .. 1 waves running in full, and seconds into the wave now on the beach (see WAVE). */
+  surf = 0;
+  waveTime = 0;
+  /** x of the front of the wave now: at the waterline between waves, up to WAVE.reach above it. */
+  get wash(): number {
+    const t = this.waveTime;
+    const up = t < WAVE.up ? Math.sin((Math.PI * t) / (2 * WAVE.up)) : t < WAVE.up + WAVE.back ? 0.5 + 0.5 * Math.cos((Math.PI * (t - WAVE.up)) / WAVE.back) : 0;
+    return (this.habitat.water?.from ?? STAGE.width) - WAVE.reach * up * this.surf;
+  }
   get feeding(): boolean {
     return this.feeders.size > 0;
   }
@@ -204,6 +222,8 @@ export class World {
       if (mine(f.flushedBy)) f.flushed = false;
       for (const u of f.units) if (mine(u.by)) u.gone = false;
     }
+    if (by) this.surfers.delete(by);
+    else this.surfers.clear();
     if (mine(this.prey?.by)) this.prey = null;
     this.holes = this.holes.filter((h) => !mine(h.by));
     // A shell, fish or grasshopper the behavior put down goes with it, and chips it left lying; dust and splashes play out.
@@ -223,6 +243,8 @@ export class World {
   step(dt: number) {
     recorder.frame(this);
     this.time += dt;
+    this.surf = Math.max(0, Math.min(1, this.surf + (this.surfers.size ? dt : -dt)));
+    this.waveTime = this.surf > 0 ? (this.waveTime + dt) % WAVE.every : 0;
     for (const f of this.food) f.away = Math.max(0, Math.min(1, f.away + (f.flushed ? dt / 1.2 : -dt / 2)));
     if (this.peek && !this.peek.held && (this.peek.t += dt) > this.peek.seconds) this.peek = null;
     if (!this.feeding && (this.nextPeek -= dt) <= 0) {

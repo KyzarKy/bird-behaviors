@@ -57,6 +57,12 @@ Description now: "Takes off calling, swings out over the water and back in a low
 - Verdict on the description: unsourced, not yet wrong. Every claim lacks a source so far. Per the brief, keep it while the browser and video search is open. If nothing turns up, the description PR drops the flock sentence (and Sanderling does not get `wheelTogether`). The Dunlin's flock-wheel sources [BW-DUNL, AU-DUNL, AUMAG] cover Dunlin only.
 - Proposed wording (only if browser and video find no support): "Takes off and flies off low along the beach, the white wing stripe flashing, then drops back to the sand a little way on." Even this needs a source for "low along the beach" before use; otherwise reduce to "Takes off, flashing a bold white wing stripe, and lands again farther along the beach."
 
+### Added 2026-12-21 (read through a page-summarizing fetch, for the Dunlin and Sanderling true-up)
+- Sanderling flock flight, sourced now: "They fly in tightly coordinated, often very large flocks that swoop low over the waves", and "land on the run in front of waves" [UCR]. "Flocks take flight when disturbed and fly quickly to a nearby area of shore to continue foraging"; flocks from a few birds to over 80, "tightly packed" [ADW-SAND]. Under threat from a falcon, a tight ball that careens erratically over the ocean (a search summary of the All About Birds life history page; page not read). So Sanderling gets `wheelTogether`. Still unsourced: calling on takeoff; the whole flock showing backs, then bellies.
+- Sanderling in flight: "a white wing stripe that is bordered by black" [ADW-SAND]. Winter food includes sand crabs, isopods and polychaete worms [ADW-SAND]. "Bicycling" action of the legs [WIKI-SAND].
+- Dunlin turns: "the entire flock will turn in a coordinated motion", which can create "a flash of color from light to dark"; no apparent leader; by day a "stitch feed method" of rapid probing [BK-DUNL]. Still unsourced: how low the flock flies; landing together.
+- Nothing was looked up for Western and Least Sandpipers; they keep the old `probe` and `wheel` descriptions.
+
 ### For the browser (All About Birds, Macaulay Library)
 - Dunlin walk-and-probe sequence (a search snippet says AAB describes probing the area around it, then walking forward) — https://www.allaboutbirds.org/guide/Dunlin/lifehistory
 - Dunlin flock: low over water? lands together after wheeling? — https://www.allaboutbirds.org/guide/Dunlin/lifehistory and ML video of Dunlin flocks wheeling (count the turns, height over water, ripple across the flock, landing).
@@ -77,6 +83,10 @@ Description now: "Takes off calling, swings out over the water and back in a low
 - [MA13] Martins, R.C., Catry, T., Santos, C.D., Palmeirim, J.M. & Granadeiro, J.P. 2013. Seasonal variations in the diet and foraging behaviour of Dunlins Calidris alpina in a South European estuary. PLoS ONE 8(12): e81174. https://pmc.ncbi.nlm.nih.gov/articles/PMC3849249/, accessed 2026-12-10
 - [NPS] National Park Service, Sanderling, https://www.nps.gov/articles/sanderling.htm, accessed 2026-12-10
 - [ILDNR] Illinois DNR, Wild About Birds: Sanderling, https://dnr.illinois.gov/education/wildaboutpages/wildaboutbirds/wildaboutbirdsshorebirds/family---scolopacidae/wabsanderling.html, accessed 2026-12-10
+- [UCR] Mark Chappell, University of California Riverside, Sanderlings in flight, https://faculty.ucr.edu/~chappell/INW/birds2/sanderlingsfly.shtml, accessed 2026-12-21
+- [ADW-SAND] Animal Diversity Web, Calidris alba, https://animaldiversity.org/accounts/Calidris_alba, accessed 2026-12-21
+- [BK-DUNL] BioKIDS (Animal Diversity Web), Calidris alpina, https://biokids.umich.edu/critters/Calidris_alpina/, accessed 2026-12-21
+- [WIKI-SAND] Wikipedia, Sanderling, https://en.wikipedia.org/wiki/Sanderling, accessed 2026-12-21
 - Not read (lead only): Potts, W.K. 1984. The chorus-line hypothesis of manoeuvre coordination in avian flocks. Nature 309:344-345, https://www.nature.com/articles/309344a0
 
 ## Spotted Sandpiper (Actitis macularius)

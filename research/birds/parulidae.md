@@ -15,6 +15,10 @@ Not found in any source read: wingbeat rate in numbers, flight-song duration in 
 - Tail: "Like many birds that inhabit dense undergrowth, Common Yellowthroats sometimes cock their tails up" [BW].
 - Wingbeat rate in numbers: no source found.
 
+### Plumage and season
+- Male: black mask with a white border along its top, bright yellow throat into the breast, olive back. Female: no mask, olive, buff below with the same yellow throat [BW, accessed 2026-12-21]. No source read gives the female a pale eye-ring.
+- Western Washington: common in lowland wetlands from early April to late September [BW, accessed 2026-12-21].
+
 ### Glean low (`Parulidae.glean`)
 Description now: "Works low through grass and weeds, mostly out of sight, hopping and picking insects off stems near the ground."
 - Where: "Forages in marsh and among other dense low growth, searching for insects on surface of plants" [AU]; "They forage low, mostly gleaning prey from the foliage", sometimes on the ground [BW]; "Forages low to the ground" [MDC]; "The birds gleaned their food from the ground and the shrubbery close to the ground"; food "picked from low bushes"; moths "in the grass" [BENT]; "Occ gleans from ground" [EDW]; "pick from plant leaves" [NZ].
