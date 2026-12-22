@@ -8,7 +8,7 @@ import { Bird, clamp, rand } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
 import { Anatidae, Branta } from './waterfowl';
 import { Alcidae, Charadrius, Scolopacidae } from './shorebirds';
-import { Charadriiformes, Laridae, Pelecaniformes } from './waterside';
+import { BaldEagle, Charadriiformes, Laridae, Pelecaniformes } from './waterside';
 
 type Feeding = 'dabble' | 'dive' | 'graze';
 
@@ -560,11 +560,13 @@ export abstract class Gruiformes extends Bird {
 
 export abstract class Rallidae extends Gruiformes {
   protected override diveDepth = 2.5;
+  // Tipping up it goes all the way, stern high, as a dabbler does [AU, NPS].
+  protected override reach = 1.4;
   static override taxon: Taxon = {
     rank: 'family',
     name: 'Rallidae',
     common: 'Rails, gallinules and coots',
-    note: 'Thin-bodied marsh birds that walk with a jerking head and flicking tail. Coots keep it up on open water, where every stroke of the feet comes with a nod.',
+    note: 'Thin-bodied marsh birds that walk with a jerking head and flicking tail. Coots keep it up on open water, pumping the head back and forth as they swim.',
   };
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 11, power: 0.3, agility: 0.35, braking: 0.2, glide: 0.2, flapRate: 6, ceiling: 10 };
@@ -572,25 +574,37 @@ export abstract class Rallidae extends Gruiformes {
   static override look: Partial<Look> = { build: 0.8, neckLength: 0.2, legLength: 0.2, tailLength: 0.1, wingSpan: 1.6, headSize: 0.6, beakShape: 'stout', beakLength: 0.6 };
 
   static override behaviors: BehaviorTable<Rallidae> = {
+    fly: {
+      label: 'Fly to a new spot',
+      cue: 'Off the water it runs a long way across the surface, wings flapping hard and feet slapping, before it lifts off; then a short flight, low over the water.',
+      weight: 2,
+    },
     paddle: {
       label: 'Swim, head pumping',
-      cue: 'The head jerks forward and back with each stroke of the feet, like a pigeon’s on the ground. Ducks and grebes glide with the head still.',
+      cue: 'Swims with the head pumping forward and back.',
       weight: 2,
     },
     forage: {
       eats: 'eelgrass',
-      label: 'Dive and graze',
-      cue: 'Leans forward and goes under with a small jump, bobbing up like a cork a few yards on with a strand of green in the bill. Unlike a duck it also upends and climbs out to graze on the shore.',
+      label: 'Dive and tip up',
+      cue: 'Dives from the surface and comes up with a strand of green in the bill, and a neighbour chases it, trying to snatch it. It also tips up in the shallows like a dabbling duck.',
+    },
+    graze: {
+      eats: 'grass',
+      label: 'Graze ashore',
+      feeding: true,
+      cue: 'Comes out of the water and walks the shore, cropping the grass. Flocks often forage along the shore or on lawns.',
     },
     bunchUp: {
       label: 'Bunch up against an eagle',
       needs: 'water',
-      cue: 'When a Bald Eagle passes low, the scattered flock swims together into a tight pack and birds beat the water into spray, making it hard for the eagle to single one out.',
+      cue: 'When a Bald Eagle flies over, the scattered flock swims together into a tight pack and splashes hard, raising a confusion of spray; when the eagle stoops, the birds under it dive.',
       flock: true,
     },
   };
 
   override *fly(): Script {
+    if (this.afloat) return yield* this.runAndFly();
     const spot = this.waterSpot();
     if (spot) yield* this.flyOver(spot);
     yield* this.relax();
@@ -605,21 +619,147 @@ export abstract class Rallidae extends Gruiformes {
     yield* this.relax();
   }
 
+  /** Coots come ashore to graze, alone or as a flock [AU, BW, BOW]. */
+  override get crossesShore(): boolean {
+    return true;
+  }
+
+  /**
+   * Both methods for the weed in one run: dives with a neighbour chasing the diver to snatch the weed it brings up
+   * (the first dive), then tips up in the shallows.
+   */
   override *forage(): Script {
-    const water = this.world.habitat.water;
-    if (!water) return;
+    const range = this.world.swimRange();
+    if (!range) return;
     yield* this.toWater();
-    for (let i = 0; i < 3; i++) {
+    // The neighbour that will chase it, swimming nearby from the start.
+    const [thief] = this.company(1, [range[0] + 2, range[1] - 2]) as this[];
+    // Until it comes for the weed it keeps out of the forager's way, swimming aside if the forager comes up near it.
+    let chasing = false;
+    if (thief)
+      this.others = (dt) => {
+        const gap = thief.pos.x - this.pos.x;
+        if (chasing || Math.abs(gap) > 1.3 * this.size) return;
+        const side = gap > 0 ? (this.pos.x < range[1] - 1.3 * this.size ? 1 : -1) : this.pos.x > range[0] + 1.3 * this.size ? -1 : 1;
+        thief.pose.facing = side;
+        thief.pos.x = clamp(thief.pos.x + side * 8 * dt, range[0], range[1]);
+      };
+    for (let i = 0; i < 2; i++) {
       yield* this.poseTo({ pitch: -0.3, neck: 0.3, head: -0.8 }, 0.2);
       const m = this.mealRange();
       const dir = (m ? (m[0] + m[1]) / 2 > this.pos.x : this.pos.x <= 80) ? 1 : -1;
       yield* this.diveUnder(1.6, dir * rand(2, 4), 0.4);
+      if (i === 0 && this.pose.carry && thief) {
+        chasing = true;
+        yield* this.snatchedAt(thief, range);
+        chasing = false;
+      }
+      if (this.pose.carry) yield* this.swallow();
     }
+    yield* this.tipUp(2, true);
   }
 
-  /** A tight raft, splashing as it closes up. */
+  /** Out of the water onto the shore: it swims in to the edge and walks out, then grazes along the shore [AU, BW]. */
+  *graze(): Script {
+    const water = this.world.habitat.water;
+    if (water && this.afloat) {
+      yield* this.moveOnGround(water.from + 1);
+      // On up the shore to the near end of the grass.
+      const m = this.mealRange(true);
+      yield* this.moveOnGround(this.world.clampLand(m ? m[1] + 1 : water.from - 6));
+    }
+    yield* this.grazeOnLand();
+  }
+
+  /** Up with weed: a neighbour swims at it to snatch the weed, and it makes off a short way, the other close behind. */
+  private *snatchedAt(thief: this, range: [number, number]): Script {
+    // It keeps hold of the weed, and makes off away from the neighbour, which comes at it from where it is.
+    this.hold(this.pose.carry);
+    const away: 1 | -1 = thief.pos.x > this.pos.x ? -1 : 1;
+    const t0 = thief.pos.x;
+    const b0 = this.pos.x;
+    const near = clamp(this.pos.x - away * this.size * 0.9, range[0], range[1]);
+    thief.pose.facing = near >= t0 ? 1 : -1;
+    // In at it, neck out for the weed.
+    yield* this.tween(Math.max(0.6, Math.abs(near - t0) / 8), (t) => {
+      thief.pos.x = t0 + (near - t0) * t;
+      thief.pose.neck = 0.1;
+      thief.pose.neckExt = 0.4 * t;
+      thief.pose.stride = Math.sin(t * 30);
+    });
+    // A short chase, about a second [TR13], both running over the surface, the neighbour close behind.
+    thief.pose.facing = away;
+    const run = Math.min(8, away > 0 ? range[1] - b0 : b0 - range[0]);
+    // It flees head up; the neighbour charges head low and level [GU52].
+    yield* this.runOnWater(b0 + away * run, 1, { pitch: 0.2, neck: 0.8 }, (clock, dt) => {
+      thief.pos.x = near + (this.pos.x - b0);
+      thief.pose.neck = 0.05;
+      thief.pose.pitch = 0;
+      this.patterStep(thief, clock, dt);
+    });
+    thief.pose.patter = thief.pose.stride = thief.pose.flap = 0;
+    thief.pose.wings = 'folded';
+    thief.pose.neckExt = 0;
+    // It gives up and swims off, out of the way, toward open water.
+    const off = thief.pos.x;
+    const out = clamp(Math.max(off, this.pos.x) + 12, range[0], range[1]);
+    thief.pose.facing = out >= off ? 1 : -1;
+    yield* this.tween(1.6, (t) => {
+      thief.pos.x = off + (out - off) * t;
+      thief.pose.stride = Math.sin(t * 30);
+    });
+    thief.pose.stride = 0;
+  }
+
+  /** The flock packs and splashes as an eagle comes over (drawn by the flock's lead); when it stoops, the birds under it dive. */
   *bunchUp(): Script {
-    yield* this.raftTogether(true);
+    const lead = this.flock?.lead ?? this;
+    const range = this.world.swimRange();
+    const start = this.world.time;
+    // The eagle's pass, on the world clock so every bird of the flock sees the same one: in from the land side high,
+    // low over the raft, a stoop at its middle, then away up over the water.
+    const over = this.flock ? this.flock.center().x : this.pos.x;
+    const stoopAt = 7;
+    if (lead === this && range) {
+      const xs = [over - 70, over, over + 70];
+      const path = (t: number) => {
+        // Half way across, right over the raft, at the stoop.
+        const u = clamp(t / (2 * stoopAt), 0, 1);
+        const x = xs[0] + (xs[2] - xs[0]) * u;
+        const dip = Math.exp(-(((t - stoopAt) / 0.8) ** 2));
+        return { x, y: 14 - 8 * Math.sin(Math.PI * u) + 0 - 4.5 * dip };
+      };
+      // Slow, deep beats, the wings swept back in the stoop.
+      this.flyOther(new BaldEagle(this.world, false), path, 1.5, (t) => {
+        this.party[0].pose.sweep = Math.exp(-(((t - stoopAt) / 0.6) ** 2));
+      });
+    }
+    yield* this.raftTogether(true, {
+      spacing: 1,
+      splashes: 6,
+      then: function* (this: Rallidae): Script {
+        // Splash on until the stoop; the birds under it go under, the rest beat the water.
+        while (this.world.time < start + stoopAt - 0.3) {
+          if (Math.random() < 0.35) this.world.burst('splash', this.pos.x, 0, 3, this.pose.facing);
+          this.pose.flap = 0;
+          yield* this.wait(0.25);
+        }
+        if (Math.abs(this.pos.x - over) < 4) {
+          // Up a little way off, then back to its place in the pack, not onto a neighbour's.
+          const home = this.pos.x;
+          yield* this.diveUnder(1.4, this.surfaceBeside());
+          yield* this.moveOnGround(home, 1, true);
+        } else for (let k = 0; k < 4; k++) {
+          this.world.burst('splash', this.pos.x, 0, 4, this.pose.facing);
+          yield* this.wait(0.25);
+        }
+        // Spray on until the eagle is gone.
+        while (this.world.time < start + 2 * stoopAt - 1.5) {
+          if (Math.random() < 0.35) this.world.burst('splash', this.pos.x, 0, 3, this.pose.facing);
+          yield* this.wait(0.25);
+        }
+      }.bind(this),
+    });
   }
 }
 
@@ -634,30 +774,44 @@ export abstract class Fulica extends Rallidae {
   static override behaviors: BehaviorTable<Fulica> = {
     patter: {
       label: 'Patter across the water',
-      cue: 'Runs along the surface with the wings beating and the feet slapping, for a takeoff or in a chase between rival coots. No duck runs on the water so noisily or for so long.',
+      cue: 'Runs along the surface with the wings beating and the lobed feet slapping the water, in a chase and before a takeoff. A territorial coot charges an intruder with its head low and level; the rival runs off ahead of it head up and, closely pursued, dives to escape. To fly, it runs a long way before it lifts off.',
     },
   };
 
+  /** A chase: it charges a rival, both run over the water, the rival dives; then it runs and takes off. */
   *patter(): Script {
-    const water = this.world.habitat.water;
-    if (!water) return;
+    const range = this.world.swimRange();
+    if (!range) return;
     yield* this.toWater();
-    const p = this.pose;
-    const dir = this.pos.x < 75 ? 1 : -1;
-    const x0 = this.pos.x;
-    const to = clamp(x0 + dir * 14, water.from + 3, 96);
-    p.facing = dir;
-    p.wings = 'open';
+    if (!this.afloat) return;
+    const dir: 1 | -1 = this.pos.x - range[0] > range[1] - this.pos.x ? -1 : 1;
+    const [rival] = this.company(1, [range[0] + 1, range[1] - 1]) as this[];
+    if (!rival) return yield* this.runAndFly();
+    rival.pos.x = clamp(this.pos.x + dir * this.size * 2.5, range[0] + 1, range[1] - 1);
+    rival.pose.facing = -dir as 1 | -1;
+    this.pose.facing = dir;
     this.say(this.ecology.call, 2);
-    yield* this.tween(1.6, (t) => {
-      this.pos.x = x0 + (to - x0) * t;
-      p.flap = 0.5 * Math.sin(t * 70);
-      p.stride = Math.sin(t * 60);
-      p.pitch = 0.2;
-      if (Math.random() < 0.2) this.world.burst('splash', this.pos.x, 0, 2, -dir);
+    // The charge: neck out level, head low, swimming fast at it.
+    const CHARGE = { neck: 0.05, neckExt: 0.5, head: -0.1, pitch: 0 };
+    yield* this.poseTo(CHARGE, 0.3);
+    yield* this.moveOnGround(clamp(rival.pos.x - dir * this.size * 1.1, range[0], range[1]), 1.6);
+    // Both splatter away over the water, the rival ahead with its head up and the chaser closing on it.
+    rival.pose.facing = dir;
+    Object.assign(rival.pose, { neck: 1.3, neckExt: 0.3, head: 0.2, pitch: 0.25 });
+    const r0 = rival.pos.x;
+    const run = clamp(rival.pos.x + dir * 12, range[0] + 1, range[1] - 1) - r0;
+    const to = r0 + run - dir * this.size * 0.8;
+    yield* this.runOnWater(to, 1.6, { ...CHARGE, pitch: 0.1 }, (t, dt) => {
+      rival.pos.x = r0 + run * Math.min(1, t / 1.6);
+      this.patterStep(rival, t, dt);
     });
-    p.wings = 'folded';
+    rival.pose.patter = rival.pose.stride = rival.pose.flap = 0;
+    rival.pose.wings = 'folded';
+    // Closely pursued, it dives; the chaser pulls up behind it.
+    yield* rival.diveUnder(1.6, dir * rand(2, 3));
     yield* this.relax(0.3);
+    // Then a takeoff run, off the way it came.
+    yield* this.runAndFly();
   }
 }
 
