@@ -2,7 +2,7 @@
  * Birds of prey: the rest of the hawks (Accipitriformes, extending waterside.ts),
  * New World vultures, falcons and owls. Each order is small here, so they share a file.
  */
-import { Bird, clamp, rand } from '../core/Bird';
+import { Bird, clamp, rand, type NumericPose } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants, Vec } from '../core/traits';
 import { HouseSparrow } from './seedeaters';
 import { Accipitridae, Accipitriformes } from './waterside';
@@ -386,7 +386,11 @@ export abstract class Circus extends Accipitridae {
     note: 'Long-winged, long-tailed hawks that hunt by flying low over marsh and grass. An owl-like facial disc helps them locate prey by sound.',
   };
 
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 10, power: 0.35, agility: 0.5, braking: 0.3, glide: 0.7, flapRate: 3.2, flapDuty: 0.5, cyclePeriod: 3 };
+  static override flight: Partial<FlightProfile> = { 
+    cruiseSpeed: 10, power: 0.35, agility: 0.5, braking: 0.3, glide: 0.7, hover: 0.4, flapRate: 3.2, flapDuty: 0.3, cyclePeriod: 3,
+    // Glides often, the wings in a shallow V, tilting and rocking on them [ADFG-H, MDC-H, ADW-H] (research/birds/accipitridae-2.md).
+    setWing: 0.25, teeter: 0.4, wingEase: 0.15,
+  };
   static override ecology: Partial<Ecology> = { perches: ['post', 'log', 'rock'], groundSpeed: 2.5 };
   static override look: Partial<Look> = { build: 0.4, headSize: 0.7, tailLength: 0.6, tailShape: 'square', wingSpan: 2.3, legLength: 0.3 };
 
@@ -394,7 +398,7 @@ export abstract class Circus extends Accipitridae {
     forage: {
       eats: 'voles',
       label: 'Quarter low over the ground',
-      cue: 'Glides back and forth a few feet above the grass with wings held in a shallow V, rocking from side to side and tipping to look down for voles. No other hawk flies this low and this slowly. It ends in a sudden drop onto one.',
+      cue: 'Glides back and forth a few feet above the grass with wings held in a shallow V, rocking from side to side as it looks and listens for voles. A Turkey Vulture holds its wings the same way but doesn’t hunt this low. When it finds one it hovers a moment, then drops feet-first into the grass.',
     },
   };
 
@@ -403,18 +407,21 @@ export abstract class Circus extends Accipitridae {
   }
 
   *quarter(): Script {
-    // Low back-and-forth over open ground, then a drop onto what it heard.
-    const [a, b] = this.mealRange(true) ?? (this.pos.x < 30 ? [this.pos.x, 52] : [8, this.pos.x]);
-    yield* this.quarterOver(a, b, 2.4, 2, 0.7);
-    yield* this.grab(this.preySpot(this.groundSpot(this.pos.x, 2)));
-  }
-
-  /** Low over the ground the wings are held up in a V and the bird rocks on them. */
-  protected override adjustFlightPose() {
-    const p = this.pose;
-    // flightPose parks set wings at exactly 0.12; raise them to the V.
-    if (p.flap === 0.12) p.flap = 0.55;
-    if (this.pos.y < 6) p.roll = 0.25 * Math.sin(this.airTime * 1.6);
+    // Low back-and-forth over open ground, head down, level round at each end; it hovers over what it heard and drops on it.
+    const [a, far] = this.mealRange(true) ?? (this.pos.x < 30 ? [this.pos.x, 52] : [8, this.pos.x]);
+    // The passes run on past a small patch of voles, long enough to show the glide.
+    const b = Math.max(far, this.world.clampLand(a + 36));
+    let t = 0;
+    const look = (dt: number) => {
+      if (this.airborne) t += dt;
+      this.pose.head = -Math.min(1, t * 2) * (0.6 + 0.2 * Math.sin(t * 1.9));
+    };
+    yield* this.alongside(this.quarterOver(a, b, 5, 2, 0.65, { glide: true, swing: 5 }), look, { after: true });
+    yield* this.alongside(this.swingRound(5, true, 0.6), look, { after: true });
+    const mark = this.preySpot(this.groundSpot(this.pos.x + this.pose.facing * 10, 2));
+    yield* this.alongside(this.flyTo({ x: mark.x, y: 8 }, { land: false, speed: 0.6 }), look, { after: true });
+    yield* this.hoverFor(1.4, { aim: -1 });
+    yield* this.grab(mark, 3, { pose: { pitch: 0.2, neck: 0.3, head: -0.8, flap: 0.6 }, mantle: 0.45, tear: { pitch: -0.6, neck: -1.6, head: -2.2, crouch: 0.3 } });
   }
 }
 
@@ -423,7 +430,7 @@ export class NorthernHarrier extends Circus {
     rank: 'species',
     name: 'Circus hudsonius',
     common: 'Northern Harrier',
-    note: 'A white rump patch above a long tail marks every plumage. Adult males are pale gray, females and young brown with a streaked buff belly. Winters over the marsh and grass at Gardiner and the head of Discovery Bay, October to March.',
+    note: 'A white rump patch above a long tail marks every plumage. Adult males are pale gray, females brown with a streaked buff belly, and juveniles brown with plain orange-brown underparts. Winters over the marsh and grass at Gardiner and the head of Discovery Bay, October to March.',
   };
 
   static override ecology: Partial<Ecology> = { scenes: { yard: 1 },
@@ -440,6 +447,7 @@ export class NorthernHarrier extends Circus {
     eyeRing: '#d8d4cb',
     wing: '#8e99a3',
     tail: '#d3d5d6',
+    rump: '#ffffff',
     beak: '#3a3a3a',
     legs: '#e8c040',
   };
@@ -1003,27 +1011,57 @@ export abstract class Strigiformes extends Bird {
     yield* this.relax(0.3);
   }
 
+  /** To the nearest free perch that is `ok`, or stays on one; any perch where none is. */
+  protected *toPerchWhere(ok: (q: Vec) => boolean): Script {
+    const off = (q: Vec) => Math.hypot(q.x - this.pos.x, q.y - this.pos.y);
+    const good = this.world.habitat.perches.filter((q) => this.ecology.perches.includes(q.kind) && this.inBox(q) && this.clearOf(q) && ok(q)).sort((a, b) => off(a) - off(b));
+    if (!good.length) return yield* this.toPerch();
+    if (!this.airborne && off(good[0]) < 0.5) return;
+    this.claim = good[0];
+    yield* this.flyOver(good[0]);
+  }
+
   *pounce(): Script {
-    yield* this.toPerch();
+    // A perch with voles far enough out for a slanting glide down to them.
+    const m = this.mealRange();
+    const far = (y: number) => 0.85 * y;
+    yield* this.toPerchWhere((q) => !!m && Math.max(q.x - m[0], m[1] - q.x) > far(q.y) && Math.max(m[0] - q.x, q.x - m[1]) < 4);
     const perch = { ...this.pos };
+    const mark = this.preySpot(this.groundSpot(perch.x + (perch.x < 50 ? 1 : -1) * this.pounceRange, 2), far(perch.y));
+    const dir = (this.pose.facing = mark.x > perch.x ? 1 : -1);
     yield* this.lookAround(1.5);
-    const mark = this.preySpot(this.groundSpot(perch.x + (perch.x < 50 ? 1 : -1) * this.pounceRange, 2), this.size * 1.2);
-    // Straight down onto one right under it.
-    const under = Math.abs(mark.x - perch.x) < this.size * 0.7;
-    this.pose.facing = mark.x > perch.x ? 1 : -1;
     yield* this.poseTo({ neck: 0.3, head: -1, pitch: 0.3 }, 0.25);
     yield* this.wait(1.2);
-    // Down on set, open wings, the head in line with the prey "until the last moment"; then it "pulls its head back,
-    // and thrusts its feet forward with the talons spread wide" [OP-HUNT] (research/birds/strigidae.md).
-    const y = Math.min(8, perch.y * 0.4);
-    // Short of it by the reach of the feet.
-    const x = mark.x - (under ? 0 : this.pose.facing * this.size * 0.45);
-    yield* this.flyTo({ x: x + ((perch.x - x) * y) / perch.y, y }, { land: false, glide: true, hold: { flap: 0.6, head: -1.1 } });
-    yield* this.grab(mark, 2, { feet: under ? 1 : 2, pitch: 0.3, neck: 1.2, head: -0.6, headThrust: -0.8, flap: 0.9, tailFan: 0.7 });
+    // A stroke or two, then down on open wings, the head in line with the prey "until the last moment"; then it "pulls
+    // its head back, and thrusts its feet forward with the talons spread wide" [OP-HUNT] (research/birds/strigidae.md).
+    const y = Math.min(9, perch.y * 0.4);
+    // Straight down onto one right under it, else short of it by the reach of the feet.
+    const under = Math.abs(mark.x - perch.x) < this.size * 0.7;
+    const x = mark.x - (under ? 0 : dir * this.size * 0.3);
+    let t = 0;
+    const trim = (dt: number) => {
+      if (!this.airborne || (t += dt) < 0.4) return;
+      // The body flatter than its path, both wings spread to show either side of it, trimmed a little as it comes down.
+      const k = Math.min(1, (t - 0.4) / 0.2), p = this.pose;
+      p.flap += (0.6 + 0.1 * Math.sin(t * 4.1) - p.flap) * k;
+      p.wingTilt = (0.28 + 0.08 * Math.sin(t * 2.7)) * k;
+      p.pitch += (-0.3 - p.pitch) * k;
+      p.head += (Math.atan2(mark.y - this.pos.y, Math.abs(mark.x - this.pos.x)) - p.head) * k;
+    };
+    yield* this.alongside(this.flyTo({ x: x + ((perch.x - x) * y) / perch.y, y }, { land: false, speed: 0.9 }), trim, { after: true });
+    this.pose.wingTilt = 0;
+    yield* this.grab(mark, 3, {
+      pose: { feet: under ? 1 : 1.5, pitch: 0.45, neck: 1.6, neckExt: 1.7, head: -0.5, headThrust: -0.6, flap: 0.6, tailFan: 0.7 },
+      mantle: 0.5, tear: this.tearPose,
+    });
+    // Off ahead and round in the air, back up to its perch.
+    yield* this.flyTo({ x: this.within(this.pos.x + dir * 6), y: 8 }, { land: false });
     yield* this.flyTo(perch);
     yield* this.relax();
   }
 
+  /** The pose in which the bill reaches what is under its feet. */
+  protected tearPose: Partial<NumericPose> = { pitch: 0, neck: -1, head: -2.2 };
 }
 
 export abstract class Strigidae extends Strigiformes {
@@ -1044,6 +1082,9 @@ export abstract class Strigidae extends Strigiformes {
   /** Pause in seconds after each note. The count of notes is one more than the count of pauses. */
   protected hootGaps: number[] = [0.5, 0.5, 0.5];
 
+  /** The words of the call by the note they start at, where its phrases differ. */
+  protected hootWords: Record<number, string> = {};
+
   *hoot(): Script {
     yield* this.toPerch();
     yield* this.hootOnce();
@@ -1052,12 +1093,15 @@ export abstract class Strigidae extends Strigiformes {
   /** The whole call, once. */
   protected *hootOnce(): Script {
     yield* this.poseTo({ pitch: 0.85, neck: 1.1 }, 0.3);
-    this.say(this.ecology.call, this.hootGaps.reduce((a, b) => a + b, 1.5));
-    for (const gap of [...this.hootGaps, 0]) {
+    const secs = this.hootGaps.reduce((a, b) => a + b + 0.25, 1.5);
+    this.say(this.ecology.call, secs);
+    for (const [i, gap] of [...this.hootGaps, 0].entries()) {
+      if (this.hootWords[i]) this.say(this.hootWords[i], secs);
       yield* this.poseTo({ beakOpen: 0.6, head: 0.25 }, 0.12);
       yield* this.poseTo({ beakOpen: 0, head: 0 }, 0.1);
       yield* this.wait(gap);
     }
+    this.pose.speech = null;
     yield* this.relax();
   }
 }
@@ -1116,24 +1160,32 @@ export class BarredOwl extends Strix {
     },
   };
 
-  /** Pairs "often call back and forth with their mates" [BW-B]: with no flock about, a mate on a perch near by answers. */
+  protected override hootWords = { 0: 'who-cooks-for-you', 4: 'who-cooks-for-you-all' };
+
+  /** Pairs "often call back and forth with their mates" [BW-B]: with no flock about, a mate flies in to a perch near by and answers. */
   override *hoot(): Script {
-    yield* this.toPerch();
-    const off = (q: Vec) => Math.hypot(q.x - this.pos.x, q.y - this.pos.y);
-    // In a tree of its own, not at this one's shoulder.
-    const at = this.flock?.on ? null : this.world.habitat.perches.filter((q) => this.ecology.perches.includes(q.kind) && off(q) > 2 * this.size).sort((a, b) => off(a) - off(b))[0];
-    const mate = at && (this.company(1, [-Infinity, Infinity])[0] as BarredOwl);
-    if (mate) {
-      mate.pos = { x: at.x, y: at.y };
-      mate.pose.facing = this.pos.x > at.x ? 1 : -1;
-      this.pose.facing = this.pos.x > at.x ? -1 : 1;
-    }
-    yield* this.hootOnce();
-    if (!mate) return;
-    yield* this.wait(0.5);
+    if (this.flock?.on) return yield* super.hoot();
+    // A perch in a tree of its own, but not across the scene.
+    const partner = (p: Vec) => this.world.habitat.perches.find((q) => this.ecology.perches.includes(q.kind) && Math.abs(q.x - p.x) > 1.5 * this.size && Math.hypot(q.x - p.x, q.y - p.y) < 18);
+    yield* this.toPerchWhere((q) => !!partner(q));
+    const at = partner(this.pos);
+    if (!at) return yield* super.hoot();
+    const mate = this.company(1, [-Infinity, Infinity])[0] as BarredOwl;
+    // In from out of sight on the far side of its perch, so it lands facing this one.
+    const side = at.x > this.pos.x ? 1 : -1;
+    mate.pos = { x: side > 0 ? 108 : -8, y: at.y + 4 };
+    mate.airborne = true;
+    mate.pose.facing = side > 0 ? -1 : 1;
+    const comes = mate.flyTo({ x: at.x, y: at.y });
+    let landed = false;
+    const fly = (dt: number) => { landed ||= !!comes.next(dt).done; };
+    yield* this.alongside(this.hootOnce(), fly);
+    while (!landed) fly(yield);
+    // Turns its head to it if it is behind.
+    if ((at.x - this.pos.x) * this.pose.facing < 0) yield* this.poseTo({ headTurn: 2.7 }, 0.6);
     yield* mate.hootOnce();
-    mate.pose.speech = null;
-    yield* this.wait(0.8);
+    yield* this.wait(0.6);
+    yield* this.relax(0.6);
   }
 }
 

@@ -185,7 +185,9 @@ for (const [name, scene, key] of todo) {
           const sung = b.pose.speech.startsWith('\u266a') || b.pose.speech === b.ecology.song;
           const word = sung ? (b.pose.speech.match(/^\u266a+/)?.[0] ?? '\u266a') : b.pose.speech.split(/[ ,(!]/)[0];
           const bw = ctx.measureText(word).width + 6;
-          const sx = W / 2 + (b.pos.x - cx) * k - bw / 2, sy = H / 2 - (b.pos.y + b.size * 0.9 - cy) * k - 12;
+          const mid = W / 2 + (b.pos.x - cx) * k;
+          // Kept whole at the edge of the frame while the bird is in it.
+          const sx = mid > 0 && mid < W ? Math.max(2, Math.min(W - bw - 2, mid - bw / 2)) : mid - bw / 2, sy = H / 2 - (b.pos.y + b.size * 0.9 - cy) * k - 12;
           ctx.fillStyle = 'rgba(255,255,255,0.9)';
           ctx.strokeStyle = 'rgba(0,0,0,0.4)';
           ctx.lineWidth = 1;

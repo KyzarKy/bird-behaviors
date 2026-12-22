@@ -2084,7 +2084,7 @@ export abstract class Bird {
     const p = this.pose;
     this.vel = { x: 0, y: 0 };
     p.wings = 'open';
-    p.rotation = 0;
+    p.rotation = p.wingTilt = p.bank = 0;
     let head: Vec | null = null;
     for (let t = 0; t < hold; ) {
       const dt = yield;
@@ -2250,6 +2250,12 @@ export abstract class Bird {
 
   /** Carries the wings over from the last frame's pose `was` when they go from beating to set or back, over `wingEase`. */
   private easeWings(was: Pose, beating: boolean) {
+    this.carryWings(was, beating);
+    // Tipped with its near wing up, a rocking bird shows us its underside; with it down, its back.
+    if (this.flight.teeter) this.pose.bank = clamp(-2.5 * this.pose.wingTilt, -1, 1);
+  }
+
+  private carryWings(was: Pose, beating: boolean) {
     const secs = this.flight.wingEase;
     if (!secs) return;
     const p = this.pose, now = this.world.time;
@@ -3885,32 +3891,39 @@ export abstract class Bird {
 
   /**
    * The catch at the end of a pounce, plunge, sally or stoop: the prey is
-   * startled as the hunter comes in, and the hunter takes it at `target`. `pose` is held on the way (feet thrust out).
+   * startled as the hunter comes in, and the hunter takes it at `target`. With `pose`, held on
+   * the way (legs let down), it comes down on its feet, the body going on from where it was in the air. Feet thrust out
+   * ahead (`feet` above 1, an owl) hold the prey from the first touch, and the body comes in over them.
    */
   protected *strikeAt(target: Vec, { land = false, speed = 1.3, hold = 1.2, pose }: { land?: boolean; speed?: number; hold?: number; pose?: Partial<NumericPose> } = {}): Script {
     // At the animal it saw, if it saw one.
     target = this.takeLead() ?? target;
     this.startlePrey();
     this.aimAt(target);
-    if (land && pose?.feet) {
-      // Feet first: the talons, not the body, come down on it. They stay there as the body settles over them.
-      const foot = this.billWith({ rotation: 0, roll: 0, ...pose }, { x: 0, y: 0 }, false, true);
-      yield* this.flyTo({ x: target.x - foot.x, y: target.y - foot.y }, { land: false, speed, hold: pose });
-      this.vel = { x: 0, y: 0 };
-      this.take(hold, target);
-      const { feet, pitch } = this.pose;
-      const rest = this.restingPose().pitch;
-      yield* this.tween(0.3, (t) => {
-        this.pose.feet = feet + (0.3 - feet) * t;
-        this.pose.pitch = pitch + (rest - pitch) * t;
-        const at = this.footTip();
-        this.pos = { x: (this.pos.x + target.x - at.x) * (1 - t) + target.x * t, y: this.pos.y + target.y - at.y };
-      });
+    if (land && pose) {
+      // In the air `pos` is under the body, on the ground under the feet: a leg's length apart. It slows at the last.
+      const ahead = (pose.feet ?? 0) > 1;
+      const foot = ahead ? this.billWith({ rotation: 0, roll: 0, facing: target.x > this.pos.x ? 1 : -1, ...pose }, { x: 0, y: 0 }, false, true) : { x: 0, y: -this.frame.legFull };
+      const to = { x: target.x - foot.x, y: target.y - foot.y };
+      const pace = () => clamp(Math.hypot(to.x - this.pos.x, to.y - this.pos.y) / (this.size * 0.4), 0.4, 1);
+      yield* this.flyTo(to, { land: false, speed, hold: pose, pace });
+      if (ahead) {
+        this.vel = { x: 0, y: 0 };
+        this.take(hold, target);
+        const { feet, pitch } = this.pose, from = { ...this.pos };
+        yield* this.tween(0.35, (t) => {
+          this.pose.feet = feet + (this.legsDown - feet) * t;
+          this.pose.pitch = pitch + (this.restingPose().pitch - pitch) * t;
+          // The feet stay on the ground, the body sinking and never rising again over them.
+          this.pos = { x: from.x + (target.x - from.x) * t, y: Math.min(this.pos.y, this.pos.y + target.y - this.footTip().y) };
+        });
+      }
+      const { pitch, neck, head, flap } = this.pose;
       this.pos = { ...target };
       this.touchDown();
-      return;
-    }
-    yield* this.flyTo(target, { land, speed, hold: pose });
+      Object.assign(this.pose, { pitch, neck, head, flap, wings: 'open' });
+      if (ahead) return;
+    } else yield* this.flyTo(target, { land, speed, hold: pose });
     this.take(hold, target);
   }
 
@@ -4667,16 +4680,38 @@ export abstract class Bird {
     p.rotation = 0;
   }
 
-  /** Drop onto prey on the ground, mantle over it with wings spread, then tear at it. Hawks, owls and the harrier. `pose` is held on the way down (feet first). */
-  protected *grab(spot: Vec, bites = 2, pose?: Partial<NumericPose>): Script {
+  /**
+   * Drop onto prey on the ground, mantle over it with wings spread, then tear at it. Hawks, owls and the harrier.
+   * It comes down on its feet, `pose` held on the way. `mantle` is how the wings are then held (as `flap`), and `tear` the
+   * pose in which this bird's bill reaches the catch under its feet, for slow bites there (tearHeld) instead of pecks.
+   */
+  protected *grab(spot: Vec, bites = 2, { pose, mantle = -0.5, tear }: { pose?: Partial<NumericPose>; mantle?: number; tear?: Partial<NumericPose> } = {}): Script {
     spot = this.takeLead() ?? spot;
-    yield* this.strikeAt(spot, { land: true, speed: 0.9, hold: Infinity, pose });
+    yield* this.strikeAt(spot, { land: true, speed: 0.9, hold: Infinity, pose: { feet: this.legsDown, ...pose } });
     this.world.burst('dust', spot.x, 0, 4);
     this.pose.wings = 'open';
-    yield* this.poseTo({ crouch: 0.5, flap: -0.5 }, 0.15);
+    const { pitch, neck, head } = this.restingPose();
+    yield* this.poseTo({ pitch, neck, head, crouch: 0.5, flap: mantle }, 0.2);
     yield* this.wait(0.8);
     yield* this.relax();
-    yield* this.peck(bites, 0.9);
+    if (tear) yield* this.tearHeld(tear, bites);
+    else yield* this.peck(bites, 0.9);
+  }
+
+  /** The Pose.feet at which the legs hang as far below the body in the air as they are long standing. */
+  private get legsDown(): number {
+    const { b, legFull } = this.frame;
+    return clamp((legFull - b * 0.15) / (this.size * 0.34 - b * 0.4), 0, 1);
+  }
+
+  /** Bends to the catch in its feet, takes hold in the pose `at`, pulls and swallows, `bites` times. */
+  protected *tearHeld(at: Partial<NumericPose>, bites: number): Script {
+    for (let i = 0; i < bites; i++) {
+      yield* this.poseTo(at, 0.2);
+      yield* this.wait(0.35);
+      yield* this.relax(0.25);
+      yield* this.wait(0.3);
+    }
   }
 
   /**
@@ -4851,7 +4886,7 @@ export abstract class Bird {
     return rand(...(ways.find(([a, b]) => b > a) ?? [lo, hi]));
   }
 
-  /** Where the next catch is. One it picks itself is at least `away` to either side of the bird if the food reaches that far. */
+  /** Where the next catch is. One it picks itself is at least `away` to either side of the bird, or at the far end of food that does not reach so far. */
   protected preySpot(fallback: Vec, away = 0): Vec {
     const site = this.meal?.site;
     if (!site) return fallback;
@@ -4861,7 +4896,12 @@ export abstract class Bird {
     if (piece) return { ...piece };
     // Anywhere through a loose swarm or flock's depth, but not into the ground under it; a fish stays in the water.
     let x = this.aheadIn(site.x);
-    for (let i = 0; i < 20 && Math.abs(x - this.pos.x) < away; i++) x = this.aheadIn(site.x);
+    if (away) {
+      const [lo, hi] = site.x, me = this.pos.x;
+      const sides = [[lo, me - away], [me + away, hi]].filter(([a, b]) => b > a);
+      const side = sides[Math.floor(Math.random() * sides.length)];
+      x = side ? rand(side[0], side[1]) : me - lo > hi - me ? lo : hi;
+    }
     const y = site.y + (site.spread ? rand(-1, 1) * site.spread : 0);
     return this.aimAt({ x, y: site.y > 0 ? Math.max(1, y) : site.y < 0 ? clamp(y, this.world.floorY(x) + 0.6, -0.4) : y });
   }
