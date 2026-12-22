@@ -74,8 +74,9 @@ export abstract class Charadriidae extends Charadriiformes {
         }
       }
       yield* this.dash(x);
+      // Where the bill will come down, unless it already has its eye on one.
       const at = { x: this.pos.x + this.pose.facing * this.groundReach, y: this.restY(this.pos.x) };
-      yield* this.stopAndLook(this.footStirs && i === 1, () => this.reveal(at));
+      yield* this.stopAndLook(this.footStirs && i === 1, () => void (this.takeLead() ?? this.reveal(at)));
       yield* this.peck(1, 1.1);
       this.nextFood();
     }

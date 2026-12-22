@@ -286,7 +286,7 @@ export abstract class Bird {
    */
   private lead: Vec | null = null;
   /** Where the bird would like to feed first: the animal it picked out, else one still held in a peek of the kind it eats. */
-  private takeLead(): Vec | null {
+  protected takeLead(): Vec | null {
     const p = this.world.peek;
     return this.lead ?? (p?.held && p.kind === this.meal?.kind ? peekSpot(p, this.world.habitat) : null);
   }
@@ -1251,13 +1251,17 @@ export abstract class Bird {
     // The flock's room takes in the rocks and runs up to the water's edge, the rocks at that end and open shore behind
     // them, so birds that don't fit on the rocks stand on the sand beside them instead of on one another.
     if (around !== undefined) this.flock?.moveTo(water ? Math.min(around, water.from - FRAME.width / 2) : around);
+    // Sleepers lie out in the open: on the lawn, not in the brush at the end of it.
+    const brush = opts.sleep ? this.world.habitat.brush?.x : undefined;
+    const open = brush ? brush[0] - this.size * 0.6 : Infinity;
+    if (brush) this.flock?.moveTo((land[0] + 3 + open) / 2);
     // Shoulder to shoulder, closer still if that is what it takes to fit (`spacing`, body lengths, loosens it). A
     // loafing flock takes its places before anyone moves, inside the flock's box, and goes to them exactly (as a raft
     // does), so the birds keep their space.
     // In the flock's room: a row past it would be walked back in by inBoxX onto a neighbour's spot.
     const box = this.box?.x ?? [0, 100];
     const lo = Math.max(land[0] + 3, box[0]);
-    const spot = this.rowSpot(lo, Math.max(lo, Math.min((water ? water.from : land[1]) - 3, box[1])), opts.spacing ?? 0.6, opts.mates, around);
+    const spot = this.rowSpot(lo, Math.max(lo, Math.min((water ? water.from : land[1]) - 3, box[1], open)), opts.spacing ?? 0.6, opts.mates, around);
     const y = rocks.length ? this.world.rockTop(spot.x) : 0;
     yield* this.wait(this.stagger * 2);
     yield* this.travelTo({ x: spot.x, y });

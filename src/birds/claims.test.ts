@@ -2555,6 +2555,100 @@ describe('Chickadees (research/birds/paridae.md)', () => {
     });
 });
 
+describe('Killdeer (research/birds/charadriidae.md)', () => {
+  const KILLDEER = 'Killdeer';
+  for (const seed of [1, 2, 3]) {
+    for (const scene of ['yard', 'beach'] as const)
+      it(`forage (${scene}), seed ${seed}: tilts forward and runs a few quick steps, stops dead with the head up and bobs, then stabs once`, () => {
+        const { rows, pecks, takes, size } = traceBehavior(KILLDEER, scene, 'forage', seed);
+        expect(pecks.length, 'pecks').toBeGreaterThanOrEqual(4);
+        expect(pecks.every((p) => p.n === 1), 'one stab at a time').toBe(true);
+        expect(takes.length, 'catches').toBeGreaterThanOrEqual(3);
+        let last = 0;
+        let ran = 0;
+        for (const p of pecks) {
+          const leg = rows.filter((r) => r.t > last && r.t <= p.t);
+          const moving = leg.filter((r) => r.speed > 8);
+          const run = moving.reduce((sum, r) => sum + r.speed / 30, 0);
+          if (run >= size) {
+            ran++;
+            expect(Math.min(...moving.map((r) => r.pitch)), 'tilted forward on the run').toBeLessThan(0.15);
+          }
+          // From the last row it moved: standing still, upright, and the head up and down again at least twice.
+          const stop = leg.slice(leg.map((r) => r.speed > 1).lastIndexOf(true) + 1);
+          expect(stop.length / 30, `stands before the stab at ${p.t} s`).toBeGreaterThan(0.8);
+          expect(Math.max(...stop.map((r) => r.pitch)), 'drawn upright').toBeGreaterThan(0.6);
+          expect(peaks(stop, (r) => r.bill[1], size * 0.08).length, `bobs before the stab at ${p.t} s`).toBeGreaterThanOrEqual(2);
+          last = p.t;
+        }
+        expect(ran, 'runs of a body length or more').toBeGreaterThanOrEqual(pecks.length - 1);
+        // One foot, trembling, while it stands.
+        const stir = rows.filter((r) => r.kick < -0.02 && r.speed < 0.1);
+        expect(stir.length / 30, 'trembles a foot, seconds').toBeGreaterThan(0.9);
+        expect(peaks(stir, (r) => r.kick, 0.15).length, 'trembles').toBeGreaterThanOrEqual(6);
+      });
+
+    it(`forage (yard), seed ${seed}: at an insect or a worm`, () => {
+      const held = new Set(traceBehavior(KILLDEER, 'yard', 'forage', seed).rows.map((r) => r.carry).filter(Boolean));
+      expect([...held].sort()).toEqual(['insect', 'worm']);
+    });
+
+    for (const scene of ['yard', 'beach'] as const) {
+      it(`brokenWing (${scene}), seed ${seed}: one wing beats the ground, the other waves over the back, again and again away from the nest; then it flies off`, () => {
+        const { rows, size } = traceBehavior(KILLDEER, scene, 'brokenWing', seed);
+        const eggs = rows.find((r) => r.eggs.length)!.eggs;
+        expect(eggs.length, 'a nest of four').toBe(4);
+        const nest = eggs.reduce((a, b) => a + b) / 4;
+        const off = rows.findIndex((r) => r.eggs.length && r.state === 'air');
+        const display = rows.slice(0, off).filter((r) => r.wings === 'open' && r.tailFan > 0.95 && r.crouch > 0.7);
+        const spots = [...new Set(display.map((r) => r.x))];
+        expect(spots.length, 'three rounds of it').toBe(3);
+        let from = 0;
+        for (const x of spots) {
+          const act = display.filter((r) => r.x === x);
+          expect(Math.sign(x - nest), 'tail toward the nest').toBe(act[0].facing);
+          expect(Math.abs(x - nest) - from, 'farther from the nest each time').toBeGreaterThan(size);
+          from = Math.abs(x - nest);
+          expect(Math.max(...act.map((r) => r.tailAngle)), 'tail pressed down').toBeLessThan(0);
+          expect(Math.min(...act.map((r) => r.flap + r.wingTilt)), 'the far wing stays up over the back').toBeGreaterThan(0.45);
+          expect(peaks(act, (r) => r.flap + r.wingTilt, 0.3).length, 'and waves').toBeGreaterThanOrEqual(3);
+          expect(peaks(act, (r) => r.flap - r.wingTilt, 0.3).length, 'the near wing beats').toBeGreaterThanOrEqual(5);
+          expect(Math.min(...act.map((r) => r.flap - r.wingTilt)), 'down to the ground').toBeLessThan(-0.25);
+          expect(peaks(act, (r) => r.beakOpen, 0.5).length, 'calling').toBeGreaterThanOrEqual(2);
+        }
+        const air = rows.slice(off).filter((r) => r.state === 'air');
+        expect(air.length / 30, 'flies, seconds').toBeGreaterThan(1.2);
+        expect(Math.max(...air.map((r) => r.alt)), 'well up').toBeGreaterThan(size);
+        expect(air.slice(5).every((r) => r.wingTilt === 0), 'on two good wings').toBe(true);
+      });
+
+      it(`roostTogether (${scene}), seed ${seed}: most crouched asleep, some asleep on one foot, all looking round now and then, one or two awake`, () => {
+        const { birds, size } = traceBehavior(KILLDEER, scene, 'roostTogether', seed);
+        const slept = birds.map(({ rows }) => rows.filter((r) => r.eyeShut === 1));
+        const awake = slept.filter((r) => !r.length).length;
+        expect(awake, 'on watch').toBeGreaterThanOrEqual(1);
+        expect(awake, 'on watch').toBeLessThanOrEqual(2);
+        const onOne = slept.filter((r) => r.length && r.every((q) => q.legUp === 1)).length;
+        const crouched = slept.filter((r) => r.length && r.every((q) => q.crouch > 0.9)).length;
+        expect(onOne + crouched + awake).toBe(birds.length);
+        expect(crouched, 'most crouched').toBeGreaterThan(birds.length / 2);
+        expect(onOne, 'some on one foot').toBeGreaterThanOrEqual(2);
+        birds.forEach(({ rows }, i) => {
+          if (!slept[i].length) return;
+          const open = rows.filter((r) => r.t > slept[i][0].t && r.t < slept[i].at(-1)!.t && r.eyeShut === 0);
+          expect(open.length / 30, 'opens its eyes in between').toBeGreaterThan(0.4);
+        });
+        // Close together, never as one: in the middle of it, each at least MIN_GAP from the next.
+        const xs = birds.map((b) => b.rows.find((r) => r.t >= 8)!.x).sort((a, b) => a - b);
+        const gaps = xs.slice(1).map((x, i) => x - xs[i]);
+        expect(Math.min(...gaps) / size).toBeGreaterThanOrEqual(MIN_GAP - 0.01);
+        expect(Math.max(...gaps) / size, 'close together').toBeLessThan(1);
+        if (scene === 'yard') expect(xs.at(-1)!, 'on the lawn, clear of the shrub').toBeLessThan(HABITATS.yard.brush!.x[0]);
+      });
+    }
+  }
+});
+
 describe('American Pipit (research/birds/motacillidae.md)', () => {
   const PIPIT = 'American Pipit';
   /** Tail pumps in these rows: the tail goes from below its rest to above it (rest is level, 0). */
