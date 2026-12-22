@@ -562,6 +562,14 @@ function drawTail(ctx: Ctx, k: Look, a: number, b: number, angle: number, fan: n
   ctx.restore();
 }
 
+/** Every bird of a flock and the others in its story, those farther off first. */
+export function drawBirds(ctx: Ctx, birds: Bird[]) {
+  for (const b of [...birds].sort((p, q) => p.depth - q.depth)) {
+    drawBird(ctx, b);
+    for (const other of b.party) drawBird(ctx, other);
+  }
+}
+
 export function drawBird(ctx: Ctx, bird: Bird) {
   const p = bird.pose;
   const k = bird.look;
@@ -583,7 +591,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.rect(bird.pos.x - 50, bird.rim.y, 100, 100);
     ctx.clip();
   }
-  ctx.translate(bird.pos.x, bird.pos.y + lift);
+  ctx.translate(bird.pos.x, bird.pos.y + lift - bird.depth);
   ctx.rotate(p.rotation);
   ctx.scale(p.facing, 1);
   ctx.lineCap = ctx.lineJoin = 'round';

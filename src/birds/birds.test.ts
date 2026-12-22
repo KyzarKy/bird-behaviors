@@ -469,6 +469,25 @@ describe('flock auto mode', () => {
       }));
   }
 
+  // A flock that starts on the ground at the edge of the land or on open ground stands in a row, no two on one spot.
+  it('a flock starts with no two birds on the ground on the same spot', () =>
+    seeded(17, () => {
+      for (const cls of SPECIES.filter((c) => Flock.sizeOf(make(c)) > 1))
+        for (const scene of (Object.keys(HABITATS) as HabitatId[]).filter((h) => inScene(cls, h)))
+          for (const end of [0, 0.5, 1]) {
+            const lead = make(cls, scene);
+            if (lead.ecology.gait === 'none') continue;
+            const { land } = lead.world.habitat;
+            lead.pos = { x: land[0] + (land[1] - land[0]) * end, y: 0 };
+            lead.airborne = false;
+            const f = new Flock(lead);
+            f.grow();
+            const x = f.birds.filter((b) => !b.airborne && Math.abs(b.pos.y) < 0.05).map((b) => b.pos.x).sort((a, b) => a - b);
+            const least = Math.min(...x.slice(1).map((v, i) => v - x[i]));
+            expect(least, `${cls.taxon.common} (${scene}) from ${end}: closest two`).toBeGreaterThan(f.gap * 0.45);
+          }
+    }));
+
   // A crowded flock overlaps, but birds on the ground seldom stand on exactly the same spot, where two read as one:
   // birds heading past the edge of the flock's room, or to the water's edge, used to stop on one spot.
   for (const cls of SPECIES.filter((c) => ['Western Sandpiper', 'Dark-eyed Junco'].includes(c.taxon.common) && Flock.sizeOf(make(c)) > 1)) {
