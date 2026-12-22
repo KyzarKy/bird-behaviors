@@ -827,10 +827,12 @@ export abstract class Anthus extends Motacillidae {
   };
 
   *flushCalling(): Script {
-    yield* this.toGround(8);
     // From open ground, not from under a bush.
     const brush = this.world.habitat.brush?.x;
-    if (brush && this.pos.x > brush[0] - this.size && this.pos.x < brush[1] + this.size) yield* this.moveOnGround(this.inBoxX(brush[0] - this.size * 1.5));
+    const under = (x: number) => !!brush && x > brush[0] - this.size && x < brush[1] + this.size;
+    const spot = this.groundSpot(this.pos.x, 8);
+    if (brush && under(spot.x)) spot.x = this.inBoxX(brush[0] - this.size * 1.5);
+    if (!this.onGround || under(this.pos.x)) yield* this.travelTo(spot);
     yield* this.lookAround(1);
     yield* this.flushAndReturn();
   }
