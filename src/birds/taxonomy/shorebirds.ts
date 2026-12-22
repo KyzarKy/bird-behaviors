@@ -110,13 +110,15 @@ export abstract class Charadriidae extends Charadriiformes {
       yield* this.poseTo({ pitch: rest.pitch - 0.1, neck: 0.5, head: -0.6 }, 0.15);
       for (let t = 0; t < 1.3; ) {
         t += yield;
-        // Reached a little forward, patting the ground.
-        p.kickNear = -0.3 + 0.22 * Math.sin(t * 70);
+        // Reached out in front of the other and quivering, up off the ground and down on it.
+        p.kickNear = -0.75 + 0.1 * Math.sin(t * 50);
+        p.legUp = 0.14 + 0.14 * Math.sin(t * 50);
       }
-      p.kickNear = 0;
+      p.kickNear = p.legUp = 0;
     }
     seen?.();
-    yield* this.wait(rand(0.15, 0.35));
+    // The prey is in view a moment before the stab.
+    yield* this.wait(rand(0.5, 0.7));
   }
 }
 
@@ -140,7 +142,7 @@ export abstract class Charadrius extends Charadriidae {
 
   /**
    * From its nest: up off the eggs, and three times a short run and then the act, facing away: down on its shanks, tail
-   * spread against the ground, the near wing beating on the ground and the far one waved over the back (Deane 1944).
+   * spread against the ground, the near wing reached out and beating on the ground and the far one waved over the back (Deane 1944).
    * Then up and away on two good wings.
    */
   *brokenWing(): Script {
@@ -153,39 +155,48 @@ export abstract class Charadrius extends Charadriidae {
     [lo, hi] = [Math.max(lo, land[0]), Math.min(hi, land[1])];
     const run = Math.min(this.size * 2, (hi - lo - 4) / 3);
     const nest = away > 0 ? clamp(this.pos.x, lo + 2, hi - 3 * run - 2) : clamp(this.pos.x, lo + 3 * run + 2, hi - 2);
+    this.world.layEggs(nest, this);
     yield* this.travelTo({ x: nest, y: 0 });
+    yield* this.moveOnGround(nest, 1, true);
     const p = this.pose;
     const rest = this.restingPose();
     p.facing = away;
     yield* this.poseTo({ crouch: 1, pitch: 0.05 }, 0.3);
-    this.world.layEggs(this.pos.x, this);
     yield* this.wait(0.8);
     for (let i = 0; i < 3; i++) {
       // A few feet at a run, the wings hanging loose and the tail still spread after the first.
-      yield* this.poseTo({ crouch: 0.15, pitch: rest.pitch - 0.2, flap: -0.3, wingTilt: 0, tailAngle: -0.1 }, 0.12);
+      yield* this.poseTo({ crouch: 0.15, pitch: rest.pitch - 0.2, flap: -0.3, wingTilt: 0, sweep: 0, tailAngle: -0.1 }, 0.12);
       yield* this.moveOnGround(this.pos.x + away * run, 1.6, true);
       p.facing = away;
       this.say(this.ecology.call, 1.6);
       p.wings = 'open';
-      yield* this.poseTo({ tailFan: 1, tailAngle: -0.2, crouch: 0.75, pitch: 0.12, flap: 0.25, wingTilt: 0.5 }, 0.15);
+      yield* this.poseTo({ tailFan: 1, tailAngle: -0.2, crouch: 0.75, pitch: 0.12, flap: 0.25, wingTilt: 0.5, sweep: 0.9 }, 0.15);
+      let down = false;
       for (let t = 0; t < 1.6; ) {
         t += yield;
-        const near = -0.02 - 0.28 * Math.sin(t * 32);
-        const far = 0.8 + 0.25 * Math.sin(t * 17);
+        const near = -0.5 + 0.35 * Math.sin(t * 32);
+        const far = 1 + 0.35 * Math.sin(t * 17);
         p.flap = (near + far) / 2;
         p.wingTilt = (far - near) / 2;
         p.beakOpen = Math.max(0, Math.sin(t * 14));
+        // Each time it strikes, a little dust.
+        const tip = this.wingTip();
+        if (!down && tip.y <= 0) this.world.burst('dust', tip.x, 0, 2);
+        down = tip.y <= 0;
       }
       p.beakOpen = 0;
     }
+    p.sweep = 0;
     p.wings = 'folded';
     yield* this.relax(0.15);
-    // Nothing wrong with it: up and off, on ahead if there is room to land there, else round and back over.
+    // Nothing wrong with it: up and off, out ahead and down at the far end of the land, a long way from the nest.
     const x = this.pos.x;
-    const on = away > 0 ? hi - x : x - lo;
+    const end = this.within(away > 0 ? land[1] - 3 : land[0] + 3, 4);
+    // Already near that end, it goes farther out first and comes back round to it.
+    const out = Math.abs(end - x) > 25 ? 14 : 26;
     this.say(this.ecology.call, 2);
-    yield* this.flyTo({ x: this.within(x + away * 14, 4), y: 13 }, { land: false, speed: 1.2 });
-    yield* this.flyOver({ x: on > 25 ? this.within(x + away * 32, 4) : nest + away * 6, y: 0 });
+    yield* this.flyTo({ x: this.within(x + away * out, 4), y: 13 }, { land: false, speed: 1.2 });
+    yield* this.flyOver({ x: end, y: 0 });
     yield* this.relax();
   }
 }

@@ -4,7 +4,7 @@
  *
  * Expects a y-up context scaled to stage units.
  */
-import type { Bird } from '../birds/core/Bird';
+import { type Bird, wingReach } from '../birds/core/Bird';
 import type { Item, Look } from '../birds/core/traits';
 
 const TAU = Math.PI * 2;
@@ -151,11 +151,9 @@ function drawEpaulet(ctx: Ctx, k: Look, a: number, b: number, show: number) {
 }
 
 function drawWing(ctx: Ctx, color: string, a: number, b: number, span: number, flap: number, sweep = 0, pointed = false, feathers?: string, stripe?: string) {
-  // Swept back (a plunge-diver's dive), the tip reaches toward the tail and the wing stands less far off the body.
-  let lift = span * Math.sin(flap * 1.2) * (1 - 0.4 * sweep);
-  // A pointed wing reaches farther, its tip swept back, and narrows all the way to it: the trailing edge runs close
-  // under the leading edge instead of bowing out toward the tail.
-  const tipX = -a * 0.25 - span * ((pointed ? 0.32 : 0.14) + 0.55 * sweep);
+  // A pointed wing narrows all the way to its tip: the trailing edge runs close under the leading edge instead of
+  // bowing out toward the tail.
+  let { lift, tipX } = wingReach(a, span, flap, sweep, pointed);
   // Edge-on, a set wing still has some visible thickness.
   if (Math.abs(lift) < span * 0.1) lift = span * 0.1 * (lift < 0 ? -1 : 1);
   const outline = () => {
@@ -591,7 +589,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = L * 0.012;
 
-  const span = k.wingSpan * L * 0.42;
+  const span = bird.wingLength;
   const open = p.wings === 'open';
   // Each wing at its own height when the bird tips or holds them out to either side (see Pose.wingTilt).
   const tilt = p.wingTilt || 0;

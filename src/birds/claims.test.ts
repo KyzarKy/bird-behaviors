@@ -2583,9 +2583,10 @@ describe('Killdeer (research/birds/charadriidae.md)', () => {
         }
         expect(ran, 'runs, not steps').toBeGreaterThanOrEqual(pecks.length - 1);
         // One foot, trembling, while it stands.
-        const stir = rows.filter((r) => r.kick < -0.02 && r.speed < 0.1);
+        const stir = rows.filter((r) => r.kick < -0.6 && r.speed < 0.1);
         expect(stir.length / 30, 'trembles a foot, seconds').toBeGreaterThan(0.9);
-        expect(peaks(stir, (r) => r.kick, 0.15).length, 'trembles').toBeGreaterThanOrEqual(6);
+        expect(peaks(stir, (r) => r.legUp, 0.15).length, 'trembles, lifted and put down').toBeGreaterThanOrEqual(6);
+        for (const p of pecks) expect(rows.some((r) => r.prey && r.t <= p.t - 0.45 && r.t > p.t - 0.8), `the prey shows before the stab at ${p.t} s`).toBe(true);
       });
 
     it(`forage (yard), seed ${seed}: at an insect or a worm`, () => {
@@ -2596,10 +2597,11 @@ describe('Killdeer (research/birds/charadriidae.md)', () => {
     for (const scene of ['yard', 'beach'] as const) {
       it(`brokenWing (${scene}), seed ${seed}: one wing beats the ground, the other waves over the back, again and again away from the nest; then it flies off`, () => {
         const { rows, size } = traceBehavior(KILLDEER, scene, 'brokenWing', seed);
-        const eggs = rows.find((r) => r.eggs.length)!.eggs;
-        expect(eggs.length, 'a nest of four').toBe(4);
+        const eggs = rows.find((r) => r.t > 0.05)!.eggs;
+        expect(eggs.length, 'a nest of four, from the start').toBe(4);
         const nest = eggs.reduce((a, b) => a + b) / 4;
-        const off = rows.findIndex((r) => r.eggs.length && r.state === 'air');
+        const act1 = rows.findIndex((r) => r.wings === 'open' && r.tailFan > 0.95);
+        const off = rows.findIndex((r, i) => i > act1 && r.state === 'air');
         const display = rows.slice(0, off).filter((r) => r.wings === 'open' && r.tailFan > 0.95 && r.crouch > 0.7);
         const spots = [...new Set(display.map((r) => r.x))];
         expect(spots.length, 'three rounds of it').toBe(3);
@@ -2613,13 +2615,17 @@ describe('Killdeer (research/birds/charadriidae.md)', () => {
           expect(Math.min(...act.map((r) => r.flap + r.wingTilt)), 'the far wing stays up over the back').toBeGreaterThan(0.45);
           expect(peaks(act, (r) => r.flap + r.wingTilt, 0.3).length, 'and waves').toBeGreaterThanOrEqual(3);
           expect(peaks(act, (r) => r.flap - r.wingTilt, 0.3).length, 'the near wing beats').toBeGreaterThanOrEqual(5);
-          expect(Math.min(...act.map((r) => r.flap - r.wingTilt)), 'down to the ground').toBeLessThan(-0.25);
+          // The wing's tip strikes the ground out past the body, and comes up off it, over and over.
+          const strikes = act.filter((r, i) => i > 0 && r.wingTip![1] <= 0 && act[i - 1].wingTip![1] > 0);
+          expect(strikes.length, 'strikes the ground').toBeGreaterThanOrEqual(5);
+          for (const r of strikes) expect(Math.abs(r.wingTip![0] - r.x), 'out beyond the body').toBeGreaterThan(size * 0.45);
           expect(peaks(act, (r) => r.beakOpen, 0.5).length, 'calling').toBeGreaterThanOrEqual(2);
         }
         const air = rows.slice(off).filter((r) => r.state === 'air');
         expect(air.length / 30, 'flies, seconds').toBeGreaterThan(1.2);
         expect(Math.max(...air.map((r) => r.alt)), 'well up').toBeGreaterThan(size);
         expect(air.slice(5).every((r) => r.wingTilt === 0), 'on two good wings').toBe(true);
+        expect(Math.abs(rows.at(-1)!.x - nest) / size, 'comes down well away from the nest').toBeGreaterThan(5);
       });
 
       it(`roostTogether (${scene}), seed ${seed}: most crouched asleep, some asleep on one foot, all looking round now and then, one or two awake`, () => {
@@ -2633,6 +2639,11 @@ describe('Killdeer (research/birds/charadriidae.md)', () => {
         expect(onOne + crouched + awake).toBe(birds.length);
         expect(crouched, 'most crouched').toBeGreaterThan(birds.length / 2);
         expect(onOne, 'some on one foot').toBeGreaterThanOrEqual(2);
+        // Those on their feet in front of those lying down, so their legs show.
+        const down = slept.filter((r) => r.length && r[0].crouch > 0.9);
+        const up = birds.map((b) => b.rows).filter((_, i) => !down.includes(slept[i]));
+        const depth = (r: Row[]) => r.find((q) => q.t >= 8)!.depth;
+        expect(Math.min(...up.map(depth)) - Math.max(...down.map(depth)), 'the standing in front').toBeGreaterThan(size * 0.2);
         birds.forEach(({ rows }, i) => {
           if (!slept[i].length) return;
           const open = rows.filter((r) => r.t > slept[i][0].t && r.t < slept[i].at(-1)!.t && r.eyeShut === 0);

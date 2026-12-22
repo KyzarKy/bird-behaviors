@@ -52,6 +52,14 @@ const angleDiff = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos
 /** Small birds are drawn larger than life so their movements stay readable. */
 export const drawLength = (meters: number) => 3 + 7 * meters ** 0.6;
 
+/** Where an open wing's tip is drawn from its root, in the body's frame: `lift` up or down and `tipX` along the body. */
+export function wingReach(a: number, span: number, flap: number, sweep: number, pointed: boolean) {
+  // Swept back (a plunge-diver's dive), the tip reaches toward the tail and the wing stands less far off the body.
+  const lift = span * Math.sin(flap * 1.2) * (1 - 0.4 * sweep);
+  // A pointed wing reaches farther, its tip swept back.
+  return { lift, tipX: -a * 0.25 - span * ((pointed ? 0.32 : 0.14) + 0.55 * sweep) };
+}
+
 /** What the renderer reads each frame. Behaviors animate a bird by writing here. */
 export interface Pose {
   facing: 1 | -1;
@@ -1264,9 +1272,16 @@ export abstract class Bird {
     const spot = this.rowSpot(lo, Math.max(lo, Math.min((water ? water.from : land[1]) - 3, box[1], open)), opts.spacing ?? 0.6, opts.mates, around);
     const y = rocks.length ? this.world.rockTop(spot.x) : 0;
     yield* this.wait(this.stagger * 2);
+    // Sleepers on their feet stand nearer the viewer than those lying down, so their legs show.
+    if (opts.sleep && this.sleepRole !== 'lie') this.depthTo = this.size * 0.25;
     yield* this.travelTo({ x: spot.x, y });
     if (this.onGround && y === 0) yield* this.moveOnGround(spot.x, 1, true);
-    if (opts.sleep) return yield* this.sleepInFlock();
+    if (opts.sleep) {
+      // The rest of the way toward the viewer (see depth), in small steps.
+      for (let t = 0; Math.abs(this.depthTo - this.depth) > 0.05; ) this.pose.stride = Math.sin((t += yield) * 14) || 0.01;
+      this.pose.stride = 0;
+      return yield* this.sleepInFlock();
+    }
     // Into the wind: the same way for everyone.
     this.pose.facing = water && water.from > spot.center ? 1 : -1;
     const rest = this.restingPose();
@@ -1306,17 +1321,22 @@ export abstract class Bird {
     yield* this.relax();
   }
 
+  /** What it does in a sleeping flock: two birds spread through it watch, every third sleeps standing, the rest lie down. */
+  private get sleepRole(): 'watch' | 'stand' | 'lie' {
+    const n = this.group.length;
+    const i = this.group.indexOf(this);
+    if (n > 3 && (i === 1 || i === (n >> 1) + 1)) return 'watch';
+    return i % 3 === 2 ? 'stand' : 'lie';
+  }
+
   /**
    * Asleep in its place in the flock: most birds crouched on the ground, every third standing on one foot, all opening
    * their eyes for a look round from time to time; two birds spread through the flock stay awake and watch.
    */
   protected *sleepInFlock(seconds = rand(11, 14)): Script {
     const end = this.world.time + seconds;
-    const row = [...this.group].sort((p, q) => p.pos.x - q.pos.x);
-    const i = this.group.indexOf(this);
-    const n = row.length;
     const rest = this.restingPose();
-    if (n > 3 && (i === 1 || i === (n >> 1) + 1)) {
+    if (this.sleepRole === 'watch') {
       while (this.world.time < end) {
         yield* this.poseTo({ neck: rest.neck + 0.3, neckExt: 1.6, pitch: rest.pitch + 0.15 }, 0.25);
         yield* this.lookAround(rand(1.5, 3));
@@ -1325,7 +1345,7 @@ export abstract class Bird {
       }
       return yield* this.relax();
     }
-    const stance = i % 3 === 2 ? { crouch: 0.1, legUp: 1 } : { crouch: 0.95, pitch: 0.05 };
+    const stance = this.sleepRole === 'stand' ? { crouch: 0.1, legUp: 1 } : { crouch: 0.95, pitch: 0.05 };
     yield* this.wait(rand(0, 0.8));
     while (this.world.time < end) {
       yield* this.poseTo({ ...stance, neck: rest.neck - 0.6, neckExt: 0.5, head: -0.25, eyeShut: 1, puff: 0.5 }, 0.5);
@@ -3341,6 +3361,19 @@ export abstract class Bird {
     const f = this.frame;
     const turn = this.pose.head - this.pose.pitch;
     return this.toStage(f.hx + along * Math.cos(turn), f.hy + along * Math.sin(turn));
+  }
+
+  /** Where the tip of the open near wing is drawn (not for an 'angled' wing). */
+  wingTip(): Vec {
+    const p = this.pose;
+    const { a, b } = this.frame;
+    const { lift, tipX } = wingReach(a, this.wingLength, p.flap - p.wingTilt, p.sweep, this.look.wingShape === 'pointed');
+    return this.toStage(tipX, lift + b * 0.25);
+  }
+
+  /** One wing's length as drawn. */
+  get wingLength() {
+    return this.look.wingSpan * this.size * 0.42;
   }
 
   /** The tip of the bill, where it is drawn. */
