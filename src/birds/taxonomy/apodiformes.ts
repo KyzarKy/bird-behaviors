@@ -76,7 +76,12 @@ export abstract class Trochilidae extends Apodiformes {
     for (const flower of flowers) {
       const dir = flower.x >= this.pos.x ? 1 : -1;
       // Hang a short way off the flower, then ease in until the bill tip is in it.
-      yield* this.flyTo({ x: flower.x - dir * this.size * 1.5, y: flower.y - this.size * 0.3 }, { land: false });
+      const off = (reach: number): Vec => ({ x: flower.x - dir * this.size * reach, y: flower.y - this.size * 0.3 });
+      const by = { x: off(1.05).x - this.pos.x, y: off(1.05).y - this.pos.y };
+      const far = Math.hypot(by.x, by.y);
+      // One close by it slides over to, still facing it, instead of flying off past it and turning back.
+      if (this.airborne && far < this.size * 1.4 && this.pose.facing === dir) yield* this.hoverFor(far / 10, { drift: by });
+      else yield* this.flyTo(off(1.5), { land: false });
       this.pose.facing = dir;
       yield* this.hoverFor(0.35);
       const bill = this.billTip();
@@ -91,8 +96,13 @@ export abstract class Trochilidae extends Apodiformes {
     yield* this.relax();
   }
 
-  /** A female comes in and perches at `seat`, facing `side`, while this bird waits for her, hovering there. */
-  protected *femaleComes(seat: Vec, side: 1 | -1): Script {
+  /**
+   * A female comes in and perches at `seat` while this bird waits on a perch of its own. Returns the side of her it is
+   * on (1 right), which she faces.
+   */
+  protected *femaleComes(seat: Vec): Script<1 | -1> {
+    if (this.airborne || Math.hypot(this.pos.x - seat.x, this.pos.y - seat.y) < this.size * 2) yield* this.toPerch(['twig']);
+    const side = this.pos.x >= seat.x ? 1 : -1;
     let here = false;
     this.joinedBy(1, function* (b): Script {
       yield* b.flyTo({ x: seat.x, y: seat.y });
@@ -100,8 +110,9 @@ export abstract class Trochilidae extends Apodiformes {
       here = true;
       yield* b.wait(Infinity);
     }, { variants: ['female'], edge: () => (side > 0 ? -1 : 1) });
-    while (!here) yield* this.hoverFor(0.2);
-    yield* this.hoverFor(0.4);
+    while (!here) yield* this.lookAround(0.2);
+    yield* this.lookAround(0.5);
+    return side;
   }
 
   /** Where a female perches to be displayed to: a shrub, low down. */
@@ -110,43 +121,60 @@ export abstract class Trochilidae extends Apodiformes {
   }
 
   /**
-   * Dives in a J at a perched female (Myers et al. 2019, Table 1): up a long curve, round at the top, down the same curve
-   * and close over her with the tail spread, and a short way up the other side, where the next one starts.
+   * Dives in a J at a perched female (Myers et al. 2019, Table 1): a slow climb inside the J, round at the top, fast down
+   * its long arm and close over her with the tail spread, and a short way up the other side, where the next one starts.
    */
   *diveDisplay(): Script {
     const seat = this.seat;
-    // The J's long arm goes up on the side with more room.
-    const s = seat.x > 50 ? -1 : 1;
+    const side = yield* this.femaleComes(seat);
     const low = seat.y + this.size * 1.4;
     const high = Math.min(this.sky - low, this.diveHeight);
-    // The J: its long arm for u from -1 (the top) to 0 (the bottom, over her), its hook from there to 1.
-    const j = (u: number): Vec => {
+    // Places by how far they are across from her, away from the side he starts on, and up from the bottom of the dive.
+    const at = (x: number, y: number): Vec => ({ x: seat.x - side * high * x, y: low + high * y });
+    // The dive: its long arm for u from -1 to 0 (the bottom, over her), its hook from there to 1.
+    const j = (u: number) => {
       const a = u < 0 ? (u * Math.PI) / 2 : u * 1.2;
-      return u < 0 ? { x: seat.x - s * 0.45 * high * Math.sin(a), y: low + high * (1 - Math.cos(a)) } : { x: seat.x - s * 0.3 * high * Math.sin(a), y: low + 0.2 * high * (1 - Math.cos(a)) };
+      return u < 0 ? at(-0.45 * Math.sin(a), 0.9 * (1 - Math.cos(a))) : at(-0.3 * Math.sin(a), 0.2 * (1 - Math.cos(a)));
+    };
+    const from = j(1);
+    const [b, c, d] = [at(0.12, 0), at(0.25, 0.4), at(0.25, 0.9)];
+    const climb = (k: number): Vec => {
+      const mix = (v: 'x' | 'y') => (1 - k) ** 3 * from[v] + 3 * k * (1 - k) ** 2 * b[v] + 3 * k * k * (1 - k) * c[v] + k ** 3 * d[v];
+      return { x: mix('x'), y: mix('y') };
     };
     const p = this.pose;
-    yield* this.flyTo(j(1), { land: false });
-    p.facing = s;
-    yield* this.femaleComes(seat, s);
+    const out = -side as 1 | -1;
+    yield* this.flyTo(from, { land: false });
     for (let i = 0; i < this.dives; i++) {
-      p.facing = s;
-      yield* this.hoverFor(0.35);
-      yield* this.flyAlong(1.7, (k) => j(1 - 2 * (0.5 - 0.5 * Math.cos(Math.PI * k))), { facing: s });
-      // Faster and faster down to the bottom.
-      yield* this.flyAlong(0.9, (k) => j(k ** 1.5 - 1), { facing: -s as 1 | -1, each: (k) => (p.tailFan = clamp((k - 0.75) / 0.08, 0, 1)) });
-      this.diveSound();
-      yield* this.flyAlong(0.65, (k) => j(0.8 * (1 - (1 - k) ** 2)), { facing: -s as 1 | -1, each: (k) => (p.tailFan = clamp((0.35 - k) / 0.15, 0, 1)) });
-      yield* this.afterDive(j(1));
+      yield* this.flyAlong(2.4, (k) => climb(k ** 1.3), { facing: out });
+      yield* this.flyAlong(0.6, (k) => at(0.35 - 0.1 * Math.cos(Math.PI * k), 0.9 + 0.1 * Math.sin(Math.PI * k)), { facing: out });
+      // Faster and faster down to the bottom, where the tail opens and sounds.
+      let sounded = false;
+      yield* this.flyAlong(0.9, (k) => j(0.35 * k + 0.65 * k ** 1.9 - 1), { facing: side, each: (k) => {
+        p.tailFan = clamp((k - 0.84) / 0.06, 0, 1);
+        if (k > 0.84 && !sounded) this.diveSound();
+        sounded ||= k > 0.84;
+      } });
+      // Up the other side, braking hard, then rising on slowly.
+      let t = 0;
+      const secs = this.hookSeconds;
+      yield* this.flyAlong(secs, (k) => j(0.5 * (1 - (1 - k) ** 6) + 0.5 * k), { facing: side, each: (k) => {
+        p.tailFan = clamp((0.4 - k * secs) / 0.08, 0, 1);
+        this.riseFromDive(k * secs, t);
+        t = k * secs;
+      } });
+      p.tailAngle = this.look.tailCock;
     }
     yield* this.toPerch(['twig']);
     yield* this.partyLeaves();
     yield* this.relax();
   }
 
-  /** What it does as it slows at the end of a dive, rising the last bit to `top`, where the next one starts. */
-  protected *afterDive(top: Vec): Script {
-    yield* this.hoverFor(0.5, { drift: { x: top.x - this.pos.x, y: top.y - this.pos.y } });
-  }
+  /** How long the short rise after a dive takes. */
+  protected hookSeconds = 0.8;
+
+  /** What it does as it rises after a dive, every frame: `t` seconds past the bottom, `last` the frame before's. */
+  protected riseFromDive(_t: number, _last: number) {}
 
   /** The noise at the bottom of the dive. Each genus has its own. */
   protected diveSound() {
@@ -168,7 +196,7 @@ export abstract class Calypte extends Trochilidae {
   protected override diveHeight = 38;
 
   protected override diveSound() {
-    this.say('TEWK!', 1.2);
+    this.say('TEWK!', 0.55);
   }
 }
 
@@ -224,17 +252,17 @@ export abstract class Selasphorus extends Trochilidae {
   protected override dives = 3;
 
   protected override diveSound() {
-    this.say('chu-chu-chu-chuuu', 0.7);
+    this.say('chu-chu-chu-chuuu', 0.55);
   }
 
-  /** The "writhing" that ends a dive: the tail flipped up and down as the wings chirrup, about eight times. */
-  protected override *afterDive(top: Vec): Script {
-    this.say('ch-ch-ch-ch', 1);
-    let t = 0;
-    yield* this.alongside(this.hoverFor(1.2, { drift: { x: top.x - this.pos.x, y: top.y - this.pos.y } }), (dt) => {
-      t += dt;
-      this.pose.tailAngle = 0.7 * Math.sin((t / 1.2) * 8 * 2 * Math.PI);
-    }, { after: true });
+  protected override hookSeconds = 1.6;
+
+  /** The "writhing" that ends a dive: rising still, the tail flipped up and down as the wings chirrup, about eight times. */
+  protected override riseFromDive(t: number, last: number) {
+    const from = 0.45;
+    if (t < from) return;
+    if (last < from) this.say('ch-ch-ch-ch', this.hookSeconds - from);
+    this.pose.tailAngle = this.look.tailCock + 0.7 * Math.sin(((t - from) / (this.hookSeconds - from)) * 8 * 2 * Math.PI);
   }
 
   /**
@@ -243,12 +271,11 @@ export abstract class Selasphorus extends Trochilidae {
    */
   *shuttle(): Script {
     const seat = this.seat;
-    const side = this.pos.x >= seat.x ? 1 : -1;
+    const side = yield* this.femaleComes(seat);
     const p = this.pose;
     const near = (d: number): Vec => ({ x: seat.x + side * this.size * d, y: seat.y + this.size * rand(0.35, 0.6) });
     yield* this.flyTo(near(2.6), { land: false });
     p.facing = -side as 1 | -1;
-    yield* this.femaleComes(seat, side);
     const passes = function* (this: Selasphorus): Script {
       for (let pass = 0; pass < 14; pass++) {
         const to = near(pass % 2 ? 2.6 : 1.35);

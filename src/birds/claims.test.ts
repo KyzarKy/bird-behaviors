@@ -4515,6 +4515,13 @@ describe('Hummingbird displays', () => {
   /** No jump: the most it moves between two rows (1/30 s), in body lengths. */
   const step = ({ rows, size }: Trace) => Math.max(...rows.slice(1).map((r, i) => Math.hypot(r.x - rows[i].x, r.y - rows[i].y))) / size;
 
+  /** He sits on a perch, not hanging in the air, while she flies in. */
+  const waits = ({ rows }: Trace) => {
+    const coming = rows.slice(0, rows.findIndex((r) => r.others[0]?.[0] === 51 && r.others[0][1] === 9.2)).filter((r) => r.others.length);
+    expect(coming.length / 30, 'seconds she takes').toBeGreaterThan(1);
+    expect(coming.every((r) => r.state === 'perch'), 'he waits perched').toBe(true);
+  };
+
   for (const seed of SEEDS)
     it(`Rufous shuttle, seed ${seed}: back and forth in a bouncy flight just in front of a perched female, facing her with his throat flared, wings buzzing at each pass`, () => {
       const trace = traceBehavior('Rufous Hummingbird', 'yard', 'shuttle', seed);
@@ -4528,6 +4535,7 @@ describe('Hummingbird displays', () => {
         expect(Math.abs(r.x - x) / size, `${r.t}: body lengths from her`).toBeLessThan(2.8);
         expect(r.state).toBe('air');
       }
+      waits(trace);
       const passes = turns(show.map((r) => r.x)) + 1;
       expect(passes, 'passes').toBeGreaterThanOrEqual(10);
       expect(turns(show.map((r) => r.y)), 'a bounce to each pass').toBeGreaterThanOrEqual(passes);
@@ -4542,19 +4550,27 @@ describe('Hummingbird displays', () => {
         const { rows, size } = trace;
         const tops = rows.flatMap((r, i) => (i && i < rows.length - 1 && r.y > 35 && r.y >= rows[i - 1].y && r.y > rows[i + 1].y ? [i] : []));
         expect(tops.length, 'dives').toBe(dives);
+        waits(trace);
         for (const i of tops) {
-          const down = rows.slice(i, i + 45);
+          const down = rows.slice(i, i + 50);
           const low = down.reduce((a, b) => (b.y < a.y ? b : a));
           const at = down.indexOf(low);
           expect(rows[i].y - low.y, 'units down').toBeGreaterThan(25);
           expect(Math.min(...down.slice(0, at).map((r) => r.pitch)), 'steep').toBeLessThan(-0.7);
           const [x, y] = low.others[0];
           expect(Math.hypot(low.x - x, low.y - y) / size, 'body lengths from her at the bottom').toBeLessThan(2);
-          expect(low.tailFan, 'tail spread').toBeGreaterThan(0.9);
-          expect(rows[i].tailFan, 'not at the top').toBeLessThan(0.1);
-          const up = rows.slice(i + at, i + at + 50);
-          expect(up.some((r) => r.speech), 'the sound').toBe(true);
-          expect(Math.max(...up.slice(0, 20).map((r) => r.y)) - low.y, 'swings up a little way').toBeGreaterThan(2);
+          expect([low.tailFan > 0.9, !!low.speech], 'tail spread and sounding at the bottom').toEqual([true, true]);
+          expect(down.slice(0, at - 8).every((r) => r.tailFan < 0.1 && !r.speech), 'neither on the way down').toBe(true);
+          // The climb: from the last low point before the top, slower than the dive and on a line of its own.
+          const before = rows.slice(Math.max(0, i - 75), i);
+          const start = before.reduce((a, b) => (b.y < a.y ? b : a));
+          expect((rows[i].t - start.t) / (low.t - rows[i].t), 'times as long climbing').toBeGreaterThan(1.5);
+          const mid = (low.y + rows[i].y) / 2;
+          const across = (rs: typeof rows) => rs.reduce((a, b) => (Math.abs(b.y - mid) < Math.abs(a.y - mid) ? b : a)).x;
+          expect(Math.abs(across(before) - across(down.slice(0, at))) / size, 'body lengths between climb and dive').toBeGreaterThan(0.8);
+          const up = rows.slice(i + at, i + at + (dives === 3 ? 46 : 22));
+          expect(up[up.length - 1].y - low.y, 'swings up a little way').toBeGreaterThan(2);
+          expect(up.slice(1).every((r, n) => r.y >= up[n].y), 'rising all the while').toBe(true);
           if (dives === 3) expect(turns(up.map((r) => r.tailAngle)), 'tail flipped up and down').toBeGreaterThanOrEqual(8);
         }
         expect(step(trace)).toBeLessThan(0.8);
@@ -4565,6 +4581,10 @@ describe('Hummingbird displays', () => {
       const { rows, takes, size } = traceBehavior('Rufous Hummingbird', 'yard', 'forage', seed);
       const flowers = HABITATS.yard.perches.filter((q) => q.kind === 'flower');
       expect(takes.length).toBe(3);
+      // From the first flower to the second, close by, it doesn't go off past it and turn back.
+      const slide = rows.filter((r) => r.t > takes[0].t && r.t < takes[1].t);
+      expect(new Set(slide.map((r) => r.facing)).size, 'faces one way').toBe(1);
+      expect((Math.max(...slide.map((r) => r.x)) - slide[slide.length - 1].x) / size, 'body lengths out past where it feeds').toBeLessThan(0.5);
       for (const k of takes) {
         expect(Math.min(...flowers.map((q) => Math.hypot(q.x - k.x, q.y - k.y))), 'bill to the flower').toBeLessThan(0.3);
         const i = rows.findIndex((r) => r.t >= k.t);
