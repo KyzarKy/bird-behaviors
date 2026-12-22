@@ -47,6 +47,8 @@ export interface TraceRow {
   splash: number;
   /** Where the animal this bird is after is drawn (`World.prey`, `World.chased`), null with none. */
   prey: [number, number] | null;
+  /** How many times its usual size that animal is drawn (`Prey.scale`), 0 with none. */
+  preyScale: number;
   /** Small fish in the air over the water, flicking up out of a school at the surface. */
   leaping: number;
   /** Holes cut in the bark (`World.holes`): centre x, y and size w, h of each. */
@@ -157,7 +159,7 @@ export class Tracer implements BirdTrace {
       tongue: r2(p.tongue * (bird.look.tongueReach ?? 0) * (bird.size / bird.look.length)), tongueSide: r2(p.tongueSide),
       sweep: r2(p.sweep), feet: r2(p.feet), foot: [r2(foot.x), r2(foot.y)], throat: r2(p.throat), wingTilt: r2(p.wingTilt), epaulet: r2(p.epaulet), puff: r2(p.puff), eyeShut: r2(p.eyeShut), bank: r2(p.bank), wash: bird.world.surf > 0 ? r2(bird.world.wash) : null,
       splash: r2(Math.max(0, ...bird.world.particles.filter((q) => q.kind === 'splash').map((q) => q.y))),
-      prey: at ? [r2(at.x), r2(at.y)] : null,
+      prey: at ? [r2(at.x), r2(at.y)] : null, preyScale: at ? r2(at.scale ?? 1) : 0,
       leaping: bird.world.particles.filter((q) => q.kind === 'fish').length,
       holes: bird.world.holes.map((h) => [r2(h.x), r2(h.y), r2(h.w), r2(h.h)]),
       ...chips(bird),

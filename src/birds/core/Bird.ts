@@ -1,6 +1,6 @@
 import { foodsIn, FOODS, type FoodKind, type FoodSite, type FoodSpec } from './food';
 import { behaviorsOf, resolveTraits, variantsOf, type BirdClass } from './reflect';
-import type { BehaviorTable, Ecology, FlightProfile, Item, Look, PerchKind, Script, Taxon, Variant, Variants, Vec } from './traits';
+import { HELD_FISH, type BehaviorTable, type Ecology, type FlightProfile, type Item, type Look, type PerchKind, type Script, type Taxon, type Variant, type Variants, type Vec } from './traits';
 import { Flock, FRAME, type Box } from './Flock';
 import { recorder } from './record';
 import { DEEP, peekSpot, SHELVE, STAGE, type Perch, type Trunk, type World } from './World';
@@ -3808,6 +3808,16 @@ export abstract class Bird {
     this.party = [];
     this.others = null;
     this.take(Infinity, { ...this.pos });
+  }
+
+  /**
+   * aimAt for a fish it will carry off in its feet: drawn from now on as long as it will be there, and lying the way it
+   * will hang, head away from the bird as it comes in heading `dir`, so nothing changes at the catch.
+   */
+  protected aimAtFish(at: Vec, item: 'fish' | 'bigFish', dir: 1 | -1) {
+    this.aimAt(at);
+    // The fish in the water is 1.5 units long at scale 1 (drawFood), a held one 0.3 of the bird times HELD_FISH.
+    if (this.world.prey) Object.assign(this.world.prey, { scale: (0.3 * HELD_FISH[item] * this.size) / 1.5, facing: dir });
   }
 
   /**

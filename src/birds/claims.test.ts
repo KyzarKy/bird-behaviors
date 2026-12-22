@@ -4,8 +4,8 @@ import { Flock } from './core/Flock';
 import { behaviorsOf } from './core/reflect';
 import { seededRandom, withRandom } from './core/seed';
 import { runTraced, type BirdTrace } from './core/trace';
-import type { HabitatId } from './core/traits';
-import { HABITATS, World, type Trunk } from './core/World';
+import { HELD_FISH, type HabitatId } from './core/traits';
+import { HABITATS, STAGE, World, type Trunk } from './core/World';
 import { FOOD_SITES, GALL_TOP, STAND, WELL } from './core/food';
 import { SPECIES } from './taxonomy';
 
@@ -460,6 +460,20 @@ const CLAIMS: Claim[] = [
       expect(rows[last].x, 'eats it on the beach').toBeLessThan(HABITATS.beach.water!.from);
     },
   },
+  {
+    species: 'Bald Eagle', scene: 'beach', behavior: 'forage',
+    claim: 'Each fish shows for about 2 s or more before it is snatched, as big in the water as it is in the feet',
+    check({ rows, size }) {
+      const { light, heavy } = eagleCatches(rows);
+      for (const [at, item] of [[light, 'fish'], [heavy, 'bigFish']] as const) {
+        const seen = rows.slice(0, at).filter((r) => r.prey && Math.abs(r.preyScale * 1.5 - 0.3 * HELD_FISH[item] * size) < 0.05);
+        expect(seen.length / 30, `${item} in view`).toBeGreaterThan(1.9);
+        expect(rows[at - 1].preyScale, `${item} as big as in the feet`).toBe(seen[0].preyScale);
+        const [px, py] = rows[at - 1].prey!, [fx, fy] = rows[at].foot;
+        expect(Math.hypot(px - fx, py - fy), `${item} taken where it shows`).toBeLessThan(1.2);
+      }
+    },
+  },
   ...(['beach', 'yard'] as const).map((scene): Claim => ({
     species: 'Bald Eagle', scene, behavior: 'soar',
     claim: 'Wide circles without flapping, the wings flat as a plank: one straight line, not raised in a V, not teetering',
@@ -470,6 +484,9 @@ const CLAIMS: Claim[] = [
       // `flap` is how far both wings are raised; the tilt puts one up and one down by the same amount.
       expect(circling.every((r) => Math.abs(r.flap) < 0.05), 'level, and never beating').toBe(true);
       expect(new Set(circling.map((r) => r.wingTilt)).size, 'steady').toBe(1);
+      expect(Math.abs(circling[0].wingTilt), 'seen nearly edge-on, neither wing standing up').toBeLessThanOrEqual(0.25);
+      // A wing raised as high as it goes reaches 1.1 body lengths above the feet.
+      expect(Math.max(...circling.map((r) => r.y)) + 1.1 * size, 'the whole bird in the scene').toBeLessThanOrEqual(STAGE.top + 0.01);
     },
   })),
   {
