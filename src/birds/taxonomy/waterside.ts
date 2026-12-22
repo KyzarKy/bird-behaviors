@@ -207,11 +207,13 @@ export abstract class Alcedinidae extends Coraciiformes {
       if (post && Math.abs(at.x - post.x) < Math.abs(at.x - this.pos.x)) yield* this.flyOver(post);
     }
     const perch = { ...this.pos };
-    this.pose.facing = at.x > perch.x ? 1 : -1;
+    // For one all but under the post, it goes in on the side with room, not out of the scene.
+    this.pose.facing = (Math.abs(at.x - perch.x) < 5 ? perch.x < 80 : at.x > perch.x) ? 1 : -1;
     // Staring down at the fish.
     yield* this.poseTo({ head: clamp(Math.atan2(at.y - perch.y, Math.abs(at.x - perch.x)), -1.2, -0.7), neck: 0.7 }, 0.2);
     yield* this.wait(rand(1.6, 2.4));
-    yield* this.plungeAt(at.x - 3 * this.pose.facing, this.dive);
+    // In a little short of the fish, so the bill comes down on it, but clear of the post.
+    yield* this.plungeAt(perch.x + this.pose.facing * Math.max(3, Math.abs(at.x - perch.x) - 3), this.dive);
     yield* this.flyTo(perch);
     yield* this.eatFish();
     yield* this.relax();
