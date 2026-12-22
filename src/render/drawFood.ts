@@ -60,7 +60,15 @@ const BACK: Record<FoodKind, Draw> = {
       ctx.restore();
     }
   },
-  fallenSeed: (ctx, f) => units(ctx, f, (r) => oval(ctx, '#6b5536', 0.16 * r, 0.1 * r)),
+  // Scattered nearer us too, as deep as a flock feeds on it (Bird.depth).
+  fallenSeed: (ctx, f) => {
+    for (const [x, y] of [[0, 0], [0.4, -1.9], [-0.3, -3.8]]) {
+      ctx.save();
+      ctx.translate(x, y);
+      units(ctx, f, (r) => oval(ctx, '#6b5536', 0.16 * r, 0.1 * r));
+      ctx.restore();
+    }
+  },
   lawnSeed: (ctx, f) => units(ctx, f, (r) => oval(ctx, '#6b5536', 0.16 * r, 0.1 * r)),
   // The flowers themselves are the nectar.
   nectar: nothing,
@@ -195,7 +203,7 @@ export function drawFoodBack(ctx: Ctx, world: World) {
     const prey = q && PREY[q.kind];
     if (!q || !prey) continue;
     ctx.save();
-    ctx.translate(q.x, q.y);
+    ctx.translate(q.x, q.y - (q.depth ?? 0));
     if (q.scale) ctx.scale(q.scale, q.scale);
     prey(ctx, world.time, world, q.facing);
     ctx.restore();
@@ -425,6 +433,18 @@ export const PREY: Partial<Record<FoodKind, PreyDraw>> = {
     ctx.translate(Math.sin(time * 2) * 0.4, 0.12);
     ctx.scale(2, 2);
     ant(ctx, time);
+  },
+  // The one of the swarm a bird is going for: a fly, its wings a blur, a little larger than the dots around it.
+  swarm(ctx, time) {
+    const beat = 0.12 + 0.08 * Math.sin(time * 40);
+    ctx.fillStyle = 'rgba(120,130,140,0.6)';
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(side * 0.16, 0.12, 0.2, beat, side * 0.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#2b2724';
+    dot(ctx, 0, 0, 0.18);
   },
   sandCritters(ctx, time) {
     ctx.translate(Math.sin(time * 1.5) * 0.4, 0);

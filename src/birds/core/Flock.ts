@@ -122,9 +122,13 @@ export class Flock {
    * the land or water it is on.
    */
   get gap(): number {
+    return this.gapFor(this.birds.length);
+  }
+
+  private gapFor(birds: number): number {
     const { land } = this.lead.world.habitat;
     const wet = this.lead.world.swimRange();
-    const n = Math.max(1, this.birds.length);
+    const n = Math.max(1, birds);
     const room = this.lead.afloat && wet ? wet[1] - wet[0] : land[1] - land[0];
     return Math.min(this.lead.ecology.flockSpacing * this.lead.size, Flock.span(this.lead.size) / Math.max(1, n - 1), room / n);
   }
@@ -157,12 +161,14 @@ export class Flock {
     const first = variants.filter((v) => v !== lead.variant);
     lead.flock = this;
     this.area = this.anchor(lead.pos, Flock.sizeOf(lead));
+    // The gap of the whole flock: worked out from the birds so far, it shrank with each one and put the last on one spot.
+    const gap = this.gapFor(Flock.sizeOf(lead));
     for (let k = 1; k < Flock.sizeOf(lead); k++) {
       const v: Variant = first[k - 1] ?? (k % every === 0 ? 'juvenile' : variants.includes('female') && k % 2 ? other : lead.variant === 'juvenile' ? 'adult' : lead.variant);
       const b = new Kind(lead.world, false, v);
       b.flock = this;
       this.birds.push(b);
-      b.joinNear(lead, k, this.gap);
+      b.joinNear(lead, k, gap);
     }
     for (const b of this.birds) b.scale(Flock.scaleOf(b));
     this.turn = null;
@@ -385,7 +391,11 @@ export class Flock {
     this.ownTurns++;
     // Still at the stop it moved to, the room stays over that food, even off the shore for a bird that doesn't swim.
     const c = this.center();
-    const atStop = !!this.stop && Math.abs(c.x - this.stop.x) < FRAME.width / 2;
+    // One whose moves together take it out of the scene to a roost, never to a stop, goes to one now and then for a
+    // turn on its own instead: the birds out of the new room fly to it first (see strays).
+    const stops = options.some((b) => b.spec.leaves) && Math.random() < 0.3 ? this.stops() : [];
+    if (stops.length) this.stop = stops[Math.floor(Math.random() * stops.length)];
+    const atStop = !!this.stop && (stops.length > 0 || Math.abs(c.x - this.stop.x) < FRAME.width / 2);
     this.area = this.anchor(atStop ? { x: this.stop!.x, y: this.stop!.y } : undefined, atStop ? 0 : undefined, atStop);
     this.turn = { own: new Map(this.birds.map((b) => [b, { left: 1 + Math.floor(Math.random() * 2), wait: this.strays(b) ? 0 : rand(0, 4) }])) };
   }

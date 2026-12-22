@@ -49,7 +49,7 @@ export interface Habitat {
 
 const DEBRIS = ['dust', 'splash', 'chip', 'leaf'] as const;
 const isDebris = (k: string): boolean => (DEBRIS as readonly string[]).includes(k);
-export type ParticleKind = (typeof DEBRIS)[number] | Item;
+export type ParticleKind = (typeof DEBRIS)[number] | Item | 'egg';
 
 export interface Particle extends Vec {
   kind: ParticleKind;
@@ -61,8 +61,10 @@ export interface Particle extends Vec {
   life: number;
   /** The bird whose behavior put it down, so only that behavior's end clears it. */
   by?: Bird;
-  /** Drawn radius, if not the kind's usual size. */
+  /** Drawn radius, if not the kind's usual size; for an item, the length of the bird it is drawn to scale with. */
   r?: number;
+  /** An item turned this far, in radians counterclockwise. */
+  turn?: number;
 }
 
 /** A food on show. A piece a bird takes is gone until its behavior ends, then the food is as it was. */
@@ -126,6 +128,8 @@ export interface Prey extends Vec {
   scale?: number;
   /** The way a chased fish swims, 1 right. */
   facing?: 1 | -1;
+  /** Bird.depth of the bird after it: drawn that much lower. */
+  depth?: number;
 }
 
 /**
@@ -152,7 +156,7 @@ export class World {
   food: FoodPatch[] = [];
   peek: Peek | null = null;
   prey: Prey | null = null;
-  /** In a flock, the fish each diving bird is chasing (Bird.chaseUnder), drawn like `prey`. */
+  /** In a flock, the animal each bird is after: the fish a diver chases (Bird.chaseUnder), what one on the ground pecks at (Bird.aimAt). Drawn like `prey`. */
   chased: Prey[] = [];
   holes: Hole[] = [];
   /** Birds feeding right now. While any is, no peeks start, so none shows beside the animal one is after. */
@@ -209,6 +213,7 @@ export class World {
   /** A bird took some at `at`: the nearest piece within reach goes, and so does the animal it was after. */
   eat(kind: FoodKind, at: Vec, by?: Bird) {
     this.prey = null;
+    if (by) this.release(by);
     const patch = this.food.find((f) => f.kind === kind);
     if (!patch) return;
     const d = (u: Vec) => Math.hypot(u.x - at.x, u.y - at.y);
@@ -217,6 +222,11 @@ export class World {
       piece.gone = true;
       piece.by = by;
     }
+  }
+
+  /** The animal of its own `by` was after in a flock is gone. */
+  release(by: Bird) {
+    this.chased = this.chased.filter((q) => q.by !== by);
   }
 
   /**
@@ -284,6 +294,11 @@ export class World {
     const p: Particle = { kind, x, y, vx: 0, vy: 0, gravity: 0, floor: 0, life: 1, ...opts };
     this.particles.push(p);
     return p;
+  }
+
+  /** A nest on the bare ground at x, four eggs in a scrape, there until `by`'s behavior ends. Drawn behind the birds, so one sitting on it hides it. */
+  layEggs(x: number, by: Bird) {
+    for (let i = 0; i < 4; i++) this.emit('egg', x + (i - 1.5) * 0.75, 0.3, { life: Infinity, by });
   }
 
   /**

@@ -71,6 +71,12 @@ export interface FlightProfile {
   flapDepth?: number;
   /** 0 steady .. 0.8: how unevenly it beats, bursts of beats running fast and slow by turns, and the glides between them longer and shorter. */
   flapJitter?: number;
+  /**
+   * Counted bursts instead of a steady cycle: the fewest and most beats in one, each burst beating at its own speed and
+   * followed by a glide of its own length, about `cyclePeriod * (1 - flapDuty)` seconds. For a bird flying on its own,
+   * not in unison.
+   */
+  flapBurst?: [number, number];
   /** Fraction of each flap/rest cycle spent flapping. 1 is continuous flapping. */
   flapDuty: number;
   /** Seconds per flap/rest cycle. */
@@ -107,6 +113,8 @@ export interface Ecology {
   headBob: boolean;
   /** How far the tail is pumped down and up, in radians either way, all the while it is on the ground (see Bird.wagTail): pipits and wagtails. Unset: it isn't. */
   tailWag?: number;
+  /** How far the rear half of the body is pumped up and down, in radians of body angle either way, all the while it is on its feet (see Bird.bobRear): the teetering sandpipers. Unset: it isn't. */
+  rearBob?: number;
   /**
    * Other scenes it turns up in, each with the most it is ever seen there
    * (0..3, as in `presence`). Its own `habitat` always counts as 3.
@@ -191,7 +199,11 @@ export interface Look {
   throat?: string;
   breast?: string;
   band?: string;
+  /** A second breast band in front of the first (a Killdeer's). */
+  band2?: string;
   spots?: string;
+  /** A few dark spots on the folded wing (a Mourning Dove's). `spots` are on the underparts. */
+  wingSpots?: string;
   eyeLine?: string;
   /** A broad mask over the eye and cheek, from the bill to the back of the head (a yellowthroat's), and the pale border along its top. */
   mask?: string;
