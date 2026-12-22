@@ -2624,14 +2624,14 @@ export abstract class Bird {
 
   /**
    * Paddling slowly along the surface toward `dir` for `secs` with the head dipped into the water, looking down: all
-   * the way under (auks), or in `pose` (a loon's is pushed forward and partly under).
+   * the way under (auks), or in `pose` (a loon's is pushed forward and partly under). `far` is how far it swims, units.
    */
-  protected *swimPeering(dir: 1 | -1, pose: Partial<NumericPose> = { neck: -0.35, head: -1.1, pitch: -0.1 }, secs: [number, number] = [1, 1.6]): Script {
+  protected *swimPeering(dir: 1 | -1, pose: Partial<NumericPose> = { neck: -0.35, head: -1.1, pitch: -0.1 }, secs: [number, number] = [1, 1.6], far: [number, number] = [1.5, 3]): Script {
     const [lo, hi] = this.world.swimRange()!;
     this.pose.facing = dir;
     yield* this.poseTo(pose, 0.3);
     const from = this.pos.x;
-    const to = clamp(this.inBoxX(from + dir * rand(1.5, 3)), lo, hi);
+    const to = clamp(this.inBoxX(from + dir * rand(...far)), lo, hi);
     yield* this.tween(rand(...secs), (t) => {
       this.pos.x = from + (to - from) * t;
       this.pose.stride = Math.sin(t * 14);

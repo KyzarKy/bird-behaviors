@@ -5,6 +5,7 @@
  * numbers, so a teal and a swan upend by the same code and look nothing alike.
  */
 import { Bird, clamp, LANE, rand } from '../core/Bird';
+import type { Prey } from '../core/World';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants, Vec } from '../core/traits';
 
 type Feeding = 'dabble' | 'dive' | 'graze';
@@ -197,14 +198,7 @@ export abstract class Anatidae extends Anseriformes {
       yield* this.flyTo({ x: this.within(x0 + dir * 8, 2), y: 2 * this.size }, { land: false });
       return yield* this.toWater();
     }
-    p.wings = 'open';
-    yield* this.tween(secs, (t) => {
-      this.pos.x = x0 + (to - x0) * t;
-      p.flap = Math.sin(t * secs * 28);
-      p.stride = Math.sin(t * secs * 20);
-      p.pitch = 0.1 + 0.3 * t;
-    });
-    this.world.burst('splash', to, 0, 3 + Math.round(this.runUp / 3), -dir);
+    yield* this.runOff(to, secs, { pitch: 0.25 });
     yield* this.flyTo({ x: this.within(to + dir * 14, 2), y: 9 }, { land: false });
     yield* this.toWater();
   }
@@ -1064,6 +1058,9 @@ export class LongTailedDuck extends Clangula {
 
 // ============================================================== Mergansers
 
+/** Face under water to the eyes, bill ahead, looking for fish as it swims. */
+const SNORKEL = { neck: -0.6, neckExt: 1.1, head: -0.5, pitch: -0.08 };
+
 export abstract class Mergus extends Anatidae {
   protected override diveDepth = 5.5;
   static override taxon: Taxon = {
@@ -1080,16 +1077,17 @@ export abstract class Mergus extends Anatidae {
     forage: {
       eats: 'baitfish',
       label: 'Pursuit dive',
-      cue: 'Swims with the face in the water, then dives in a smooth forward roll and chases fish underwater. Fish are swallowed head first at the surface.',
+      cue: 'Swims along with its face in the water, then dives and chases small fish, wings shut, kicking with its feet.',
     },
     snorkel: {
       eats: 'baitfish',
       label: 'Snorkel',
       feeding: true,
-      cue: 'Cruises along with the head down and the bill underwater, scanning for fish before committing to a dive. No other duck does this for long.',
+      cue: 'Cruises along with the head down and its eyes just under the surface, like a snorkeler, scanning for fish before it dives.',
     },
     driveFish: {
-      eats: 'baitfish',
+      // The school out in the bay, which they push into the shallows and catch there.
+      eats: ['minnows', 'baitfish'],
       label: 'Hunt fish as a team',
       cue: 'A group lines up and drives a school of small fish into very shallow water, then scoops them up without diving.',
       feeding: true,
@@ -1098,38 +1096,132 @@ export abstract class Mergus extends Anatidae {
   };
 
   protected override feeding: Feeding = 'dive';
-  protected override diveTime = 2.2;
-  protected override diveSpan = 9;
-  protected override lookFirst = 1;
+  protected override diveTime = 4.5;
+  /** How far a chase goes under water before the fish doubles back. */
+  protected override diveSpan = 10;
+  protected override diveCount = 2;
   protected override runUp = 10;
 
-  *snorkel(): Script {
+  /** Swims along looking under water, then goes under after a fish. */
+  protected override *diveBout(): Script {
     yield* this.toWater();
-    yield* this.poseTo({ neck: 0.1, neckExt: 0.9, head: -1.3, pitch: -0.1 }, 0.3);
-    // Swims slowly over the school, face under, looking; only the last stop is beside a fish it has seen.
-    const m = this.mealRange();
-    for (let i = 0; i < 3; i++) {
-      yield* this.moveOnGround(i < 2 && m ? clamp(this.pos.x + rand(-3, 3), m[0], m[1]) : this.foodSpot(3).x, 0.7);
-      yield* this.wait(this.lookFirst * 0.6);
+    for (let i = 0; i < this.diveCount; i++) {
+      yield* this.swimPeering(this.chaseDir(), SNORKEL, [1.8, 2.4]);
+      yield* this.dashAfterFish();
     }
-    // A minnow spotted: a quick lunge with the face still under.
-    yield* this.peck(1, 1);
-    yield* this.relax();
   }
 
-  /** Faces in the water, the group swims as a row toward the shallows, then each scoops at the fish without diving. */
+  /** In a flock it comes up about where it went down, clear of the others. */
+  private *dashAfterFish(): Script {
+    const inFlock = !!this.flock?.on;
+    yield* this.chaseUnder(this.diveTime, inFlock ? 8 : this.diveSpan, inFlock ? this.clearWater(this.pos.x) : undefined);
+    yield* this.swallowCatch();
+    yield* this.relax(0.2);
+  }
+
+  /** A long cruise over the school, eyes under, up for a look round, on a little farther, and down after a fish. */
+  *snorkel(): Script {
+    yield* this.toWater();
+    const m = this.mealRange() ?? this.world.swimRange();
+    if (!m) return;
+    const dir = m[1] - this.pos.x > this.pos.x - m[0] ? 1 : -1;
+    yield* this.swimPeering(dir, SNORKEL, [4.5, 5.5], [11, 14]);
+    yield* this.relax(0.25);
+    yield* this.wait(0.4);
+    yield* this.swimPeering(this.chaseDir(), SNORKEL, [2, 2.5], [4, 5]);
+    yield* this.dashAfterFish();
+  }
+
+  /**
+   * The group lines up abreast of the shore, one behind another as we look along the line, and swims in, faces under,
+   * with the school fleeing ahead of it; where the water is too shallow for the fish to get away, each scoops up its
+   * two. Everyone keeps to one clock, set before any of them moves.
+   */
   *driveFish(): Script {
     const water = this.world.habitat.water;
     if (!water) return;
-    const start = this.world.time + 5;
-    yield* this.toWater();
-    const birds = this.group;
-    const i = [...birds].sort((a, b) => a.pos.x - b.pos.x).indexOf(this);
-    yield* this.moveOnGround(clamp(water.from + 8 + i * (this.flock?.gap ?? 0) * 0.8, water.from + 4, 94));
-    yield* this.poseTo({ neck: 0.1, head: -1.3, pitch: -0.1 }, 0.25);
-    yield* this.wait(Math.max(0.5, start - this.world.time));
-    yield* this.peck(Math.ceil(rand(1, 3)), 1);
+    const [GATHER, DRIVE] = [4, 5.5];
+    const start = this.world.time + GATHER;
+    const birds = [...this.group].sort((a, b) => a.pos.x - b.pos.x);
+    const rank = birds.indexOf(this);
+    const size = Math.max(...birds.map((b) => b.size));
+    // Slanting lines of three across the lanes (see LANE), the farthest bird a little ahead so that every head shows,
+    // each over MIN_GAP from the next in its own lane and the ones beside it.
+    const place = (i: number) => water.from + 8 + size * (0.72 * Math.floor(i / 3) + 0.27 * (i % 3));
+    const x = place(rank);
+    const depth = -LANE * size * (2 - (rank % 3));
+    // They start as far out as the scene has water for the last of them.
+    const FAR = Math.min(14, 95 - place(birds.length - 1));
+    this.feedOn('minnows');
+    this.world.peek = null;
+    const ahead = this.billWith({ ...SNORKEL, facing: 1 }, { x: 80, y: 0 }).x - 80;
+    const { floorY } = this.world;
+    let fish = [0, 1].map((k) => ({ kind: 'minnows' as const, x: 0, y: 0, by: this as Bird, facing: -1 as 1 | -1, k }));
+    let free = fish;
+    // Each keeps ahead of its own bird, less and less as the water runs out, darting about.
+    const swim = () => {
+      const t = this.world.time - start;
+      const u = clamp(t / DRIVE, 0, 1);
+      for (const q of free) {
+        const a = t * 2.6 + rank * 1.7 + q.k * 2.9;
+        const at = Math.max(water.from + 2.4, x + FAR * (1 - u) - ahead - 6 * (1 - u) - 1 - 2.2 * q.k + 0.8 * Math.sin(a));
+        const bed = floorY.call(this.world, at) + 0.5;
+        q.facing = u < 1 || Math.cos(a) < 0 ? -1 : 1;
+        q.x = at;
+        q.y = clamp(-1.6 - 1.6 * q.k - 0.5 * (rank % 3) + 0.3 * Math.sin(a * 1.7), Math.min(bed, -0.5), -0.5);
+      }
+    };
+    swim();
+    this.showSchool(fish, true);
+    const main = function* (this: Mergus): Script {
+      if (!this.afloat) yield* this.flyOver({ x: x + FAR, y: 0 });
+      const dist = Math.hypot(x + FAR - this.pos.x, depth - this.depth);
+      yield* this.swimAcross(x + FAR, depth, clamp(dist / (Math.max(0.5, start - 0.4 - this.world.time) * this.ecology.groundSpeed), 1, 3));
+      this.pose.facing = -1;
+      yield* this.poseTo(SNORKEL, 0.3);
+      yield* this.wait(Math.max(0, start - this.world.time));
+      const from = this.pos.x;
+      while (this.world.time < start + DRIVE) {
+        yield;
+        const u = clamp((this.world.time - start) / DRIVE, 0, 1);
+        this.pos.x = from + (x - from) * u;
+        this.pose.stride = Math.sin(u * DRIVE * 7 + rank);
+      }
+      this.pose.stride = 0;
+      yield* this.wait(0.3 * (rank % 4));
+      for (const q of fish) {
+        // Level through the shallow water, bill open, the fish darting into it.
+        const scoop = { pitch: -0.12, neck: -0.5, neckExt: 1.3, head: -0.25 };
+        const bed = floorY.call(this.world, this.pos.x - ahead - 1) + 0.3;
+        while (scoop.head < 0.3 && this.billWith(scoop).y < bed) scoop.head += 0.05;
+        const to = this.billWith(scoop);
+        const f0 = { x: q.x, y: q.y };
+        free = free.filter((o) => o !== q);
+        this.showSchool([q, ...free], true);
+        q.facing = to.x > q.x ? 1 : -1;
+        yield* this.alongside(this.poseTo({ ...scoop, beakOpen: 0.4 }, 0.3), () => {
+          const tip = this.billTip();
+          const k = clamp(1 - Math.hypot(to.x - tip.x, to.y - tip.y) / 2, 0, 1);
+          Object.assign(q, { x: f0.x + (to.x - f0.x) * k, y: f0.y + (to.y - f0.y) * k, depth: this.depth * k });
+        });
+        this.take(Infinity);
+        this.showSchool(free, false);
+        yield* this.poseTo({ beakOpen: 0 }, 0.08);
+        yield* this.swallow();
+        yield* this.poseTo(SNORKEL, 0.25);
+        yield* this.wait(rand(0.3, 0.7));
+      }
+    }.bind(this);
+    yield* this.alongside(main(), swim, { after: true });
     yield* this.relax();
+  }
+
+  /** Draws these fish of the school as this bird's own; alone, the first is the one it `hunts`. */
+  private showSchool(fish: Prey[], hunts: boolean) {
+    this.world.release(this);
+    const alone = hunts && !this.flock?.on;
+    if (alone) this.world.prey = fish[0];
+    this.world.chased.push(...(alone ? fish.slice(1) : fish));
   }
 }
 
@@ -1138,13 +1230,16 @@ export class RedBreastedMerganser extends Mergus {
     rank: 'species',
     name: 'Mergus serrator',
     common: 'Red-breasted Merganser',
-    note: 'Drake: dark green head with a shaggy double crest, white collar, streaked rusty breast and a thin red bill. The common merganser on salt water: groups in the bay and off Gardiner Beach from fall to spring. Groups sometimes hunt together, lining up to drive small fish into very shallow water and scooping them up without diving.',
+    note: 'Drake: dark green head with a shaggy double crest, white collar, streaked rusty breast and a thin red bill. The common merganser on salt water: groups in the bay and off Gardiner Beach from fall to spring. Groups sometimes hunt together, lining up to drive small fish into very shallow water and scooping them up without diving. Flocks are small, 5 to 15 birds on migration.',
   };
 
   static override ecology: Partial<Ecology> = {
     call: 'a hoarse, rasping krrr; mostly silent',
     presence: [3, 3, 2, 2, 1, 0, 0, 0, 0, 1, 2, 3],
   };
+
+  // Mean 20.0 m/s [PEN: research/birds/anatidae.md].
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 20 };
 
   static override look: Partial<Look> = {
     length: 0.55,
@@ -1210,9 +1305,8 @@ export class CommonMerganser extends Mergus {
   };
 
   // The bigger bird dives longer and farther, and needs a longer run to take off.
-  protected override diveTime = 2.8;
-  protected override diveSpan = 11;
-  protected override lookFirst = 1.3;
+  protected override diveTime = 5.2;
+  protected override diveSpan = 12;
   protected override runUp = 13;
 }
 
