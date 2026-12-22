@@ -2796,7 +2796,10 @@ export abstract class Bird {
   protected takeOrHide(shown: boolean, hold?: number) {
     if (!this.meal) return;
     if (!this.pose.carry && this.atFood() && (shown || !FOODS[this.meal.kind].hidden)) this.take(hold);
-    else if (shown) this.world.prey = this.lead = null;
+    else if (shown) {
+      this.world.prey = this.lead = null;
+      this.world.release(this);
+    }
   }
 
   /**
@@ -3864,7 +3867,12 @@ export abstract class Bird {
     // Picking where to go (`show` false) draws nothing yet, unless this is the animal it saw: a hidden animal shows
     // when the bill comes down, so it never has to move from where it was guessed to where the bill lands.
     const seen = this.lead && Math.hypot(at.x - this.lead.x, at.y - this.lead.y) < 0.01;
-    this.world.prey = show || seen ? { kind: this.meal.kind, x: at.x, y: at.y, by: this } : null;
+    const animal = show || seen ? { kind: this.meal.kind, x: at.x, y: at.y, by: this, depth: this.depth } : null;
+    // A flock feeding on the ground together: an animal for each bird, not one that jumps from bird to bird.
+    if (this.flock?.current && this.onGround && !this.submergedAt(at)) {
+      this.world.release(this);
+      if (animal) this.world.chased.push(animal);
+    } else this.world.prey = animal;
     return at;
   }
 

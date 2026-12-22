@@ -2640,13 +2640,17 @@ describe('American Pipit (research/birds/motacillidae.md)', () => {
     it(`feedTogether, seed ${seed}: the flock walks across the field wagging and feeding, then flies up calling, circles and lands where it rose`, () => {
       const { birds, size } = traceBehavior(PIPIT, 'yard', 'feedTogether', seed);
       expect(birds.length).toBe(15);
-      const ways = birds.map(({ rows, pecks }, i) => {
+      const ways = birds.map(({ rows, pecks, takes }, i) => {
         const { up } = flushOf(rows);
         let land = up - 1;
         while (land > 0 && rows[land - 1].state === 'ground') land--;
         const feed = rows.slice(land, up);
         expect(pumps(feed) / (feed.length / 30), `bird ${i} pumps a second`).toBeGreaterThan(1.2);
         expect(pecks.length, `bird ${i} pecks`).toBeGreaterThanOrEqual(3);
+        // Each has an insect of its own: drawn as the bill comes down, at nearly every take.
+        const seen = takes.filter((k) => rows.some((r) => r.prey && r.t > k.t - 0.4 && r.t < k.t && Math.abs(r.prey[0] - k.x) < size * 0.3));
+        expect(seen.length / takes.length, `bird ${i}'s takes with an insect drawn`).toBeGreaterThan(0.9);
+        expect(rows.some((r) => r.prey && r.carry), `bird ${i}'s insect is gone from the ground once it is in the bill`).toBe(false);
         const way = rows[up - 1].x - feed[0].x;
         expect(Math.abs(way), `bird ${i} walks across`).toBeGreaterThan(size * 1.5);
         flushes(rows, `bird ${i}`, 1);
