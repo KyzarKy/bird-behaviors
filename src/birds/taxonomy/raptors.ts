@@ -389,7 +389,7 @@ export abstract class Circus extends Accipitridae {
   static override flight: Partial<FlightProfile> = { 
     cruiseSpeed: 10, power: 0.35, agility: 0.5, braking: 0.3, glide: 0.7, hover: 0.4, flapRate: 3.2, flapDuty: 0.3, cyclePeriod: 3,
     // Glides often, the wings in a shallow V, tilting and rocking on them [ADFG-H, MDC-H, ADW-H] (research/birds/accipitridae-2.md).
-    setWing: 0.42, teeter: 0.4, wingEase: 0.15,
+    setWing: 0.25, teeter: 0.4, wingEase: 0.15,
   };
   static override ecology: Partial<Ecology> = { perches: ['post', 'log', 'rock'], groundSpeed: 2.5 };
   static override look: Partial<Look> = { build: 0.4, headSize: 0.7, tailLength: 0.6, tailShape: 'square', wingSpan: 2.3, legLength: 0.3 };
@@ -421,7 +421,7 @@ export abstract class Circus extends Accipitridae {
     const mark = this.preySpot(this.groundSpot(this.pos.x + this.pose.facing * 10, 2));
     yield* this.alongside(this.flyTo({ x: mark.x, y: 8 }, { land: false, speed: 0.6 }), look, { after: true });
     yield* this.hoverFor(1.4, { aim: -1 });
-    yield* this.grab(mark, 2, { feet: 1.1, pitch: 0.2, neck: 0.3, head: -0.8, flap: 0.9 });
+    yield* this.grab(mark, 3, { pose: { pitch: 0.2, neck: 0.3, head: -0.8, flap: 0.6 }, mantle: 0.45, tear: { pitch: -0.6, neck: -1.6, head: -2.2, crouch: 0.3 } });
   }
 }
 

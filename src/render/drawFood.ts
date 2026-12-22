@@ -194,7 +194,8 @@ const BACK: Record<FoodKind, Draw> = {
   sandCritters: nothing,
   minnows: nothing,
   baitfish: nothing,
-  voles: nothing,
+  // Dune grass on the beach; the yard's lawn is already grass.
+  voles: (ctx, f, world) => BACK.grass(ctx, f, world),
 };
 
 export function drawFoodBack(ctx: Ctx, world: World) {

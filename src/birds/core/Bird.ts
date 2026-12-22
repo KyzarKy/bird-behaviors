@@ -2139,7 +2139,7 @@ export abstract class Bird {
   private easeWings(was: Pose, beating: boolean) {
     this.carryWings(was, beating);
     // Tipped with its near wing up, a rocking bird shows us its underside; with it down, its back.
-    if (this.flight.teeter) this.pose.bank = clamp(-2 * this.pose.wingTilt, -1, 1);
+    if (this.flight.teeter) this.pose.bank = clamp(-2.5 * this.pose.wingTilt, -1, 1);
   }
 
   private carryWings(was: Pose, beating: boolean) {
@@ -3745,19 +3745,23 @@ export abstract class Bird {
 
   /**
    * The catch at the end of a pounce, plunge, sally or stoop: the prey is
-   * startled as the hunter comes in, and the hunter takes it at `target`. `pose` is held on the way (feet thrust out).
+   * startled as the hunter comes in, and the hunter takes it at `target`. With `pose`, held on
+   * the way (legs let down), it comes down on its feet, the body going on from where it was in the air.
    */
   protected *strikeAt(target: Vec, { land = false, speed = 1.3, hold = 1.2, pose }: { land?: boolean; speed?: number; hold?: number; pose?: Partial<NumericPose> } = {}): Script {
     // At the animal it saw, if it saw one.
     target = this.takeLead() ?? target;
     this.startlePrey();
     this.aimAt(target);
-    if (land && pose?.feet) {
-      // Feet first: the talons, not the body, come down on it, and it is standing there.
-      const foot = this.billWith({ rotation: 0, roll: 0, ...pose }, { x: 0, y: 0 }, false, true);
-      yield* this.flyTo({ x: target.x - foot.x, y: target.y - foot.y }, { land: false, speed, hold: pose });
+    if (land && pose) {
+      // In the air `pos` is under the body, on the ground under the feet: a leg's length apart. It slows at the last.
+      const to = { x: target.x, y: target.y + this.frame.legFull };
+      const pace = () => clamp(Math.hypot(to.x - this.pos.x, to.y - this.pos.y) / (this.size * 0.4), 0.4, 1);
+      yield* this.flyTo(to, { land: false, speed, hold: pose, pace });
+      const { pitch, neck, head, flap } = this.pose;
       this.pos = { ...target };
       this.touchDown();
+      Object.assign(this.pose, { pitch, neck, head, flap, wings: 'open' });
     } else yield* this.flyTo(target, { land, speed, hold: pose });
     this.take(hold, target);
   }
@@ -4515,16 +4519,38 @@ export abstract class Bird {
     p.rotation = 0;
   }
 
-  /** Drop onto prey on the ground, mantle over it with wings spread, then tear at it. Hawks, owls and the harrier. `pose` is held on the way down (feet first). */
-  protected *grab(spot: Vec, bites = 2, pose?: Partial<NumericPose>): Script {
+  /**
+   * Drop onto prey on the ground, mantle over it with wings spread, then tear at it. Hawks, owls and the harrier.
+   * It comes down on its feet, `pose` held on the way. `mantle` is how the wings are then held (as `flap`), and `tear` the
+   * pose in which this bird's bill reaches the catch under its feet, for slow bites there (tearHeld) instead of pecks.
+   */
+  protected *grab(spot: Vec, bites = 2, { pose, mantle = -0.5, tear }: { pose?: Partial<NumericPose>; mantle?: number; tear?: Partial<NumericPose> } = {}): Script {
     spot = this.takeLead() ?? spot;
-    yield* this.strikeAt(spot, { land: true, speed: 0.9, hold: Infinity, pose });
+    yield* this.strikeAt(spot, { land: true, speed: 0.9, hold: Infinity, pose: { feet: this.legsDown, ...pose } });
     this.world.burst('dust', spot.x, 0, 4);
     this.pose.wings = 'open';
-    yield* this.poseTo({ crouch: 0.5, flap: -0.5 }, 0.15);
+    const { pitch, neck, head } = this.restingPose();
+    yield* this.poseTo({ pitch, neck, head, crouch: 0.5, flap: mantle }, 0.2);
     yield* this.wait(0.8);
     yield* this.relax();
-    yield* this.peck(bites, 0.9);
+    if (tear) yield* this.tearHeld(tear, bites);
+    else yield* this.peck(bites, 0.9);
+  }
+
+  /** The Pose.feet at which the legs hang as far below the body in the air as they are long standing. */
+  private get legsDown(): number {
+    const { b, legFull } = this.frame;
+    return clamp((legFull - b * 0.15) / (this.size * 0.34 - b * 0.4), 0, 1);
+  }
+
+  /** Bends to the catch in its feet, takes hold in the pose `at`, pulls and swallows, `bites` times. */
+  protected *tearHeld(at: Partial<NumericPose>, bites: number): Script {
+    for (let i = 0; i < bites; i++) {
+      yield* this.poseTo(at, 0.2);
+      yield* this.wait(0.35);
+      yield* this.relax(0.25);
+      yield* this.wait(0.3);
+    }
   }
 
   /**

@@ -1688,7 +1688,7 @@ const CLAIMS: Claim[] = [
         const passes = search.filter((r) => r.t > turns[0].t - 1.8 && r.t <= turns[1].t);
         expect(Math.max(...passes.map((r) => r.alt)), 'a few feet up').toBeLessThan(size);
         expect(Math.min(...passes.map((r) => r.alt)), 'clear of the grass').toBeGreaterThan(3);
-        const set = passes.filter((r) => Math.abs(r.flap - 0.42) < 0.01);
+        const set = passes.filter((r) => Math.abs(r.flap - 0.25) < 0.01);
         expect(set.length / passes.length, 'mostly gliding, wings set in the V').toBeGreaterThan(0.7);
         expect(rock(set.map((r) => r.wingTilt), 0.12), 'tips one way, then the other').toBeGreaterThanOrEqual(4);
         expect(Math.max(...set.map((r) => r.bank)), 'shows its underside').toBeGreaterThan(0.4);
@@ -1715,6 +1715,11 @@ const CLAIMS: Claim[] = [
         expect(Math.min(...drop.map((r) => r.foot[1])), 'and not through the ground').toBeGreaterThan(-0.5);
         expect(Math.abs(end.foot[0] - takes[0].x), 'onto the vole').toBeLessThan(1);
         expect(land.carry).toBe('vole');
+        // It comes to stand without a jump: the bill moves on no faster than in the drop.
+        expect(Math.hypot(land.bill[0] - end.bill[0], land.bill[1] - end.bill[1]), 'no snap at the landing').toBeLessThan(0.12 * size);
+        // Then it tears at the vole under its feet, again and again.
+        const at = rows.filter((r) => r.t > land.t && Math.hypot(r.bill[0] - r.x, r.bill[1]) < 0.2 * size);
+        expect(at.length / 30, 'seconds with the bill at the vole').toBeGreaterThan(0.9);
       },
     },
   ]),
