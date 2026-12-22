@@ -941,10 +941,10 @@ export abstract class Histrionicus extends Anatidae {
   // research/birds/anatidae.md: dives into the waves and pries prey from crevices [WCS, HWW], head-under feeding round weedy boulders [REG].
   override *forage(): Script {
     yield* this.toWater();
-    this.world.surfers.add(this);
+    this.world.surfers.set(this, 1);
     for (this.wanted of ['mussel', 'snail', 'crab'] as const) {
       // In a flock each works its own stretch of the ledge.
-      const dx = this.flock?.on ? this.rowSpot(70, 86, 0.4).x - this.pos.x : (this.pos.x > 78 ? -1 : 1) * rand(3, this.diveSpan);
+      const dx = this.flock?.on ? this.rowSpot(72, 88, 0.4).x - this.pos.x : (this.pos.x > 78 ? -1 : 1) * rand(3, this.diveSpan);
       yield* this.diveUnder(this.diveTime, dx, this.diveLeap);
       if (this.pose.carry) yield* this.swallow();
     }
@@ -961,8 +961,8 @@ export abstract class Histrionicus extends Anatidae {
     const i = birds.indexOf(this);
     const start = this.world.time;
     this.flock?.moveTo((LEDGE[0] + LEDGE[1]) / 2);
-    this.world.surfers.add(this);
-    const seat = this.rowSpot(LEDGE[0] + 1.5, LEDGE[1] - 1.5, 0.38, undefined, (LEDGE[0] + LEDGE[1]) / 2).x;
+    this.world.surfers.set(this, 1);
+    const seat = this.rowSpot(LEDGE[0] + 0.7, LEDGE[1] - 0.7, 0.45, undefined, (LEDGE[0] + LEDGE[1]) / 2).x;
     // The birds of this end, the first the one for the middle of the ledge.
     const left = Math.ceil(birds.length / 2);
     const [side, k, n] = i < left ? [-1, left - 1 - i, left] : [1, i - left, birds.length - left];
@@ -978,25 +978,27 @@ export abstract class Histrionicus extends Anatidae {
     this.world.surfers.delete(this);
     yield* until(7.5 + k * 1.1);
     yield* this.swimAcross(edge, 0, 1);
-    // Every other bird a little nearer us on the rock, so that each shows.
-    this.depthTo = i % 2 ? 0.08 * this.size : 0;
-    yield* this.clamberTo(seat, reefTop);
+    // In one row along the rock, each a shade nearer us than the one outside it.
+    const near = 0.35 + 0.08 * (n - k);
+    yield* this.clamberTo(seat, reefTop, 2.4, near);
+    // Round to face the water it came from, so every head is clear of the bird behind.
+    yield* this.wait(0.4);
+    this.pose.facing = side as 1 | -1;
     const rest = this.restingPose();
-    yield* this.poseTo({ crouch: 1, pitch: 0.05, neck: rest.neck - 0.3, neckExt: 0.6, puff: 0.3 }, 0.5);
+    yield* this.poseTo({ crouch: 1, pitch: 0.05, neck: rest.neck - 0.1, neckExt: 0.8 }, 0.5);
     // Now and then one of them raises its head for a look.
-    while (this.world.time < start + 22) {
+    while (this.world.time < start + 21) {
       yield* this.wait(rand(2, 5));
-      if (this.world.time > start + 20) break;
+      if (this.world.time > start + 19) break;
       yield* this.poseTo({ neck: rest.neck, neckExt: 1.1 }, 0.3);
       yield* this.wait(rand(0.6, 1.2));
-      yield* this.poseTo({ neck: rest.neck - 0.3, neckExt: 0.6 }, 0.4);
+      yield* this.poseTo({ neck: rest.neck - 0.1, neckExt: 0.8 }, 0.4);
     }
-    this.world.surfers.add(this);
-    // As the wave reaches its end of the ledge.
+    // The waves are back, higher now, and wash up the rock.
+    this.world.surfers.set(this, 1.6);
     yield* until(24.5 + (n - 1 - k) * 0.9);
-    this.depthTo = 0;
-    yield* this.poseTo({ crouch: 0.3, neck: rest.neck, neckExt: 1, puff: 0 }, 0.3);
-    yield* this.clamberTo(edge, reefTop, 3.4);
+    yield* this.poseTo({ crouch: 0.3, neck: rest.neck, neckExt: 1 }, 0.3);
+    yield* this.clamberTo(edge, reefTop, 3.4, near);
     yield* this.swimAcross(spot, 0, 1.5);
     yield* this.relax();
     yield* until(32);

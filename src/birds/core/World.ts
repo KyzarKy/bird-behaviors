@@ -155,7 +155,7 @@ export interface Hole extends Vec {
  * often, reaching `reach` units above the waterline. Over the reef each is seen coming in, `height` high, at `speed`
  * units a second (World.swell). No source gives a period or a length; these are ours.
  */
-export const WAVE = { up: 1.4, back: 1.5, every: 4.6, reach: 11, speed: 7, height: 1.3 };
+export const WAVE = { up: 1.4, back: 1.5, every: 4.6, reach: 11, speed: 9, height: 1.3 };
 
 /** How far from the bill a piece of food can be and still be taken. */
 const REACH = 4;
@@ -170,11 +170,13 @@ export class World {
   holes: Hole[] = [];
   /** Birds feeding right now. While any is, no peeks start, so none shows beside the animal one is after. */
   feeders = new Set<Bird>();
-  /** Birds working the wave edge: while any is, waves run up the beach. Drawn only; the waterline birds wade from stays put. */
-  surfers = new Set<Bird>();
+  /** Birds working the wave edge: while any is, waves run up the beach. Drawn only; the waterline birds wade from stays put. The number is how high it wants the waves over the reef (1 the usual). */
+  surfers = new Map<Bird, number>();
   /** 0 calm .. 1 waves running in full, and seconds into the wave now on the beach (see WAVE). */
   surf = 0;
   waveTime = 0;
+  /** How high the waves over the reef are now, against WAVE.height. */
+  seas = 1;
   /** x of the front of the wave now: at the waterline between waves, up to WAVE.reach above it. */
   get wash(): number {
     const t = this.waveTime;
@@ -194,7 +196,7 @@ export class World {
     if (from === undefined || x <= from || this.surf <= 0 || !this.site('reef')) return 0;
     const at = this.crest;
     const grown = Math.min(1, (from + WAVE.speed * WAVE.every - at) / 8, (at - from) / 3);
-    return WAVE.height * this.surf * grown * Math.exp(-(((x - at) / (x < at ? 1.6 : 3.5)) ** 2));
+    return WAVE.height * this.seas * this.surf * grown * Math.exp(-(((x - at) / (x < at ? 1.6 : 3.5)) ** 2));
   }
   get feeding(): boolean {
     return this.feeders.size > 0;
@@ -289,10 +291,11 @@ export class World {
     recorder.frame(this);
     this.time += dt;
     this.surf = Math.max(0, Math.min(1, this.surf + (this.surfers.size ? dt : -dt)));
+    if (this.surfers.size) this.seas += Math.max(-dt, Math.min(dt, Math.max(...this.surfers.values()) - this.seas));
     const crest = this.crest;
     this.waveTime = this.surf > 0 ? (this.waveTime + dt) % WAVE.every : 0;
     // The wave breaks on the seaward end of the ledge.
-    if (this.surf > 0.5 && crest > LEDGE[1] - 1 && this.crest <= LEDGE[1] - 1 && this.site('reef')) this.spout(LEDGE[1] - 1, 4, 45, 5);
+    if (this.surf > 0.5 && crest > LEDGE[1] - 1 && this.crest <= LEDGE[1] - 1 && this.site('reef')) this.spout(LEDGE[1] - 1, 4 * this.seas, 45 * this.seas, 5 * this.seas);
     for (const f of this.food) f.away = Math.max(0, Math.min(1, f.away + (f.flushed ? dt / 1.2 : -dt / 2)));
     if (this.peek && !this.peek.held && (this.peek.t += dt) > this.peek.seconds) this.peek = null;
     if (!this.feeding && (this.nextPeek -= dt) <= 0) {

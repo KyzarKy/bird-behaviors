@@ -203,11 +203,14 @@ export function drawForeground(ctx: Ctx, world: World) {
     ctx.lineTo(STAGE.width, 0);
     ctx.fill();
     const high = world.swell(at + 0.01);
-    if (high > 0.1) for (let i = 0; i < 9; i++) dot(ctx, '#ffffff', (0.36 - i * 0.02) * Math.min(1, high), at - 1 + i * 0.35, world.swell(at - 1 + i * 0.35) + (i % 2) * 0.12);
-    for (let x = 68; x < 92; x += 0.6) {
+    const big = world.seas;
+    if (high > 0.1) for (let i = 0; i < 9; i++) dot(ctx, '#ffffff', (0.36 - i * 0.02) * big * Math.min(1, high), at - 1 + i * 0.35 * big, world.swell(at - 1 + i * 0.35 * big) + (i % 2) * 0.12);
+    // Up the rock as far as the wave is high, a band of foam from the waterline to there.
+    for (let x = 70; x < 94; x += 0.6) {
       const rock = reefTop(x);
       const wash = world.swell(x) * 1.3;
-      if (rock > -0.3 && wash > 0.25) dot(ctx, 'rgba(255,255,255,0.85)', 0.3 + 0.15 * Math.sin(x * 9), x, Math.min(rock, wash) + 0.1);
+      if (rock > -0.3 && wash > 0.25)
+        for (let y = Math.min(rock, wash) + 0.1; y > 0; y -= 0.55) dot(ctx, 'rgba(255,255,255,0.8)', (0.3 + 0.15 * Math.sin(x * 9 + y * 5)) * big, x, y);
     }
   }
 

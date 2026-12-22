@@ -109,16 +109,25 @@ export const STAND: { x: [number, number]; h: number; stalks: Vec[] } = { x: [17
 
 /**
  * Rocks in the surf at low tide, on show for the birds that eat `reef`: half ellipses standing on the seabed, each at x,
- * `r` across to either side and up to `top`. The first two are low and weedy, for a duck with just its head under; the
- * rest are one ledge with its top out of the water.
+ * `r` across to either side and up to `top`. The first two are weedy boulders just under the surface, for a duck with
+ * just its head under; the rest are one ledge with its top out of the water, a pile of STONES below that.
  */
 const ROCK = (x: number, r: number, top: number) => ({ x, r, top, foot: -0.3 * (x - 58) });
-export const REEF = [ROCK(64.9, 1.7, -1.2), ROCK(67.4, 1.6, -1.35), ROCK(73, 5.5, 1.5), ROCK(79.5, 9, 2.3), ROCK(85, 8.3, 1.3)];
+export const REEF = [ROCK(65.8, 2, -0.8), ROCK(70, 2.2, -0.9), ROCK(77, 9, 1.6), ROCK(81.5, 9, 1.9), ROCK(86.2, 8.5, 1.6)];
 /** Height of the top of the reef at x, -Infinity off it. */
 export const reefTop = (x: number) =>
   Math.max(...REEF.map((o) => (Math.abs(x - o.x) < o.r ? o.foot + (o.top - o.foot) * Math.sqrt(1 - ((x - o.x) / o.r) ** 2) : -Infinity)));
 /** The stretch of the reef that is out of the water. */
-export const LEDGE: [number, number] = [69.4, 89];
+export const LEDGE: [number, number] = [71.4, 90.8];
+/** The gaps between the stones the ledge is piled up of under water, uneven courses of them at each y: where the prey sits. */
+const COURSES = [-1.2, -2.4, -3.6, -4.8, -6, -7.2, -8.4].map((y, k) => ({
+  y,
+  gaps: Array.from({ length: 13 }, (_, i) => 68.3 + (k % 2) * 1.1 + i * 2.2 + (((i * 5 + k * 3) % 7) - 3) * 0.17),
+}));
+/** The stones themselves, ellipses `rx` by `ry` round their middles, each filling the course from one gap to the next. */
+export const STONES = COURSES.flatMap(({ y, gaps }, k) =>
+  gaps.slice(1).map((to, i) => ({ x: (gaps[i] + to) / 2, y: y + (((i * 3 + k) % 5) - 2) * 0.07, rx: (to - gaps[i]) / 2 - 0.12, ry: 0.5 + ((i * 5 + k) % 4) * 0.06 })),
+);
 
 /** A piece of food drawn in place; `item` is what a bird holds after taking it, if not its food's usual (FoodSpec.item). */
 export type Piece = Vec & { item?: Item };
@@ -273,16 +282,16 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     // Mussels and clams on the bottom from the shallows out to the deep water, for the diving ducks: a Bufflehead
     // works the inner end, a Long-tailed Duck the outer.
     shellfish: { x: [62, 92], y: -5.6, spread: 4.6, onBottom: true, units: along(16, 62, 92, 0.35) },
-    // In the crevices of the ledge, all the way under, and on top of the two weedy boulders inshore of it.
+    // In the gaps between the ledge's stones, all the way under, and on the faces of the two weedy boulders inshore of it.
     reef: {
-      x: [64, 85],
+      x: [64, 89],
       y: -3,
-      spread: 1.6,
+      spread: 1.9,
       units: [
-        ...Array.from({ length: 18 }, (_, i) => ({ x: 70.4 + i * 0.8, y: Math.max(-2.6 - ((i * 5) % 7) * 0.3, -0.3 * (12.4 + i * 0.8) + 0.6), item: REEF_ITEMS[i % 3] })),
-        // In the weed along the top of the ledge's sides, where a flock has room.
-        ...Array.from({ length: 18 }, (_, i) => ({ x: 70.8 + i * 0.8, y: -1.6, item: REEF_ITEMS[i % 2] })),
-        ...[64.2, 64.9, 65.6, 66.8, 67.4, 67.9].map((x, i) => ({ x, y: reefTop(x) + 0.05, item: REEF_ITEMS[i % 2] })),
+        ...COURSES.slice(1, 4).flatMap(({ y, gaps }, k) =>
+          gaps.map((x, i) => ({ x, y, item: REEF_ITEMS[(i + k) % 3] })).filter((u) => u.x > 72 && u.x < 89 && y > -0.3 * (u.x - 58) + 0.9),
+        ),
+        ...[[64.9, -1.75], [65.8, -2.1], [66.4, -2.3], [69, -2.05], [69.8, -2.4], [70.3, -2.2]].map(([x, y], i) => ({ x, y, item: REEF_ITEMS[i % 2] })),
       ],
     },
     // Clusters at the foot of the rocks, clear of the wrack line so they can be seen.

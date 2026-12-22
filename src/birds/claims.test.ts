@@ -3729,15 +3729,18 @@ describe('Harlequin Duck', () => {
         caught.push(rows[took].carry);
         const [bx, by] = rows[took].bill;
         expect(by, 'on the rock, not above it').toBeLessThan(reefTop(bx));
-        // Prying: the head wrenches both ways, the bill hardly leaving the crevice.
-        const pry = rows.slice(took - 21, took);
-        expect(Math.max(...pry.map((r) => r.head)) - Math.min(...pry.map((r) => r.head)), 'wrenches at it').toBeGreaterThan(0.6);
+        const gaps = FOOD_SITES.beach.reef!.units!;
+        expect(Math.min(...gaps.map((u) => Math.hypot(u.x - bx, u.y - by))), 'in a gap between the stones').toBeLessThan(0.6);
+        // Prying: the whole body levers both ways, the bill hardly leaving the crevice.
+        const pry = rows.slice(took - 26, took);
+        for (const of of ['head', 'pitch'] as const) expect(Math.max(...pry.map((r) => r[of])) - Math.min(...pry.map((r) => r[of])), `wrenches at it (${of})`).toBeGreaterThan(0.55);
         expect(Math.max(...pry.map((r) => Math.hypot(r.bill[0] - bx, r.bill[1] - by))) / size, 'at the crevice').toBeLessThan(0.2);
         // Up fast, on up past its waterline, and rocking to rest, the catch in its bill.
         expect((rows[up - 1].y - rows[up - 4].y) * 10, 'units a second as it breaks the surface').toBeGreaterThan(5);
         const bob = rows.slice(up, up + 36);
         expect(Math.max(...bob.map((r) => r.heave)) / size, 'pops up').toBeGreaterThan(0.08);
         expect(Math.min(...bob.map((r) => r.heave)), 'and down again').toBeLessThan(-0.1);
+        expect(Math.max(...bob.map((r) => r.keel - r.swell)), 'never clear of the water').toBeLessThan(-0.1);
         expect(bob.every((r) => r.carry)).toBe(true);
         if (k === dives.length - 1) {
           const after = rows.slice(up + 40);
@@ -3747,10 +3750,13 @@ describe('Harlequin Duck', () => {
             const r = after.find((o) => o.t >= q.t)!;
             expect(r.state, 'afloat').toBe('afloat');
             expect(Math.abs(r.pitch), 'level, not tipped up').toBeLessThan(0.2);
-            expect(Math.min(...REEF.slice(0, 2).map((o) => Math.abs(o.x - q.x))), 'at a weedy boulder').toBeLessThan(2.2);
+            expect(Math.min(...REEF.slice(0, 2).map((o) => Math.abs(o.x - q.x))), 'at a weedy boulder').toBeLessThan(1.5);
+            expect(r.crown, 'its whole head under').toBeLessThan(r.swell - 0.15);
+            const peck = after.filter((o) => Math.abs(o.t - q.t) < 0.5).map((o) => o.head);
+            expect(Math.max(...peck) - Math.min(...peck), 'dips to it').toBeGreaterThan(0.5);
             expect(q.gap / size, 'the bill on it').toBeLessThan(0.1);
           }
-          const swims = after.filter((r) => r.bill[1] < r.swell - 0.3 && r.speed > 1);
+          const swims = after.filter((r) => r.crown < r.swell && r.speed > 1);
           expect(swims.length / 30, 'seconds swimming with its head under').toBeGreaterThan(1);
         }
       }
@@ -3763,8 +3769,11 @@ describe('Harlequin Duck', () => {
       expect(birds.length).toBeLessThanOrEqual(8);
       const waves = birds[0].rows.map((r) => r.wash !== null);
       expect(waves[60], 'waves wash the rocks first').toBe(true);
+      const high = (rows: Row[]) => Math.max(...rows.map((r) => r.swell));
       const calm = waves.findIndex((w, i) => i > 60 && !w);
       const back = waves.findIndex((w, i) => i > calm && w);
+      const lifted = (from: number, to?: number) => Math.max(...birds.map((b) => high(b.rows.slice(from, to))));
+      expect(lifted(back) / lifted(0, calm), 'higher when they return').toBeGreaterThan(1.4);
       const onRock = (r: Row) => r.state === 'perch' && Math.abs(r.y - reefTop(r.x)) < 0.05;
       for (const { rows } of birds) {
         expect(rows.some((r) => r.state === 'air'), 'climbs, never flies').toBe(false);
@@ -3785,6 +3794,8 @@ describe('Harlequin Duck', () => {
       const gaps = xs.slice(1).map((x, i) => (x - xs[i]) / size);
       expect(Math.min(...gaps)).toBeGreaterThanOrEqual(MIN_GAP);
       expect(Math.max(...gaps), 'huddled').toBeLessThan(0.5);
+      const heads = birds.map((b) => b.rows[k].bill[0]).sort((a, b) => a - b);
+      expect(Math.min(...heads.slice(1).map((x, i) => (x - heads[i]) / size)), 'every head clear of the next').toBeGreaterThan(0.25);
     });
   }
 
