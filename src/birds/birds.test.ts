@@ -1095,6 +1095,19 @@ describe('food in the scene', () => {
     }
   });
 
+  // In water shallower than the school swims, a fish that showed used to lie under the seabed, so a loon's chase began
+  // with the fish jumping up out of it.
+  it('shows a baitfish in the water, not under the bottom', () => {
+    const world = new World(HABITATS.beach);
+    world.stock(['baitfish']);
+    const { x, y } = world.food.find((f) => f.kind === 'baitfish')!.site;
+    for (let at = x[0]; at <= x[1]; at += 0.5) {
+      const s = peekSpot({ kind: 'baitfish', x: at, y, t: 1, seconds: 2 }, world.habitat);
+      expect(s.y, `at ${at}`).toBeGreaterThan(world.floorY(at) + 0.5);
+      expect(s.y, `at ${at}`).toBeLessThan(-0.8);
+    }
+  });
+
   it('puts back what a bird took once its behavior is over', () => {
     const world = new World(HABITATS.yard);
     const berries = world.food.find((f) => f.kind === 'berries')!;
