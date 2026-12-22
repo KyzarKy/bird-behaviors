@@ -91,6 +91,8 @@ export interface Ecology {
   groundSpeed: number;
   /** Pigeon-style head thrust while walking. */
   headBob: boolean;
+  /** How far the tail is pumped down and up, in radians either way, all the while it is on the ground (see Bird.wagTail): pipits and wagtails. Unset: it isn't. */
+  tailWag?: number;
   /**
    * Other scenes it turns up in, each with the most it is ever seen there
    * (0..3, as in `presence`). Its own `habitat` always counts as 3.
@@ -161,6 +163,8 @@ export interface Look {
   tail: string;
   /** A pale band across the end of the tail (a Band-tailed Pigeon's), widest when the tail is spread. Unset: none. */
   tailBand?: string;
+  /** The outer tail feathers, down both edges of the tail (a pipit's white), widest when the tail is spread. Unset: like the rest. */
+  tailEdge?: string;
   beak: string;
   legs: string;
   eye: string;

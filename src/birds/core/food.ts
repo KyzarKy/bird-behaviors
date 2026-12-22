@@ -23,6 +23,7 @@ export type FoodKind =
   | 'worms'
   | 'ants'
   | 'grassBugs'
+  | 'fieldBugs'
   | 'litterBugs'
   | 'barkBugs'
   | 'galls'
@@ -66,6 +67,7 @@ export const FOODS: Record<FoodKind, FoodSpec> = {
   worms: { item: 'worm', hidden: true },
   ants: { item: 'insect', hidden: true },
   grassBugs: { item: 'grasshopper', hidden: true },
+  fieldBugs: { item: 'insect', hidden: true },
   litterBugs: { item: 'insect', hidden: true },
   barkBugs: { item: 'insect', hidden: true },
   // The gall is drawn on its stem and stays there; the bird digs out the larva inside.
@@ -182,6 +184,9 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     worms: { x: [14, 44], y: 0 },
     ants: { x: [24, 27], y: 0 },
     grassBugs: { x: [15, 30], y: 0 },
+    // All over the open lawn, room for a whole flock of pipits to walk across (research/birds/motacillidae.md). A food of its
+    // own, so the birds that take grassBugs stay where they are.
+    fieldBugs: { x: [5, 43], y: 0 },
     litterBugs: { x: [60, 73], y: 0 },
     barkBugs: { x: [0, 100], y: 15, onBark: true },
     // Ball galls part way up a clump of last year's goldenrod stalks, in the weed patch by the snag (the Downy's).

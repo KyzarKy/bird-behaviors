@@ -18,6 +18,9 @@ const SHARE_GAP = 0.6;
  */
 export const MIN_GAP = 0.25;
 
+/** Seconds a wagging tail takes to go down, up and back (see Bird.wagTail). No source gives a rate; this one reads as a pump, not a quiver. */
+const WAG_SECONDS = 0.36;
+
 /** Out of sight past an edge of the scene. */
 const offStage = (b: Bird) => b.pos.x < -10 || b.pos.x > STAGE.width + 10;
 /** Wingbeats up to this rate are drawn at their real speed: at 60 frames a second each beat still gets six frames. */
@@ -292,6 +295,10 @@ export abstract class Bird {
   private aim: Vec | null = null;
   /** Where a bird of a rolling flock is walking to (see rollAcross). */
   private walkingTo: number | null = null;
+  /** How many times it has waited for its flock in the running behavior (see regroup). */
+  private met = 0;
+  /** The tail wag (see wagTail): seconds into the present pump (below 0, the pause before it) and pumps left till the next pause. */
+  private wag = { t: 0, left: 3 };
 
   /**
    * `stock` false is a bird that only plays a part in another's behavior, such as the tern a jaeger robs: it leaves the scene's food alone.
@@ -342,6 +349,7 @@ export abstract class Bird {
     this.world.restore(this);
     this.dismiss();
     this.rim = null;
+    this.met = 0;
     this.current = this.last = key;
     this.aim = null;
     this.walkingTo = null;
@@ -546,6 +554,7 @@ export abstract class Bird {
     if (this.turn) this.pose.facing = this.turn.to;
     const done = this.script.next(dt).done;
     this.rollOver(dt);
+    if (this.ecology.tailWag) this.wagTail(dt, this.ecology.tailWag);
     if (done) {
       this.world.feeders.delete(this);
       if (this.current) {
@@ -597,6 +606,26 @@ export abstract class Bird {
     this.lastFacing = p.facing;
     this.wasAirborne = this.airborne;
   }
+  /**
+   * A species with `ecology.tailWag` pumps its tail down and then up again and again whenever it is on the ground,
+   * standing or walking, with only a short, uneven pause now and then. Off the ground the tail goes back to rest.
+   */
+  private wagTail(dt: number, reach: number): void {
+    const p = this.pose;
+    const rest = this.look.tailCock;
+    if (!this.onGround) {
+      p.tailAngle += clamp(rest - p.tailAngle, -4 * dt, 4 * dt);
+      this.wag.t = 0;
+      return;
+    }
+    const w = this.wag;
+    w.t += dt;
+    if (w.t >= WAG_SECONDS) {
+      w.t = 0;
+      if (--w.left <= 0) [w.t, w.left] = [-rand(0.1, 0.35), Math.ceil(rand(2, 6))];
+    }
+    p.tailAngle = rest - reach * Math.sin((Math.max(0, w.t) / WAG_SECONDS) * TAU);
+  }
   /** How long a roll-over takes (see rollOver). */
   static readonly TURN_SECONDS = 0.3;
   private turn: { to: 1 | -1; elapsed: number; roll: number } | null = null;
@@ -646,8 +675,9 @@ export abstract class Bird {
    * so the flock rolls along the food in one direction until its front reaches the far end. `spacing` is body lengths
    * between neighbours walking, `landing` how far in front of the leading bird a leap comes down.
    * `step(true)` may take the one hidden animal the scene draws, so only the bird that leads gets true.
+   * With `leaps` false nobody flies: the whole flock walks across, `stride` body lengths at a time (at most).
    */
-  protected *rollAcross(step: (find: boolean) => Script, spacing = 0.55, landing = 0.8): Script {
+  protected *rollAcross(step: (find: boolean) => Script, spacing = 0.55, landing = 0.8, { leaps = true, stride = 0.4 }: { leaps?: boolean; stride?: number } = {}): Script {
     const f = this.flock;
     if (!f) return;
     const size = Math.max(...f.birds.map((o) => o.size));
@@ -686,7 +716,7 @@ export abstract class Bird {
       const front = Math.max(...at);
       if (front + ahead > end * dir) break;
       // One leap at a time, the next bird going once the last is down.
-      if (this.pos.x * dir <= Math.min(...at) + g * 0.3 && !f.birds.some((o) => o !== this && o.airborne)) {
+      if (leaps && this.pos.x * dir <= Math.min(...at) + g * 0.3 && !f.birds.some((o) => o !== this && o.airborne)) {
         // Up over the backs of the rest (higher than a bird stands), along, and down in front of the leader, wherever
         // it has walked to meanwhile.
         this.claim = { x: Math.min(front + ahead, end * dir) * dir, y: 0 };
@@ -703,9 +733,9 @@ export abstract class Bird {
         // (past the leader, over its landing spot): one still on its way lands in front of wherever the leader got to.
         const next = Math.min(...f.birds.filter((o) => o.onGround && o.pos.x * dir > this.pos.x * dir + 0.01).map((o) => o.pos.x * dir), Infinity);
         const down = f.birds.filter((o) => o.airborne && o.claim?.y === 0 && Math.abs(o.pos.x - o.claim.x) <= ahead * 1.05).map((o) => o.claim!.x * dir - ahead);
-        const x = Math.min(this.pos.x * dir + rand(0.25, 0.4) * size, next - g, end * dir - ahead, ...down) * dir;
+        const x = Math.min(this.pos.x * dir + rand(0.625, 1) * stride * size, next - g, end * dir - ahead, ...down) * dir;
         // In a big flock on a short strip the leader feeds where it is and only the leaps take the front on.
-        if ((x - this.pos.x) * dir > 0.2 && (next < Infinity || ahead >= size * landing)) {
+        if ((x - this.pos.x) * dir > 0.2 && (!leaps || next < Infinity || ahead >= size * landing)) {
           // Where it is going, for a leaper to land in front of.
           this.walkingTo = x;
           yield* this.moveOnGround(x);
@@ -839,6 +869,47 @@ export abstract class Bird {
   /** How this bird feeds when the whole flock feeds together (see feedTogether): its own forage, unless that needs a partner. */
   protected feedInFlock(): Script {
     return this.forage();
+  }
+
+  /** Waits, 10 s at most, until every bird of the flock doing this behavior has got to this point of it too. */
+  protected *regroup(): Script {
+    const n = ++this.met;
+    for (let t = 0; t < 10 && this.group.some((b) => b.current === this.current && b.met < n); ) t += yield;
+  }
+
+  /**
+   * Flushed off the ground: a call, a spring into the air, off in the species' own flight to a place `out` from here,
+   * round in a circle and a half and more, `height` up, and back down in steps, level between drops, to land where it rose.
+   * A flock goes up one after another within a moment and circles together, each bird keeping its own side of the flock.
+   */
+  protected *flushAndReturn({ out = 28, height = 15, radius = 8, steps = 3 }: { out?: number; height?: number; radius?: number; steps?: number } = {}): Script {
+    const home = { ...this.pos };
+    const box = this.box;
+    const mates = this.group.length > 1;
+    const c = mates && this.flock ? this.flock.center().x : home.x;
+    const dir = (box ? c > (box.x[0] + box.x[1]) / 2 : c > this.mid) ? -1 : 1;
+    // Its own place in the flock, kept small enough that the whole flock circles as one.
+    const own = mates ? { x: (home.x - c) * 0.5, y: rand(-3, 3) } : { x: 0, y: 0 };
+    const top = Math.min(height, (box?.y[1] ?? this.sky) - 6) + own.y;
+    yield* this.wait(this.stagger);
+    // The notes come just before it takes wing. In a flock a few of the calls are written out, not one over another.
+    if (!mates || (this.flock?.station(this).rank ?? 0) < 2) this.say(this.ecology.call, 1.6);
+    yield* this.poseTo({ beakOpen: 1, crouch: 0.4 }, 0.1);
+    yield* this.poseTo({ beakOpen: 0 }, 0.1);
+    yield* this.flyTo({ x: this.within(home.x + dir * 3, 3), y: 8 }, { land: false, speed: 1.2 });
+    const mid = this.within(c + dir * out + own.x, radius + 3);
+    const w = this.cruise * 0.8 / radius;
+    yield* this.soarCircles((1.75 * TAU) / w, { x: mid, y: top }, radius, { rise: 0, flapping: true, from: -dir as 1 | -1 });
+    const from = { ...this.pos };
+    for (let i = 1; i < steps; i++) {
+      const y = from.y * (1 - i / steps);
+      const at = (k: number) => from.x + (home.x - from.x) * k;
+      // Down a step, then on level.
+      yield* this.flyTo({ x: at((i - 0.65) / steps), y }, { land: false, speed: 0.7 });
+      yield* this.flyTo({ x: at(i / steps), y }, { land: false, speed: 0.7 });
+    }
+    yield* this.flyTo(home, { ease: true, speed: 0.8 });
+    yield* this.relax();
   }
 
   /** Waits, 10 s at most, until every bird of the flock is out of sight past an edge. */
@@ -1666,6 +1737,10 @@ export abstract class Bird {
     const y0 = this.pos.y;
     const p = this.pose;
     let angle = from < 0 ? 0 : Math.PI;
+    // A bird that flies in bounds keeps bounding as it circles: up while it flaps, down with its wings shut.
+    const bounds = flapping && f.restPose === 'folded' && f.flapDuty < 1;
+    let bob = 0;
+    let vy = 0;
     for (let t = 0; t < seconds; ) {
       const dt = yield;
       t += dt;
@@ -1675,6 +1750,12 @@ export abstract class Bird {
       this.pos.x = clamp(center.x - radius * Math.cos(angle), 1, 99);
       // Climbing in the thermal, as high as the scene allows, or the top of the box in a flock.
       this.pos.y = Math.min(Math.max(y0, Math.min(box ? box.y[1] : this.sky, y0 + rise)), y0 + t * 0.9 * f.glide);
+      const beat = !bounds || (this.flightClock % f.cyclePeriod) / f.cyclePeriod < f.flapDuty;
+      if (bounds) {
+        vy += clamp((beat ? (10 * (1 - f.flapDuty)) / f.flapDuty : -10) - bob * 2 - vy, -80 * dt, 80 * dt);
+        bob += vy * dt;
+        this.pos.y += bob;
+      }
       // Round the far and near sides of the circle it flies toward or away from us, so it is seen edge-on there,
       // narrowest as it heads straight at us or away, and turns to face the other way at that moment (see rollOver).
       const across = Math.sin(angle);
@@ -1683,8 +1764,8 @@ export abstract class Bird {
       // (a facing it came in with the other way turns over in rollOver).
       const edge = 1.45 * Math.max(0, 1 - Math.abs(across) / 0.5) * Math.min(1, t / Bird.TURN_SECONDS);
       p.roll = 0;
-      p.wings = 'open';
-      p.pitch = 0.05;
+      p.wings = beat ? 'open' : 'folded';
+      p.pitch = 0.05 + (bounds ? 0.7 * Math.atan2(vy, Math.max(4, Math.abs(this.vel.x))) : 0);
       p.neck = 0.25;
       const flapNow = flapping || (f.glide < 0.7 && t % 3 < 0.7);
       if (flapNow) {

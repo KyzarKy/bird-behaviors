@@ -153,6 +153,7 @@ const BACK: Record<FoodKind, Draw> = {
   },
   worms: nothing,
   grassBugs: nothing,
+  fieldBugs: nothing,
   litterBugs: nothing,
   barkBugs: nothing,
   leafBugs: nothing,
@@ -273,6 +274,9 @@ export const PEEKS: Partial<Record<FoodKind, PeekDraw>> = {
     ctx.scale(t < 0.5 ? 1 : -1, 1);
     beetle(ctx, t);
   },
+  fieldBugs(ctx, p, t, world) {
+    PEEKS.litterBugs!(ctx, p, t, world);
+  },
   barkBugs(ctx, p, t, world) {
     // An ant climbs the trunk where the food is.
     const s = peekSpot(p, world.habitat);
@@ -368,6 +372,9 @@ export const PREY: Partial<Record<FoodKind, PreyDraw>> = {
     ctx.translate(Math.sin(time * 2) * 0.3, 0.12);
     ctx.scale(2, 2);
     beetle(ctx, time);
+  },
+  fieldBugs(ctx, time) {
+    PREY.litterBugs!(ctx, time);
   },
   barkBugs(ctx, time) {
     ctx.translate(0, Math.sin(time) * 0.3);

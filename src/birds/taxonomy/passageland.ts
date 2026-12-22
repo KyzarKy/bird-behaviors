@@ -753,43 +753,54 @@ export abstract class Motacillidae extends Passeriformes {
     rank: 'family',
     name: 'Motacillidae',
     common: 'Pipits and wagtails',
-    note: 'Slim, long-tailed ground birds that walk instead of hopping and keep the tail moving. They flush with a thin call and fly in a deep, bounding undulation.',
+    note: 'Slim, long-tailed ground birds that walk instead of hopping and keep the tail moving. They call as they flush and fly in an undulating line.',
   };
 
-  static override ecology: Partial<Ecology> = { flockSize: 10, perches: ['post', 'shrub'], gait: 'walk', groundSpeed: 5, posture: 0.2 };
+  static override ecology: Partial<Ecology> = { flockSize: 10, perches: ['post', 'shrub'], gait: 'walk', groundSpeed: 5, posture: 0.2, headBob: true, tailWag: 0.3 };
   static override look: Partial<Look> = { build: 0.45, headSize: 0.9, legLength: 0.2, tailLength: 0.7, beakShape: 'thin', beakLength: 0.6 };
 
   static override behaviors: BehaviorTable<Motacillidae> = {
     forage: {
-      eats: 'grassBugs',
+      eats: { yard: 'fieldBugs', beach: 'grassBugs' },
       label: 'Walk, bobbing the tail',
-      cue: 'Walks in short, quick steps picking up grasshoppers and other insects, and every few steps pumps the tail up and down. A sparrow hops and does not bob. A spotted sandpiper bobs the rear half of the body, a pipit only the tail.',
+      cue: 'Walks over open ground, nodding the head and wagging the tail down and up almost without pause, whether walking or standing. It scans for insects, pecks them up, and at times runs at one before it strikes.',
     },
     feedTogether: {
-      eats: 'grassBugs',
+      eats: { yard: 'fieldBugs', beach: 'grassBugs' },
       label: 'Feed as a flock',
-      cue: 'A loose flock walks across a field or beach together, bobbing their tails and picking up insects, then flushes all at once, calling, and circles before landing again.',
+      cue: 'A flock walks across a field or beach, wagging their tails and picking up insects. Flushed, the birds fly up calling, circle around, and come back down in steps to land near where they rose.',
       feeding: true,
       flock: true,
       weight: 2,
     },
   };
 
-  override forage(): Script {
-    return this.tailBob();
-  }
-
-  *tailBob(): Script {
+  /** Walks, stops to scan, and pecks; on the second round it sees one farther off and runs the last of the way. The tail wags all along (ecology.tailWag). */
+  override *forage(): Script {
     yield* this.toGround(10);
     for (let i = 0; i < 4; i++) {
-      yield* this.moveOnGround(this.foodSpot(5).x);
-      for (let j = 0; j < 3; j++) {
-        yield* this.poseTo({ tailAngle: this.look.tailCock + 0.5 }, 0.1);
-        yield* this.poseTo({ tailAngle: this.look.tailCock - 0.1 }, 0.1);
+      const run = this.size * 1.6;
+      let x = this.foodSpot(7).x;
+      if (i === 1) for (let k = 0; k < 12 && Math.abs(x - this.pos.x) < run + 2; k++) x = this.foodSpot(18).x;
+      if (i === 1) {
+        const dir = Math.sign(x - this.pos.x);
+        if (Math.abs(x - this.pos.x) > run) yield* this.moveOnGround(x - dir * run);
+        yield* this.wait(0.3);
+        yield* this.moveOnGround(x, 3);
+      } else {
+        yield* this.moveOnGround(x);
+        yield* this.lookAround(rand(0.6, 1));
       }
       yield* this.peck(1);
     }
     yield* this.relax();
+  }
+
+  /** Across the field on foot together, then up, round and back down (research/birds/motacillidae.md). */
+  protected override *feedInFlock(): Script {
+    yield* this.rollAcross(() => this.peck(1), 0.3, 0.8, { leaps: false, stride: 0.7 });
+    yield* this.regroup();
+    yield* this.flushAndReturn();
   }
 }
 
@@ -798,7 +809,7 @@ export abstract class Anthus extends Motacillidae {
     rank: 'genus',
     name: 'Anthus',
     common: 'Pipits',
-    note: 'Streaked, buff-brown birds of open ground, tundra and shorelines. In winter they gather in small flocks on bare fields.',
+    note: 'Streaked, buff-brown birds of open ground, tundra and shorelines. Outside the breeding season they feed in flocks on bare fields.',
   };
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 10, flapRate: 11, flapDuty: 0.55, cyclePeriod: 0.8 };
@@ -806,17 +817,19 @@ export abstract class Anthus extends Motacillidae {
   static override behaviors: BehaviorTable<Anthus> = {
     flushCalling: {
       label: 'Flush, calling',
-      cue: 'Flies up from underfoot with a thin pi-pit and goes off in a deep, bouncing line. The bird often circles high and drops back down some way off.',
+      cue: 'Calls a sharp pi-pit and springs into the air, flashing the white edges of its tail, then goes off in a bouncing line. It circles around and comes back down in steps, often to almost the same spot it rose from.',
     },
   };
 
   *flushCalling(): Script {
     yield* this.toGround(8);
     yield* this.lookAround(1);
-    this.say(this.ecology.call, 1.4);
-    const dir = this.inward;
-    yield* this.flyTo(this.groundSpot(this.pos.x + dir * 25, 4), { speed: 1.2 });
-    yield* this.relax();
+    yield* this.flushAndReturn();
+  }
+
+  /** The tail is spread as it rises, so the white outer feathers flash, and closes once it is away. */
+  protected override adjustFlightPose() {
+    this.pose.tailFan = clamp((1 - this.airTime) / 0.3, 0, 1);
   }
 }
 
@@ -845,6 +858,7 @@ export class AmericanPipit extends Anthus {
     wing: '#6a5e50',
     wingBar: '#d8cdb8',
     tail: '#5a5048',
+    tailEdge: '#f4f1ea',
     beak: '#3a3a3a',
     legs: '#2a2a2a',
   };

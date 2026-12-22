@@ -364,6 +364,17 @@ function drawTail(ctx: Ctx, k: Look, a: number, b: number, angle: number, fan: n
     ctx.closePath();
   };
   shape(ctx, k.tail, outline);
+  if (k.tailEdge) {
+    for (const s of [1, -1])
+      shape(ctx, k.tailEdge, () => {
+        ctx.moveTo(0, s * w0);
+        ctx.lineTo(-len, s * w1);
+        ctx.lineTo(-len, s * w1 * 0.6);
+        ctx.lineTo(0, s * w0 * 0.75);
+        ctx.closePath();
+      }, false);
+    shape(ctx, 'transparent', outline);
+  }
   if (k.tailBand) {
     // The last quarter of the tail, clipped to its outline.
     ctx.save();
