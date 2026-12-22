@@ -3579,13 +3579,153 @@ describe('Red Crossbill (research/birds/fringillidae.md)', () => {
         const end = rows[rows.length - 1];
         expect(end.state).toBe('perch');
         expect(end.x, 'in the next tree').toBeGreaterThan(65);
-        left.push(rows.find((r) => r.t > takes[takes.length - 1].t && r.state === 'air')!.t);
+        const away = rows.filter((r) => r.t > takes[takes.length - 1].t && r.state === 'air');
+        left.push(away[0].t);
       }
       expect(birds.filter((b) => pulls(b.rows) > 0).length, 'clamber').toBeGreaterThan(birds.length * 0.7);
       left.sort((a, b) => a - b);
+      const calling = birds.filter((b) => b.rows.some((r) => r.t > left[0] && r.state === 'air' && r.beakOpen > 0.5 && r.speech?.startsWith('kip-kip')));
+      expect(calling.length, 'calling on the way').toBeGreaterThanOrEqual(3);
       expect(left.filter((t, i) => i && t - left[i - 1] > 0.8).length + 1, 'groups').toBeGreaterThanOrEqual(3);
       const ends = birds.map((b) => b.rows[b.rows.length - 1]);
       ends.forEach((p, i) => ends.slice(i + 1).forEach((q) => expect(Math.hypot(p.x - q.x, p.y - q.y), 'apart').toBeGreaterThan(MIN_GAP * size)));
     });
   }
+});
+
+describe('House Finch (research/birds/fringillidae.md)', () => {
+  /** Each seed worked in the bill: when it was let go, how often the bill opened, and how far it was turned. */
+  const husked = (rows: Row[]) => {
+    const out: { t: number; state: string; bites: number; turned: number; fell: boolean }[] = [];
+    let from = -1;
+    rows.forEach((r, i) => {
+      if (r.carry === 'seed' && from < 0) from = i;
+      if (r.carry === 'seed' || from < 0) return;
+      const held = rows.slice(from, i);
+      const opens = held.filter((q, k) => k && q.beakOpen > 0.3 && held[k - 1].beakOpen <= 0.3).length;
+      out.push({ t: r.t, state: r.state, bites: opens, turned: Math.max(...held.map((q) => q.carryTurn)), fell: r.chipsFalling > 0 });
+      from = -1;
+    });
+    return out;
+  };
+
+  for (const [species, call] of [['House Finch', 'cheep'], ['Red Crossbill', 'kip-kip']] as const) for (const seed of SEEDS)
+    it(`${species} fly, seed ${seed}: rises and dips in bounds, climbing on quick wingbeats, and calls as it flies`, () => {
+      const { rows, size } = traceBehavior(species, 'yard', 'fly', seed);
+      const air = rows.filter((r) => r.state === 'air');
+      // From each crest down to the next trough, in body lengths.
+      const dips: number[] = [];
+      let top = air[0].y, low = top;
+      for (const r of air) {
+        if (r.y <= low) low = r.y;
+        else if (r.y > low + 0.3) {
+          if (top - low > 0.2 * size) dips.push((top - low) / size);
+          top = low = r.y;
+        }
+      }
+      expect(dips.length, 'dips that show').toBeGreaterThanOrEqual(2);
+      expect(Math.max(...dips), 'the deepest, body lengths').toBeGreaterThan(0.35);
+      const rise = air.filter((r, i) => i && r.y - air[i - 1].y > 0.4);
+      expect(rise.filter((r) => r.wings === 'open').length / rise.length, 'beating as it climbs').toBeGreaterThan(0.65);
+      const calls = air.filter((r, i) => r.speech?.startsWith(call) && r.beakOpen > 0.5 && !(air[i - 1]?.beakOpen > 0.5));
+      expect(calls.length, 'calls on the way').toBeGreaterThanOrEqual(2);
+    });
+
+  for (const seed of SEEDS)
+    it(`forage, seed ${seed}: on a seed head, then on the ground below; turns each seed, and the husk falls`, () => {
+      const { rows } = traceBehavior('House Finch', 'yard', 'forage', seed);
+      const seeds = husked(rows);
+      expect(seeds.map((s) => s.state), 'where it eats them').toEqual(['perch', 'perch', 'ground', 'ground']);
+      for (const s of seeds) {
+        expect(s.bites, 'small bill movements').toBeGreaterThanOrEqual(5);
+        expect(s.turned, 'turned over, radians').toBeGreaterThan(3);
+        expect(s.fell, 'the husk falls').toBe(true);
+      }
+      expect(rows.every((r) => !r.carry || r.chipsFalling === 0), 'and is gone before the next seed').toBe(true);
+      const [lo, hi] = FOOD_SITES.yard.seedHeads!.x;
+      for (const r of rows.filter((r) => r.carry && r.state === 'ground')) {
+        expect(r.x, 'below the weeds').toBeGreaterThan(lo - 9);
+        expect(r.x).toBeLessThan(hi + 3);
+      }
+    });
+
+  for (const seed of SEEDS)
+    it(`feedTogether, seed ${seed}: some on the weeds, others on the ground below, no two as one bird`, () => {
+      const { birds, size } = traceBehavior('House Finch', 'yard', 'feedTogether', seed);
+      const eaten = birds.map((b) => husked(b.rows));
+      expect(eaten.filter((e) => e.length >= 3).length, 'birds husking seeds, but for one at most').toBeGreaterThanOrEqual(birds.length - 1);
+      const up = eaten.filter((e) => e.every((s) => s.state === 'perch')).length;
+      const down = eaten.filter((e) => e.every((s) => s.state === 'ground')).length;
+      expect(up, 'on the weeds').toBeGreaterThanOrEqual(3);
+      expect(down, 'on the ground').toBeGreaterThanOrEqual(5);
+      expect(up + down, 'each keeps to its place').toBe(birds.length);
+      // Once the last bird is down and feeding.
+      const settled = Math.max(...eaten.map((e) => e[0].t));
+      birds[0].rows.forEach((q, k) => {
+        if (q.t < settled) return;
+        const at = birds.map((b) => b.rows[k]);
+        for (let i = 0; i < at.length; i++)
+          for (let j = i + 1; j < at.length; j++) expect(Math.hypot(at[i].x - at[j].x, at[i].y - at[j].y) / size, `gap at ${q.t} s`).toBeGreaterThan(MIN_GAP - 0.02);
+      });
+    });
+
+  for (const species of ['House Finch', 'Red Crossbill']) for (const seed of SEEDS)
+    it(`${species} flyTogether, seed ${seed}: all up within a second or two, one flock in the air going one way, down in one place`, () => {
+      const { birds, size } = traceBehavior(species, 'yard', 'flyTogether', seed);
+      const flights = birds.map((b) => b.rows.filter((r) => r.state === 'air'));
+      expect(flights.every((a) => a.length > 0), 'every bird lifts off').toBe(true);
+      const up = flights.map((a) => a[0].t), down = flights.map((a) => a[a.length - 1].t);
+      expect(Math.max(...up) - Math.min(...up), 'the rest follow the first').toBeLessThan(2);
+      expect(Math.min(...down) - Math.max(...up), 'seconds with all of them in the air').toBeGreaterThan(1);
+      const way = new Set(flights.flatMap((a) => a.filter((r, k) => k && Math.abs(r.x - a[k - 1].x) > 0.25).map((r) => r.facing)));
+      expect(way.size, 'ways they fly').toBe(1);
+      // Midway: together, but no two as one bird.
+      const t = (Math.max(...up) + Math.min(...down)) / 2;
+      const mid = birds.map((b) => b.rows.reduce((a, r) => (Math.abs(r.t - t) < Math.abs(a.t - t) ? r : a)));
+      const xs = mid.map((r) => r.x);
+      expect((Math.max(...xs) - Math.min(...xs)) / size, 'one flock, body lengths across').toBeLessThan(8);
+      const end = birds.map((b) => b.rows[b.rows.length - 1]).sort((a, b) => a.x - b.x);
+      expect(end.every((r) => r.state === 'ground'), 'down on one patch of ground').toBe(true);
+      expect((end[end.length - 1].x - end[0].x) / size, 'body lengths across').toBeLessThan(birds.length * 0.5);
+      const gaps = end.slice(1).map((r, k) => (r.x - end[k].x) / size);
+      expect(Math.min(...gaps), 'apart').toBeGreaterThanOrEqual(MIN_GAP);
+      expect(Math.max(...gaps) / Math.min(...gaps), 'a loose bunch, not an even row').toBeGreaterThan(1.5);
+      expect(new Set(end.map((r) => r.depth)).size, 'rows deep').toBe(3);
+      expect(Math.abs(end[7].x - birds.reduce((a, b) => a + b.rows[0].x, 0) / birds.length), 'somewhere else').toBeGreaterThan(20);
+    });
+
+  for (const seed of SEEDS)
+    it(`sing, seed ${seed}: from high in a tree, song after song`, () => {
+      const { rows } = traceBehavior('House Finch', 'yard', 'sing', seed);
+      const singing = rows.filter((r) => r.speech?.startsWith('\u266a'));
+      expect(Math.min(...singing.map((r) => r.alt)), 'high').toBeGreaterThan(20);
+      expect(singing.at(-1)!.t - singing[0].t, 'seconds of song').toBeGreaterThan(10);
+      expect(singing.some((r) => r.beakOpen > 0.9), 'bill open').toBe(true);
+    });
+});
+
+describe('Seed heads: the bill lands on one', () => {
+  // Each take off the ground is within half a head's width (0.5) of a head that is drawn there.
+  for (const [species, key] of [['House Finch', 'forage'], ['House Finch', 'feedTogether'], ['Purple Finch', 'forage'], ['Evening Grosbeak', 'forage'], ['Pine Siskin', 'forage'], ['American Goldfinch', 'forage'], ['American Goldfinch', 'feedTogether'], ['Black-headed Grosbeak', 'crackSeed']] as const)
+    for (const seed of SEEDS)
+      it(`${species} ${key}, seed ${seed}`, () => {
+        const { birds } = traceBehavior(species, 'yard', key, seed);
+        const takes = birds.flatMap((b) => b.takes).filter((k) => k.y > 2);
+        expect(takes.length, 'seeds taken on the weeds').toBeGreaterThan(0);
+        for (const k of takes) expect(Math.min(...FOOD_SITES.yard.seedHeads!.units!.map((u) => Math.hypot(u.x - k.x, u.y - k.y))), `to the nearest head at ${k.t} s`).toBeLessThan(0.5);
+      });
+});
+
+describe('Preen and stretch (Bird.preen)', () => {
+  for (const [species, scene] of [['House Finch', 'yard'], ['Mallard', 'beach'], ['Killdeer', 'beach'], ['Bald Eagle', 'beach']] as const)
+    it(`${species}: ends in a full-body shake, feathers out, rolling fast from side to side`, () => {
+      const { rows } = traceBehavior(species, scene, 'preen', 1);
+      const shake = rows.filter((r) => r.puff > 0.9);
+      expect(shake.length / 30, 'seconds with the feathers out').toBeGreaterThan(0.5);
+      expect(Math.max(...shake.map((r) => r.rotation)) - Math.min(...shake.map((r) => r.rotation)), 'radians from side to side').toBeGreaterThan(0.35);
+      expect(shake.filter((r, i) => i && Math.sign(r.rotation) !== Math.sign(shake[i - 1].rotation)).length, 'swings').toBeGreaterThanOrEqual(6);
+      expect(shake.some((r) => r.wings === 'open'), 'wings loosened').toBe(true);
+      const end = rows[rows.length - 1];
+      expect([end.puff, end.rotation, end.wings], 'then settles').toEqual([0, 0, 'folded']);
+    });
 });

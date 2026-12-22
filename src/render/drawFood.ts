@@ -41,6 +41,12 @@ const BACK: Record<FoodKind, Draw> = {
     ctx.strokeStyle = '#8a7a4a';
     ctx.lineWidth = 0.16;
     for (const u of f.units) line(ctx, u.x + 0.3, 0, u.x, u.y);
+    // A head a bird has picked at keeps its base, so a bird perched on it still has something under its feet.
+    for (const u of f.units)
+      if (u.gone) {
+        ctx.fillStyle = '#b49a5e';
+        dot(ctx, u.x, u.y, 0.32);
+      }
     units(ctx, f, (r) => {
       disc(ctx, '#b49a5e', 0.5 * r);
       disc(ctx, '#e6dcc0', 0.28 * r);
