@@ -961,17 +961,17 @@ export abstract class Bird {
 
   /**
    * Flushed off the ground: a call, a spring into the air, off in the species' own flight to a place `out` from here,
-   * round in a circle and a half and more, `height` up, and back down in steps, level between drops, to land where it rose.
+   * round in a circle and a half and more, `height` up and `tall` (see soarCircles), and back down in steps, level between drops, to land where it rose.
    * A flock goes up one after another within a moment and circles together, each bird keeping its own side of the flock.
    */
-  protected *flushAndReturn({ out = 28, height = 15, radius = 8, steps = 3 }: { out?: number; height?: number; radius?: number; steps?: number } = {}): Script {
+  protected *flushAndReturn({ out = 28, height = 17, radius = this.group.length > 1 ? 8 : 11, tall = 2, steps = 3 }: { out?: number; height?: number; radius?: number; tall?: number; steps?: number } = {}): Script {
     const home = { ...this.pos };
     const box = this.box;
     const mates = this.group.length > 1;
     const c = mates && this.flock ? this.flock.center().x : home.x;
     const dir = (box ? c > (box.x[0] + box.x[1]) / 2 : c > this.mid) ? -1 : 1;
     // Its own place in the flock, drawn in enough that the whole flock circles as one, with room for all of it.
-    const own = mates ? { x: (home.x - c) * 0.6, y: rand(-4, 4) } : { x: 0, y: 0 };
+    const own = mates ? { x: (home.x - c) * 0.6, y: rand(-3, 3) } : { x: 0, y: 0 };
     const half = Math.max(...this.group.map((b) => Math.abs(b.pos.x - c))) * 0.6 + radius;
     const [lo, hi] = box?.x ?? [3, STAGE.width - 3];
     const top = Math.min(height, (box?.y[1] ?? this.sky) - 6) + own.y;
@@ -983,7 +983,7 @@ export abstract class Bird {
     yield* this.flyTo({ x: this.within(home.x + dir * 3, 3), y: 8 }, { land: false, speed: 1.2 });
     const mid = (hi - lo < 2 * half ? (lo + hi) / 2 : clamp(c + dir * out, lo + half, hi - half)) + own.x;
     const w = (this.cruise * 0.8) / radius;
-    yield* this.soarCircles((1.75 * TAU) / w, { x: mid, y: top }, radius, { rise: 0, flapping: true, from: -dir as 1 | -1 });
+    yield* this.soarCircles((1.75 * TAU) / w, { x: mid, y: top }, radius, { rise: 0, flapping: true, from: -dir as 1 | -1, tall });
     const high = this.pos.y;
     for (let i = 1; i < steps; i++) {
       const y = high * (1 - i / steps);
