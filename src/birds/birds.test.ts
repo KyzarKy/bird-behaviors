@@ -1177,6 +1177,32 @@ describe('food in the scene', () => {
         }
       }));
 
+  // Coming up steeply right under an insect, a bird used to take it on the side it was facing away from, behind its bill.
+  it('a Common Nighthawk has its bill at each insect it takes, and stays by the swarm', () =>
+    seeded(5, () => {
+      for (let run = 0; run < 300; run++) {
+        const bird = make(SPECIES.find((c) => c.taxon.common === 'Common Nighthawk')!, 'yard');
+        const margin = Math.max(8, bird.size);
+        const { x } = bird.world.site('skySwarm')!;
+        bird.update(1 / 60);
+        let takes = 0;
+        bird.world.eat = (_, w) => {
+          takes++;
+          const bill = bird.billTip();
+          expect(Math.hypot(w.x - bill.x, w.y - bill.y), `run ${run}`).toBeLessThan(0.5);
+        };
+        bird.perform('forage');
+        while (bird.current && takes < 9) {
+          bird.world.step(1 / 60);
+          bird.update(1 / 60);
+          if (!takes) continue;
+          expect(bird.billTip().x, `run ${run}`).toBeGreaterThan(x[0] - margin);
+          expect(bird.billTip().x, `run ${run}`).toBeLessThan(x[1] + margin);
+        }
+        expect(takes).toBe(9);
+      }
+    }));
+
   it('puts back what a bird took once its behavior is over', () => {
     const world = new World(HABITATS.yard);
     const berries = world.food.find((f) => f.kind === 'berries')!;

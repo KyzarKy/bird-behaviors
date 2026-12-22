@@ -1791,8 +1791,11 @@ export abstract class Bird {
       legTime += dt;
       if (bill && reached) {
         // Short of it by the bill's reach on the side it comes from, whichever way it faces for now: the goal stays put as it turns round.
+        // Right over or under it, coming up or down at it, there is no such side: it takes it the way it faces, not behind itself.
         const tip = this.billTip();
-        goal = { x: mark.x - Math.sign(mark.x - this.pos.x) * Math.abs(tip.x - this.pos.x), y: mark.y - (tip.y - this.pos.y) };
+        const reach = Math.abs(tip.x - this.pos.x);
+        const side = Math.abs(mark.x - this.pos.x) > reach * 1.5 ? Math.sign(mark.x - this.pos.x) : this.pose.facing;
+        goal = { x: mark.x - side * reach, y: mark.y - (tip.y - this.pos.y) };
       }
 
       if (reached && this.airTime > f.endurance) {
@@ -4490,7 +4493,7 @@ export abstract class Bird {
       let bug = this.preySpot({ x: this.within(this.pos.x + rand(-22, 22)), y: rand(22, 42) });
       if (site) {
         // Short of the swarm's ends, to leave some of the turn back inside it.
-        const [lo, hi] = [site.x[0] + 9, site.x[1] - 9];
+        const [lo, hi] = [site.x[0] + 10, site.x[1] - 10];
         const on = this.pos.x + this.pose.facing * rand(9, 14);
         bug = this.aimAt({ x: this.airborne && on > lo && on < hi ? on : clamp(bug.x, lo, hi), y: site.y + up * rand(0.4, 0.9) * (site.spread ?? 3) });
       }
