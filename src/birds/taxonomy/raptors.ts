@@ -1105,7 +1105,8 @@ export abstract class Strigiformes extends Bird {
     const mark = this.preySpot(this.groundSpot(perch.x + (perch.x < 50 ? 1 : -1) * this.pounceRange, 2), far(perch.y));
     const dir = (this.pose.facing = mark.x > perch.x ? 1 : -1);
     yield* this.lookAround(1.5);
-    yield* this.poseTo({ neck: 0.3, head: -1, pitch: 0.3 }, 0.25);
+    // Leans out and turns its face down to it.
+    yield* this.poseTo({ neck: 0, head: -1.3, pitch: 0.1 }, 0.25);
     yield* this.wait(1.2);
     // A stroke or two, then down on open wings, the head in line with the prey "until the last moment"; then it "pulls
     // its head back, and thrusts its feet forward with the talons spread wide" [OP-HUNT] (research/birds/strigidae.md).

@@ -568,7 +568,7 @@ function drawInFeet(ctx: Ctx, item: Item, s: number, x: number, y: number, pinne
     ctx.translate(x + s * (fish * 0.135 + (pinned ? 0.06 : 0)), y);
     ctx.rotate(-Math.PI / 2);
     s *= fish;
-  } else if (pinned) ctx.translate(s * 0.06, y + s * (0.06 + 0.12 * (size - 1)));
+  } else if (pinned) ctx.translate(x + s * 0.06, y + s * (0.06 + 0.12 * (size - 1)));
   else {
     // A big one is carried lengthwise under the feet, gripped by its back.
     ctx.translate(x, y + (size > 1 ? s * 0.05 : 0));
@@ -771,9 +771,10 @@ export function drawBird(ctx: Ctx, bird: Bird) {
 
   // Legs stay planted while the body pitches above them.
   const standing = !flying && !afloat && !bird.submerged;
-  // A catch in the feet of a standing bird is pinned under them, where the bill comes down to it.
+  // A catch in the feet of a standing bird is pinned under them, where the bill comes down to it: on legs too short to
+  // show it under the belly, out at the toes.
   const pinned = standing && p.carry && p.carryInFeet;
-  if (pinned) drawInFeet(ctx, p.carry!, L, 0, L * 0.05, true, p.carrySize);
+  if (pinned) drawInFeet(ctx, p.carry!, L, L * 9 * Math.max(0, 0.12 - k.legLength), L * 0.05, true, p.carrySize);
   if (standing) {
     const hipX = -a * 0.05 * cos + b * 0.55 * sin;
     const hipY = cy - a * 0.05 * sin - b * 0.55 * cos;
@@ -942,7 +943,8 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   const nx = a * 0.7;
   const ny = b * 0.3;
   ctx.save();
-  ctx.strokeStyle = k.neck ?? (k.neckLength > 0.25 ? k.body : k.head);
+  // An owl's is the color of its back: in the head's, its round end shows as a second head when the first bobs down.
+  ctx.strokeStyle = k.neck ?? (k.neckLength > 0.25 || k.frontEyes ? k.body : k.head);
   ctx.lineWidth = hr * 1.5;
   ctx.beginPath();
   ctx.moveTo(nx, ny);

@@ -1151,7 +1151,7 @@ export abstract class Aegolius extends Strigidae {
     while (!birds.some((b) => Math.hypot(b.pos.x - this.pos.x, b.pos.y - this.pos.y) < 2.5 * this.size)) yield;
     yield* this.poseTo({ crouch: 0, puff: -1, neck: 1.5, neckExt: 1, pitch: 1.25, eyeShut: 0, wingAcross: 1 }, 0.4);
     yield* this.wait(7);
-    yield* this.partyLeaves(() => this.wait(0.2));
+    yield* this.partyLeaves(() => this.wait(0.2), (b, to) => this.wayRound(b, to));
     yield* this.wait(0.8);
     yield* this.relax(1);
   }

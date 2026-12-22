@@ -44,6 +44,8 @@ export interface Habitat {
   trunks: Trunk[];
   /** x1, y1, x2, y2, thickness */
   limbs: [number, number, number, number, number][];
+  /** Twigs that stand out in front of a crown, as limbs: small birds land on them (Bird.mobbedBy). */
+  twigs?: [number, number, number, number, number][];
   foliage: { x: number; y: number; r: number; color: string; front?: boolean }[];
   props: { kind: 'post' | 'rock' | 'log' | 'rail'; x: number; y: number; w: number; h: number }[];
   perches: Perch[];
@@ -507,6 +509,19 @@ export const HABITATS: Record<HabitatId, Habitat> = {
       [94, 22.4, 98, 19, 0.25],
       [85.5, 23, 76, 27, 0.4],
       [85, 25.5, 96, 29, 0.4],
+    ],
+    // Round the fir's low bough.
+    twigs: [
+      [10, 14, 5.6, 15.4, 0.22],
+      [10.5, 18.6, 6, 20, 0.22],
+      [12.5, 22.4, 8, 24.2, 0.22],
+      [9.8, 12.2, 13.2, 11.3, 0.22],
+      [11.5, 16, 15.2, 17.4, 0.22],
+      [12.5, 20.4, 16, 22.4, 0.22],
+      [12, 26, 16, 27.4, 0.22],
+      [23.6, 14.4, 25, 18.4, 0.22],
+      [25.4, 14.4, 28.6, 17, 0.22],
+      [26.4, 13.8, 30.6, 13, 0.22],
     ],
     foliage: [
       { x: 12, y: 38, r: 3.6, color: '#2f5d3a', front: true },

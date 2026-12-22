@@ -198,6 +198,10 @@ export interface FlyOpts {
 
 type PerchPick = 'near' | 'far' | 'any';
 
+/** Places to land on top of a limb or twig (Habitat.limbs), halfway along it and out. */
+const alongLimb = ([x1, y1, x2, y2, w]: [number, number, number, number, number]): Vec[] =>
+  [0.5, 0.75, 1].map((k) => ({ x: x1 + (x2 - x1) * k, y: y1 + (y2 - y1) * k + w / 2 }));
+
 /**
  * Class Aves. Everything every bird can do lives here, written once and
  * driven by the trait tables, so a hummingbird and an eagle run the same
@@ -4523,20 +4527,34 @@ export abstract class Bird {
     return birds;
   }
 
+  /** Whether `b` at `q` would be drawn across this perched bird. */
+  private crowds(q: Vec, b: Bird): boolean {
+    return Math.abs(q.x - this.pos.x) < this.size * 0.3 + b.size * 0.55 && q.y > this.pos.y - b.size && q.y < this.pos.y + this.size * 1.15;
+  }
+
+  /** The points `b` flies by on its way `to` a place so as not to cross in front of this perched bird: underneath it. None if the straight way is clear. */
+  protected wayRound(b: Bird, to: Vec): Vec[] {
+    const from = b.pos;
+    let clear = true;
+    for (let k = 0; k <= 1; k += 0.05) clear &&= !this.crowds({ x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k }, b);
+    if (clear) return [];
+    const side = from.x < this.pos.x ? -1 : 1;
+    const out = this.size * 0.3 + b.size * 1.2;
+    return [side, -side].map((s) => ({ x: this.pos.x + s * out, y: this.pos.y - b.size * 1.6 }));
+  }
+
   /**
    * Small birds that have found this one at its roost gather round it and scold: they flit from spot to spot
-   * on the limbs and leaves near it, always facing it, until partyLeaves sends them off.
+   * on the twigs and bare limbs nearest it, always facing it and never across it, until partyLeaves sends them off.
    */
   protected mobbedBy(mobbers: Bird[]) {
-    const { limbs, foliage } = this.world.habitat;
+    const { limbs, twigs = [], foliage } = this.world.habitat;
     const at = { x: this.pos.x, y: this.pos.y + this.size * 0.4 };
     const spots = [
-      ...limbs.flatMap(([x1, y1, x2, y2, w]) => [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1].map((k) => ({ x: x1 + (x2 - x1) * k, y: y1 + (y2 - y1) * k + w / 2 }))),
-      ...foliage.flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].map((k) => ({ x: c.x + c.r * 0.8 * Math.cos(k * 0.785), y: c.y + c.r * 0.8 * Math.sin(k * 0.785) }))),
-    ].filter((q) => {
-      const off = Math.hypot(q.x - at.x, q.y - at.y);
-      return q.y > 3 && off > this.size * 0.9 && off < this.size * 2.2;
-    });
+      ...limbs.flatMap((l) => alongLimb(l)).filter((q) => !foliage.some((c) => c.front && Math.hypot(c.x - q.x, c.y - q.y) < c.r)),
+      ...twigs.flatMap((l) => alongLimb(l)),
+    ].filter((q) => !this.crowds(q, mobbers[0])).sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y)).slice(0, 20);
+    const around = (b: Bird, to: Vec) => this.wayRound(b, to);
     this.joinedBy(mobbers.length, function* (b): Script {
       const taken = (q: Vec) => mobbers.some((o) => o !== b && [o.claim, o.pos].some((p) => p && Math.hypot(p.x - q.x, p.y - q.y) < b.size * 0.8));
       for (;;) {
@@ -4545,6 +4563,7 @@ export abstract class Bird {
         const pool = near.length ? near : free;
         if (pool.length) {
           b.claim = pool[Math.floor(Math.random() * pool.length)];
+          for (const q of around(b, b.claim)) yield* b.flyTo(q, { land: false });
           yield* b.flyTo(b.claim);
         }
         b.pose.facing = at.x > b.pos.x ? 1 : -1;
@@ -4561,12 +4580,14 @@ export abstract class Bird {
   }
 
   /** The birds drawn for this behavior (see joinedBy) fly off one after another past the nearer edge, while this one looks round, or goes on doing `meanwhile`. */
-  protected *partyLeaves(meanwhile: () => Script = () => this.lookAround(0.5)): Script {
+  protected *partyLeaves(meanwhile: () => Script = () => this.lookAround(0.5), around: (b: Bird, to: Vec) => Vec[] = () => []): Script {
     this.party.forEach((b, i) => {
       b.current = this.current;
       b.script = (function* (): Script {
         yield* b.wait(0.25 * i);
         const dir = b.pos.x < STAGE.width / 2 ? -1 : 1;
+        const off = around(b, { x: b.pos.x + dir * 6, y: 7 + i });
+        for (const q of off) yield* b.flyTo(q, { land: false });
         yield* b.flyTo({ x: b.pos.x + dir * 6, y: 7 + i }, { land: false });
         yield* b.flyTo({ x: dir < 0 ? -12 : STAGE.width + 12, y: 9 + i }, { land: false, exit: true });
         // Out there until the behavior ends, not back in to perch.
@@ -5166,11 +5187,12 @@ export abstract class Bird {
     return clamp((legFull - b * 0.15) / (this.size * 0.34 - b * 0.4), 0, 1);
   }
 
-  /** Bends to the catch in its feet, takes hold in the pose `at`, pulls and swallows, `bites` times. */
+  /** Bends to the catch in its feet, takes hold in the pose `at`, pulls and swallows, `bites` times, less of it left each time. */
   protected *tearHeld(at: Partial<NumericPose>, bites: number): Script {
     for (let i = 0; i < bites; i++) {
       yield* this.poseTo(at, 0.2);
       yield* this.wait(0.35);
+      this.pose.carrySize *= 0.85;
       yield* this.relax(0.25);
       yield* this.wait(0.3);
     }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Bird, MIN_GAP } from './core/Bird';
+import { Bird, MIN_GAP, drawLength } from './core/Bird';
 import { Flock } from './core/Flock';
 import { behaviorsOf } from './core/reflect';
 import { seededRandom, withRandom } from './core/seed';
@@ -766,6 +766,8 @@ const CLAIMS: Claim[] = [
       const strike = rows[took - 1];
       expect([strike.feet > 1.4, strike.headThrust < -0.5], 'feet forward, head back').toEqual([true, true]);
       expect(Math.hypot(strike.foot[0] - takes[0].x, strike.foot[1] - takes[0].y), 'the talons on the vole').toBeLessThan(0.2 * size);
+      const left = [...new Set(rows.slice(took).filter((r) => r.carry === 'vole').map((r) => r.carrySize))];
+      expect(left, 'less of it left with each bite').toEqual([1, 0.85, 0.72, 0.61]);
     },
   },
   {
@@ -793,6 +795,9 @@ const CLAIMS: Claim[] = [
       expect(out / (bough[2] - bough[0])).toBeLessThan(0.7);
       const calm = sat.filter((r) => r.others.length === 0);
       expect(calm.length / 30, 'seconds undisturbed').toBeGreaterThan(1.5);
+      const small = drawLength(0.12);
+      const across = sat.filter((r) => r.others.some((o) => Math.abs(o[0] - r.x) < 0.25 * size + 0.5 * small && o[1] > r.y - 0.8 * small && o[1] < r.y + size));
+      expect(across.length, 'frames with one drawn across the owl').toBe(0);
       const near = sat.map((r) => r.others.filter((o) => Math.hypot(o[0] - r.x, o[1] - r.y) < 2.7 * size));
       expect(near.filter((o) => o.length >= 5).length / 30, 'seconds with most of the seven round it').toBeGreaterThan(4);
       const x = sat[0].x;
