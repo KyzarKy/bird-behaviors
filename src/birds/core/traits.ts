@@ -169,6 +169,10 @@ export interface Look {
   eyeLine?: string;
   eyeRing?: string;
   wingBar?: string;
+  /** A shoulder patch on the wing (a Red-winged Blackbird's red), shown as much as `Pose.epaulet` says. */
+  epaulet?: string;
+  /** The edge along the bottom of `epaulet` (its yellow), the part that shows when the patch is hidden. */
+  epauletEdge?: string;
   underwing?: string;
   /** Underside of the flight feathers, when paler than the wing linings: drawn as the open wing's trailing half (two-toned underwing). */
   flightFeathers?: string;

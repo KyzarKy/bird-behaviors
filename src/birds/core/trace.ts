@@ -31,6 +31,8 @@ export interface TraceRow {
   sweep: number; throat: number;
   /** The near wing lowered and the far wing raised by this much flap (Pose.wingTilt): a teeter, or wings held out to either side. */
   wingTilt: number;
+  /** How much of the shoulder patch shows (Pose.epaulet: 0 the edge only, 1 raised in full) and how fluffed out the bird is (Pose.puff). */
+  epaulet: number; puff: number;
   /** Top of the spray from any splash in the scene, above the water surface; 0 with none in the air. */
   splash: number;
   /** Small fish in the air over the water, flicking up out of a school at the surface. */
@@ -127,7 +129,7 @@ export class Tracer implements BirdTrace {
       crest: r2(p.crest), tailAngle: r2(p.tailAngle), tailFan: r2(p.tailFan), beakOpen: r2(p.beakOpen),
       carry: p.carry ?? null, bill: [r2(bill.x), r2(bill.y)],
       tongue: r2(p.tongue * (bird.look.tongueReach ?? 0) * (bird.size / bird.look.length)), tongueSide: r2(p.tongueSide),
-      sweep: r2(p.sweep), throat: r2(p.throat), wingTilt: r2(p.wingTilt),
+      sweep: r2(p.sweep), throat: r2(p.throat), wingTilt: r2(p.wingTilt), epaulet: r2(p.epaulet), puff: r2(p.puff),
       splash: r2(Math.max(0, ...bird.world.particles.filter((q) => q.kind === 'splash').map((q) => q.y))),
       leaping: bird.world.particles.filter((q) => q.kind === 'fish').length,
       holes: bird.world.holes.map((h) => [r2(h.x), r2(h.y), r2(h.w), r2(h.h)]),

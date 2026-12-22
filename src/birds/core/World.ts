@@ -312,11 +312,11 @@ export class World {
 
   /**
    * Spots to sit at perch `q`, `gap` apart along what holds it up, nearest `q` first: back along the limb from a
-   * branch or twig tip, over a log, a rock or the leaves of a shrub (and with `inShrub` in among them), or along the top rail of
+   * branch or twig tip, over a log, a rock or the leaves of a shrub (and with `inShrub` in among them, first with `deep`), or along the top rail of
    * the fence a post is in. A treetop or a lone post has room for one. Every spot is on something drawn (see
    * drawWorld), never in the air beside it.
    */
-  seatsOn(q: Perch, gap: number, inShrub = false): Vec[] {
+  seatsOn(q: Perch, gap: number, inShrub = false, deep = false): Vec[] {
     const { limbs, props, foliage } = this.habitat;
     const seats: Vec[] = [{ x: q.x, y: q.y }];
     const limb = limbs.find(([, , x2, y2]) => Math.hypot(x2 - q.x, y2 - q.y) < 1);
@@ -345,7 +345,9 @@ export class World {
       const inLeaves = (x: number, y: number) => clumps.some((c) => Math.hypot(x - c.x, y - c.y) <= c.r);
       for (let s = 0; s < 12; s += gap)
         for (const x of s ? [q.x + s, q.x - s] : [q.x]) for (let y = leaves(x) - gap; y >= 1.5; y -= gap) if (inShrub && inLeaves(x, y)) inside.push({ x, y });
-      seats.push(...inside.sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y)));
+      inside.sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y));
+      if (deep) seats.unshift(...inside);
+      else seats.push(...inside);
     }
     if (top?.kind === 'post') {
       const rail = props.filter((o) => o.kind === 'rail' && Math.abs(o.x - q.x) <= o.w / 2 + 0.1).sort((a, b) => b.y - a.y)[0];

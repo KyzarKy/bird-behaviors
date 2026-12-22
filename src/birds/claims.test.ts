@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Bird } from './core/Bird';
+import { Bird, MIN_GAP } from './core/Bird';
 import { Flock } from './core/Flock';
 import { behaviorsOf } from './core/reflect';
 import { seededRandom, withRandom } from './core/seed';
@@ -1692,7 +1692,211 @@ const CLAIMS: Claim[] = [
       for (const k of [1, 2]) expect(Math.max(...withParty.map((r) => r.others[k][6])), `drake ${k} fans`).toBeGreaterThanOrEqual(0.95);
     },
   },
+  // Red-winged Blackbird (research/birds/icteridae.md: All About Birds, Audubon, Bent, Stanford Birds, MU Extension).
+  {
+    species: 'Red-winged Blackbird', scene: 'yard', behavior: 'epauletDisplay',
+    claim: 'Fluffed up on a post, he hunches forward with the bill down, lowers and spreads his tail and half-opens his drooped wings, lifting the red epaulets as he sings',
+    check({ rows }) {
+      const posts = HABITATS.yard.perches.filter((q) => q.kind === 'post');
+      const spread = (r: Row) => r.epaulet >= 0.95 && r.wings === 'open';
+      const starts = rows.filter((r, i) => spread(r) && !(i > 0 && spread(rows[i - 1])));
+      expect(starts.length, 'song-spreads').toBeGreaterThanOrEqual(3);
+      // He settles onto the post from the flight: no jump in body angle from one frame to the next as he lands and after.
+      const landed = rows.findIndex((r, i) => i > 0 && r.state === 'perch' && rows[i - 1].state === 'air');
+      expect(landed, 'lands on the post').toBeGreaterThan(0);
+      for (let i = landed; i < rows.length; i++) expect(Math.abs(rows[i].pitch - rows[i - 1].pitch), `pitch at ${rows[i].t} s`).toBeLessThanOrEqual(0.15);
+      for (const s of starts) {
+        const held = rows.filter((r) => r.t >= s.t && r.t < s.t + 3).filter((_, i, a) => a.slice(0, i + 1).every(spread));
+        const at = `the spread at ${s.t} s`;
+        expect(held.length / 30, `${at} lasts`).toBeGreaterThanOrEqual(0.8);
+        for (const r of held) {
+          expect(r.state === 'perch' && posts.some((q) => Math.abs(q.x - r.x) < 1 && Math.abs(q.y - r.y) < 0.5), `${at}: on a post`).toBe(true);
+          expect(r.puff, `${at}: fluffed`).toBeGreaterThanOrEqual(0.9);
+          expect(r.pitch <= 0 && r.neckExt <= 0.6, `${at}: hunched forward`).toBe(true);
+          expect(r.head, `${at}: bill pointed down`).toBeLessThanOrEqual(-1.1);
+          expect(r.tailAngle <= -0.5 && r.tailFan >= 0.9, `${at}: tail lowered and spread`).toBe(true);
+          expect(r.wings === 'open' && r.flap <= -0.3 && r.flap >= -0.6, `${at}: wings half-open and drooped`).toBe(true);
+        }
+        // Quivering: the drooped wings flick up and down, again and again.
+        const flicks = held.filter((r, i) => i > 1 && Math.sign(r.flap - held[i - 1].flap) !== Math.sign(held[i - 1].flap - held[i - 2].flap));
+        expect(flicks.length, `${at}: wings quiver`).toBeGreaterThanOrEqual(6);
+        // Sings: the bill opens wide during the spread.
+        expect(Math.max(...held.map((r) => r.beakOpen)), `${at}: sings`).toBeGreaterThanOrEqual(0.9);
+      }
+    },
+  },
+  {
+    species: 'Red-winged Blackbird', scene: 'yard', behavior: 'epauletDisplay',
+    claim: 'Between songs on his territory some red and yellow still shows',
+    check({ rows }) {
+      const first = rows.findIndex((r) => r.epaulet >= 0.95);
+      const last = rows.length - 1 - [...rows].reverse().findIndex((r) => r.epaulet >= 0.95);
+      const between = rows.slice(first, last).filter((r) => r.wings === 'folded');
+      expect(between.length / 30, 'between songs, seconds').toBeGreaterThanOrEqual(1);
+      // Red over the yellow edge, about half shown: neither hidden (0) nor raised in full (1).
+      for (const r of between) expect(r.epaulet, `at ${r.t} s`).toBeGreaterThanOrEqual(0.4);
+      expect(between.filter((r) => r.epaulet <= 0.6).length / 30, 'held part-shown, seconds').toBeGreaterThanOrEqual(1);
+    },
+  },
+  {
+    species: 'Red-winged Blackbird', scene: 'yard', behavior: 'rollFeed',
+    claim: 'Feeding in a flock, he hides all but a thin yellow line',
+    check({ birds }) {
+      for (const b of birds) expect(b.rows.every((r) => r.epaulet === 0), 'only the yellow edge shows').toBe(true);
+    },
+  },
+  {
+    species: 'Red-winged Blackbird', scene: 'yard', behavior: 'rollFeed',
+    claim: 'Birds at the back keep flying over the rest to land in front',
+    check({ birds, size }) {
+      // A flock of 15 on the worm strip: 4 leaps a run (seeds 1-3), each from the back of the row, clear of the birds under
+      // it and landing in front.
+      let leaps = 0, over = 0, front = 0;
+      birds.forEach((b, k) => {
+        // Leaps once it is feeding, not the flight in to join the others.
+        const fed = b.pecks[0]?.t ?? Infinity;
+        b.rows.forEach((r, i) => {
+          if (r.t < fed || r.state !== 'air' || i === 0 || b.rows[i - 1].state === 'air') return;
+          const end = b.rows.findIndex((q, j) => j > i && q.state !== 'air');
+          if (end < 0 || Math.abs(b.rows[end].x - r.x) < size * 1.5) return;
+          leaps++;
+          // Over each bird on the ground it passes, its feet well above that bird's back (a body stands about half its
+          // length tall): not through the line. Not counting the birds shoulder to shoulder with it where it takes off and lands.
+          const [x0, x1] = [r.x, b.rows[end].x];
+          const low = b.rows.slice(i, end).some((q, n) => q.alt < size * 0.8 && birds.some((o, m) => {
+            const g = o.rows[i + n];
+            return m !== k && g?.state === 'ground' && Math.abs(g.x - q.x) < size * 0.3 && Math.abs(g.x - x0) > size * 0.5 && Math.abs(g.x - x1) > size * 0.5;
+          }));
+          if (!low) over++;
+          // Lands in front: past every bird on the ground the way it flew, clear of the one that led.
+          const dir = Math.sign(x1 - x0);
+          const others = birds.filter((o, m) => m !== k && o.rows[end]?.state === 'ground').map((o) => o.rows[end].x * dir);
+          if (x1 * dir >= Math.max(...others) + size * 0.4) front++;
+          // From the back: no bird on the ground behind it as it goes up.
+          const behind = birds.filter((o, m) => m !== k && o.rows[i]?.state === 'ground' && o.rows[i].x * dir < x0 * dir - size * 0.1).length;
+          expect(behind, `birds behind the leaper at ${r.t} s`).toBe(0);
+          // Tipping up into the leap and level again on landing over a moment: no jump in body angle from one frame to the next.
+          for (let j = Math.max(1, i - 6); j <= Math.min(b.rows.length - 1, end + 9); j++)
+            expect(Math.abs(b.rows[j].pitch - b.rows[j - 1].pitch), `pitch at ${b.rows[j].t} s`).toBeLessThanOrEqual(0.15);
+        });
+      });
+      expect(leaps, 'leaps from the back').toBeGreaterThanOrEqual(3);
+      expect(leaps - over, 'leaps through the others, not over them').toBe(0);
+      expect(leaps - front, 'leaps landing short of the front').toBe(0);
+    },
+  },
+  {
+    species: 'Red-winged Blackbird', scene: 'yard', behavior: 'rollFeed',
+    claim: 'A feeding flock walks across the grass picking up seeds, so the flock rolls along the ground',
+    check({ birds, size }) {
+      const seed = FOOD_SITES.yard.lawnSeed!.x;
+      const brush = HABITATS.yard.brush!.x;
+      const fed = Math.max(...birds.map((b) => b.pecks[0]?.t ?? Infinity));
+      expect(fed, 'every bird feeds').toBeLessThan(Infinity);
+      const rows = (b: Trace['birds'][number]) => b.rows.filter((r) => r.t >= fed);
+      // On the seed, and short of the brush under the shrub, where it would be hidden.
+      for (const b of birds)
+        for (const r of rows(b).filter((q) => q.state === 'ground'))
+          expect(r.x >= seed[0] - 0.5 && r.x <= Math.min(seed[1], brush[0] - size * 0.5), `on the seed at ${r.t} s, x ${r.x}`).toBe(true);
+      // One way along it, the leaps going on all through the run: never more than 3 s without one.
+      const leaps = birds.flatMap((b) => rows(b).filter((r, i, a) => r.state === 'air' && i > 0 && a[i - 1].state !== 'air').map((r) => {
+        const land = b.rows.find((q) => q.t > r.t && q.state !== 'air')!;
+        return { t: r.t, dir: Math.sign(land.x - r.x) };
+      })).sort((p, q) => p.t - q.t);
+      expect(new Set(leaps.map((l) => l.dir)).size, 'all one way').toBe(1);
+      const ts = [fed, ...leaps.map((l) => l.t), birds[0].rows[birds[0].rows.length - 1].t];
+      expect(Math.max(...ts.slice(1).map((t, i) => t - ts[i])), 'longest time without a leap, s').toBeLessThanOrEqual(3);
+      // Walks: between one leap and the next, birds on the ground step on along the worms, most of them some way (the
+      // one that leads waits for the next leaper to come down in front of it, and the last to land is at the far end).
+      const dir = leaps[0].dir;
+      const walk = (b: Trace['birds'][number], t0: number, t1: number) =>
+        b.rows.reduce((d, r, i) => (i && r.t > t0 && r.t <= t1 && r.state === 'ground' && b.rows[i - 1].state === 'ground' ? d + (r.x - b.rows[i - 1].x) * dir : d), 0);
+      // One stretch a run may go without: the leader is pulling up a worm while the next is packed in behind it.
+      const still = leaps.slice(1).filter((l, i) => Math.max(...birds.map((b) => walk(b, ts[i + 1], l.t))) < size * 0.1);
+      expect(still.length, `leaps with no one walking on since the last (at ${still.map((l) => l.t)} s)`).toBeLessThanOrEqual(1);
+      const walkers = birds.filter((b) => walk(b, fed, Infinity) >= size * 0.1).length;
+      // In a flock of 15 the leader holds and feeds while the rest close up behind it: about half walk on (0.53, seed 1).
+      expect(walkers / birds.length, 'share of the birds that walked on').toBeGreaterThanOrEqual(0.4);
+      // Never two drawn as one: no two birds on the ground closer than MIN_GAP body lengths.
+      for (let i = 0; i < birds[0].rows.length; i++) {
+        const g = birds.map((b) => b.rows[i]).filter((r) => r && r.t >= fed && r.state === 'ground').map((r) => r.x).sort((p, q) => p - q);
+        for (let k = 1; k < g.length; k++) expect(g[k] - g[k - 1], `apart at ${birds[0].rows[i].t} s`).toBeGreaterThanOrEqual(size * MIN_GAP);
+      }
+    },
+  },
+  {
+    species: 'Red-winged Blackbird', scene: 'yard', behavior: 'chorus',
+    claim: 'The flock stops in a tree or two, singing and calling noisily for a while',
+    check({ birds, size }) {
+      const trees = HABITATS.yard.trunks;
+      // The oak's limbs reach out 16 from its trunk, to the twig at x 70.
+      const inTree = (r: Row) => r.state === 'perch' && r.y >= 12 && trees.some((t) => Math.abs(t.x - r.x) <= 16.5);
+      // At one moment, the whole flock (one straggler allowed) up in the trees.
+      const together = birds[0].rows.some((_, i) => birds.filter((b) => b.rows[i] && inTree(b.rows[i])).length >= birds.length - 1);
+      expect(together, 'the flock in the trees together').toBe(true);
+      for (const b of birds) {
+        const up = b.rows.filter(inTree);
+        if (!up.length) continue;
+        const calls = up.filter((r, i) => r.beakOpen >= 0.5 && !(i > 0 && up[i - 1].beakOpen >= 0.5));
+        expect(calls.length, 'calls and songs in the tree').toBeGreaterThanOrEqual(6);
+      }
+      expect(noisy(birds, inTree), 'share of the stop with two or more calling at once').toBeGreaterThanOrEqual(0.35);
+      // A natural flock of 15: crowded, never two drawn as one (MIN_GAP).
+      expect(apart(birds, inTree, size), 'nearest two in the trees, body lengths').toBeGreaterThanOrEqual(MIN_GAP);
+    },
+  },
+  {
+    species: 'Red-winged Blackbird', scene: 'yard', behavior: 'chorus',
+    claim: 'Then flies low into a dense shrub and settles for the night, where the din goes on',
+    check({ birds, size }) {
+      const shrub = HABITATS.yard.perches.find((q) => q.kind === 'shrub')!;
+      const inShrub = (r: Row) => r.state === 'perch' && Math.abs(r.x - shrub.x) < 12 && r.y <= shrub.y + 1;
+      let settled = 0;
+      for (const b of birds) {
+        const last = b.rows[b.rows.length - 1];
+        if (!inShrub(last)) continue;
+        settled++;
+        // Came from the trees, and the last half of the way in low: no more than half a body length over the shrub's top.
+        const landed = b.rows.length - [...b.rows].reverse().findIndex((r) => !inShrub(r));
+        const from = [...b.rows.slice(0, landed)].reverse().find((r) => r.state === 'perch' && r.y >= 12);
+        expect(from, 'came down from the trees').toBeTruthy();
+        const way = b.rows.slice(b.rows.indexOf(from!), landed).filter((r) => r.state === 'air');
+        const half = way.filter((r) => Math.abs(r.x - last.x) <= Math.abs(from!.x - last.x) / 2);
+        expect(half.length, 'flies in').toBeGreaterThan(0);
+        for (const r of half) expect(r.y, `low at ${r.t} s`).toBeLessThanOrEqual(shrub.y + 3);
+        // Calling on in the shrub.
+        const there = b.rows.slice(landed);
+        const calls = there.filter((r, i) => r.beakOpen >= 0.5 && !(i > 0 && there[i - 1].beakOpen >= 0.5));
+        expect(calls.length, 'the din goes on').toBeGreaterThanOrEqual(4);
+      }
+      expect(settled, 'the flock settles in the shrub').toBeGreaterThanOrEqual(birds.length - 1);
+      expect(noisy(birds, inShrub), 'share of the time in the shrub with two or more calling at once').toBeGreaterThanOrEqual(0.35);
+      // A natural flock of 15: crowded, never two drawn as one (MIN_GAP).
+      expect(apart(birds, inShrub, size), 'nearest two in the shrub, body lengths').toBeGreaterThanOrEqual(MIN_GAP);
+    },
+  },
 ];
+
+/** Frames with all of a flock but one at `where`. */
+function allAt(birds: Trace['birds'], where: (r: Row) => boolean): Row[][] {
+  return birds[0].rows.map((_, i) => birds.map((b) => b.rows[i])).filter((fr) => fr.filter((r) => r && where(r)).length >= fr.length - 1);
+}
+
+/** A noisy flock: the share of the frames with it all at `where` in which two or more birds there have the bill open. */
+function noisy(birds: Trace['birds'], where: (r: Row) => boolean): number {
+  const frames = allAt(birds, where);
+  return frames.filter((fr) => fr.filter((r) => r && where(r) && r.beakOpen >= 0.5).length >= 2).length / Math.max(1, frames.length);
+}
+
+/** The closest two birds of a flock at `where`, in body lengths, over the frames with it all there. */
+function apart(birds: Trace['birds'], where: (r: Row) => boolean, size: number): number {
+  let min = Infinity;
+  for (const fr of allAt(birds, where)) {
+    const ps = fr.filter((r) => r && where(r));
+    for (let p = 0; p < ps.length; p++) for (let q = p + 1; q < ps.length; q++) min = Math.min(min, Math.hypot(ps[p].x - ps[q].x, ps[p].y - ps[q].y));
+  }
+  return min / size;
+}
 
 /** Wings held half-spread and drooping, as a cormorant dries them: out to either side less than a vulture's wide open spread, and hanging a little. */
 function isHalfSpread(r: Row) {

@@ -1033,6 +1033,7 @@ describe('food in the scene', () => {
     cones: /cone|seed/i,
     seedHeads: /seed/i,
     fallenSeed: /seed/i,
+    lawnSeed: /seed/i,
     nectar: /nectar|flower/i,
     sap: /sap/i,
     grass: /grass|graz/i,
@@ -1252,8 +1253,10 @@ describe('food in the scene', () => {
   }
 
   // Parts of the pose only one behavior moves: cut short in the middle of it, the next behavior starts without them.
-  const LEFT_BEHIND: [string, HabitatId, string, 'patter'][] = [
+  const LEFT_BEHIND: [string, HabitatId, string, 'patter' | 'epaulet' | 'puff'][] = [
     ['American Coot', 'beach', 'patter', 'patter'],
+    ['Red-winged Blackbird', 'yard', 'epauletDisplay', 'epaulet'],
+    ['Red-winged Blackbird', 'yard', 'epauletDisplay', 'puff'],
   ];
   for (const [name, scene, key, part] of LEFT_BEHIND)
     it(`${name} (${scene}): ${key} cut short leaves no ${part} behind`, () =>

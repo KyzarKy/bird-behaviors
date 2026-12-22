@@ -1,4 +1,4 @@
-import { clamp, rand, type Bird } from './Bird';
+import { clamp, MIN_GAP, rand, type Bird } from './Bird';
 import { foodsIn } from './food';
 import { behaviorsOf, variantsOf, type SpeciesClass } from './reflect';
 import type { PerchKind, Variant, Vec } from './traits';
@@ -12,9 +12,6 @@ export const FLOCK_CAP = 30;
  * in closer and overlap, as a real flock does seen from the side, but never more than the species' real flock size.
  */
 export const CROWD = 3;
-
-/** The closest birds squeeze up in a row, in body lengths: overlapping, but each still showing. */
-const TIGHT = 0.3;
 
 /** Juveniles drawn this much smaller than adults in a flock, so they stand out at flock zoom (real ones are nearly full grown). */
 export const JUVENILE_SCALE = 0.82;
@@ -61,6 +58,8 @@ export class Flock {
   private ownTurns = 0;
   /** Each bird's seat in the rows the flock is perched in (see seat), or null until the behavior under way asks. */
   private seats: Map<Bird, Vec> | null = null;
+  /** The perch kinds `seats` were worked out for: a behavior that moves the flock on to other perches (a roost) seats it again. */
+  private seatKinds = '';
   private plan = new Map<Bird, { delay: number; to: Vec | null; rank: number; side: -1 | 0 | 1 }>();
   /** Which way the flock is heading when it moves, and the middle of where it starts and where it is going. */
   heading: 1 | -1 = 1;
@@ -257,20 +256,22 @@ export class Flock {
 
   /**
    * `bird`'s seat with the whole flock perched in rows, about `perRow` to a perch of `kinds` and `gap` apart, or null
-   * if there is none left for it. With `away`, in another part of the scene, where the flock's room moves. Worked out
-   * once for everyone, so no two birds get one seat.
+   * if there is none left for it. With `away`, in another part of the scene, where the flock's room moves. With `deep`, in
+   * among a shrub's leaves before on top of them. Worked out once for everyone, so no two birds get one seat, and
+   * again when the behavior asks for other kinds of perch.
    */
-  seat(bird: Bird, kinds: PerchKind[], perRow: number, gap: number, away = false): Vec | null {
-    this.seats ??= this.seatAll(kinds, perRow, gap, away);
+  seat(bird: Bird, kinds: PerchKind[], perRow: number, gap: number, away = false, deep = false): Vec | null {
+    const key = `${kinds.join()}${away ? ' away' : ''}${deep ? ' deep' : ''}`;
+    if (!this.seats || key !== this.seatKinds) [this.seats, this.seatKinds] = [this.seatAll(kinds, perRow, gap, away, deep), key];
     return this.seats.get(bird) ?? null;
   }
 
   /**
    * Seats are only where there is something to sit on (see World.seatsOn), on the perches nearest the flock first.
    * Short of room, longer rows; then the part of the scene with seats for everyone, where the flock's room moves;
-   * then closer together, down to `TIGHT`. Any birds still left over get no seat, and the nearest ones sit.
+   * then closer together, down to `MIN_GAP`. Any birds still left over get no seat, and the nearest ones sit.
    */
-  private seatAll(kinds: PerchKind[], perRow: number, gap: number, away: boolean): Map<Bird, Vec> {
+  private seatAll(kinds: PerchKind[], perRow: number, gap: number, away: boolean, deep: boolean): Map<Bird, Vec> {
     const { world, flight } = this.lead;
     const c = this.center();
     const d = (q: Vec) => Math.hypot(q.x - c.x, q.y - c.y);
@@ -284,7 +285,7 @@ export class Flock {
       const [rows, longer]: [Vec[], Vec[]] = [[], []];
       for (const q of spots) {
         let inRow = 0;
-        for (const s of world.seatsOn(q, apart, true)) {
+        for (const s of world.seatsOn(q, apart, true, deep)) {
           if (s.x < room.x[0] || s.x > room.x[1] || s.y < room.y[0] || s.y > room.y[1]) continue;
           // Going away: not back to the tree it is in, or off to both sides.
           if (away && (s.x - c.x) * side < 12) continue;
@@ -297,7 +298,10 @@ export class Flock {
     };
     const n = this.birds.length;
     let best: { room: Box; seats: Vec[] } = { room: this.area ?? this.anchor(), seats: [] };
-    for (let apart = gap; best.seats.length < n && apart >= Math.min(gap, this.lead.size * TIGHT); apart *= 0.85) {
+    // Down to where no two seats (at least 0.9 apart, above) are closer than MIN_GAP, that spacing tried last.
+    const tight = Math.min(gap, (this.lead.size * MIN_GAP) / 0.9);
+    for (let apart = gap; best.seats.length < n; apart = apart > tight ? Math.max(tight, apart * 0.85) : 0) {
+      if (!apart) break;
       for (const room of rooms) {
         const f = fill(room, apart);
         if (f.seats.length > best.seats.length) best = f;
