@@ -18,7 +18,7 @@ export interface Vec {
 export type HabitatId = 'yard' | 'beach';
 /** `snag`: a bare, broken-off limb of a dead tree, where vultures roost and sun. */
 /** `cover`: in among a tree's leaves, for a bird hiding there (Bird.intoCover). */
-export type PerchKind = 'treetop' | 'branch' | 'cover' | 'snag' | 'twig' | 'shrub' | 'post' | 'rock' | 'log' | 'flower' | 'roost';
+export type PerchKind = 'treetop' | 'branch' | 'bough' | 'cover' | 'snag' | 'twig' | 'shrub' | 'post' | 'rock' | 'log' | 'flower' | 'roost';
 /** Something a bird holds in its bill or feet. */
 export type Item =
   | 'worm'

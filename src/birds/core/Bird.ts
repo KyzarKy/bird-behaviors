@@ -146,8 +146,10 @@ export interface Pose {
   bank: number;
   /** 0 folded .. 1 both wings lying out on the ground to either side of a bird on its belly, its back bared (sunbathing). Drawn while the wings are 'folded'. */
   drape: number;
-  /** 0 sleek .. 1 fluffed out: the body and head drawn up to a fifth deeper, the feather tips standing out along the back. */
+  /** 0 at rest .. 1 fluffed out: the body and head drawn up to a fifth deeper, the feather tips standing out along the back. Below 0 the feathers are drawn in tight, down to -1: the body a third thinner and longer (an owl gone thin as a branch stub). */
   puff: number;
+  /** 0 folded at the side .. 1 the near wing, still folded, drawn round across the front of the body and raised almost to the bill (a threatened owl). */
+  wingAcross: number;
   /** 0 .. 1 the body drawn up short between a raised head and a tail cocked straight up: a dabbling drake's head-up-tail-up. */
   hunch: number;
   /** 0 open .. 1 shut: a roosting nightjar's squint. */
@@ -423,7 +425,7 @@ export abstract class Bird {
     const method = (this as unknown as Record<string, unknown>)[key];
     if (typeof method !== 'function') throw new Error(`${this.constructor.name} has no behavior "${key}"`);
     const p = this.pose;
-    p.kickNear = p.kickFar = p.stride = p.headThrust = p.headTilt = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = p.epaulet = p.puff = p.drape = p.hunch = p.eyeShut = p.legUp = p.bank = p.leaves = 0;
+    p.kickNear = p.kickFar = p.stride = p.headThrust = p.headTilt = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = p.epaulet = p.puff = p.wingAcross = p.drape = p.hunch = p.eyeShut = p.legUp = p.bank = p.leaves = 0;
     p.headTurn = 0;
     this.stroke = {};
     this.rowing = false;
@@ -1956,6 +1958,7 @@ export abstract class Bird {
       epaulet: 0,
       bank: 0,
       puff: 0,
+      wingAcross: 0,
       drape: 0,
       hunch: 0,
       eyeShut: 0,
@@ -3969,16 +3972,18 @@ export abstract class Bird {
     const p = this.pose;
     const L = this.size;
     const a0 = L * 0.27;
-    const a = a0 * (1 - 0.3 * (p.hunch || 0));
-    const b = a0 * (0.5 + 0.35 * k.build) * (1 + 0.2 * p.puff);
-    const hr = b * 0.62 * k.headSize;
+    const tight = Math.max(0, -p.puff);
+    const a = a0 * (1 - 0.3 * (p.hunch || 0)) * (1 + 0.35 * tight);
+    const deep = a0 * (0.5 + 0.35 * k.build) * (1 + 0.2 * Math.max(0, p.puff));
+    const b = deep * (1 - 0.35 * tight);
+    const hr = deep * (1 - 0.15 * tight) * 0.62 * k.headSize;
     const legFull = k.legLength * L;
     const legLen = this.airborne || this.afloat || this.submerged ? 0 : legFull * (1 - p.crouch);
     // A swimming bird rides with the lower third of its body under the surface.
     // Going under it settles from there to where it swims over its own depth, not in one frame.
     const float = b * (0.45 - k.draft);
     const down = this.submerged ? Math.min(1, -this.pos.y / b) : 0;
-    const cy = this.afloat || this.submerged ? float + (b * 0.85 - float) * down : legLen + b * 0.85;
+    const cy = this.afloat || this.submerged ? float + (b * 0.85 - float) * down : legLen + deep * 0.85;
     const neckLen = k.neckLength * 2 * a0 * p.neckExt + hr * 0.5;
     const neckAngle = p.neck - p.pitch;
     const hx = a * 0.7 + Math.cos(neckAngle) * neckLen + p.headThrust * L * 0.12;
@@ -4497,13 +4502,15 @@ export abstract class Bird {
    * Up to `n` others of its kind join in, each doing the script `doing` gives it: flockmates standing by with nothing to
    * do, the nearest first; alone, birds drawn for it (`variants` as in company), which fly in from the nearer edge and
    * stay until the behavior ends (partyLeaves sends them off first). `edge` picks the edge for each (-1 left). A
-   * flockmate's script has to end by itself.
+   * flockmate's script has to end by itself. `guests` are the birds to come instead, of other species, with a flock or without.
    */
-  protected joinedBy(n: number, doing: (bird: this, i: number) => Script, { variants = ['female', 'adult'], edge }: { variants?: Variant[]; edge?: (i: number) => -1 | 1 } = {}): this[] {
+  protected joinedBy(n: number, doing: (bird: this, i: number) => Script, { variants = ['female', 'adult'], edge, guests }: { variants?: Variant[]; edge?: (i: number) => -1 | 1; guests?: Bird[] } = {}): this[] {
     const far = (b: Bird) => Math.hypot(b.pos.x - this.pos.x, b.pos.y - this.pos.y);
-    const birds = (this.flock ? this.flock.birds.filter((b) => b !== this && b.current === null && !b.airborne).sort((a, b) => far(a) - far(b)).slice(0, n) : this.company(n, [-Infinity, Infinity], variants)) as this[];
+    if (guests) this.party = guests;
+    const flockmates = this.flock && !guests;
+    const birds = (guests ? guests : this.flock ? this.flock.birds.filter((b) => b !== this && b.current === null && !b.airborne).sort((a, b) => far(a) - far(b)).slice(0, n) : this.company(n, [-Infinity, Infinity], variants)) as this[];
     birds.forEach((b, i) => {
-      if (!this.flock) {
+      if (!flockmates) {
         const left = edge ? edge(i) < 0 : this.pos.x < STAGE.width / 2;
         b.pos = { x: left ? -6 - 4 * i : STAGE.width + 6 + 4 * i, y: 7 + i };
         b.pose.facing = left ? 1 : -1;
@@ -4512,8 +4519,45 @@ export abstract class Bird {
       b.current = this.current;
       b.script = doing(b, i);
     });
-    if (!this.flock) this.others = (dt) => birds.forEach((b) => b.update(dt));
+    if (!flockmates) this.others = (dt) => birds.forEach((b) => b.update(dt));
     return birds;
+  }
+
+  /**
+   * Small birds that have found this one at its roost gather round it and scold: they flit from spot to spot
+   * on the limbs and leaves near it, always facing it, until partyLeaves sends them off.
+   */
+  protected mobbedBy(mobbers: Bird[]) {
+    const { limbs, foliage } = this.world.habitat;
+    const at = { x: this.pos.x, y: this.pos.y + this.size * 0.4 };
+    const spots = [
+      ...limbs.flatMap(([x1, y1, x2, y2, w]) => [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1].map((k) => ({ x: x1 + (x2 - x1) * k, y: y1 + (y2 - y1) * k + w / 2 }))),
+      ...foliage.flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].map((k) => ({ x: c.x + c.r * 0.8 * Math.cos(k * 0.785), y: c.y + c.r * 0.8 * Math.sin(k * 0.785) }))),
+    ].filter((q) => {
+      const off = Math.hypot(q.x - at.x, q.y - at.y);
+      return q.y > 3 && off > this.size * 0.9 && off < this.size * 2.2;
+    });
+    this.joinedBy(mobbers.length, function* (b): Script {
+      const taken = (q: Vec) => mobbers.some((o) => o !== b && [o.claim, o.pos].some((p) => p && Math.hypot(p.x - q.x, p.y - q.y) < b.size * 0.8));
+      for (;;) {
+        const free = spots.filter((q) => !taken(q) && Math.hypot(q.x - b.pos.x, q.y - b.pos.y) > b.size * 0.7);
+        const near = free.filter((q) => Math.hypot(q.x - b.pos.x, q.y - b.pos.y) < b.size * 3);
+        const pool = near.length ? near : free;
+        if (pool.length) {
+          b.claim = pool[Math.floor(Math.random() * pool.length)];
+          yield* b.flyTo(b.claim);
+        }
+        b.pose.facing = at.x > b.pos.x ? 1 : -1;
+        for (let n = Math.ceil(rand(0, 2)); n > 0; n--) {
+          // One bubble at a time; the rest scold with the bill only.
+          if (!mobbers.some((o) => o.pose.speech)) b.say(b.ecology.call, 1);
+          yield* b.poseTo({ beakOpen: 1, head: 0.1 }, 0.08);
+          yield* b.wait(0.25);
+          yield* b.poseTo({ beakOpen: 0, head: 0 }, 0.08);
+          yield* b.wait(rand(0.1, 0.3));
+        }
+      }
+    }, { guests: mobbers });
   }
 
   /** The birds drawn for this behavior (see joinedBy) fly off one after another past the nearer edge, while this one looks round, or goes on doing `meanwhile`. */

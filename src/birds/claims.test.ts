@@ -316,14 +316,14 @@ function strokes(rows: Trace['rows']) {
 }
 
 /** Seeds every claim is checked on: a description holds every time the behavior runs, not on one lucky run. */
-/** A Barred Owl's pounce: where it leaves the perch (`off`), the drop on set wings (`swoop`), the row its feet start out (`out`) and the row it has the vole (`took`). */
-function owlStrike(rows: Row[]) {
+/** An owl's pounce: where it leaves the perch (`off`), the drop on set wings (`swoop`), the row its feet start out (`out`) and the row it has the vole (`took`). */
+function owlStrike(rows: Row[], strokes = 0.65) {
   const took = rows.findIndex((r) => r.carry === 'vole');
   // It may fly to its perch first.
   const off = rows.slice(0, took).map((r) => r.state !== 'air').lastIndexOf(true) + 1;
   const out = rows.findIndex((r, i) => i > off && r.feet > 0);
   expect(out, 'the feet come out on the way down').toBeGreaterThan(off);
-  return { off, swoop: rows.slice(off, out).filter((r) => r.t > rows[off].t + 0.65), out, took };
+  return { off, swoop: rows.slice(off, out).filter((r) => r.t > rows[off].t + strokes), out, took };
 }
 
 const SEEDS = [1, 2, 3];
@@ -749,6 +749,73 @@ const CLAIMS: Claim[] = [
       expect(apart, 'near by').toBeLessThan(19);
       const said = (t: number) => rows.find((r) => r.t >= t + 0.1)!.speech;
       expect(own.map(said)).toEqual([...Array(4).fill('who-cooks-for-you'), ...Array(5).fill('who-cooks-for-you-all')]);
+    },
+  },
+  // The rest of the pounce and the head swivel are the Barred Owl's, checked there.
+  {
+    species: 'Northern Saw-whet Owl', scene: 'yard', behavior: 'forage',
+    claim: 'Sits quietly on a low perch, stares down at a vole, then swoops on open wings and throws its feet forward',
+    check({ rows, takes, size }) {
+      const { off, swoop, out, took } = owlStrike(rows, 0.5);
+      const sat = rows.slice(0, off);
+      expect(sat[off - 1].y, 'a low perch').toBeLessThan(0.35 * Math.max(...HABITATS.yard.perches.map((q) => q.y)));
+      expect(sat.filter((r) => r.head < -0.95 && r.prey && (r.prey[0] - r.x) * r.facing > 0).length / 30, 'seconds staring down at it').toBeGreaterThan(1);
+      expect(swoop.length / 30, 'seconds on set wings, from so low').toBeGreaterThan(0.2);
+      expect(swoop.every((r) => r.wings === 'open' && Math.abs(r.flap - 0.6) < 0.15), 'on open wings, not beating').toBe(true);
+      expect(rows[took].t - rows[out].t, 'seconds before the catch the feet come out').toBeLessThan(0.8);
+      const strike = rows[took - 1];
+      expect([strike.feet > 1.4, strike.headThrust < -0.5], 'feet forward, head back').toEqual([true, true]);
+      expect(Math.hypot(strike.foot[0] - takes[0].x, strike.foot[1] - takes[0].y), 'the talons on the vole').toBeLessThan(0.2 * size);
+    },
+  },
+  {
+    species: 'Northern Saw-whet Owl', scene: 'yard', behavior: 'hoot',
+    claim: 'An even string of toots, about two a second, on and on',
+    check({ rows }) {
+      const toots = rows.filter((r, i) => i && r.beakOpen > 0.3 && rows[i - 1].beakOpen <= 0.3).map((r) => r.t);
+      const gaps = toots.slice(1).map((t, i) => t - toots[i]);
+      expect(toots.length).toBeGreaterThanOrEqual(20);
+      expect(gaps.length / (toots[toots.length - 1] - toots[0]), 'a second').toBeCloseTo(2, 0);
+      expect(Math.max(...gaps) - Math.min(...gaps), 'even').toBeLessThan(0.1);
+    },
+  },
+  {
+    species: 'Northern Saw-whet Owl', scene: 'yard', behavior: 'dozeRoost',
+    claim: 'Sits still on a low branch of a dense evergreen, partway out from the trunk; small songbirds gather round it',
+    check({ rows, size }) {
+      const sat = rows.slice(rows.map((r) => r.state).lastIndexOf('air') + 1);
+      const { trunks, perches } = HABITATS.yard;
+      expect(new Set(sat.map((r) => `${r.x} ${r.y} ${r.facing}`)).size, 'never shifts, or flies from them').toBe(1);
+      expect(sat[0].y, 'low').toBeLessThan(0.35 * Math.max(...perches.map((q) => q.y)));
+      const out = sat[0].x - trunks[0].x;
+      const bough = HABITATS.yard.limbs.find(([x1, , x2]) => x1 === trunks[0].x && x2 === 27)!;
+      expect(out / (bough[2] - bough[0]), 'midway along it').toBeGreaterThan(0.3);
+      expect(out / (bough[2] - bough[0])).toBeLessThan(0.7);
+      const calm = sat.filter((r) => r.others.length === 0);
+      expect(calm.length / 30, 'seconds undisturbed').toBeGreaterThan(1.5);
+      const near = sat.map((r) => r.others.filter((o) => Math.hypot(o[0] - r.x, o[1] - r.y) < 2.7 * size));
+      expect(near.filter((o) => o.length >= 5).length / 30, 'seconds with most of the seven round it').toBeGreaterThan(4);
+      const x = sat[0].x;
+      expect(near.some((o) => o.some((q) => q[0] < x - size / 2) && o.some((q) => q[0] > x + size / 2)), 'on both sides').toBe(true);
+      const first = sat.find((r) => r.others.length)!;
+      expect(Math.min(...first.others.map((o) => Math.hypot(o[0] - first.x, o[1] - first.y))), 'in from out of sight').toBeGreaterThan(20);
+    },
+  },
+  {
+    species: 'Northern Saw-whet Owl', scene: 'yard', behavior: 'dozeRoost',
+    claim: 'Under threat it freezes: it stretches thin, like a branch stub, with one wing drawn across its front',
+    check({ rows, size }) {
+      // Without the frames at either end, which can be a hair short of the pose.
+      const thin = rows.filter((r) => r.puff === -1).slice(2, -2);
+      expect(thin.length / 30, 'seconds').toBeGreaterThan(7);
+      expect(thin.every((r) => r.wingAcross === 1 && r.pitch > 1.2 && r.eyeShut === 0), 'upright, a wing across, watching').toBe(true);
+      expect(new Set(thin.map((r) => `${r.x} ${r.y} ${r.bill}`)).size, 'frozen').toBe(1);
+      const met = rows.filter((r) => r.others.some((o) => Math.hypot(o[0] - r.x, o[1] - r.y) < 2 * size));
+      expect(met.filter((r) => r.t > met[0].t + 0.6).every((r) => r.puff === -1), 'as long as they are near').toBe(true);
+      const calm = rows.find((r) => r.puff === 0.5)!;
+      expect(thin[0].bill[1] - calm.bill[1], 'taller than at rest').toBeGreaterThan(0.1 * size);
+      const end = rows[rows.length - 1];
+      expect([end.puff, end.wingAcross], 'then eases back').toEqual([0, 0]);
     },
   },
   {

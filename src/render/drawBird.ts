@@ -987,6 +987,10 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.restore();
   } else if (p.drape > 0) drawDrapedWing(ctx, k.wing, a, b, floor, p.drape);
   else {
+    // Drawn across the front, it slides round to the breast and up toward the bill.
+    const across = p.wingAcross;
+    ctx.save();
+    ctx.translate(a * 0.42 * across, -b * 0.62 * across);
     shape(ctx, k.wing, () => ctx.ellipse(-a * 0.12, b * 0.12, a * 0.72, b * 0.55, -0.12, 0, TAU));
     if (k.wingSpots) for (const [x, y] of [[-0.62, 0.2], [-0.45, -0.02], [-0.38, 0.3], [-0.2, 0.08], [-0.05, 0.32]]) shape(ctx, k.wingSpots, () => ctx.arc(x * a, y * b, b * 0.08, 0, TAU), false);
     if (k.wingBar) {
@@ -1001,6 +1005,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
       ctx.stroke();
       ctx.restore();
     }
+    ctx.restore();
   }
   // A shoulder patch at the front top of the wing, where it joins the body, open or folded.
   if (k.epaulet || k.epauletEdge) {

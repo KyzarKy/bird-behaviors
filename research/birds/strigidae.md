@@ -53,16 +53,20 @@ Description now: "Upright on a branch, leaning forward with the bill opening for
 - Wingbeat rate: no source found.
 
 ### Doze on the roost (`Aegolius.dozeRoost`)
-Description now: "Round and fluffed with the head sunk into the shoulders, eyes half shut, on a low branch against the trunk. It opens one eye now and then. A screech-owl roosting in the open stretches thin and raises its ear tufts instead."
+Description before the true-up: "Round and fluffed with the head sunk into the shoulders, eyes half shut, on a low branch against the trunk. It opens one eye now and then. A screech-owl roosting in the open stretches thin and raises its ear tufts instead."
 - Stillness is the defining look: "sitting still as if to avoid notice" [AU-S]; "sitting still and silent as they hide among the branches" [IOWA]; "Their instinct when they are approached by anything ... is to freeze" [NHPR].
 - **It also stretches thin.** "When threatened, a Saw-whet Owl will elongate its body in order to appear like a tree branch or bump, often bringing one wing around to the front of the body" [OP-S; the same in a US Fish and Wildlife fact sheet, FWS-snippet]. Roosting birds approached from a distance "draw their feathers in tightly to the body, making themselves appear as long and thin as possible", eyes fully open at close range [BJ-snippet].
 - Place: dense evergreens [BW-S]; "usually close to the ground" [OP-S]. At 28 measured winter roosts on a Maryland island: height averaged 2.9 m (0.5-10.7), distance from the trunk 116 cm (0-460), cover above 51% [CHU]. A Wisconsin study: 46.6 cm from the trunk on limbs averaging 150 cm [SWE-snippet]. "usually midway along the branches" [AUD-TIPS]. So "against the trunk" is not typical.
 - Same perch day after day [BW-S].
 - Round, fluffed, head sunk, eyes half shut, opening one eye: no source found for any of them.
+- Same pose, and whom it is for: the Northern Pygmy-Owl's concealing posture (feathers "compressed tight", eyes wide open, "one wing was drawn across the front of the body and raised nearly to bill level") came every time a cat or falcon was put 10 m away (30 of 30), and in the wild when mixed flocks of small songbirds came up (4 times). The authors think it helps against predators and mobbers. They cite Catling 1972 for the Saw-whet and Boreal Owls: they "elongate their bodies" and raise the outer facial feathers, which then look like tufts, though they are not [HOLT].
+- Undisturbed, day-roosting birds: rounded or oval, breast and back feathers puffed, eyes narrowed; the full pose in 29 of 104 found by day; fades over 5-10 minutes [CAT-snippet, search summary only: confirm in the paper].
+- Mobbed: "sometimes found and mobbed by mixed songbird flocks" [AAB-S, paraphrase]. One account: about a dozen chickadees, joined by nuthatches, scolding a Saw-whet in a white pine, which stayed put [ELECKIE].
 - Mobbing: "All birds of prey are subject to mobbing" by smaller birds [AUD-TIPS]; no detail on a saw-whet at its roost.
 - A caught mouse may be held under the feet through the day [CODY]. Not for the app (dead prey in view).
 - Verdict: incomplete, and the contrast is wrong. Low branch right [OP-S, CHU]; "against the trunk" not typical [CHU, SWE-snippet, AUD-TIPS]; the saw-whet also stretches thin when alarmed [OP-S], so thin vs round does not separate it from a screech-owl. Ear tufts do: it has none [AU-S].
-- Proposed wording (posture words pending video): "Sits still and silent on a low branch in a dense evergreen, usually partway out from the trunk, and is easy to walk past. If something comes near it freezes, and may stretch thin like a branch stub with one wing drawn across its front. It has no ear tufts; a screech-owl does."
+- In the app (true-up): the wording in `Aegolius.behaviors`. Drawn: puffed, eyes narrowed until disturbed [CAT-snippet, not claimed in the text]; six chickadees and a nuthatch mob it; it goes thin with a wing across. Not drawn: the raised facial feathers.
+- First proposed wording: "Sits still and silent on a low branch in a dense evergreen, usually partway out from the trunk, and is easy to walk past. If something comes near it freezes, and may stretch thin like a branch stub with one wing drawn across its front. It has no ear tufts; a screech-owl does."
 
 ### Related: `Megascops.stubPose` (Western Screech-Owl)
 - Its cue ends "A saw-whet stays round and fluffed." Wrong for the same reason [OP-S].
@@ -79,11 +83,12 @@ Description now: "Round and fluffed with the head sunk into the shoulders, eyes 
 
 ### Hoot (inherited)
 - Call: "monotonous series of tooting whistles" [AU-S]; "Repeated whistled toots, usually delivered at an even pace of about two notes per second" [LARK]; may go on "for hours with scarcely a break" [AU-S]. The app's 12 even toots at about two a second fit.
+- "about 1.5 notes per second", "for several hours without a break", mostly March to May [OP-S]. "Late at night in the breeding season" [AU-S].
 - Season: late winter and spring [AU-S].
 - Verdict: the shared cue describes only the Barred and Great Horned Owls, so it is incomplete here. Proposed: "The rhythm names the species: a saw-whet gives an even string of whistled toots, about two a second, on and on."
 
 ### Species note
-- "Smaller than a robin": Audubon gives both "size of a Robin" and "size of a Sparrow"; 7 in (18 cm) [AU-S]. Round head, streaked chest, tooting in late winter and spring: right [AU-S]. White eyebrows: Audubon gives them for the juvenile only.
+- "Smaller than a robin": Audubon gives both "size of a Robin" and "size of a Sparrow"; 7 in (18 cm) [AU-S]. Round head, streaked chest, tooting in late winter and spring: right [AU-S]. White eyebrows: Audubon gives them for the juvenile only (taken out of the note).
 - Genus note "sit so tight that a person can walk almost up to one": right [ASU, NHPR].
 
 ### For the browser (All About Birds and video), both species
@@ -107,6 +112,9 @@ Description now: "Round and fluffed with the head sunk into the shoulders, eyes 
 - [IOWA] https://www.iowadnr.gov/news-release/2020-01-24/meet-iowas-smallest-owl ; [NHPR] https://www.nhpr.org/show/something-wild/2025-10-30/something-wild-up-close-with-nhs-tiniest-and-cutest-owl
 - [ASU] https://askabiologist.asu.edu/activities/bird/northern-saw-whet-owl ; [CODY] https://centerofthewest.org/2016/06/08/my-favorite-interesting-facts-about-northern-saw-whet-owls/
 - [LARK] https://larkwire.com/library/bird-sounds/729/Northern-Saw-whet-Owl-songs-and-calls ; [ZOO] https://www.nationalzoo.si.edu/node/16644
+- [HOLT] Holt, Kline & Sullivan-Holt 1990, J. Raptor Res. 24(3):59-63, https://archive.org/download/biostor-215435/biostor-215435.pdf (read)
+- [CAT-snippet] Catling 1972, Auk 89:194-196, https://digitalcommons.usf.edu/auk/vol89/iss1/28 (PDF refused)
+- [ELECKIE] https://seabrookeleckie.com/2008/10/31/today-at-kingsford-northern-saw-whet-owl
 - [BJ-snippet] Blue Jay (1987), https://bluejayjournal.ca/index.php/bluejay/article/download/4933/4922/4971 (bot wall)
 - [FWS-snippet] US Fish and Wildlife fact sheet, https://webarchive.library.unt.edu/web/20170102215549/https:/www.fws.gov/refuges/about/pdfs/FactSheetNorthernSaw-whetOwl.pdf
 - [SWE-snippet] Swengel & Swengel 1992, Condor 94:699-706 ; [ODOM-snippet] Odom & Mennill 2010, Condor 112:549 ; [BO-snippet] Bird Observer 12(6):315-324 ; [UF-snippet] Univ. of Florida UW167 ; [SNOW-snippet] Barred Owl snow-plunging field note

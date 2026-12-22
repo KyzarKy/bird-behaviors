@@ -3,7 +3,7 @@
  * New World vultures, falcons and owls. Each order is small here, so they share a file.
  */
 import { Bird, clamp, rand, type NumericPose } from '../core/Bird';
-import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants, Vec } from '../core/traits';
+import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
 import { AmericanRobin } from './passeriformes';
 import { HouseSparrow } from './seedeaters';
 import { Accipitridae, Accipitriformes } from './waterside';
@@ -1083,10 +1083,13 @@ export abstract class Strigiformes extends Bird {
     yield* this.relax(0.3);
   }
 
-  /** To the nearest free perch that is `ok`, or stays on one; any perch where none is. */
-  protected *toPerchWhere(ok: (q: Vec) => boolean): Script {
+  /** The perches it hunts from, if some serve better than the rest of those it uses. */
+  protected huntsFrom: PerchKind[] = this.ecology.perches;
+
+  /** To the nearest free perch of `kinds` that is `ok`, or stays on one; any perch where none is. */
+  protected *toPerchWhere(ok: (q: Vec) => boolean, kinds = this.ecology.perches): Script {
     const off = (q: Vec) => Math.hypot(q.x - this.pos.x, q.y - this.pos.y);
-    const good = this.world.habitat.perches.filter((q) => this.ecology.perches.includes(q.kind) && this.inBox(q) && this.clearOf(q) && ok(q)).sort((a, b) => off(a) - off(b));
+    const good = this.world.habitat.perches.filter((q) => kinds.includes(q.kind) && this.inBox(q) && this.clearOf(q) && ok(q)).sort((a, b) => off(a) - off(b));
     if (!good.length) return yield* this.toPerch();
     if (!this.airborne && off(good[0]) < 0.5) return;
     this.claim = good[0];
@@ -1097,7 +1100,7 @@ export abstract class Strigiformes extends Bird {
     // A perch with voles far enough out for a slanting glide down to them.
     const m = this.mealRange();
     const far = (y: number) => 0.85 * y;
-    yield* this.toPerchWhere((q) => !!m && Math.max(q.x - m[0], m[1] - q.x) > far(q.y) && Math.max(m[0] - q.x, q.x - m[1]) < 4);
+    yield* this.toPerchWhere((q) => !!m && Math.max(q.x - m[0], m[1] - q.x) > far(q.y) && Math.max(m[0] - q.x, q.x - m[1]) < 4, this.huntsFrom);
     const perch = { ...this.pos };
     const mark = this.preySpot(this.groundSpot(perch.x + (perch.x < 50 ? 1 : -1) * this.pounceRange, 2), far(perch.y));
     const dir = (this.pose.facing = mark.x > perch.x ? 1 : -1);
@@ -1106,15 +1109,17 @@ export abstract class Strigiformes extends Bird {
     yield* this.wait(1.2);
     // A stroke or two, then down on open wings, the head in line with the prey "until the last moment"; then it "pulls
     // its head back, and thrusts its feet forward with the talons spread wide" [OP-HUNT] (research/birds/strigidae.md).
-    const y = Math.min(9, perch.y * 0.4);
+    // From a low perch it sets its wings sooner and strikes from lower down, so it still glides.
+    const s = Math.min(1, perch.y / 20);
+    const y = Math.min(9, perch.y * 0.4 * s);
     // Straight down onto one right under it, else short of it by the reach of the feet.
     const under = Math.abs(mark.x - perch.x) < this.size * 0.7;
     const x = mark.x - (under ? 0 : dir * this.size * 0.3);
     let t = 0;
     const trim = (dt: number) => {
-      if (!this.airborne || (t += dt) < 0.4) return;
+      if (!this.airborne || (t += dt) < 0.4 * s) return;
       // The body flatter than its path, both wings spread to show either side of it, trimmed a little as it comes down.
-      const k = Math.min(1, (t - 0.4) / 0.2), p = this.pose;
+      const k = Math.min(1, (t - 0.4 * s) / 0.2), p = this.pose;
       p.flap += (0.6 + 0.1 * Math.sin(t * 4.1) - p.flap) * k;
       p.wingTilt = (0.28 + 0.08 * Math.sin(t * 2.7)) * k;
       p.pitch += (-0.3 - p.pitch) * k;

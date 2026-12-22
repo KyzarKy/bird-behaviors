@@ -9,9 +9,10 @@
  * zero for several months, and the winter visitors are zero all summer.
  */
 import { clamp, rand } from '../core/Bird';
-import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants, Vec } from '../core/traits';
+import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
+import { ChestnutBackedChickadee } from './forestbirds';
 import { Phasianidae } from './galliformes';
-import { AmericanCrow, Passerellidae, Passeriformes, Tyrannidae, Turdidae } from './passeriformes';
+import { AmericanCrow, Passerellidae, Passeriformes, RedBreastedNuthatch, Tyrannidae, Turdidae } from './passeriformes';
 import { Buteo, Strigidae } from './raptors';
 import { Icteridae, Melospiza, Zonotrichia } from './seedeaters';
 import { Cardinalidae } from './summerbirds';
@@ -1130,23 +1131,29 @@ export abstract class Aegolius extends Strigidae {
   };
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 9, power: 0.55, agility: 0.6, flapRate: 7, flapDuty: 0.6, cyclePeriod: 1.2 };
-  static override ecology: Partial<Ecology> = { perches: ['branch'], posture: 0.55 };
+  static override ecology: Partial<Ecology> = { perches: ['bough', 'branch'], posture: 0.55 };
   static override look: Partial<Look> = { build: 0.7, headSize: 1.4, tailLength: 0.28, wingSpan: 1.7, legLength: 0.1 };
 
   static override behaviors: BehaviorTable<Aegolius> = {
     dozeRoost: {
       label: 'Doze on the roost',
-      cue: 'Round and fluffed with the head sunk into the shoulders, eyes half shut, on a low branch against the trunk. It opens one eye now and then. A screech-owl roosting in the open stretches thin and raises its ear tufts instead.',
+      cue: 'Sits still and silent on a low branch in a dense evergreen, usually partway out from the trunk, and is easy to walk past. Small songbirds that find it gather round and scold. Under threat it freezes instead of flying: it stretches thin, like a branch stub, often with one wing drawn across its front. It has no ear tufts; a screech-owl does.',
     },
   };
 
   *dozeRoost(): Script {
-    yield* this.toPerch(['branch'], 'near');
-    yield* this.poseTo({ crouch: 0.35, neck: 0.5, head: -0.25, pitch: 0.4 }, 0.5);
-    yield* this.wait(2.5);
-    yield* this.poseTo({ head: 0.1, neck: 0.9 }, 0.2);
-    yield* this.lookAround(1);
-    yield* this.relax(0.4);
+    // research/birds/strigidae.md, Doze on the roost.
+    yield* this.toPerchWhere(() => true, ['bough']);
+    yield* this.poseTo({ crouch: 0.35, puff: 0.5, neck: 0.5, neckExt: 0.6, pitch: 0.7, eyeShut: 0.7 }, 0.8);
+    yield* this.wait(1.5);
+    const birds = [...Array.from({ length: 6 }, () => new ChestnutBackedChickadee(this.world, false)), new RedBreastedNuthatch(this.world, false)];
+    this.mobbedBy(birds);
+    while (!birds.some((b) => Math.hypot(b.pos.x - this.pos.x, b.pos.y - this.pos.y) < 2.5 * this.size)) yield;
+    yield* this.poseTo({ crouch: 0, puff: -1, neck: 1.5, neckExt: 1, pitch: 1.25, eyeShut: 0, wingAcross: 1 }, 0.4);
+    yield* this.wait(7);
+    yield* this.partyLeaves(() => this.wait(0.2));
+    yield* this.wait(0.8);
+    yield* this.relax(1);
   }
 }
 
@@ -1155,7 +1162,7 @@ export class NorthernSawWhetOwl extends Aegolius {
     rank: 'species',
     name: 'Aegolius acadicus',
     common: 'Northern Saw-whet Owl',
-    note: 'Smaller than a robin, with a big round head, white eyebrows and a streaked chest. Hard to see on the Miller Peninsula and at Gardiner, but it toots steadily at night in late winter and spring.',
+    note: 'Smaller than a robin, with a big round head, no ear tufts and a streaked chest. Hard to see on the Miller Peninsula and at Gardiner, but it toots steadily at night in late winter and spring.',
   };
 
   static override ecology: Partial<Ecology> = {
@@ -1163,8 +1170,18 @@ export class NorthernSawWhetOwl extends Aegolius {
     presence: [1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1],
   };
 
+  // research/birds/strigidae.md, Hoot.
+  static override behaviors: BehaviorTable<NorthernSawWhetOwl> = {
+    hoot: {
+      label: 'Hoot',
+      cue: 'Calls from a perch: an even string of whistled toots, about two a second, that can go on for hours with hardly a break. A night call, mostly of late winter and spring; shown here in daylight.',
+    },
+  };
+
   // A long, even series of toots with no breaks.
-  protected override hootGaps = Array.from({ length: 12 }, () => 0.28);
+  protected override hootGaps = Array.from({ length: 23 }, () => 0.28);
+  // Low perches, 6 to 12 feet up [BW-S].
+  protected override huntsFrom: PerchKind[] = ['bough'];
   protected override pounceRange = 6;
 
   static override look: Partial<Look> = {
@@ -1199,7 +1216,7 @@ export abstract class Megascops extends Strigidae {
   static override behaviors: BehaviorTable<Megascops> = {
     stubPose: {
       label: 'Freeze as a stub',
-      cue: 'Pulls the body in tall and thin, raises the ear tufts and closes the eyes to slits, so it looks like a broken branch stub. A saw-whet stays round and fluffed.',
+      cue: 'Pulls the body in tall and thin, raises the ear tufts and closes the eyes to slits, so it looks like a broken branch stub. A saw-whet can stretch thin too, but it has no ear tufts.',
     },
   };
 
