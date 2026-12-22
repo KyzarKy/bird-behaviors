@@ -482,6 +482,7 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
       ctx.translate(-down - len * 0.45 * p.swallow, 0);
       ctx.rotate(Math.PI / 2);
     }
+    if (p.carryTurn) ctx.rotate(p.carryTurn);
     drawItem(ctx, p.carry, bird.size);
   }
 }
@@ -654,6 +655,13 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   if (bird.rim) {
     ctx.beginPath();
     ctx.rect(bird.pos.x - 50, bird.rim.y, 100, 100);
+    ctx.clip();
+  }
+  // In among leaves (Pose.cover): it shows only through one gap in them, round its head and breast, closed at 1.
+  if (p.cover) {
+    const head = bird.headPoint();
+    ctx.beginPath();
+    ctx.arc(head.x - p.facing * L * 0.07, head.y - L * 0.06 - bird.depth, L * (1 - p.cover), 0, TAU);
     ctx.clip();
   }
   ctx.translate(bird.pos.x, bird.pos.y + lift - bird.depth);
@@ -923,4 +931,25 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   }
 
   ctx.restore();
+  if (p.cover > 0.4 && p.cover < 1) drawLeavesAround(ctx, bird);
+}
+
+/** The leaves round the gap a bird in a shrub shows through (Pose.cover): over the edge of the gap, and across its breast. None outside the shrub. */
+function drawLeavesAround(ctx: Ctx, bird: Bird) {
+  const L = bird.size;
+  const head = bird.headPoint();
+  const x = head.x - bird.pose.facing * L * 0.07;
+  const y = head.y - L * 0.06 - bird.depth;
+  const r = L * (1 - bird.pose.cover);
+  for (let i = 0; i < 26; i++) {
+    // The first 18 round the edge, the rest over the lower part.
+    const turn = i < 18 ? (i / 18) * TAU : Math.PI * (1.12 + (i - 18) * 0.1);
+    const out = i < 18 ? r * (1 + 0.12 * Math.sin(i * 5)) : r * 0.72;
+    const [lx, ly] = [x + Math.cos(turn) * out, y + Math.sin(turn) * out];
+    if (!bird.world.habitat.foliage.some((c) => Math.hypot(lx - c.x, ly - c.y) < c.r)) continue;
+    ctx.fillStyle = ['#4f8a4a', '#3b7139', '#5b9a54'][i % 3];
+    ctx.beginPath();
+    ctx.ellipse(lx, ly, L * 0.1, L * 0.055, turn + i * 1.7, 0, TAU);
+    ctx.fill();
+  }
 }
