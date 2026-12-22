@@ -894,7 +894,8 @@ describe('food in the scene', () => {
   // The sapsucker guards its wells: another bird comes in and is chased off (research/birds/picidae.md, AAB life history).
   // A coot comes up with weed and a neighbour chases it, trying to snatch it (research/birds/rallidae.md, TR13).
   // A Merlin runs a small bird down in a chase, following every turn it makes (research/birds/falconidae.md, SOD, RSPB).
-  const NEEDS_OTHERS = new Set(['Merlin:forage', 'Merlin:lowChase', 'Cedar Waxwing:forage', 'American Coot:forage', 'Parasitic Jaeger:forage', 'Heermann’s Gull:pirate', 'Red-breasted Sapsucker:forage']);
+  // A Cooper's Hawk bursts in on a robin-sized bird; most get away (research/birds/accipitridae.md, BW-C, AAB-C, TOL).
+  const NEEDS_OTHERS = new Set(['Cooper’s Hawk:forage', 'Merlin:forage', 'Merlin:lowChase', 'Cedar Waxwing:forage', 'American Coot:forage', 'Parasitic Jaeger:forage', 'Heermann’s Gull:pirate', 'Red-breasted Sapsucker:forage']);
 
   // Bald Eagles carry the first fish up to a high perch to eat, then come back for another (Haliaeetus.snatchFish).
   const EATS_ON_PERCH = new Set(['Bald Eagle:forage']);

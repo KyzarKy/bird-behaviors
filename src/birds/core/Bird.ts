@@ -139,6 +139,8 @@ export interface Pose {
   eyeShut: number;
   /** 0 both feet down .. 1 one leg drawn up into the belly feathers, standing on the other (a resting shorebird). */
   legUp: number;
+  /** 0 in view .. 1 the leaves round the nearest `cover` perch drawn over it, so it shows only between them (Bird.intoCover). */
+  leaves: number;
   carry: Item | null;
   carryInFeet: boolean;
   /** What it carries is held down on the perch between its feet, to be hammered (see Bird.hammerHeld). */
@@ -391,7 +393,7 @@ export abstract class Bird {
     const method = (this as unknown as Record<string, unknown>)[key];
     if (typeof method !== 'function') throw new Error(`${this.constructor.name} has no behavior "${key}"`);
     const p = this.pose;
-    p.kickNear = p.kickFar = p.stride = p.headThrust = p.headTilt = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = p.epaulet = p.puff = p.drape = p.eyeShut = p.legUp = p.bank = 0;
+    p.kickNear = p.kickFar = p.stride = p.headThrust = p.headTilt = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = p.epaulet = p.puff = p.drape = p.eyeShut = p.legUp = p.bank = p.leaves = 0;
     this.stroke = {};
     this.rowing = false;
     this.bobbing.size = 1;
@@ -1719,6 +1721,7 @@ export abstract class Bird {
       drape: 0,
       eyeShut: 0,
       legUp: 0,
+      leaves: 0,
     };
   }
 
@@ -2900,6 +2903,15 @@ export abstract class Bird {
     const perch = this.findPerch(kinds, pick);
     if (perch) yield* this.flyOver(perch);
     else yield* this.settle(move);
+  }
+
+  /** Flies in among a tree's leaves (a `cover` perch), which hide it (Pose.leaves) until it leaves; an ordinary perch where there is none. */
+  protected *intoCover(): Script {
+    const here = this.world.habitat.perches.find((q) => q.kind === 'cover' && Math.hypot(q.x - this.pos.x, q.y - this.pos.y) < 3);
+    const spot = here ?? this.findPerch(['cover'], 'near');
+    if (!spot) return yield* this.toPerch();
+    yield* this.flyTo(spot, { hold: { leaves: 1 } });
+    this.pose.leaves = 1;
   }
 
   /**
@@ -4158,6 +4170,36 @@ export abstract class Bird {
     this.party = [];
     this.others = null;
     this.take(Infinity, { ...this.pos });
+  }
+
+  /**
+   * `quarry`, a bird that comes down on the ground at `at` from the side `dir` points to and feeds there until a hunter
+   * coming the other way flushes it. Then either `dodge` it, up and away ahead, or `caughtBy` the feet: it rises into them as
+   * the hunter covers the last `reach` units to where it takes it, and is gone once it is taken.
+   */
+  protected landQuarry(quarry: Bird, at: Vec, dir: 1 | -1) {
+    const IN = 1.5;
+    const rest = { ...quarry.pose, facing: dir };
+    let spot = at;
+    let fled = -1;
+    const clock = this.flyOther(quarry, (t) => {
+      if (fled >= 0) return { x: at.x + dir * 20 * (t - fled), y: at.y + 24 * (t - fled) };
+      const k = 1 - Math.min(1, t / IN);
+      return { x: spot.x + dir * 42 * k, y: spot.y + 14 * k * k };
+    }, drawnFlapRate(quarry.flight.flapRate), (t) => {
+      quarry.airborne = t < IN || spot !== at || fled >= 0;
+      // Pecking now and then while it stands there.
+      if (!quarry.airborne) Object.assign(quarry.pose, rest, t % 1.1 > 0.8 ? { pitch: -0.5, head: -0.6 } : {});
+      else quarry.pose.wings = 'open';
+    });
+    return {
+      dodge: () => { fled = clock(); },
+      caughtBy: (mark: Vec, reach: number) => {
+        const k = clamp(1 - Math.hypot(mark.x - this.pos.x, mark.y - this.pos.y) / reach, 0, 1) ** 2;
+        const feet = this.footTip();
+        spot = { x: at.x + (feet.x - at.x) * k, y: at.y + (feet.y - quarry.size * 0.35 - at.y) * k };
+      },
+    };
   }
 
   /**

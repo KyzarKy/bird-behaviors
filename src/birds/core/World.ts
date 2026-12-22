@@ -473,6 +473,8 @@ export const HABITATS: Record<HabitatId, Habitat> = {
       { kind: 'treetop', x: 12, y: 44 },
       { kind: 'treetop', x: 32, y: 34 },
       { kind: 'branch', x: 21, y: 22.8 },
+      // Low in the fir's crown, near the trunk.
+      { kind: 'cover', x: 13, y: 12.6 },
       { kind: 'branch', x: 37, y: 27.3 },
       { kind: 'branch', x: 74, y: 21.4 },
       { kind: 'branch', x: 97, y: 24.4 },

@@ -301,7 +301,77 @@ function chase(rows: Row[]) {
 const reversals = (xs: number[]) => xs.map((x, i) => (i ? Math.sign(x - xs[i - 1]) : 0)).filter(Boolean).filter((d, i, ds) => i && d !== ds[i - 1]).length;
 const gapTo = (r: Row) => Math.hypot(r.x - r.others[0][0], r.y - r.others[0][1]);
 
+/** A Cooper's Hawk's dashes (Accipiter.dashFromCover): each from leaving the leaves to where it strikes past the shrub, and the wait before it. */
+function dashes(rows: Row[]) {
+  return rows.flatMap((r, i) => {
+    if (r.state !== 'air' || rows[i - 1]?.state !== 'perch' || rows[i - 1].leaves < 1) return [];
+    const run = rows.slice(i, i + rows.slice(i).findIndex((q) => q.x > 57.5) + 1);
+    let from = i;
+    while (from > 0 && rows[from - 1].state === 'perch') from--;
+    return [{ wait: rows.slice(from, i), run, end: i + run.length - 1 }];
+  });
+}
+
 const CLAIMS: Claim[] = [
+  {
+    species: 'Cooper’s Hawk', scene: 'yard', behavior: 'forage',
+    claim: 'waits out of sight in the trees',
+    check: ({ rows }) => {
+      const all = dashes(rows);
+      expect(all.length, 'dashes').toBe(3);
+      for (const { wait } of all) {
+        expect(wait.length / 30, 'seconds waiting').toBeGreaterThan(1.5);
+        expect(wait.every((r) => r.leaves === 1), 'behind the leaves all the while').toBe(true);
+      }
+    },
+  },
+  {
+    species: 'Cooper’s Hawk', scene: 'yard', behavior: 'forage',
+    claim: 'comes across the yard fast and low, a few feet off the ground, with a shrub between it and the birds, its flight steady',
+    check: ({ rows, size }) => {
+      const [lo, hi] = FOOD_SITES.yard.flock!.x;
+      for (const { run } of dashes(rows)) {
+        const low = run.filter((r) => r.x > 26 && r.x < lo - 3);
+        expect(low.length, 'frames on the level').toBeGreaterThan(8);
+        expect(Math.max(...low.map((r) => r.alt)), 'height over the open lawn').toBeLessThan(0.7 * size);
+        expect(low.reduce((s, r) => s + r.speed, 0) / low.length, 'speed').toBeGreaterThan(27);
+        expect(low.every((r) => r.others.length > 0 && r.others[0][0] > hi), 'the bird is beyond the shrub').toBe(true);
+        expect(Math.max(...run.filter((r) => r.x > 26).map((r) => r.alt)), 'over the shrub no higher than it must').toBeLessThan(10);
+        // One line across: down, over the shrub, down. No jinks.
+        expect(run.every((r) => r.facing === 1)).toBe(true);
+        expect(reversals(run.map((r) => Math.round(r.y))), 'changes from up to down').toBeLessThanOrEqual(3);
+      }
+    },
+  },
+  {
+    species: 'Cooper’s Hawk', scene: 'yard', behavior: 'forage',
+    claim: 'the birds scatter as it bursts in, and most dashes miss',
+    check: ({ rows }) => {
+      const all = dashes(rows);
+      expect(all.map((d) => rows[d.end + 3].carry), 'two of three come up empty').toEqual([null, null, 'prey']);
+      for (const { run, end } of all) {
+        expect(Math.max(...run.slice(-5).map((r) => r.speed)), 'a burst of speed').toBeGreaterThan(40);
+        if (rows[end + 3].carry) continue;
+        const [x, y] = rows[end].others[0];
+        expect(Math.hypot(x - rows[end].x, y - rows[end].y), 'the bird is well clear').toBeGreaterThan(8);
+      }
+    },
+  },
+  {
+    species: 'Cooper’s Hawk', scene: 'yard', behavior: 'forage',
+    claim: 'grabs a bird in its feet and carries it off to eat',
+    check: ({ rows, pecks }) => {
+      const at = rows.findIndex((r) => r.carry === 'prey');
+      const before = rows[at - 1];
+      expect(Math.max(...rows.slice(at - 3, at + 1).map((r) => r.feet)), 'feet thrown forward').toBeGreaterThan(1.5);
+      expect(Math.hypot(before.others[0][0] - before.foot[0], before.others[0][1] - before.foot[1]), 'at the bird').toBeLessThan(4);
+      expect(rows[at].others.length, 'one bundle, no second bird').toBe(0);
+      const perched = rows.findIndex((r, i) => i > at && r.state === 'perch');
+      expect(Math.hypot(rows[perched].x - rows[at].x, rows[perched].y - rows[at].y), 'carried well away').toBeGreaterThan(15);
+      expect(rows.slice(at, perched).every((r) => r.carry === 'prey')).toBe(true);
+      expect(pecks.filter((p) => p.t > rows[perched].t).length, 'bites').toBeGreaterThanOrEqual(3);
+    },
+  },
   {
     species: 'Merlin', scene: 'yard', behavior: 'lowChase',
     claim: 'drops from a low perch and streaks across open ground a few feet up on rapid wingbeats',
@@ -3397,6 +3467,7 @@ describe('Turns: foreshortened, never a flip', () => {
     ['American Pipit', 'yard', 'flushCalling'],
     ['American Pipit', 'yard', 'feedTogether'],
     ['Merlin', 'yard', 'lowChase'],
+    ['Cooper’s Hawk', 'yard', 'forage'],
     ['Sanderling', 'beach', 'wheelTogether'],
     ['Dunlin', 'beach', 'wheel'],
     ['Sanderling', 'beach', 'wheel'],

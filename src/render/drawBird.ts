@@ -897,4 +897,27 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   }
 
   ctx.restore();
+  if (p.leaves > 0) drawLeaves(ctx, bird);
+}
+
+/** Sprays of the tree's own leaves over a bird hiding in it (Pose.leaves), where the tree is, with gaps it shows through. */
+function drawLeaves(ctx: Ctx, bird: Bird) {
+  const { perches, foliage } = bird.world.habitat;
+  const far = (q: { x: number; y: number }) => Math.hypot(q.x - bird.pos.x, q.y - bird.pos.y);
+  const at = perches.filter((q) => q.kind === 'cover').sort((p, q) => far(p) - far(q))[0];
+  if (!at) return;
+  const mid = { x: at.x, y: at.y + bird.size * 0.4 };
+  const crown = [...foliage].sort((p, q) => Math.hypot(p.x - mid.x, p.y - mid.y) - p.r - (Math.hypot(q.x - mid.x, q.y - mid.y) - q.r))[0];
+  const R = bird.size * 0.62;
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, bird.pose.leaves);
+  for (let i = 0; i < 60; i++) {
+    // Evenly over a disc (a sunflower's spiral), drooping outward to either side.
+    const r = R * Math.sqrt((i + 0.5) / 60), a = i * 2.4;
+    ctx.fillStyle = i % 4 ? crown.color : '#326240';
+    ctx.beginPath();
+    ctx.ellipse(mid.x + r * Math.cos(a), mid.y + r * Math.sin(a), bird.size * 0.13, bird.size * 0.055, -0.5 * Math.sign(Math.cos(a)), 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
 }

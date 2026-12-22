@@ -4,6 +4,7 @@
  */
 import { Bird, clamp, rand } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
+import { AmericanRobin } from './passeriformes';
 import { HouseSparrow } from './seedeaters';
 import { Accipitridae, Accipitriformes } from './waterside';
 
@@ -300,14 +301,55 @@ export abstract class Accipiter extends Accipitridae {
     yield* this.eatCatch();
     yield* this.relax();
   }
+
+  /**
+   * The dash from hiding, over and over: out of the leaves and down, level at `height` toward the shrub, which stands
+   * between the hawk and a bird feeding on its far side (`quarry` makes each one), up over the top hugging it, and down on
+   * the bird in a burst of speed. The first `misses` get away, and it swings round back into cover; the last is carried
+   * off to a branch and eaten.
+   */
+  protected *dashFromCover(quarry: () => Bird, { misses = 2, height = 3.5 }: { misses?: number; height?: number } = {}): Script {
+    for (let i = 0; i <= misses; i++) {
+      yield* this.intoCover();
+      const [lo, hi] = this.mealRange() ?? [44, 56];
+      const dir = this.pos.x < (lo + hi) / 2 ? 1 : -1;
+      const [near, far] = dir > 0 ? [lo, hi] : [hi, lo];
+      this.pose.facing = dir;
+      const prey = this.landQuarry(quarry(), { x: far + dir * 2.3, y: 0 }, dir);
+      yield* this.lookAround(i ? 1.8 : 3);
+      yield* this.poseTo({ pitch: 0.1, neck: 0.5, crouch: 0.3 }, 0.2);
+      yield* this.flyTo({ x: this.pos.x + dir * 10, y: height }, { land: false });
+      yield* this.flyTo({ x: near - dir * 3, y: height }, { land: false, speed: 1.2, hold: { leaves: 0 } });
+      this.startlePrey();
+      const miss = i < misses;
+      if (miss) prey.dodge();
+      yield* this.flyTo({ x: (near + far) / 2, y: height + 4.5 }, { land: false, speed: 1.4 });
+      const mark = { x: far + dir * 2, y: height + 0.5 };
+      const reach = Math.hypot(mark.x - this.pos.x, mark.y - this.pos.y);
+      yield* this.alongside(this.flyTo(mark, { land: false, speed: 1.7, hold: { feet: 2 } }), () => miss || prey.caughtBy(mark, reach), { after: true });
+      this.world.burst('leaf', this.pos.x, this.pos.y, 6, dir);
+      if (miss) {
+        yield* this.flyTo({ x: this.pos.x + dir * 10, y: 12 }, { land: false });
+        yield* this.swingRound(5);
+        // The birds are back by the next dash.
+        this.world.restore(this);
+      }
+    }
+    this.dismiss();
+    this.take(Infinity, { ...this.pos });
+    yield* this.toPerch(['branch']);
+    yield* this.eatCatch();
+    yield* this.relax();
+  }
 }
 
+// research/birds/accipitridae.md, Cooper's Hawk.
 export class CoopersHawk extends Accipiter {
   static override taxon: Taxon = {
     rank: 'species',
     name: 'Accipiter cooperii',
     common: 'Cooper’s Hawk',
-    note: 'Crow-sized, with a blue-gray back, a dark cap that stands out from a paler nape, and a long, rounded, white-tipped tail. Regular around Miller Peninsula yards wherever small birds gather, mostly outside the summer months.',
+    note: 'Crow-sized, with a blue-gray back, a dark cap that stands out from a paler nape, and a long, rounded, white-tipped tail. Regular around Miller Peninsula yards wherever birds gather, mostly outside the summer months.',
   };
 
   static override ecology: Partial<Ecology> = {
@@ -334,7 +376,18 @@ export class CoopersHawk extends Accipiter {
     juvenile: { body: '#6a5240', head: '#6a5240', cap: '#5a4434', wing: '#5e4838', tail: '#6a5848', breast: undefined, spots: '#6a4a34', eye: '#d8c040' },
   };
 
-  protected override dashSpan = 55;
+  static override behaviors: BehaviorTable<CoopersHawk> = {
+    forage: {
+      eats: 'flock',
+      label: 'Ambush dash',
+      cue: 'Waits out of sight in the trees, then comes across the yard fast and low, a few feet off the ground, with a shrub or hedge between it and the birds. They scatter as it bursts in, and most dashes miss. When one works, it grabs a bird in its feet, usually one about the size of a robin or a jay, and carries it off to eat. Compare its size, and how steady its flight is, with the other accipiter.',
+    },
+  };
+
+  // Two of three dashes miss, as accipiters' attacks do on average (Toland 1986: 33% succeed).
+  override forage(): Script {
+    return this.dashFromCover(() => new AmericanRobin(this.world, false));
+  }
 }
 
 export class SharpShinnedHawk extends Accipiter {
