@@ -60,7 +60,15 @@ const BACK: Record<FoodKind, Draw> = {
       ctx.restore();
     }
   },
-  fallenSeed: (ctx, f) => units(ctx, f, (r) => oval(ctx, '#6b5536', 0.16 * r, 0.1 * r)),
+  // Scattered nearer us too, as deep as a flock feeds on it (Bird.depth).
+  fallenSeed: (ctx, f) => {
+    for (const [x, y] of [[0, 0], [0.4, -1.9], [-0.3, -3.8]]) {
+      ctx.save();
+      ctx.translate(x, y);
+      units(ctx, f, (r) => oval(ctx, '#6b5536', 0.16 * r, 0.1 * r));
+      ctx.restore();
+    }
+  },
   lawnSeed: (ctx, f) => units(ctx, f, (r) => oval(ctx, '#6b5536', 0.16 * r, 0.1 * r)),
   // The flowers themselves are the nectar.
   nectar: nothing,

@@ -73,6 +73,14 @@ function bouts(rows: Trace['rows']) {
 
 type Row = Trace['rows'][number];
 
+/** A Mourning Dove's wing whistle: a sound of its wings, not its voice. */
+const whistles = (rows: Row[]) => {
+  const heard = rows.filter((r) => r.speech === 'whistling\u00a0wings');
+  expect(heard.length, 'the wings whistle').toBeGreaterThan(10);
+  expect(Math.max(...heard.map((r) => r.beakOpen)), 'with the bill shut').toBe(0);
+  expect(heard.some((r) => r.state === 'air'), 'as it flies up').toBe(true);
+};
+
 /**
  * An oystercatcher's mussel, from its trace: where the shell it opened lies (the first piece gone), when it opened,
  * the blows before that (each a drop of the bill tip onto the shell from at least `rise` higher, within 0.15 s), and
@@ -1932,8 +1940,12 @@ const CLAIMS: Claim[] = [
   },
   {
     species: 'Mourning Dove', scene: 'yard', behavior: 'clapOff',
-    claim: 'it springs off the ground and flies off fast and straight',
+    claim: 'it springs off the ground with a sharp whistle from its wings and flies off fast and straight',
     check({ rows, size }) {
+      whistles(rows);
+      // Down from its perch first, on a slant and level, not nose-down.
+      const landed = rows.findIndex((r) => r.state === 'ground');
+      for (const r of rows.slice(0, landed)) expect(r.pitch, `${r.t}: level on the way down`).toBeGreaterThan(-0.3);
       const off = rows.map((r, i) => (i > 0 && r.state === 'air' && rows[i - 1].state === 'ground' ? i : 0)).filter(Boolean).pop()!;
       expect(off, 'leaves the ground').toBeGreaterThan(0);
       const air = rows.slice(off).filter((r) => r.state === 'air');
@@ -1947,7 +1959,8 @@ const CLAIMS: Claim[] = [
     species: 'Mourning Dove', scene: 'yard', behavior: 'displayFlight',
     claim: 'flies up from his perch, then sails down in long, wide circles over his mate on stiff, fully spread wings, bowed a little below the body',
     check({ rows, size }) {
-      const sail = rows.filter((r) => r.state === 'air' && r.wings === 'open' && Math.abs(r.flap + 0.3) < 0.01);
+      whistles(rows);
+      const sail = rows.filter((r) => r.state === 'air' && r.wings === 'open' && Math.abs(r.flap + 0.2) < 0.01 && r.sweep < -0.3);
       const from = rows.indexOf(sail[0]);
       const perched = rows.slice(0, from).filter((r) => r.state === 'perch').pop()!;
       expect(perched, 'from a perch').toBeDefined();
@@ -1955,8 +1968,10 @@ const CLAIMS: Claim[] = [
       expect(sail[0].alt - perched.alt, 'up').toBeGreaterThan(8);
       expect(Math.max(...climb.map((r) => r.flap)) - Math.min(...climb.map((r) => r.flap)), 'on beating wings').toBeGreaterThan(1);
       expect(sail.length / 30, 'long, seconds').toBeGreaterThan(4);
-      const flapped = rows.filter((r) => r.t >= sail[0].t && r.t <= sail[sail.length - 1].t && Math.abs(r.flap + 0.3) > 0.02);
+      const flapped = rows.filter((r) => r.t >= sail[0].t && r.t <= sail[sail.length - 1].t && Math.abs(r.flap + 0.2) > 0.02);
       expect(flapped.length, 'no wingbeat on the way round').toBeLessThanOrEqual(8);
+      // The near wing drawn long, well below the body; the middle of the two below level.
+      for (const r of sail) expect(r.flap - r.wingTilt, `${r.t}: near wing bowed down`).toBeLessThan(-0.5);
       expect(sail[sail.length - 1].alt, 'down').toBeLessThan(sail[0].alt - 8);
       const turns = sail.filter((r, i) => i > 0 && r.facing !== sail[i - 1].facing).length;
       expect(turns, 'round twice').toBeGreaterThanOrEqual(3);
@@ -1975,28 +1990,38 @@ const CLAIMS: Claim[] = [
       const lying = rows.filter((r) => r.state === 'ground' && r.crouch === 1 && r.puff === 1 && r.eyeShut >= 0.8);
       expect(lying.length / 30, 'lies there, seconds').toBeGreaterThan(5);
       for (const r of lying) {
-        expect(r.wings).toBe('open');
-        expect(r.flap - r.wingTilt, 'near wing hangs down toward us').toBeLessThan(-0.4);
-        expect(r.flap + r.wingTilt, 'far wing out on the other side').toBeGreaterThan(0.3);
+        expect(r.drape, 'both wings down on the ground').toBeGreaterThan(0.95);
         expect(r.bank, 'back toward us').toBeLessThan(-0.95);
       }
     },
   },
   {
     species: 'Mourning Dove', scene: 'yard', behavior: 'feedTogether',
-    claim: 'The flock walks and pecks together for fallen seed. Startled, the birds go up in a rush and fly off fast',
+    claim: 'The flock walks and pecks together for fallen seed, heads bobbing. Startled, the birds go up in a rush of whistling wings and fly off fast',
     check({ birds, size }) {
       expect(birds.filter((b) => b.takes.length > 0).length, 'birds that get seed').toBeGreaterThanOrEqual(birds.length * 0.6);
-      const off = birds.map((b) => b.rows.filter((r, i) => i > 0 && r.state === 'air' && b.rows[i - 1].state !== 'air').pop()!.t);
-      expect(Math.max(...off) - Math.min(...off), 'all up within a second').toBeLessThan(1);
+      for (const b of birds) expect(b.rows.filter((r) => r.state === 'ground' && Math.abs(r.headThrust) > 0.2).length / 30, 'each walks, head bobbing').toBeGreaterThan(1);
+      const out = birds.map((b) => b.rows.findIndex((r) => r.x < 0 || r.x > 100));
+      expect(Math.min(...out), 'every bird leaves the scene').toBeGreaterThan(0);
+      const up = birds.map((b, i) => { let k = out[i]; while (b.rows[k - 1].state === 'air') k--; return k; });
+      expect((Math.max(...up) - Math.min(...up)) / 30, 'all up within a second').toBeLessThan(1);
       birds.forEach((b, i) => {
-        const away = b.rows.filter((r) => r.t >= off[i]);
-        expect(Math.max(...away.map((r) => r.speed)), 'fast').toBeGreaterThan(size * 5);
-        expect(away[away.length - 1].state, 'down again').toBe('ground');
+        const away = b.rows.slice(up[i], out[i]);
+        expect(Math.max(...away.map((r) => r.speed)), 'fast').toBeGreaterThan(size * 7);
+        expect(new Set(away.slice(10).map((r) => r.facing)).size, 'straight off, no turning back').toBe(1);
       });
-      // Down in a row, no two birds as one.
-      const xs = birds.map((b) => b.rows[b.rows.length - 1].x).sort((p, q) => p - q);
-      for (let i = 1; i < xs.length; i++) expect(xs[i] - xs[i - 1], 'apart').toBeGreaterThanOrEqual(MIN_GAP * size * 0.9);
+      whistles(birds[0].rows);
+      // From when they are all down until the first goes up, no two birds read as one; nor once they are back.
+      const apart = (from: number, to: number) => {
+        for (let k = from; k < to; k++)
+          birds.forEach((a, i) => birds.slice(i + 1).forEach((b) => {
+            const [p, q] = [a.rows[k], b.rows[k]];
+            if (p?.state === 'ground' && q?.state === 'ground') expect(Math.hypot(p.x - q.x, p.depth - q.depth), `${p.t}: apart`).toBeGreaterThanOrEqual(MIN_GAP * size * 0.99);
+          }));
+      };
+      const down = Math.max(...birds.map((b, i) => { let k = up[i] - 1; while (k > 0 && b.rows[k - 1].state === 'ground') k--; return k; }));
+      apart(down + 60, Math.min(...up));
+      apart(Math.max(...out), Math.max(...birds.map((b) => b.rows.length)));
     },
   },
   // Double-crested Cormorant: research/birds/phalacrocoracidae.md (AU, BW, BOW, EDW88, NPS, CPW, AAB).

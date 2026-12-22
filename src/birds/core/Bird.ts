@@ -107,7 +107,9 @@ export interface Pose {
    * the back and the tops of both. The outline doesn't change (that is `roll`); only the colors do.
    */
   bank: number;
-  /** 0 sleek .. 1 fluffed out: the body and head drawn up to a fifth deeper. */
+  /** 0 folded .. 1 both wings lying out on the ground to either side of a bird on its belly, its back bared (sunbathing). Drawn while the wings are 'folded'. */
+  drape: number;
+  /** 0 sleek .. 1 fluffed out: the body and head drawn up to a fifth deeper, the feather tips standing out along the back. */
   puff: number;
   /** 0 open .. 1 shut: a roosting nightjar's squint. */
   eyeShut: number;
@@ -361,7 +363,7 @@ export abstract class Bird {
     const method = (this as unknown as Record<string, unknown>)[key];
     if (typeof method !== 'function') throw new Error(`${this.constructor.name} has no behavior "${key}"`);
     const p = this.pose;
-    p.kickNear = p.kickFar = p.stride = p.headThrust = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = p.epaulet = p.puff = p.eyeShut = p.bank = 0;
+    p.kickNear = p.kickFar = p.stride = p.headThrust = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = p.epaulet = p.puff = p.drape = p.eyeShut = p.bank = 0;
     this.stroke = {};
     this.hold(null);
     this.world.feeders.delete(this);
@@ -1012,7 +1014,7 @@ export abstract class Bird {
   }
 
   /** Waits, 10 s at most, until every bird of the flock is out of sight past an edge. */
-  private *untilAllOff(f: Flock): Script {
+  protected *untilAllOff(f: Flock): Script {
     for (let t = 0; t < 10 && !f.birds.every(offStage); t += 0.25) yield* this.wait(0.25);
   }
 
@@ -1591,6 +1593,7 @@ export abstract class Bird {
       epaulet: 0,
       bank: 0,
       puff: 0,
+      drape: 0,
       eyeShut: 0,
     };
   }
@@ -2640,13 +2643,22 @@ export abstract class Bird {
     if (onFoot || (!(yield* this.flyOver(target)) && target.y <= 0.05)) yield* this.moveOnGround(target.x);
   }
 
-  /** Down to the ground nearby, or to where the food is if it is on the ground. */
-  protected *toGround(range = 8): Script {
+  /**
+   * Down to the ground nearby, or to where the food is if it is on the ground. With `level` (and no food) it comes down
+   * on a slant, its body level, to open ground at least as far off as it was high, not nose-down to a spot under it.
+   */
+  protected *toGround(range = 8, level = false): Script {
     const m = this.mealRange(true);
     // Beside the food, not on it, so the bill comes down on it.
     if (m && (this.pos.x < m[0] - 2 || this.pos.x > m[1] + 2 || !this.onGround))
       yield* this.travelTo(((x) => ({ x, y: this.restY(x) }))(this.beside(this.mealX(m), ...(this.meal?.site.stand ?? this.world.habitat.land))));
-    else if (!this.onGround) yield* this.travelTo(this.groundSpot(this.pos.x, range));
+    else if (!this.onGround && level) {
+      const brush = this.world.habitat.brush?.x;
+      const room = this.size * 1.5;
+      let x = this.world.clampLand(this.inBoxX(this.pos.x + this.inward * Math.max(range, this.pos.y * 1.5)));
+      if (brush && x > brush[0] - room && x < brush[1] + room) x = this.inBoxX(this.inward > 0 && this.pos.x < brush[0] ? brush[0] - room : brush[1] + room);
+      yield* this.flyTo({ x, y: this.restY(x) }, { hold: { pitch: 0.1 }, ease: true });
+    } else if (!this.onGround) yield* this.travelTo(this.groundSpot(this.pos.x, range));
   }
 
   /** Somewhere along the food at x range m: where the animal it saw is, if it is there. */

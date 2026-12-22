@@ -234,6 +234,30 @@ function drawAngledWing(ctx: Ctx, color: string, a: number, b: number, span: num
   ctx.restore();
 }
 
+/**
+ * A wing let down off the body onto the ground beside it (Pose.drape): out from the shoulder, the flight feathers fanned
+ * back along the ground at `floor`. The back above the shoulder stays bare.
+ */
+function drawDrapedWing(ctx: Ctx, color: string, a: number, b: number, floor: number, t: number) {
+  const y = (v: number) => b * 0.1 + (v - b * 0.1) * t;
+  const tips = [[-1.5, 0.1], [-1.2, 0.02], [-0.85, 0], [-0.5, 0], [-0.1, 0]].map(([x, up]) => [a * (-0.6 + (x + 0.6) * t), y(floor + b * up)]);
+  shape(ctx, color, () => {
+    ctx.moveTo(a * 0.55, b * 0.15);
+    ctx.quadraticCurveTo(a * (0.6 + 0.25 * t), y(floor * 0.5), a * 0.45, y(floor));
+    for (const [x, ty] of [...tips].reverse()) ctx.quadraticCurveTo(x + a * 0.16, ty - b * 0.02 * t, x, ty);
+    ctx.quadraticCurveTo(-a * 0.7, y(-b * 0.3), -a * 0.35, b * 0.1);
+    ctx.quadraticCurveTo(a * 0.1, b * 0.3, a * 0.55, b * 0.15);
+    ctx.closePath();
+  });
+  // The flight feathers, from the wrist out to each tip.
+  ctx.beginPath();
+  for (const [x, ty] of tips) {
+    ctx.moveTo(a * 0.3, y(-b * 0.3));
+    ctx.lineTo(x, ty);
+  }
+  ctx.stroke();
+}
+
 /** The same wing folded: long, its tip lying back over the tail, flecked like bark (`spots`). */
 function drawLongFoldedWing(ctx: Ctx, k: Look, a: number, b: number) {
   const tip = -a * (0.8 + 1.9 * k.tailLength);
@@ -669,6 +693,23 @@ export function drawBird(ctx: Ctx, bird: Bird) {
 
   drawTail(ctx, k, a, b, p.tailAngle, p.tailFan);
 
+  // Lying on its belly, the ground is this far below the body's middle.
+  const floor = -cy;
+  if (p.drape > 0) {
+    ctx.save();
+    ctx.translate(a * 0.45, 0);
+    drawDrapedWing(ctx, k.wing, a, b, floor + b * 0.12, p.drape);
+    ctx.restore();
+  }
+
+  // Fluffed out, the feather tips stand clear of the back and rump.
+  if (p.puff > 0)
+    for (let i = 0; i < 9; i++) {
+      const at = 0.75 + i * 0.27;
+      const [x, y] = [Math.cos(at) * a, Math.sin(at) * b];
+      shape(ctx, k.body, () => ctx.ellipse(x, y, b * 0.24, b * 0.13 * p.puff, at + 0.9, 0, TAU));
+    }
+
   // Body, with belly and markings clipped to its outline.
   shape(ctx, k.body, () => ctx.ellipse(0, 0, a, b, 0, 0, TAU));
   ctx.save();
@@ -711,7 +752,8 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     // Banked to show its underside, the near wing does too.
     if (p.bank > 0) drawWing(ctx, k.underwing ?? k.belly, a, b, span, p.flap - tilt, p.sweep, k.wingShape === 'pointed', k.flightFeathers);
     else drawWing(ctx, k.wing, a, b, span, p.flap - tilt, p.sweep, k.wingShape === 'pointed', k.flightFeathers, k.wingStripe);
-  } else {
+  } else if (p.drape > 0) drawDrapedWing(ctx, k.wing, a, b, floor, p.drape);
+  else {
     shape(ctx, k.wing, () => ctx.ellipse(-a * 0.12, b * 0.12, a * 0.72, b * 0.55, -0.12, 0, TAU));
     if (k.wingSpots) for (const [x, y] of [[-0.62, 0.2], [-0.45, -0.02], [-0.38, 0.3], [-0.2, 0.08], [-0.05, 0.32]]) shape(ctx, k.wingSpots, () => ctx.arc(x * a, y * b, b * 0.08, 0, TAU), false);
     if (k.wingBar) {
