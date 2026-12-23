@@ -797,11 +797,11 @@ export abstract class Bird {
    * `spread` from the middle, places spaced evenly. With `ripple` a turn runs through the flock from its front end to
    * its back in that many seconds. With `joins`, the flight set off at world time `at` from `from`, and each bird, in
    * the air already, falls in from wherever it is when it starts (birds that lift off one after another), into the
-   * place of its `rank` along x as they set off. Ends in the air halfway along the last leg, at full speed, for a landing or another
+   * place of its `rank` along x as they set off. With `levels` they lean only in the turns and fly the legs side-on. Ends in the air halfway along the last leg, at full speed, for a landing or another
    * flight to carry on from. Without `joins`, every bird must start it in the same step. Returns the world time at which the last of the
    * flock is through, the same for every bird, so they can time what comes next together.
    */
-  protected *wheelThrough(turns: Vec[], { speed = 1, spread = { x: 0, y: 0 }, ripple = 0, joins }: { speed?: number; spread?: Vec; ripple?: number; joins?: { at: number; from: Vec; rank: number } } = {}): Script<number> {
+  protected *wheelThrough(turns: Vec[], { speed = 1, spread = { x: 0, y: 0 }, ripple = 0, joins, levels = false }: { speed?: number; spread?: Vec; ripple?: number; joins?: { at: number; from: Vec; rank: number }; levels?: boolean } = {}): Script<number> {
     const birds = this.group;
     const c0 = joins ? joins.from : this.flock && birds.length > 1 && (spread.x || spread.y) ? this.flock.center() : { ...this.pos };
     // In the order they stand in, so none crosses the rest to its place, nor from it down to a row (rowSpot).
@@ -844,7 +844,8 @@ export abstract class Bird {
       // Edge-on at each turn, for a turn's length (see rollOver), and level again by the end.
       const near = Math.min(...ends.slice(0, -1).map((e) => Math.abs(at - e))) / Bird.TURN_SECONDS;
       p.roll = near < 1 ? 1.45 * (0.5 + 0.5 * Math.cos(Math.PI * near)) : 0;
-      p.bank = j === 0 ? 0 : (j % 2 ? 1 : -1) * Math.min(1, (stop - at) / 0.2);
+      // With `levels`, side-on again while still partly rolled, so the change of side is lost in the turn.
+      p.bank = j === 0 ? 0 : (j % 2 ? 1 : -1) * Math.min(1, (stop - at) / 0.2, levels ? Math.max(0, 1 - near / 0.6) : 1);
     }
     p.roll = p.bank = 0;
     return through;

@@ -3903,6 +3903,8 @@ describe('Dabbling ducks', () => {
           expect(Math.min(...rows.slice(off[i], off[i] + 8).map((r) => r.speed)), 'no stop as it lifts').toBeGreaterThan(4);
           expect(Math.max(...rows.map((r) => r.alt)) / size, 'climbs').toBeGreaterThan(3);
           expect(rows.at(-1)!.state, 'down on the water').toBe('afloat');
+          expect(rows.some((r) => Math.abs(r.bank) > 0.5), 'banks in the turns').toBe(true);
+          expect(rows.filter((r) => Math.abs(r.roll) < 0.4 && r.bank !== 0).length, 'side-on along the straight legs').toBe(0);
           lands.push(rows.length - [...rows].reverse().findIndex((r) => r.state === 'air'));
         });
         expect((Math.max(...lands) - Math.min(...lands)) / 30, 'down together, seconds').toBeLessThan(2);
