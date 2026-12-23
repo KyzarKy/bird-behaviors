@@ -28,7 +28,7 @@ export interface BirdFrame {
 export interface Frame {
   /** The world's clock, in seconds since it was made: the t that test failures name. */
   t: number;
-  food: { kind: FoodKind; gone: boolean[]; flushed: boolean; away: number }[];
+  food: { kind: FoodKind; gone: boolean[]; flushed: boolean; away: number; side?: 1 | -1 | 0; moved?: number }[];
   peek: Peek | null;
   prey: Omit<Prey, 'by'> | null;
   /** Missing in recordings made before flocks drew every bird's fish. */
@@ -84,7 +84,7 @@ export const recorder = {
     seen.clear();
     frames.push({
       t: w.time,
-      food: w.food.map((f) => ({ kind: f.kind, gone: f.units.map((u) => u.gone), flushed: f.flushed, away: f.away })),
+      food: w.food.map((f) => ({ kind: f.kind, gone: f.units.map((u) => u.gone), flushed: f.flushed, away: f.away, side: f.side, moved: f.moved })),
       peek: w.peek && { ...w.peek },
       prey: w.prey && { kind: w.prey.kind, x: w.prey.x, y: w.prey.y, facing: w.prey.facing },
       chased: w.chased.map((q) => ({ kind: q.kind, x: q.x, y: q.y, facing: q.facing, depth: q.depth })),

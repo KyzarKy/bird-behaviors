@@ -292,6 +292,8 @@ export class Flock {
       for (const q of spots) {
         let inRow = 0;
         for (const s of world.seatsOn(q, apart, true, deep)) {
+          // A roost (`roost`) keeps every bird whole in the scene, none cut off by its edge.
+          if (kinds.includes('roost') && Math.min(s.x, STAGE.width - s.x) < this.lead.size * 0.55) continue;
           if (s.x < room.x[0] || s.x > room.x[1] || s.y < room.y[0] || s.y > room.y[1]) continue;
           // Going away: not back to the tree it is in, or off to both sides.
           if (away && (s.x - c.x) * side < 12) continue;
