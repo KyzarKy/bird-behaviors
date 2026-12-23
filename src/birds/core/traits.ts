@@ -18,7 +18,7 @@ export interface Vec {
 export type HabitatId = 'yard' | 'beach';
 /** `snag`: a bare, broken-off limb of a dead tree, where vultures roost and sun. */
 /** `cover`: in among a tree's leaves, for a bird hiding there (Bird.intoCover). */
-export type PerchKind = 'treetop' | 'branch' | 'cover' | 'snag' | 'twig' | 'shrub' | 'post' | 'rock' | 'log' | 'flower' | 'roost';
+export type PerchKind = 'treetop' | 'branch' | 'bough' | 'cover' | 'snag' | 'twig' | 'shrub' | 'post' | 'rock' | 'log' | 'flower' | 'roost';
 /** Something a bird holds in its bill or feet. */
 export type Item =
   | 'worm'
@@ -184,7 +184,8 @@ export interface Look {
   /** Size of a fish held in the bill, as a multiple of the usual 0.38 of the bird's length; the fish it chases is drawn as big. */
   catchSize?: number;
   beakShape: 'cone' | 'stout' | 'thin' | 'needle' | 'dagger' | 'hook' | 'chisel' | 'crossed';
-  tailShape: 'square' | 'fan' | 'pointed' | 'forked';
+  /** 'plumes' is a short pointed tail with its long middle feathers drawn out to a thin point (a Long-tailed Duck drake's). */
+  tailShape: 'square' | 'fan' | 'pointed' | 'forked' | 'plumes';
   /** Resting tail angle above horizontal, radians. */
   tailCock: number;
   crest: 'none' | 'pointed' | 'plume' | 'comb' | 'shaggy' | 'peak' | 'fan';
@@ -221,6 +222,8 @@ export interface Look {
   /** A few dark spots on the folded wing (a Mourning Dove's). `spots` are on the underparts. */
   wingSpots?: string;
   eyeLine?: string;
+  /** A patch on the side of the head, behind and below the eye. */
+  cheek?: string;
   /** A large pale patch from the bill back over the cheek, below the eye, and a line across it (a Ruddy Duck's). */
   cheekPatch?: string;
   cheekLine?: string;

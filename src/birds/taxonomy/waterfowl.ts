@@ -243,6 +243,65 @@ export abstract class Anatidae extends Anseriformes {
     }
   }
 
+  /**
+   * Courting on the water: the drakes swim in from both sides round a hen in the middle of the flock and face her, and
+   * each gives `display` `rounds` times, one starting every `step` seconds. The other hens keep to the outside.
+   */
+  protected *crowdRound(display: () => Script, rounds = 3, step = 0.9): Script {
+    const wet = this.world.swimRange();
+    if (!wet) return;
+    // Every bird works out the same places, before any of them moves.
+    const birds = [...this.group].sort((p, q) => p.pos.x - q.pos.x);
+    const drakes = birds.filter((b) => b.variant === 'adult');
+    const hens = birds.filter((b) => b.variant !== 'adult');
+    const hen = hens[Math.floor(hens.length / 2)];
+    const size = Math.max(...birds.map((b) => b.size));
+    const start = this.world.time;
+    const mid = (wet[0] + wet[1]) / 2;
+    if (this.flock?.lead === this) this.flock.moveTo(mid);
+    yield* this.toWater();
+    const GATHER = 3.5;
+    const cycle = Math.max(3.6, step * drakes.length);
+    const until = (t: number) => this.wait(Math.max(0, start + t - this.world.time));
+    // Places outward from the hen: the drakes close in, by turns in the lane in front of hers and the one behind it. The
+    // other hens are out at the ends, clear of them, in hers.
+    const [d, h] = [Math.floor(drakes.length / 2), hens.indexOf(hen)];
+    const edge = Math.min(1.95, (wet[1] - wet[0]) / 2 / size);
+    const place = () => {
+      if (this === hen) return { x: 0, lane: 1 };
+      if (this.variant === 'adult') {
+        const i = drakes.indexOf(this);
+        const [side, k] = i < d ? [-1, d - 1 - i] : [1, i - d];
+        return { x: side * (0.6 + 0.3 * k), lane: (k + (side > 0 ? 1 : 0)) % 2 ? 2 : 0 };
+      }
+      const i = hens.indexOf(this);
+      return { x: i < h ? 0.36 * i - edge : edge - 0.36 * (hens.length - 1 - i), lane: 1 };
+    };
+    const to = place();
+    const side = to.x < 0 ? -1 : 1;
+    const depth = -to.lane * LANE * size;
+    // Into its lane first, then along it, all arriving together: those in one lane keep their order, so none swims through another.
+    yield* this.swimAcross(this.pos.x, depth, 1);
+    yield* until(0.9);
+    const x = mid + to.x * size;
+    yield* this.swimAcross(x, depth, Math.max(0.1, Math.abs(x - this.pos.x) / 2.4 / this.ecology.groundSpeed));
+    const end = GATHER + rounds * cycle + 1;
+    if (this.variant !== 'adult') {
+      // She turns from one side to the other; the rest look about.
+      while (this.world.time < start + end - 1) {
+        yield* this.lookAround(rand(1.5, 3));
+        if (this === hen) this.pose.facing = this.pose.facing === 1 ? -1 : 1;
+      }
+      return yield* this.relax();
+    }
+    this.pose.facing = -side as 1 | -1;
+    for (let i = 0; i < rounds; i++) {
+      yield* until(GATHER + i * cycle + drakes.indexOf(this) * step);
+      yield* display();
+    }
+    yield* until(end);
+  }
+
   /** Runs just before each dive. Face-down looking by default; with `lookSwim`, it swims that far while it looks. */
   protected *beforeDive(): Script {
     if (this.lookFirst <= 0) return;
@@ -1071,7 +1130,7 @@ export abstract class Clangula extends Anatidae {
     rank: 'genus',
     name: 'Clangula',
     common: 'Long-tailed Duck',
-    note: 'A single species. A sea duck of the far north that winters on cold open water and dives deeper than any other duck here, propelling itself with its wings.',
+    note: 'A single species. A sea duck of the far north that winters on cold open water and dives deeper than any other duck here, its wings half open under water.',
   };
 
   static override flight: Partial<FlightProfile> = { power: 0.4, agility: 0.6, flapRate: 6 };
@@ -1080,30 +1139,44 @@ export abstract class Clangula extends Anatidae {
     forage: {
       eats: 'shellfish',
       label: 'Dive deep',
-      cue: 'Leaps clear of the water to go under and stays down longer than the other ducks, using the wings underwater to reach mussels and other shellfish on the bottom. It comes up well away from where it went down.',
+      cue: 'Goes under with its wings half open and beats them as it swims down, kicking with its feet too, to pick mussels and other shellfish off the bottom. Most diving ducks use their feet alone. While it feeds it spends far more time under than on top.',
     },
     yodel: {
       label: 'Yodel',
-      cue: 'The drake throws the head up and back, cocks the long tail and gives a rolling, musical call. Winter flocks are noisy, nothing like the silent scoters.',
+      needs: 'water',
+      cue: 'From early winter, several drakes crowd round a hen. Each shakes his head and lifts his long tail high, then bows and tosses his head back, bill to the sky, with a rolling, musical ow-owdle-ow, again and again. The calls of a flock carry a long way.',
+      flock: true,
     },
   };
 
   protected override feeding: Feeding = 'dive';
-  protected override diveTime = 3.6;
+  // 25 to 60 s under in the field, several times longer than on top (research/birds/anatidae.md), here shortened like every dive.
+  protected override diveTime = 5.5;
   protected override diveSpan = 12;
-  protected override diveLeap = 0.6;
+  protected override underwaterStroke = 'both' as const;
+  protected override underwaterFold = 0.6;
+  protected override quickUnder = 3;
+  protected override surfacesClear = true;
+  protected override bottomRun = 3.5;
   protected override runUp = 8;
 
   *yodel(): Script {
-    yield* this.toWater();
-    this.say(this.ecology.call, 3);
-    for (let i = 0; i < 3; i++) {
-      yield* this.poseTo({ neck: 1.4, head: 0.8, tailAngle: 0.9, beakOpen: 1, pitch: 0.3 }, 0.18);
-      yield* this.poseTo({ beakOpen: 0.2, neck: 1.2 }, 0.15);
-      yield* this.poseTo({ neck: 0.3, head: -0.2, beakOpen: 0, tailAngle: 0.3 }, 0.2);
-      yield* this.wait(0.3);
-    }
-    yield* this.relax();
+    yield* this.crowdRound(() => this.yodelOnce());
+  }
+
+  /** The head shaken and the tail raised, a bow, then the head tossed back, bill to the sky, calling. */
+  private *yodelOnce(): Script {
+    const rest = this.restingPose();
+    yield* this.poseTo({ tailAngle: 1.1, neck: rest.neck + 0.2 }, 0.2);
+    yield* this.tween(0.7, (t) => (this.pose.headTurn = 0.9 * Math.sin(3 * Math.PI * 2 * t)));
+    yield* this.poseTo({ neck: 0.1, head: -0.7, neckExt: 1.3 }, 0.25);
+    yield* this.wait(0.15);
+    this.say(this.ecology.call, 0.85);
+    yield* this.poseTo({ neck: 1.8, head: 1.95, neckExt: 1.8, pitch: 0.2, beakOpen: 0.45 }, 0.2);
+    // Four notes, the bill opening a little on each: wide open and upright, the halves read as two horns.
+    yield* this.tween(0.9, (t) => (this.pose.beakOpen = 0.28 + 0.17 * Math.cos(4 * Math.PI * 2 * t)));
+    this.pose.beakOpen = 0;
+    yield* this.relax(0.3);
   }
 }
 
@@ -1112,7 +1185,7 @@ export class LongTailedDuck extends Clangula {
     rank: 'species',
     name: 'Clangula hyemalis',
     common: 'Long-tailed Duck',
-    note: 'Winter drake: mostly white with a dark cheek patch, dark chest, a short pink-banded bill and two long central tail feathers. Scarce to regular in the bay and Strait from November to April. Winter flocks are noisy with yodeling calls.',
+    note: 'Winter drake: mostly white with a dark cheek patch, dark chest, a short pink-banded bill and two long central tail feathers. Scarce to regular in the bay and Strait from November to April. Winter flocks are noisy with yodeling calls and can number in the hundreds. A dive for food lasts 25 to 60 seconds.',
   };
 
   static override ecology: Partial<Ecology> = {
@@ -1126,12 +1199,12 @@ export class LongTailedDuck extends Clangula {
     neckLength: 0.2,
     headSize: 0.8,
     beakLength: 0.45,
-    tailLength: 0.45,
-    tailShape: 'pointed',
+    tailLength: 0.65,
+    tailShape: 'plumes',
     tailCock: 0.2,
     head: '#f2f0ec',
     neck: '#f6f6f2',
-    spots: '#6b4a3a',
+    cheek: '#6b4a3a',
     breast: '#3a2a22',
     body: '#f2f0ec',
     belly: '#f6f6f2',
@@ -1142,7 +1215,7 @@ export class LongTailedDuck extends Clangula {
   };
   static override variants: Variants = {
     // The hen in winter: pale face with a dark crown and cheek, brown back and breast, short tail.
-    female: { head: '#e8e4dc', cap: '#4a3e34', neck: undefined, spots: '#6a5a4a', breast: '#7a6a5a', body: '#8a7a68', wing: '#4a3e34', beak: '#3a3e44', tailLength: 0.25 },
+    female: { head: '#e8e4dc', cap: '#4a3e34', neck: undefined, cheek: '#6a5a4a', breast: '#7a6a5a', body: '#8a7a68', wing: '#4a3e34', beak: '#3a3e44', tailLength: 0.25, tailShape: 'pointed' },
   };
 }
 
