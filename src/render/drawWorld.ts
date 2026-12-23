@@ -181,12 +181,89 @@ export function drawBackdrop(ctx: Ctx, world: World) {
       ctx.beginPath();
       ctx.ellipse(o.x, o.y, o.w / 2, o.h, 0, Math.PI, 0, true);
       ctx.fill();
-    } else {
-      ctx.fillStyle = o.kind === 'log' ? '#b8a88e' : '#7a6652';
+    } else if (o.kind === 'log') driftwood(ctx, o);
+    else {
+      ctx.fillStyle = '#7a6652';
       ctx.fillRect(o.x - o.w / 2, o.y, o.w, o.h);
     }
   }
   drawEggs(ctx, world);
+}
+
+/**
+ * A bleached drift log lying on its side: the stubs of its roots at the left end, sawn rings at the right, and grain that
+ * bends round its knots. Birds stand anywhere along the top, so that stays flat at its full height.
+ */
+function driftwood(ctx: Ctx, o: { x: number; y: number; w: number; h: number }) {
+  const { w, h } = o;
+  const [wood, dark, pale] = ['#b3a897', '#7d7264', '#d3cabb'];
+  ctx.save();
+  ctx.translate(o.x - w / 2, o.y);
+  ctx.lineCap = 'round';
+
+  // Roots, worn to blunt stubs, fanning out from the butt: from, to, width at the tip.
+  for (const [x1, y1, x2, y2, tip, color] of [
+    [0.9, 1.1, -0.2, 2.9, 0.4, dark],
+    [0.9, 0.7, -1.7, 0.3, 0.45, dark],
+    [0.9, 0.9, -1.5, 1.9, 0.5, wood],
+  ] as const) {
+    const [nx, ny] = [-(y2 - y1), x2 - x1].map((n) => n / Math.hypot(x2 - x1, y2 - y1));
+    ctx.fillStyle = ctx.strokeStyle = color;
+    ctx.lineWidth = tip;
+    ctx.beginPath();
+    ctx.moveTo(x1 + nx * 0.7, y1 + ny * 0.7);
+    ctx.lineTo(x2, y2);
+    ctx.lineTo(x1 - nx * 0.7, y1 - ny * 0.7);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo((x1 + x2) / 2, (y1 + y2) / 2);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+
+  // The trunk, swelling into the butt, its underside settled unevenly into the sand.
+  ctx.beginPath();
+  ctx.moveTo(0.5, h);
+  ctx.lineTo(w - 0.4, h);
+  ctx.lineTo(w - 0.4, 0);
+  ctx.quadraticCurveTo(w * 0.8, -0.3, w * 0.6, -0.1);
+  ctx.quadraticCurveTo(w * 0.35, 0.05, w * 0.2, -0.2);
+  ctx.quadraticCurveTo(0.4, -0.4, -0.5, 0.1);
+  ctx.quadraticCurveTo(-0.7, 1.2, 0.5, h);
+  ctx.fillStyle = wood;
+  ctx.fill();
+  ctx.save();
+  ctx.clip();
+  // Sun on the top, shade underneath.
+  ctx.fillStyle = pale;
+  ctx.fillRect(-1, h - 0.22, w + 1, 0.22);
+  ctx.fillStyle = 'rgba(80, 68, 54, 0.3)';
+  ctx.fillRect(-1, -0.5, w + 1, 0.75);
+
+  // Knots: x, y, half width, half height.
+  const knots = [[3.1, 0.85, 0.5, 0.36], [7.4, 0.6, 0.32, 0.24], [10.2, 0.95, 0.42, 0.3]];
+  // Grain, each line pushed clear of the knots it passes.
+  ctx.lineWidth = 0.1;
+  for (const [i, y] of [0.35, 0.65, 0.95, 1.22].entries()) {
+    ctx.strokeStyle = i % 2 ? pale : dark;
+    ctx.beginPath();
+    for (let x = -0.6; x <= w; x += 0.2) {
+      let at = y + 0.05 * Math.sin(x * 1.1 + i * 2);
+      for (const [kx, ky, rx, ry] of knots) at += (y < ky ? -1 : 1) * ry * 1.1 * Math.exp(-(((x - kx) / (rx * 1.5)) ** 2)) * Math.exp(-Math.abs(y - ky) * 1.5);
+      ctx.lineTo(x, at);
+    }
+    ctx.stroke();
+  }
+  for (const [x, y, rx, ry] of knots) {
+    oval(ctx, dark, x, y, rx, ry);
+    oval(ctx, wood, x, y, rx * 0.68, ry * 0.68);
+    oval(ctx, '#5b5045', x, y, rx * 0.36, ry * 0.36);
+  }
+  ctx.restore();
+
+  // The sawn end, with its rings.
+  for (const [color, r] of [[dark, 1], [pale, 0.84], [dark, 0.56], [pale, 0.42], [dark, 0.16]] as const) oval(ctx, color, w - 0.4, h / 2, 0.5 * r, (h / 2) * r);
+  ctx.restore();
 }
 
 /** The eggs of a nest on open ground: buff, blotched with brown, in a shallow scrape. */
