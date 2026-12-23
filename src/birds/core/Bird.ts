@@ -2755,7 +2755,8 @@ export abstract class Bird {
     // Out far enough to have the whole run ahead of it.
     const start = Math.max(this.pos.x, lo + run);
     if (!this.afloat) yield* this.flyOver({ x: start, y: 0 });
-    else yield* this.moveOnGround(start, 2);
+    // All the way out: stopping short beside a flockmate could leave it no run at all (0 units in 0 s has no speed).
+    else yield* this.moveOnGround(start, 2, true);
     const to = Math.max(lo, this.pos.x - run);
     yield* this.runOff(to, 0.09 * (this.pos.x - to), pose);
     const width = this.size * 1.2;

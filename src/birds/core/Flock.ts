@@ -1,5 +1,5 @@
 import { clamp, MIN_GAP, rand, type Bird } from './Bird';
-import { foodsIn } from './food';
+import { FOODS, foodsIn } from './food';
 import { behaviorsOf, variantsOf, type SpeciesClass } from './reflect';
 import type { PerchKind, Variant, Vec } from './traits';
 import { STAGE } from './World';
@@ -18,8 +18,8 @@ export const JUVENILE_SCALE = 0.82;
 
 /** The camera's zoom on a flock. It holds this zoom and only pans, so the whole flock has to fit in one frame of this size. */
 export const FLOCK_ZOOM = 2;
-/** A place over food a flock may move to (see Flock.stops): the middle of the food's site, and the x range it covers. */
-export type Stop = Vec & { span: [number, number] };
+/** A place over food a flock may move to (see Flock.stops): the middle of the food's site, the x range it covers, and whether a room needs all of it (one hidden animal, which could show anywhere along it: see Bird.boxSite). */
+export type Stop = Vec & { span: [number, number]; whole: boolean };
 /** How far past the land or water a flock is on a stop may be (see stops): food in the shallows, for a bird on the shore. */
 const STOP_SLACK = 5;
 export const FRAME = { width: STAGE.width / FLOCK_ZOOM, height: (STAGE.top - STAGE.bottom) / FLOCK_ZOOM };
@@ -432,9 +432,9 @@ export class Flock {
     if (wet && lead.crossesShore) options.push(afloat ? land : wet);
     const far = (r: [number, number]) => Math.max(Math.abs(r[0] - c), Math.abs(r[1] - c));
     // A perched flock finds its food up there without (see perchArea); a flock that never perches (swifts) does use them.
-    // Only one it is not at already: food outside the room it is in, across or (for birds in the air) up or down.
+    // Only one it is not at already: food it can not feed on from the room it is in, across or (for birds in the air) up or down.
     const room = this.area ?? this.anchor();
-    const away = (s: Stop) => s.span[1] < room.x[0] + 3 || s.span[0] > room.x[1] - 3 || s.y < room.y[0] - 3 || s.y > room.y[1];
+    const away = (s: Stop) => s.span[1] < room.x[0] + 3 || s.span[0] > room.x[1] - 3 || s.y < room.y[0] - 3 || s.y > room.y[1] || (s.whole && (s.span[0] < room.x[0] || s.span[1] > room.x[1]));
     const stops = perched && lead.ecology.perches.length ? [] : this.stops().filter(away);
     const stop = stops.length && Math.random() < 0.5 ? stops[Math.floor(Math.random() * stops.length)] : null;
     this.nextStop = stop;
@@ -492,7 +492,7 @@ export class Flock {
         const x = site && (site.x[0] + site.x[1]) / 2;
         // At ground or water level (anywhere for birds that never perch), and not out past where a bird that doesn't swim can wade.
         const level = site && (site.y <= 0.5 || !lead.ecology.perches.length) && site.x[0] <= lead.wadeMax();
-        if (site && x !== null && level && ranges.some((r) => x >= r[0] - STOP_SLACK && x <= r[1] + STOP_SLACK)) out.push({ x, y: site.y, span: site.x });
+        if (site && x !== null && level && ranges.some((r) => x >= r[0] - STOP_SLACK && x <= r[1] + STOP_SLACK)) out.push({ x, y: site.y, span: site.x, whole: !!FOODS[kind].hidden && !site.units });
       }
     }
     return out;
