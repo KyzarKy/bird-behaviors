@@ -17,7 +17,8 @@ export interface Vec {
 
 export type HabitatId = 'yard' | 'beach';
 /** `snag`: a bare, broken-off limb of a dead tree, where vultures roost and sun. */
-export type PerchKind = 'treetop' | 'branch' | 'snag' | 'twig' | 'shrub' | 'post' | 'rock' | 'log' | 'flower';
+/** `cover`: in among a tree's leaves, for a bird hiding there (Bird.intoCover). */
+export type PerchKind = 'treetop' | 'branch' | 'cover' | 'snag' | 'twig' | 'shrub' | 'post' | 'rock' | 'log' | 'flower' | 'roost';
 /** Something a bird holds in its bill or feet. */
 export type Item =
   | 'worm'
@@ -26,6 +27,7 @@ export type Item =
   /** A mussel's meat, snipped out of its shell (the shell stays where it was). */
   | 'meat'
   | 'crab'
+  | 'snail'
   | 'fish'
   /** One too heavy for the bird to lift (see Bird.haulAshore). */
   | 'bigFish'
@@ -161,6 +163,8 @@ export interface Look {
   wingSpan: number;
   /** 1 is typical for a songbird. */
   headSize: number;
+  /** Both eyes face forward, as an owl's: a turned head (`Pose.headTurn`) shows the face from the front, and its plain back. */
+  frontEyes?: boolean;
   /** Multiple of head diameter. */
   beakLength: number;
   /** How far the tongue reaches past the bill tip, in meters, from a source (`Pose.tongue` 1 is this far). */
@@ -195,6 +199,10 @@ export interface Look {
   tailBand?: string;
   /** The outer tail feathers, down both edges of the tail (a pipit's white), widest when the tail is spread. Unset: like the rest. */
   tailEdge?: string;
+  /** Only the outer tips of the tail (a Bewick's Wren's small white corners), widest when the tail is spread. Unset: like the rest. */
+  tailCorners?: string;
+  /** Insects it holds in the bill are drawn as a sizable beetle or spider, legs and all, not a speck (a bird whose cue shows what it does with one). */
+  bigInsects?: boolean;
   beak: string;
   legs: string;
   eye: string;
@@ -221,6 +229,8 @@ export interface Look {
   /** The edge along the bottom of `epaulet` (its yellow), the part that shows when the patch is hidden. */
   epauletEdge?: string;
   underwing?: string;
+  /** A patch above the base of the tail that contrasts with the back (a harrier's white rump). */
+  rump?: string;
   /** Underside of the flight feathers, when paler than the wing linings: drawn as the open wing's trailing half (two-toned underwing). */
   flightFeathers?: string;
 }
@@ -250,7 +260,7 @@ export interface BehaviorSpec {
   /** What a birder should watch for. */
   cue: string;
   /** Something the scene must have for the behavior to make sense. */
-  needs?: 'water' | 'rocks' | 'bark';
+  needs?: 'water' | 'rocks' | 'bark' | 'grass';
   /** Relative odds of the bird choosing this on its own. Defaults to 1. */
   weight?: number;
   /** Finding, catching, handling or eating food. Shown as a tag, since many labels don't say so. */

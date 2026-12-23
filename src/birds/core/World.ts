@@ -1,4 +1,4 @@
-import { EXTRAS, FOOD_SITES, FOODS, type FoodKind, type FoodSite } from './food';
+import { EXTRAS, FOOD_SITES, FOODS, LEDGE, type FoodKind, type FoodSite, type Piece } from './food';
 import type { Bird } from './Bird';
 import { recorder } from './record';
 import type { HabitatId, Item, PerchKind, Vec } from './traits';
@@ -74,12 +74,32 @@ export interface FoodPatch {
   kind: FoodKind;
   site: FoodSite;
   /** `by` is the bird that took a piece; it comes back when that bird's behavior ends. */
-  units: (Vec & { gone: boolean; by?: Bird })[];
+  units: (Piece & { gone: boolean; by?: Bird })[];
   /** Set while a hunter is after the flock: it bursts out of cover, and settles back once the hunt is over. */
   flushed: boolean;
   flushedBy?: Bird;
   /** 0 settled .. 1 gone from view, easing toward `flushed`. */
   away: number;
+  /** A flock down on the ground past this side of its cover (see World.gather), 0 in it as usual, and how far it has moved there, 0..1. */
+  side: 1 | -1 | 0;
+  gathered: boolean;
+  moved: number;
+}
+
+/** Where the birds of a flock that has been gathered (World.gather) are: in its cover, on the ground past it, or on the wing. */
+export function flockSpots({ site, side, moved: m, away, gathered, flushed }: FoodPatch): (Vec & { face: number; flying: boolean })[] {
+  const [lo, hi] = site.x;
+  return ([[0.15, 0.2], [0.5, 0.55], [0.85, 0.3]] as const).map(([dx, dy], i) => {
+    const down = (side > 0 ? hi : lo) + side * (4.7 + 2.5 * i);
+    const flying = away > 0 || (m > 0 && m < 1);
+    return {
+      // Startled, they gather speed as they go, and fan out: the nearest its cover climbs steepest.
+      x: (lo + dx * (hi - lo)) * (1 - m) + down * m + side * 45 * away * away,
+      y: (site.y * dy + 1.5) * (1 - m) + 3 * Math.sin(Math.PI * m) + (40 - 12 * i) * away,
+      face: flying ? ((away > 0 ? flushed : gathered) ? side : -side) : i % 2 ? -1 : 1,
+      flying,
+    };
+  });
 }
 
 /** A small animal that keeps out of sight showing itself for a moment. */
@@ -144,12 +164,14 @@ export interface Prey extends Vec {
 
 /**
  * A hole a bird has cut in a trunk's bark (ENGINE.md S5): a Pileated's excavation, a sapsucker's fresh well. `x`, `y`
- * is its centre, `w` by `h` its size; it can grow while the bird works. Gone when that bird's behavior ends.
+ * is its centre, `w` by `h` its size; it can grow while the bird works. With `ground`, one pried open in the soil instead,
+ * from the surface down, by a bird that far nearer the viewer (Bird.depth). Gone when that bird's behavior ends.
  */
 export interface Hole extends Vec {
   w: number;
   h: number;
   by?: Bird;
+  ground?: number;
 }
 
 /** A shallow hollow a bird has dug in bare soil, `w` across, `deep` 0 untouched .. 1 finished. It stays after the bird has gone, until `until` (World.time). */
@@ -164,9 +186,10 @@ export interface Scrape {
 
 /**
  * The waves on a beach (ENGINE.md S3), seconds: each runs `up` the sand, slides `back`, and the next comes `every` so
- * often, reaching `reach` units above the waterline. No source gives a period or a length; these are ours.
+ * often, reaching `reach` units above the waterline. Over the reef each is seen coming in, `height` high, at `speed`
+ * units a second (World.swell). No source gives a period or a length; these are ours.
  */
-export const WAVE = { up: 1.4, back: 1.5, every: 4.6, reach: 11 };
+export const WAVE = { up: 1.4, back: 1.5, every: 4.6, reach: 11, speed: 9, height: 1.3 };
 
 /** How far from the bill a piece of food can be and still be taken. */
 const REACH = 4;
@@ -182,16 +205,33 @@ export class World {
   scrapes: Scrape[] = [];
   /** Birds feeding right now. While any is, no peeks start, so none shows beside the animal one is after. */
   feeders = new Set<Bird>();
-  /** Birds working the wave edge: while any is, waves run up the beach. Drawn only; the waterline birds wade from stays put. */
-  surfers = new Set<Bird>();
+  /** Birds working the wave edge: while any is, waves run up the beach. Drawn only; the waterline birds wade from stays put. The number is how high it wants the waves over the reef (1 the usual). */
+  surfers = new Map<Bird, number>();
   /** 0 calm .. 1 waves running in full, and seconds into the wave now on the beach (see WAVE). */
   surf = 0;
   waveTime = 0;
+  /** How high the waves over the reef are now, against WAVE.height. */
+  seas = 1;
   /** x of the front of the wave now: at the waterline between waves, up to WAVE.reach above it. */
   get wash(): number {
     const t = this.waveTime;
     const up = t < WAVE.up ? Math.sin((Math.PI * t) / (2 * WAVE.up)) : t < WAVE.up + WAVE.back ? 0.5 + 0.5 * Math.cos((Math.PI * (t - WAVE.up)) / WAVE.back) : 0;
     return (this.habitat.water?.from ?? STAGE.width) - WAVE.reach * up * this.surf;
+  }
+  /** x of the wave rolling in over the reef: out at the edge of the scene as the last one starts up the beach, at the waterline as its own turn comes. */
+  get crest(): number {
+    return (this.habitat.water?.from ?? STAGE.width) + WAVE.speed * (WAVE.every - this.waveTime);
+  }
+  /**
+   * How far the wave coming in lifts the water at x: steep toward the shore, a long back behind, growing as it comes
+   * into view and spent at the waterline. Only over the reef (`reef` on show), and only while waves run (see surfers).
+   */
+  swell(x: number): number {
+    const from = this.habitat.water?.from;
+    if (from === undefined || x <= from || this.surf <= 0 || !this.site('reef')) return 0;
+    const at = this.crest;
+    const grown = Math.min(1, (from + WAVE.speed * WAVE.every - at) / 8, (at - from) / 3);
+    return WAVE.height * this.seas * this.surf * grown * Math.exp(-(((x - at) / (x < at ? 1.6 : 3.5)) ** 2));
   }
   get feeding(): boolean {
     return this.feeders.size > 0;
@@ -211,7 +251,7 @@ export class World {
     const sites = FOOD_SITES[this.habitat.id];
     this.food = [...new Set([...EXTRAS[this.habitat.id], ...kinds])].flatMap((kind) => {
       const site = sites[kind] && this.place(sites[kind]);
-      return site ? [{ kind, site, units: (site.units ?? []).map((u) => ({ x: u.x, y: site.onBottom ? this.floorY(u.x) + u.y : u.y, gone: false })), flushed: false, away: 0 }] : [];
+      return site ? [{ kind, site, units: (site.units ?? []).map((u) => ({ ...u, y: site.onBottom ? this.floorY(u.x) + u.y : u.y, gone: false })), flushed: false, away: 0, side: 0 as const, gathered: false, moved: 0 }] : [];
     });
   }
 
@@ -235,14 +275,17 @@ export class World {
   eat(kind: FoodKind, at: Vec, by?: Bird) {
     this.prey = null;
     if (by) this.release(by);
-    const patch = this.food.find((f) => f.kind === kind);
-    if (!patch) return;
-    const d = (u: Vec) => Math.hypot(u.x - at.x, u.y - at.y);
-    const piece = patch.units.filter((u) => !u.gone && d(u) < REACH).sort((a, b) => d(a) - d(b))[0];
+    const piece = this.pieceAt(kind, at);
     if (piece) {
       piece.gone = true;
       piece.by = by;
     }
+  }
+
+  /** The nearest piece of `kind` still there within reach of a bill (or feet) at `at`. */
+  pieceAt(kind: FoodKind, at: Vec) {
+    const d = (u: Vec) => Math.hypot(u.x - at.x, u.y - at.y);
+    return this.food.find((f) => f.kind === kind)?.units.filter((u) => !u.gone && d(u) < REACH).sort((a, b) => d(a) - d(b))[0];
   }
 
   /** The animal of its own `by` was after in a flock is gone. */
@@ -257,7 +300,7 @@ export class World {
   restore(by?: Bird) {
     const mine = (o?: Bird) => !by || o === by;
     for (const f of this.food) {
-      if (mine(f.flushedBy)) f.flushed = false;
+      if (mine(f.flushedBy)) f.flushed = f.gathered = false;
       for (const u of f.units) if (mine(u.by)) u.gone = false;
     }
     if (by) this.surfers.delete(by);
@@ -280,13 +323,30 @@ export class World {
     }
   }
 
+  /**
+   * The flock comes down to feed on the ground on the `side` of its cover, back from where it fled to if it did, until
+   * `by`'s behavior ends. From then on it flies right out of the frame when startled, not up and out of view.
+   */
+  gather(kind: FoodKind, side: 1 | -1, by?: Bird) {
+    const patch = this.food.find((f) => f.kind === kind);
+    if (patch) Object.assign(patch, { side, gathered: true, flushed: false, flushedBy: by });
+  }
+
   step(dt: number) {
     recorder.frame(this);
     this.time += dt;
     this.surf = Math.max(0, Math.min(1, this.surf + (this.surfers.size ? dt : -dt)));
+    if (this.surfers.size) this.seas += Math.max(-dt, Math.min(dt, Math.max(...this.surfers.values()) - this.seas));
+    const crest = this.crest;
     this.waveTime = this.surf > 0 ? (this.waveTime + dt) % WAVE.every : 0;
+    // The wave breaks on the seaward end of the ledge.
+    if (this.surf > 0.5 && crest > LEDGE[1] - 1 && this.crest <= LEDGE[1] - 1 && this.site('reef')) this.spout(LEDGE[1] - 1, 4 * this.seas, 45 * this.seas, 5 * this.seas);
     this.scrapes = this.scrapes.filter((s) => s.until > this.time);
-    for (const f of this.food) f.away = Math.max(0, Math.min(1, f.away + (f.flushed ? dt / 1.2 : -dt / 2)));
+    for (const f of this.food) {
+      f.away = Math.max(0, Math.min(1, f.away + (f.flushed ? dt / (f.side ? 1.6 : 1.2) : -dt / 2)));
+      // Out of the frame it changes places at once.
+      f.moved = f.away >= 1 ? +f.gathered : Math.max(0, Math.min(1, f.moved + (f.gathered ? dt : -dt) / 1.5));
+    }
     if (this.peek && !this.peek.held && (this.peek.t += dt) > this.peek.seconds) this.peek = null;
     if (!this.feeding && (this.nextPeek -= dt) <= 0) {
       // Only small animals that keep out of sight peek, taking turns. Plants and the flock are always in view.
@@ -342,9 +402,9 @@ export class World {
     }
   }
 
-  /** Cut a hole in the bark at x, y, `w` by `h`; it lasts until `by`'s behavior ends. Grow it by changing its size. */
-  cut(x: number, y: number, w: number, h: number, by?: Bird): Hole {
-    const hole = { x, y, w, h, by };
+  /** Cut a hole in the bark (or the `ground`, see Hole) at x, y, `w` by `h`; it lasts until `by`'s behavior ends. Grow it by changing its size. */
+  cut(x: number, y: number, w: number, h: number, by?: Bird, ground?: number): Hole {
+    const hole = { x, y, w, h, by, ground };
     this.holes.push(hole);
     return hole;
   }
@@ -468,6 +528,8 @@ export const HABITATS: Record<HabitatId, Habitat> = {
       [86, 21, 84, 31, 0.7],
       [77, 19.8, 70, 17, 0.25],
       [94, 22.4, 98, 19, 0.25],
+      [85.5, 23, 76, 27, 0.4],
+      [85, 25.5, 96, 29, 0.4],
     ],
     foliage: [
       { x: 12, y: 38, r: 3.6, color: '#2f5d3a', front: true },
@@ -496,11 +558,16 @@ export const HABITATS: Record<HabitatId, Habitat> = {
       { kind: 'treetop', x: 12, y: 44 },
       { kind: 'treetop', x: 32, y: 34 },
       { kind: 'branch', x: 21, y: 22.8 },
+      // Low in the fir's crown, near the trunk.
+      { kind: 'cover', x: 13, y: 12.6 },
       { kind: 'branch', x: 37, y: 27.3 },
       { kind: 'branch', x: 74, y: 21.4 },
       { kind: 'branch', x: 97, y: 24.4 },
       { kind: 'twig', x: 70, y: 17.1 },
       { kind: 'twig', x: 98, y: 19.1 },
+      // Two limbs up in the oak's crown, for a roosting flock only (Flock.seat).
+      { kind: 'roost', x: 76, y: 27.3 },
+      { kind: 'roost', x: 96, y: 29.3 },
       { kind: 'shrub', x: 51, y: 9.2 },
       { kind: 'post', x: 62, y: 6 },
       { kind: 'post', x: 72, y: 6 },
@@ -518,7 +585,8 @@ export const HABITATS: Record<HabitatId, Habitat> = {
     // A bare snag above the beach: bark from the foot to just under the top.
     trunks: [{ x: 8, top: 42, width: 2.2, climb: [2, 38], color: '#8d8478' }],
     // Two bare, broken-off limbs (`snag` perches): a roost snag that seats a small group of vultures sunning together.
-    limbs: [[8, 30, 16, 33, 0.6], [8, 35, 1.5, 37.5, 0.5], [8, 25, 17, 27.5, 0.5]],
+    // The rest are for a big roosting flock (`roost`, Flock.seat): the single birds keep to the perches they had.
+    limbs: [[8, 30, 16, 33, 0.6], [8, 35, 1.5, 37.5, 0.5], [8, 25, 17, 27.5, 0.5], [8, 19.5, 20, 22, 0.45], [8, 37, 17, 40, 0.4], [8, 28, 1, 30, 0.4], [8, 21.5, 1, 23.5, 0.45]],
     foliage: [
       { x: 1, y: 7, r: 9, color: '#3a6b45' },
       { x: 15, y: 3, r: 4.5, color: '#4f8a4a' },
@@ -535,6 +603,10 @@ export const HABITATS: Record<HabitatId, Habitat> = {
       { kind: 'branch', x: 16, y: 33.3 },
       { kind: 'snag', x: 1.5, y: 37.8 },
       { kind: 'snag', x: 17, y: 27.8 },
+      { kind: 'roost', x: 20, y: 22.3 },
+      { kind: 'roost', x: 17, y: 40.3 },
+      { kind: 'roost', x: 1, y: 30.3 },
+      { kind: 'roost', x: 1, y: 23.8 },
       { kind: 'log', x: 26, y: 1.6 },
       { kind: 'rock', x: 44, y: 3 },
       { kind: 'post', x: 66, y: 9 },

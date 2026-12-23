@@ -21,6 +21,7 @@ export type FoodKind =
   | 'eelgrass'
   // Small animals
   | 'worms'
+  | 'lawnWorms'
   | 'ants'
   | 'grassBugs'
   | 'fieldBugs'
@@ -38,6 +39,8 @@ export type FoodKind =
   | 'clams'
   | 'mussels'
   | 'shellfish'
+  /** Mussels, snails and small crabs in the crevices of wave-washed rocks standing in the water (REEF). */
+  | 'reef'
   | 'wrack'
   | 'plankton'
   | 'minnows'
@@ -69,6 +72,7 @@ export const FOODS: Record<FoodKind, FoodSpec> = {
   grass: { item: 'grass' },
   eelgrass: { item: 'weed' },
   worms: { item: 'worm', hidden: true },
+  lawnWorms: { item: 'worm', hidden: true },
   ants: { item: 'insect', hidden: true },
   grassBugs: { item: 'grasshopper', hidden: true },
   fieldBugs: { item: 'insect', hidden: true },
@@ -85,6 +89,7 @@ export const FOODS: Record<FoodKind, FoodSpec> = {
   clams: { item: 'clam' },
   mussels: { item: 'meat' },
   shellfish: { item: 'mussel' },
+  reef: { item: 'mussel' },
   wrack: { item: 'insect', hidden: true },
   plankton: { item: null },
   minnows: { item: 'fish', hidden: true },
@@ -107,6 +112,31 @@ export const GALL_TOP = 3.4;
  */
 export const STAND: { x: [number, number]; h: number; stalks: Vec[] } = { x: [17, 30], h: 7, stalks: [{ x: 23.4, y: 11.5 }, { x: 27.2, y: 12.4 }] };
 
+/**
+ * Rocks in the surf at low tide, on show for the birds that eat `reef`: half ellipses standing on the seabed, each at x,
+ * `r` across to either side and up to `top`. The first two are weedy boulders just under the surface, for a duck with
+ * just its head under; the rest are one ledge with its top out of the water, a pile of STONES below that.
+ */
+const ROCK = (x: number, r: number, top: number) => ({ x, r, top, foot: -0.3 * (x - 58) });
+export const REEF = [ROCK(65.8, 2, -0.8), ROCK(70, 2.2, -0.9), ROCK(77, 9, 1.6), ROCK(81.5, 9, 1.9), ROCK(86.2, 8.5, 1.6)];
+/** Height of the top of the reef at x, -Infinity off it. */
+export const reefTop = (x: number) =>
+  Math.max(...REEF.map((o) => (Math.abs(x - o.x) < o.r ? o.foot + (o.top - o.foot) * Math.sqrt(1 - ((x - o.x) / o.r) ** 2) : -Infinity)));
+/** The stretch of the reef that is out of the water. */
+export const LEDGE: [number, number] = [71.4, 90.8];
+/** The gaps between the stones the ledge is piled up of under water, uneven courses of them at each y: where the prey sits. */
+const COURSES = [-1.2, -2.4, -3.6, -4.8, -6, -7.2, -8.4].map((y, k) => ({
+  y,
+  gaps: Array.from({ length: 13 }, (_, i) => 68.3 + (k % 2) * 1.1 + i * 2.2 + (((i * 5 + k * 3) % 7) - 3) * 0.17),
+}));
+/** The stones themselves, ellipses `rx` by `ry` round their middles, each filling the course from one gap to the next. */
+export const STONES = COURSES.flatMap(({ y, gaps }, k) =>
+  gaps.slice(1).map((to, i) => ({ x: (gaps[i] + to) / 2, y: y + (((i * 3 + k) % 5) - 2) * 0.07, rx: (to - gaps[i]) / 2 - 0.12, ry: 0.5 + ((i * 5 + k) % 4) * 0.06 })),
+);
+
+/** A piece of food drawn in place; `item` is what a bird holds after taking it, if not its food's usual (FoodSpec.item). */
+export type Piece = Vec & { item?: Item };
+
 /** Where a food is. */
 export interface FoodSite {
   /** The x range birds go to for it. */
@@ -116,7 +146,7 @@ export interface FoodSite {
   /** How far above or below `y` it reaches, for food without pieces: insects through a tree crown, a swarm. Defaults to 3. */
   spread?: number;
   /** Pieces drawn in place. One a bird takes is gone until the bird's behavior ends. Small animals have none and only peek. */
-  units?: Vec[];
+  units?: Piece[];
   /** The food is on top of something a bird stands on to feed (the drift log): this x range of it, at height `y`. */
   stand?: [number, number];
   /** The food is in the bark of every climbable trunk: World puts its places there and sets `x`, `y` and `spread` from them. */
@@ -176,6 +206,8 @@ const SHRUB: [number, number, number][] = [[46, 3.6, 4], [50.5, 4.6, 4.6], [54, 
 const OAK: [number, number, number][] = [[86, 31, 8], [78, 27, 6], [94, 29, 6], [86, 37, 6]];
 const FIR: [number, number, number][] = [[12, 32.5, 5.4], [11.5, 26, 7], [12.5, 18.5, 8.2]];
 
+const REEF_ITEMS: Item[] = ['mussel', 'snail', 'crab'];
+
 export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> = {
   yard: {
     berries: { x: [45, 56], y: 6, units: inCrowns(16, SHRUB).map((p) => ({ x: p.x, y: Math.max(1.2, p.y + 1.2) })) },
@@ -212,6 +244,9 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     nectar: { x: [43, 57], y: 8.5, spread: 2.5 },
     grass: { x: [16, 44], y: 0 },
     worms: { x: [14, 44], y: 0 },
+    // Over the open lawn, short of the shrub, room for a flock of starlings to roll across it (research/birds/sturnidae.md). A food of its
+    // own, so the birds that take worms stay where they are.
+    lawnWorms: { x: [5, 41], y: 0 },
     ants: { x: [24, 27], y: 0 },
     grassBugs: { x: [15, 30], y: 0 },
     // All over the open lawn, room for a whole flock of pipits to walk across (research/birds/motacillidae.md). A food of its
@@ -269,6 +304,18 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     // Mussels and clams on the bottom from the shallows out to the deep water, for the diving ducks: a Bufflehead
     // works the inner end, a Long-tailed Duck the outer.
     shellfish: { x: [62, 92], y: -5.6, spread: 4.6, onBottom: true, units: along(16, 62, 92, 0.35) },
+    // In the gaps between the ledge's stones, all the way under, and on the faces of the two weedy boulders inshore of it.
+    reef: {
+      x: [64, 89],
+      y: -3,
+      spread: 1.9,
+      units: [
+        ...COURSES.slice(1, 4).flatMap(({ y, gaps }, k) =>
+          gaps.map((x, i) => ({ x, y, item: REEF_ITEMS[(i + k) % 3] })).filter((u) => u.x > 72 && u.x < 89 && y > -0.3 * (u.x - 58) + 0.9),
+        ),
+        ...[[64.9, -1.75], [65.8, -2.1], [66.4, -2.3], [69, -2.05], [69.8, -2.4], [70.3, -2.2]].map(([x, y], i) => ({ x, y, item: REEF_ITEMS[i % 2] })),
+      ],
+    },
     // Clusters at the foot of the rocks, clear of the wrack line so they can be seen.
     mussels: { x: [42, 51], y: 1.5, units: [[42.6, 0.3], [43.2, 0.7], [43.8, 0.3], [46.4, 0.3], [47, 0.7], [47.6, 0.35], [48.2, 0.75], [50.4, 0.3], [51, 0.25], [50.8, 0.7]].map(([x, y]) => ({ x, y })) },
     sandCritters: { x: [46, 64], y: 0 },

@@ -868,14 +868,14 @@ export abstract class Loxia extends Fringillidae {
   protected override callEvery = 1;
 
   /** Its number in the flock for the behavior under way (see Flock.station). */
-  private get place(): number {
+  private get flockNumber(): number {
     const { rank, side } = this.flock?.station(this) ?? { rank: 0, side: 0 };
     return 2 * rank - (side === 1 ? 1 : 0);
   }
 
   /** Two in each group, and the flock's first bird. */
   protected override get isCaller(): boolean {
-    return this.place % this.partySize < 2 || this.flock?.lead === this;
+    return this.flockNumber % this.partySize < 2 || this.flock?.lead === this;
   }
 
   override forage(): Script {
@@ -992,7 +992,7 @@ export abstract class Loxia extends Fringillidae {
     this.room = null;
     // The room takes in the whole crown.
     if (f.lead === this) f.moveTo(12, 27);
-    const place = this.place;
+    const place = this.flockNumber;
     const leave = start + 18 + Math.floor(place / this.partySize) * this.partyGap;
     yield* this.wait(this.stagger * 1.5);
     let hang = place % 2 === 0;
@@ -1574,13 +1574,13 @@ export abstract class Passeridae extends Passeriformes {
     // Startled: heads up, and gone.
     yield* this.poseTo({ neck: 1.4, neckExt: 1.3 }, 0.08);
     yield* this.wait(0.25 + rand(0, 0.15));
-    yield* this.intoCover(1.3);
+    yield* this.intoShrub(1.3);
     yield* this.lookAround(1.5);
     yield* this.relax();
   }
 
   /** With the whole flock into the nearest dense shrub, in among its leaves, most out of sight and a few looking out. */
-  protected *intoCover(speed = 1): Script {
+  protected *intoShrub(speed = 1): Script {
     const seat = this.flock ? this.flock.seat(this, ['shrub'], 12, this.size * 0.45, false, true) : this.findPerch(['shrub'], 'near');
     // On its seat among the leaves, no longer in a row in front of them.
     this.depthTo = 0;
@@ -1691,7 +1691,7 @@ export abstract class Passeridae extends Passeriformes {
   /** Into the shrub together, out of sight, and chirping; then all fall silent for a while before they start again. */
   *chorus(): Script {
     yield* this.wait(this.stagger * 1.5);
-    yield* this.intoCover();
+    yield* this.intoShrub();
     yield* this.callBursts(12, [0.15, 0.7]);
     yield* this.regroup(() => this.callBursts(1, [0.15, 0.7]));
     this.pose.speech = null;
@@ -1764,19 +1764,20 @@ export abstract class Sturnidae extends Passeriformes {
     forage: {
       eats: { yard: 'worms', beach: 'wrack' },
       label: 'Probe by gaping',
-      cue: 'Walks briskly, pushes the closed bill into the turf (or the beach wrack, after kelp flies), then opens it to widen the hole and look in. A robin pulls worms with a stab; a starling pries.',
+      cue: 'Walks over the short grass, often quite fast, pushes the closed bill into the ground and opens it there to make a small hole, then looks into it for worms and grubs. It probes the seaweed on a beach for insects the same way. A robin stabs at a worm; a starling pries.',
     },
     rollFeed: {
-      eats: { yard: 'worms', beach: 'wrack' },
+      eats: { yard: 'lawnWorms' },
       label: 'Roll across the field',
-      cue: 'The flock probes its way across the grass for worms and grubs (or along the beach wrack), packed close and moving in one direction. Birds left at the back keep flying over the others to land at the front, so the whole flock rolls across the field.',
+      cue: 'A feeding flock moves across the short grass, probing for worms and grubs. Birds at the back keep overtaking the leaders and feeding in front of them, so the whole flock rolls across the field.',
+      needs: 'grass',
       feeding: true,
       flock: true,
       weight: 2,
     },
     murmurate: {
       label: 'Wheel before roosting',
-      cue: 'Toward dusk the flock flies in a tight, shifting cloud, every bird matching the turns of its nearest neighbors, so the whole cloud twists and swells as one. Then it pours down into a roost tree.',
+      cue: 'As dusk approaches the birds gather into one flock that wheels and turns in the sky over the roost. Each bird follows the turns of the birds around it, so the whole cloud tilts, stretches and bunches up as one. Then the birds drop down together into the roost, often in trees.',
       flock: true,
     },
   };
@@ -1785,53 +1786,48 @@ export abstract class Sturnidae extends Passeriformes {
     return this.gapeProbe();
   }
 
+  /** Walks on, fast twice out of three, and pries (research/birds/sturnidae.md: AAB, NZ, BTO, MDC). */
   *gapeProbe(): Script {
-    yield* this.toGround(10);
+    let x = yield* this.toGroundShort(16);
     for (let i = 0; i < 3; i++) {
-      yield* this.moveOnGround(this.foodSpot(5).x);
-      yield* this.pry();
+      // Not back to a hole it has already made, where there is room for another.
+      const old = (to: number) => this.world.holes.some((h) => h.by === this && Math.abs(to + Math.sign(to - this.pos.x) * this.groundReach - h.x) < this.size * 0.2);
+      for (let k = 0; i && k < 20 && (!k || old(x)); k++) x = this.foodSpot(9, k < 4 ? 4 : 0).x;
+      yield* this.moveOnGround(x, i === 1 ? 1 : 1.8);
+      yield* this.pryOpen();
     }
     yield* this.relax();
   }
 
-  /** One probe. With `find` false it pries and comes up empty: in a flock only one bird at a time turns up the grub the scene draws. */
-  private *pry(find = true): Script {
-    yield* this.poseTo({ pitch: -0.35, neck: -0.2, head: -0.9 }, 0.1);
-    const shown = find && (yield* this.glimpse());
-    yield* this.poseTo({ beakOpen: 1 }, 0.25);
-    // Prising the soil open with the bill, it finds a grub.
-    if (find) this.takeOrHide(shown);
-    yield* this.wait(0.2);
-    yield* this.poseTo({ beakOpen: 0 }, 0.1);
-    yield* this.relax(0.1);
-  }
-
-  /** Feeding flock: probe a step or two forward, and a bird left at the back flies over the rest to the front. */
+  /** The birds at the back pass the leaders on the wing, the only way past them in the drawing (research: NZ says "overtake"). */
   *rollFeed(): Script {
     if (!this.flock) return yield* this.gapeProbe();
-    yield* this.rollAcross((find) => this.pry(find));
+    yield* this.rollInRows(() => this.pryOpen({ look: rand(0.3, 0.6) }));
   }
 
   /**
-   * Murmuration: every bird flies the same loops through the sky at the same moments, each at its own place in
-   * the cloud, which swells and squeezes as it turns. Then each goes to a perch of its own, or down to the ground.
+   * Murmuration (research/birds/sturnidae.md: BAL, BTO, GOOD): up from wherever they are into one cloud over the roost,
+   * where it wheels, each turn running through the flock, tilting and changing shape; then all down into the one tree.
    */
   *murmurate(): Script {
     const f = this.flock;
     if (!f) return yield* this.fly();
-    const phase = f.course.to;
-    const r = Math.sqrt(f.birds.length) * this.size * 0.9;
-    const top = Math.min(this.flight.ceiling, STAGE.top - 6);
-    // No stagger: flyAsOne paces every bird from the same moment.
-    yield* this.flyAsOne(
-      10,
-      (j) => ({ x: this.mid + 30 * Math.sin(j * 1.1 + phase), y: Math.max(8, top * 0.65 + top * 0.2 * Math.sin(j * 1.7 + phase * 2)) }),
-      { x: r * 1.6, y: r * 0.7 },
-      1.8,
-      (j) => 0.55 + 0.45 * Math.sin(j * 1.9 + phase),
-    );
-    const dest = this.findPerch(undefined, 'far') ?? this.groundSpot(f.center().x, f.reach);
-    if (!(yield* this.flyTo(dest)) && dest.y <= 0.05) yield* this.moveOnGround(dest.x);
+    const seat = f.seat(this, ['branch', 'twig', 'snag', 'roost', 'treetop'], 8, this.size * 0.55);
+    // The trunk of the tree they roost in, the same for every bird.
+    const near = seat?.x ?? this.mid;
+    const roost = this.world.habitat.trunks.reduce((a, t) => (Math.abs(t.x - near) < Math.abs(a - near) ? t.x : a), Infinity);
+    const inward = roost > STAGE.width / 2 ? -1 : 1;
+    // As near over the roost as the cloud fits in the scene. Wide loops and tight ones, so the turns come at uneven
+    // intervals; the last leg stops halfway, high over the roost, and they drop from there.
+    const turns = [2, 22, 4, 14, 0, 28, -14].map((x, j, all) => ({ x: clamp(roost, 13, 87) + inward * x, y: j === all.length - 1 ? 32 : 34 }));
+    yield* this.wheelThrough(turns, {
+      speed: 0.6,
+      spread: { x: 11, y: 5.5 },
+      ripple: 0.4,
+      arch: 2.2,
+      shape: (j) => ({ x: 0.95 + 0.3 * Math.sin(j * 1.9), y: 0.95 - 0.3 * Math.sin(j * 1.9), tilt: 0.25 * Math.cos(j * 1.3) }),
+    });
+    yield* this.flyTo(seat ?? this.findPerch(['branch', 'twig', 'snag', 'treetop'], 'near') ?? this.groundSpot(this.pos.x, 8), { ease: true });
     yield* this.relax();
   }
 }
@@ -1850,7 +1846,7 @@ export class EuropeanStarling extends Sturnus {
     rank: 'species',
     name: 'Sturnus vulgaris',
     common: 'European Starling',
-    note: 'Black with a green and purple gloss, a short square tail and a long pointed bill that is yellow in spring and dark in fall; winter birds are speckled white. Common at Gardiner and the Miller Peninsula all year, on lawns and in nest holes in dead trees. Outside the nesting season they feed and roost in flocks. A feeding flock rolls across a field as birds at the back fly over to the front, and toward dusk flocks wheel together in tight, shifting clouds (murmurations) before dropping into a roost. Juveniles, common in summer flocks, are plain gray-brown with a dark bill.',
+    note: 'Black with a green and purple gloss, a short square tail and a long pointed bill that is yellow in spring and dark in fall; winter birds are speckled white. Common at Gardiner and the Miller Peninsula all year, on lawns and in nest holes in dead trees. Flocks all year, larger in fall and winter; in summer, flocks of mostly juveniles, 20 to 100 or more. A feeding flock rolls across a field as birds at the back overtake the leaders. As dusk approaches, flocks from a few hundred to tens of thousands of birds wheel together (murmurations) before dropping into a roost. Juveniles are plain gray-brown with a dark bill.',
   };
 
   static override ecology: Partial<Ecology> = { scenes: { beach: 2 },

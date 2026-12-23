@@ -3,6 +3,7 @@
  * drawBackdrop goes under the bird, drawForeground over it.
  */
 import { STAGE, WAVE, type World } from '../birds/core/World';
+import { reefTop } from '../birds/core/food';
 import { drawItem } from './drawBird';
 
 const TAU = Math.PI * 2;
@@ -59,6 +60,7 @@ export function drawBackdrop(ctx: Ctx, world: World) {
   }
   // Holes cut in the bark: fresh pale wood round a dark opening.
   for (const o of world.holes) {
+    if (o.ground !== undefined) continue;
     const rim = Math.min(0.12, o.w * 0.2, o.h * 0.2);
     ctx.fillStyle = '#c9a46a';
     ctx.fillRect(o.x - o.w / 2, o.y - o.h / 2, o.w, o.h);
@@ -109,6 +111,18 @@ export function drawBackdrop(ctx: Ctx, world: World) {
   ctx.fillStyle = h.ground === 'grass' ? '#5e8747' : '#c9b78d';
   // The soil below the surface, on land only: under the water it would hide the seabed.
   ctx.fillRect(0, bottom, h.water ? h.water.from : width, -bottom - 3.5);
+
+  // Holes pried open in the soil: dark, widest at the surface.
+  ctx.fillStyle = '#21160f';
+  for (const o of world.holes) {
+    if (o.ground === undefined) continue;
+    const top = o.y + o.h / 2 - o.ground;
+    ctx.beginPath();
+    ctx.ellipse(o.x, top, o.w / 2, 0.14, 0, 0, Math.PI);
+    ctx.quadraticCurveTo(o.x - o.w * 0.4, top - o.h * 1.1, o.x, top - o.h * 1.15);
+    ctx.quadraticCurveTo(o.x + o.w * 0.4, top - o.h * 1.1, o.x + o.w / 2, top);
+    ctx.fill();
+  }
 
   if (h.litter) {
     const [from, to] = h.litter;
@@ -203,6 +217,27 @@ export function drawForeground(ctx: Ctx, world: World) {
     ctx.moveTo(water.from, 0);
     ctx.lineTo(STAGE.width, 0);
     ctx.stroke();
+  }
+
+  if (water && world.surf > 0 && world.site('reef')) {
+    // The wave coming in over the reef, white along its front and where it washes the rocks.
+    const at = world.crest;
+    ctx.fillStyle = 'rgba(70, 130, 165, 0.6)';
+    ctx.beginPath();
+    ctx.moveTo(water.from, 0);
+    for (let x = water.from; x <= STAGE.width; x += 0.5) ctx.lineTo(x, world.swell(x));
+    ctx.lineTo(STAGE.width, 0);
+    ctx.fill();
+    const high = world.swell(at + 0.01);
+    const big = world.seas;
+    if (high > 0.1) for (let i = 0; i < 9; i++) dot(ctx, '#ffffff', (0.36 - i * 0.02) * big * Math.min(1, high), at - 1 + i * 0.35 * big, world.swell(at - 1 + i * 0.35 * big) + (i % 2) * 0.12);
+    // Up the rock as far as the wave is high, a band of foam from the waterline to there.
+    for (let x = 70; x < 94; x += 0.6) {
+      const rock = reefTop(x);
+      const wash = world.swell(x) * 1.3;
+      if (rock > -0.3 && wash > 0.25)
+        for (let y = Math.min(rock, wash) + 0.1; y > 0; y -= 0.55) dot(ctx, 'rgba(255,255,255,0.8)', (0.3 + 0.15 * Math.sin(x * 9 + y * 5)) * big, x, y);
+    }
   }
 
   if (water && world.surf > 0) {
