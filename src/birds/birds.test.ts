@@ -901,10 +901,12 @@ describe('food in the scene', () => {
   // The sapsucker guards its wells: another bird comes in and is chased off (research/birds/picidae.md, AAB life history).
   // A coot comes up with weed and a neighbour chases it, trying to snatch it (research/birds/rallidae.md, TR13).
   // A Merlin runs a small bird down in a chase, following every turn it makes (research/birds/falconidae.md, SOD, RSPB).
-  const NEEDS_OTHERS = new Set(['Merlin:forage', 'Merlin:lowChase', 'Cedar Waxwing:forage', 'American Coot:forage', 'Parasitic Jaeger:forage', 'Heermann’s Gull:pirate', 'Red-breasted Sapsucker:forage', 'House Sparrow:forage']);
+  // A Cooper's Hawk bursts in on a robin-sized bird; most get away (research/birds/accipitridae.md, BW-C, AAB-C, TOL).
+  const NEEDS_OTHERS = new Set(['Cooper’s Hawk:forage', 'Merlin:forage', 'Merlin:lowChase', 'Cedar Waxwing:forage', 'American Coot:forage', 'Parasitic Jaeger:forage', 'Heermann’s Gull:pirate', 'Red-breasted Sapsucker:forage', 'House Sparrow:forage']);
 
   // Bald Eagles carry the first fish up to a high perch to eat, then come back for another (Haliaeetus.snatchFish).
-  const EATS_ON_PERCH = new Set(['Bald Eagle:forage']);
+  // A Northern Shrike wedges each vole in a fork before the next hunt (Laniidae.perchHunt; research/birds/laniidae.md).
+  const EATS_ON_PERCH = new Set(['Bald Eagle:forage', 'Northern Shrike:forage']);
 
   // Every feeding behavior ends with the bird eating: it takes its food at least once, always where that food is,
   // and holds the catch in its bill or feet unless there is nothing to show (nectar, sap, plankton, carrion).
@@ -922,7 +924,7 @@ describe('food in the scene', () => {
         // Where the bill (or the feet, for a catch in the talons) was each frame.
         const track: number[] = [];
         const takes: number[] = [];
-        bird.world.eat = (k, where) => {
+        bird.world.eat = (k, where, by) => {
           const bill = bird.billTip(), talons = bird.footTip();
           // Taken at the bill or the feet, not somewhere the bird isn't.
           const gap = Math.min(Math.hypot(where.x - bill.x, where.y - bill.y), Math.hypot(where.x - bird.pos.x, where.y - bird.pos.y), Math.hypot(where.x - talons.x, where.y - talons.y));
@@ -942,7 +944,7 @@ describe('food in the scene', () => {
           }
           const patch = bird.world.food.find((f) => f.kind === k)!;
           const left = patch.units.filter((u) => !u.gone).length;
-          eat(k, where);
+          eat(k, where, by);
           // A berry, a seed, a mussel: the piece it took is gone from the scene.
           if (left) expect(patch.units.filter((u) => !u.gone).length, `takes no ${k} from where it pecks`).toBe(left - 1);
         };
@@ -955,7 +957,8 @@ describe('food in the scene', () => {
           bird.world.step(1 / 60);
           bird.update(1 / 60);
           others = Math.max(others, bird.party.length);
-          held ||= kinds.some((k) => bird.pose.carry === FOODS[k].item);
+          // A shrike's vole is only a bundle from the moment it is caught (Laniidae.hold).
+          held ||= kinds.some((k) => bird.pose.carry === FOODS[k].item || (k === 'voles' && bird.pose.carry === 'prey'));
           track.push(bird.billTip().x);
           // A diver swallows each catch before it goes under for the next.
           if (bird.submerged && !under) expect(bird.pose.carry, 'dives again still holding its last catch').toBeNull();
@@ -1071,6 +1074,7 @@ describe('food in the scene', () => {
     grass: /grass|graz/i,
     eelgrass: /eelgrass|weed|green/i,
     worms: /worm/i,
+    lawnWorms: /worm/i,
     ants: /\bants?\b/i,
     grassBugs: /grasshopper|insect|bug|beetle|cricket/i,
     fieldBugs: /insect/i,
@@ -1086,6 +1090,7 @@ describe('food in the scene', () => {
     clams: /clam|shell/i,
     mussels: /mussel|shell|limpet|barnacle|snail/i,
     shellfish: /mussel|shell|clam|crab/i,
+    reef: /mussel.*snail.*crab/i,
     wrack: /fl(y|ies)|hopper|insect|sand flea/i,
     plankton: /plankton|krill|copepod|tiny|invertebrate/i,
     minnows: /fish|minnow/i,

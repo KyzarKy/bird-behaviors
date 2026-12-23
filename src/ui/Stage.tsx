@@ -106,7 +106,7 @@ export function Stage({ flock, closeUp, onBehaviorChange, rand, playback }: Prop
 
       // In a flock several may call at once: a bubble that would cover one already drawn is left out.
       const bubbles: [number, number, number][] = [];
-      for (const bird of flock.birds) {
+      for (const bird of flock.birds.flatMap((b) => [b, ...b.party])) {
         if (!bird.pose.speech) continue;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         const cssW = w / dpr;

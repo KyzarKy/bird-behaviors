@@ -178,14 +178,16 @@ for (const [name, scene, key] of todo) {
         // the words up a while after, and a flock's would pile up, so the birds calling at that moment can't be told.
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.font = '600 9px sans-serif';
-        for (const b of birds) {
+        for (const b of birds.flatMap((o) => [o, ...o.party])) {
           // A call shows while the bill is open; a sound that is not its voice (a nighthawk's wing boom) for as long as it lasts.
           const voice = [b.ecology.call, b.ecology.song].includes(b.pose.speech) || b.pose.speech?.startsWith('\u266a');
           if (!b.pose.speech || (voice && b.pose.beakOpen < 0.2)) continue;
           const sung = b.pose.speech.startsWith('\u266a') || b.pose.speech === b.ecology.song;
           const word = sung ? (b.pose.speech.match(/^\u266a+/)?.[0] ?? '\u266a') : b.pose.speech.replace(/^an? /, '').split(/[ ,(!]/)[0];
           const bw = ctx.measureText(word).width + 6;
-          const sx = W / 2 + (b.pos.x - cx) * k - bw / 2, sy = H / 2 - (b.pos.y + b.size * 0.9 - cy) * k - 12;
+          const mid = W / 2 + (b.pos.x - cx) * k;
+          // Kept whole at the edge of the frame while the bird is in it.
+          const sx = mid > 0 && mid < W ? Math.max(2, Math.min(W - bw - 2, mid - bw / 2)) : mid - bw / 2, sy = H / 2 - (b.pos.y + b.size * 0.9 - cy) * k - 12;
           ctx.fillStyle = 'rgba(255,255,255,0.9)';
           ctx.strokeStyle = 'rgba(0,0,0,0.4)';
           ctx.lineWidth = 1;

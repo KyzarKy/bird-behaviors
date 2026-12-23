@@ -3,6 +3,7 @@
  * drawBackdrop goes under the bird, drawForeground over it.
  */
 import { STAGE, WAVE, type World } from '../birds/core/World';
+import { reefTop } from '../birds/core/food';
 import { drawItem } from './drawBird';
 
 const TAU = Math.PI * 2;
@@ -59,6 +60,7 @@ export function drawBackdrop(ctx: Ctx, world: World) {
   }
   // Holes cut in the bark: fresh pale wood round a dark opening.
   for (const o of world.holes) {
+    if (o.ground !== undefined) continue;
     const rim = Math.min(0.12, o.w * 0.2, o.h * 0.2);
     ctx.fillStyle = '#c9a46a';
     ctx.fillRect(o.x - o.w / 2, o.y - o.h / 2, o.w, o.h);
@@ -74,6 +76,33 @@ export function drawBackdrop(ctx: Ctx, world: World) {
     ctx.stroke();
   }
   for (const f of h.foliage) if (f.front) blob(ctx, f);
+  for (const [x1, y1, x2, y2, w] of h.twigs ?? []) {
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+
+  if (h.thorn) {
+    // A bare twig up out of the shrub, its longest thorn pointing back over the leaves.
+    const { x, y } = h.thorn;
+    ctx.strokeStyle = '#5a4a30';
+    const stroke = (w: number, x1: number, y1: number, x2: number, y2: number) => {
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    };
+    stroke(0.28, x + 1.4, y - 6, x + 1, y + 0.5);
+    stroke(0.16, x + 1, y - 0.3, x, y);
+    // The back prong of each fork, and the side twig the low one is on; the front prong goes over what is wedged there (drawForeground).
+    for (const f of h.forks ?? []) stroke(0.2, f.x, f.y, f.x + 0.9, f.y + 1.3);
+    const low = h.forks?.[1];
+    if (low) stroke(0.22, x + 1.3, low.y - 1.2, low.x, low.y);
+    for (const [up, side] of [[-0.4, 1], [-1.4, -1], [-2.2, 1]]) stroke(0.12, x + 1.1, y + up, x + 1.1 + side * 0.6, y + up + 0.3);
+  }
 
   // Flower stems and blossoms.
   for (const q of h.perches) {
@@ -109,6 +138,18 @@ export function drawBackdrop(ctx: Ctx, world: World) {
   ctx.fillStyle = h.ground === 'grass' ? '#5e8747' : '#c9b78d';
   // The soil below the surface, on land only: under the water it would hide the seabed.
   ctx.fillRect(0, bottom, h.water ? h.water.from : width, -bottom - 3.5);
+
+  // Holes pried open in the soil: dark, widest at the surface.
+  ctx.fillStyle = '#21160f';
+  for (const o of world.holes) {
+    if (o.ground === undefined) continue;
+    const top = o.y + o.h / 2 - o.ground;
+    ctx.beginPath();
+    ctx.ellipse(o.x, top, o.w / 2, 0.14, 0, 0, Math.PI);
+    ctx.quadraticCurveTo(o.x - o.w * 0.4, top - o.h * 1.1, o.x, top - o.h * 1.15);
+    ctx.quadraticCurveTo(o.x + o.w * 0.4, top - o.h * 1.1, o.x + o.w / 2, top);
+    ctx.fill();
+  }
 
   if (h.litter) {
     const [from, to] = h.litter;
@@ -205,6 +246,27 @@ export function drawForeground(ctx: Ctx, world: World) {
     ctx.stroke();
   }
 
+  if (water && world.surf > 0 && world.site('reef')) {
+    // The wave coming in over the reef, white along its front and where it washes the rocks.
+    const at = world.crest;
+    ctx.fillStyle = 'rgba(70, 130, 165, 0.6)';
+    ctx.beginPath();
+    ctx.moveTo(water.from, 0);
+    for (let x = water.from; x <= STAGE.width; x += 0.5) ctx.lineTo(x, world.swell(x));
+    ctx.lineTo(STAGE.width, 0);
+    ctx.fill();
+    const high = world.swell(at + 0.01);
+    const big = world.seas;
+    if (high > 0.1) for (let i = 0; i < 9; i++) dot(ctx, '#ffffff', (0.36 - i * 0.02) * big * Math.min(1, high), at - 1 + i * 0.35 * big, world.swell(at - 1 + i * 0.35 * big) + (i % 2) * 0.12);
+    // Up the rock as far as the wave is high, a band of foam from the waterline to there.
+    for (let x = 70; x < 94; x += 0.6) {
+      const rock = reefTop(x);
+      const wash = world.swell(x) * 1.3;
+      if (rock > -0.3 && wash > 0.25)
+        for (let y = Math.min(rock, wash) + 0.1; y > 0; y -= 0.55) dot(ctx, 'rgba(255,255,255,0.8)', (0.3 + 0.15 * Math.sin(x * 9 + y * 5)) * big, x, y);
+    }
+  }
+
   if (water && world.surf > 0) {
     // The sand the waves reach is dark and wet, and a thin sheet of water runs up it with foam at its front.
     const { wash, surf } = world;
@@ -256,6 +318,22 @@ export function drawForeground(ctx: Ctx, world: World) {
         drawItem(ctx, p.kind, p.r ?? 6);
     }
     ctx.restore();
+  }
+
+  // The front prong of each fork and a couple of leaves, over what is wedged in it.
+  for (const f of world.habitat.forks ?? []) {
+    ctx.strokeStyle = '#5a4a30';
+    ctx.lineWidth = 0.2;
+    ctx.beginPath();
+    ctx.moveTo(f.x, f.y);
+    ctx.lineTo(f.x - 0.75, f.y + 1.3);
+    ctx.stroke();
+    for (const [dx, dy, turn] of [[0.35, 0.35, 0.5], [-0.75, 0.35, 2.4]]) {
+      ctx.fillStyle = '#4f8a4a';
+      ctx.beginPath();
+      ctx.ellipse(f.x + dx, f.y + dy, 0.5, 0.24, turn, 0, TAU);
+      ctx.fill();
+    }
   }
 }
 
