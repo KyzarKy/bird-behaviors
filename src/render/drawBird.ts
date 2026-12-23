@@ -666,7 +666,8 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   }
   ctx.translate(bird.pos.x, bird.pos.y + lift - bird.depth);
   ctx.rotate(p.rotation);
-  ctx.scale(p.facing, 1);
+  const s = 1 + 0.2 * p.near;
+  ctx.scale(p.facing * s, s);
   ctx.lineCap = ctx.lineJoin = 'round';
   // Turned toward or away from us (Pose.yaw) the bird is foreshortened, but its body and head stay as round as they are deep.
   if (p.yaw) {
@@ -759,6 +760,10 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   const plank = bird.flight.fromBelow && bird.airborne ? PLANK * clamp(-tilt / bird.flight.fromBelow, 0, 1) * clamp(1 - Math.abs(p.flap) / 0.4, 0, 1) : 0;
   const slant = () => ctx.transform(1, 0, -plank, 1, plank * b * 0.25, 0);
 
+  // Past straight up (a pigeon's clap) the wings lean together over the back, one from either side, and their tips strike.
+  const meet = clamp((p.flap - 1) / 0.3, 0, 1) * a * 0.65;
+  const lean = (side: 1 | -1) => ctx.transform(1, 0, (-side * meet) / span, 1, side * meet * (1 + (b * 0.25) / span), 0);
+
   // Feet kick behind the body as it swims under water (held still by a bird that only flies there).
   if (bird.submerged) {
     ctx.save();
@@ -824,6 +829,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.save();
     ctx.translate(a * 0.12, 0);
     slant();
+    if (meet) lean(1);
     // Seen through the air a far wing is paler; set level it is as dark as the near one, so the two read as one plank.
     ctx.globalAlpha = plank ? 1 : 0.8;
     if (k.wingShape === 'angled' || k.wingShape === 'kinked') drawAngledWing(ctx, p.bank < 0 ? k.wing : (k.underwing ?? k.wing), a, b, span, p.flap + tilt, p.sweep, k.wingBar, k.wingShape === 'kinked');
@@ -884,7 +890,12 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   ctx.stroke();
   ctx.restore();
   // The throat puffed out: a round bulge from the breast to the chin, in the neck's color.
-  if (p.throat && !k.pouch) shape(ctx, k.neck ?? k.head, () => ctx.ellipse((nx + hx) / 2 + hr * 0.35 * p.throat, (ny + hy) / 2 - hr * 0.1, hr * (0.75 + 0.45 * p.throat), Math.hypot(hx - nx, hy - ny) * 0.5 + hr * 0.45 * p.throat, Math.atan2(hy - ny, hx - nx) - Math.PI / 2, 0, TAU));
+  if (p.throat && !k.pouch) {
+    // Out in front of the neck, not behind it, whichever way the neck points.
+    const up = Math.atan2(hy - ny, hx - nx);
+    const [out, down] = [hr * 0.8 * p.throat, hr * 0.25 * p.throat];
+    shape(ctx, k.neck ?? k.head, () => ctx.ellipse((nx + hx) / 2 + out * Math.sin(up) - down * Math.cos(up), (ny + hy) / 2 - out * Math.cos(up) - down * Math.sin(up), hr * (0.75 + 0.4 * p.throat), Math.hypot(hx - nx, hy - ny) * 0.5 + hr * 0.6 * p.throat, up - Math.PI / 2, 0, TAU));
+  }
 
   ctx.save();
   ctx.translate(hx, hy);
@@ -914,6 +925,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     // Banked to show its underside, the near wing does too.
     ctx.save();
     slant();
+    if (meet) lean(-1);
     if (p.bank > 0) drawWing(ctx, k.underwing ?? k.belly, a, b, span, p.flap - tilt, p.sweep, k.wingShape === 'pointed', k.flightFeathers);
     else drawWing(ctx, k.wing, a, b, span, p.flap - tilt, p.sweep, k.wingShape === 'pointed', k.flightFeathers, k.wingStripe);
     ctx.restore();

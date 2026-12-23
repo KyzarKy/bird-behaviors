@@ -213,6 +213,7 @@ Not found in any source read: wingbeat rate, bow depth in degrees, turn speed, h
 Description before: "Walks with a steady head-nod, pecking up seeds from the ground as it goes. Compare the stop-and-stab of a robin."
 - "Forages mostly by walking on the ground"; at times climbs in trees and shrubs for berries [RP-AU]. Feeds on open ground, early morning and mid-afternoon [RP-ADW].
 - "Pigeons generally walk or run while bobbing their heads forward and backward" [RP-ADW]; so too [RP-OB]. Head rhythm in walking, running and flying to a perch, not in takeoff from the ground (Davies & Green 1988: search summary only, a lead).
+- At each step the head goes about 5 cm forward against the body (Michael Land, in Live Science), five to eight bobs a second (Blaisdell, same): seen in a search summary only, the page refuses fetches [RP-LS].
 - Verdict: right; no source for the robin contrast.
 
 ### Burst into flight (`clapOff`)
@@ -244,6 +245,7 @@ Description before: "A male puffs his throat, fans his tail, bows low and spins 
 - Stands tall, inflates his crop, fans his tail, struts in a circle, then bows head and neck with a display coo, many times over while circling and moving round the female (Birds of the World, quoted in [RP-BOMW24]).
 - Approaches her fast, "often bowing and turning as he comes closer" (Riddle 1971, in Wikipedia) [RP-WP].
 - Neck inflated, neck and rump feathers raised, head up with the bill pointed down, spread tail lowered; may run around her; coo about once a second [RP-OB].
+- The bill "stays shut the whole time" he coos; the air "builds up in that poofy expanding crop" [RP-PS].
 - Throat inflated, showing the iridescent neck [RP-PBS, RP-DD]; turns in circles before the female, tail spread a little as he runs after her in short spurts [RP-DD].
 - The female: almost identical to the male, neck sheen "less intense and more restricted" (Gibbs et al., in Wikipedia) [RP-WP]; slightly smaller and duller [RP-OB].
 - Verdict: right for the male. "A dove does not do this on the ground" has no source.
@@ -268,3 +270,5 @@ Description before: "A male puffs his throat, fans his tail, bows low and spins 
 - [RP-DD] https://www.diamonddove.info/bird14%20Rock%20Dove.htm (hobbyist page)
 - [RP-PA] Self-organization of collective escape in pigeon flocks, PLoS Comput. Biol. 2022, doi:10.1371/journal.pcbi.1009772
 - [RP-CIRC] PMC5585366 (circular motion of pigeon flocks, four flocks of ten), read through Europe PMC, https://www.ebi.ac.uk/europepmc/webservices/rest/PMC5585366/fullTextXML
+- [RP-PS] Popular Science, excerpt from Rosemary Mosco, A Pocket Guide to Pigeon Watching, https://www.popsci.com/animals/pigeon-watching-rosemary-mosco-excerpt/
+- [RP-LS] Live Science, https://www.livescience.com/why-pigeons-bob-heads.html (search summary only)

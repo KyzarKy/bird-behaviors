@@ -243,7 +243,8 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
   },
   beach: {
     grass: { x: [4, 18], y: 0 },
-    fallenSeed: { x: [5, 17], y: 0, units: along(12, 5, 17, 0.12) },
+    // From the dune grass on along the foot of the drift log: room for a feeding flock.
+    fallenSeed: { x: [5, 28], y: 0, units: along(23, 5, 28, 0.12) },
     grassBugs: { x: [5, 17], y: 0 },
     voles: { x: [5, 17], y: 0 },
     // Along the top of the drift log.

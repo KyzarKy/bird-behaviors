@@ -630,11 +630,14 @@ export abstract class Columbidae extends Columbiformes {
     yield* this.relax();
   }
 
+  /** How far it walks between bouts of pecking, at most and at least. */
+  protected stroll: [number, number] = [6, 2];
+
   /** `rounds` of a walk over to another spot on the food and three quick pecks. */
   protected *walkAndPeck(rounds: number): Script {
     for (let i = 0; i < rounds; i++) {
       // Far enough each time for the nodding walk to show.
-      yield* this.moveOnGround(this.foodSpot(6, 2).x);
+      yield* this.moveOnGround(this.foodSpot(...this.stroll).x);
       for (let j = 0; j < 3; j++) yield* this.peck(1, 0.8);
     }
   }
@@ -659,7 +662,7 @@ export abstract class Columbidae extends Columbiformes {
     const secs = this.claps / drawnFlapRate(this.flight.flapRate);
     let aloft = 0;
     yield* this.alongside(flight, (dt) => {
-      if (this.airborne && (aloft += dt) < secs && this.pose.flap > 0) this.pose.flap *= 1.3;
+      if (this.airborne && (aloft += dt) < secs && this.pose.flap > 0) this.pose.flap = Math.min(1.3, this.pose.flap * 2.2);
     }, { after: true });
   }
 
@@ -723,7 +726,7 @@ export abstract class Columbidae extends Columbiformes {
     const [lo, hi] = this.world.habitat.land;
     const half = Flock.half(this.size);
     const c = out > 0 ? hi - half : lo + half;
-    yield* this.wait(3 + 0.15 * (out > 0 ? place : n - 1 - place));
+    yield* this.wait(0.5 + 0.15 * (out > 0 ? place : n - 1 - place));
     if (f.away) {
       f.away = false;
       f.moveTo(c);
@@ -744,22 +747,22 @@ export abstract class Columbidae extends Columbiformes {
   }
 
   /**
-   * Up together and round in circles seen from the side: level sweeps out one way and back, the whole flock turning as
-   * one and showing its backs and its undersides by turns, then down together where it started.
+   * Up together and round in circles, one way and then the other, seen from the side: undersides showing on the near half
+   * of each and backs on the far half, the whole flock turning as one, then down together where it started.
    */
   *wheelTogether(): Script {
     const f = this.flock;
     if (!f) return yield* this.fly();
     const home = f.course.from;
     const box = this.box!;
-    const spread = { x: 9, y: 6 };
+    const spread = { x: 7, y: 4.5 };
     const h = (box.y[0] + box.y[1]) / 2 + 3;
-    const [lo, hi] = [box.x[0] + spread.x - 1, box.x[1] - spread.x + 1];
+    const [lo, hi] = [box.x[0] + spread.x - 4, box.x[1] - spread.x + 4];
     const row = this.rowSpot(...this.world.habitat.land, 0.7, undefined, home, 1).x;
     // Out first to the side with more room, and round three and a half times.
     const first = f.center().x < (lo + hi) / 2 ? hi : lo;
-    const turns = Array.from({ length: 7 }, (_, i) => ({ x: i % 2 ? lo + hi - first : first, y: h + (i % 2 ? 1.5 : -1.5) }));
-    const through = yield* this.wheelThrough(turns, { speed: 0.9, spread, ripple: 0.15 });
+    const turns = Array.from({ length: 7 }, (_, i) => ({ x: i % 2 ? lo + hi - first : first, y: h }));
+    const through = yield* this.wheelThrough(turns, { speed: 0.9, spread, ripple: 0.15, round: { height: 5, across: 3 } });
     // All down within a moment of each other.
     const speed = Math.hypot(row - this.pos.x, this.pos.y) / (this.cruise * Math.max(0.3, through + 1.2 - this.world.time));
     yield* this.flyTo({ x: row, y: 0 }, { ease: true, speed: clamp(speed, 0.6, 1.4) });
@@ -1005,14 +1008,13 @@ export abstract class Columba extends Columbidae {
     const top = { x: this.pos.x + dir * out, y: Math.min(this.sky, Math.max(this.pos.y + 7, this.displayHeight)) };
     this.say(this.wingSound, 1.4);
     yield* this.clapUp(this.flyTo(top, { land: false }));
-    // Down to a perch well ahead, or low over the ground if there is none.
+    // Down to a perch well ahead, or to the ground if there is none.
     const ahead = this.world.habitat.perches
       .filter((q) => (q.kind === 'branch' || q.kind === 'post') && (q.x - top.x) * dir > 18 && q.y < top.y - 2 && this.inBox(q))
       .sort((p, q) => Math.abs(p.x - top.x) - Math.abs(q.x - top.x))[0];
     const glide = { glide: true, speed: 0.75, hold: { flap: 0.7, wingTilt: 0.2, tailFan: 0.5 } };
     if (ahead) yield* this.flyTo(ahead, glide);
-    else yield* this.flyTo({ x: this.within(top.x + dir * Math.min(45, room - out)), y: 8 }, { ...glide, land: false });
-    if (this.airborne) yield* this.toPerch();
+    else yield* this.flyTo({ x: this.world.clampLand(this.within(top.x + dir * Math.min(45, room - out), 14)), y: 0 }, glide);
     yield* this.relax();
   }
 
@@ -1055,7 +1057,7 @@ export abstract class Columba extends Columbidae {
     }, { edge: () => side, variants: ['adult'] });
     const near = () => !hen || (hen.onGround && Math.abs(hen.pos.x - goal) < 0.5);
     for (let t = 0; t < 5 && !near(); t += 0.1) yield* this.wait(0.1);
-    const show = { throat: 1, puff: 0.35, neck: 1.25, neckExt: 1.15, head: -0.45, tailFan: 1, tailAngle: 0.45, pitch: 0.35 };
+    const show = { throat: 1, neck: 1.25, neckExt: 1.15, head: -0.45, tailFan: 1, tailAngle: 0.45, pitch: 0.35 };
     for (let i = 0; i < 3; i++) {
       if (hen) this.pose.facing = hen.pos.x > this.pos.x ? 1 : -1;
       yield* this.poseTo(show, 0.3);
@@ -1091,6 +1093,8 @@ export class RockPigeon extends Columba {
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 18, flapRate: 6 };
 
   static override ecology: Partial<Ecology> = {
+    // The head goes about 5 cm forward at each step, a sixth of the bird's length (Michael Land, in Live Science).
+    headBob: 1.3,
     // Flocks of 50 to 500, depending on the food (Gibbs et al. 2010, in Wikipedia).
     flockSize: 50,
     scenes: { beach: 2 },
@@ -1100,6 +1104,8 @@ export class RockPigeon extends Columba {
 
   static override look: Partial<Look> = {
     length: 0.33,
+    // Narrow when shut, so that a tail 'slightly spread' in the glide (oiseaux-birds) shows.
+    tailShape: 'square',
     body: '#8e949c',
     belly: '#9ca2aa',
     head: '#6f7480',
@@ -1114,6 +1120,7 @@ export class RockPigeon extends Columba {
     eye: '#d86a1c',
   };
 
+  protected override stroll: [number, number] = [10, 5];
   protected override wingSound = 'clap-clap-clap\u00a0(wings)';
   protected override displayHeight = 26;
 }

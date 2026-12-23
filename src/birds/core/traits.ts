@@ -114,7 +114,7 @@ export interface Ecology {
   /** For a hopper, the length and height of one hop in body lengths. Unset: a short one, 0.45 by 0.12. */
   hop?: [number, number];
   /** Pigeon-style head thrust while walking. */
-  headBob: boolean;
+  headBob: boolean | number;
   /** How far the tail is pumped down and up, in radians either way, all the while it is on the ground (see Bird.wagTail): pipits and wagtails. Unset: it isn't. */
   tailWag?: number;
   /** How far the rear half of the body is pumped up and down, in radians of body angle either way, all the while it is on its feet (see Bird.bobRear): the teetering sandpipers. Unset: it isn't. */

@@ -179,9 +179,9 @@ for (const [name, scene, key] of todo) {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.font = '600 9px sans-serif';
         for (const b of birds) {
-          // A call shows while the bill is open; a sound that is not its voice (a nighthawk's wing boom) for as long as it lasts.
+          // A call shows while the bill is open, or the throat swollen (a pigeon coos with its bill shut); a sound that is not its voice (a nighthawk's wing boom) for as long as it lasts.
           const voice = [b.ecology.call, b.ecology.song].includes(b.pose.speech) || b.pose.speech?.startsWith('\u266a');
-          if (!b.pose.speech || (voice && b.pose.beakOpen < 0.2)) continue;
+          if (!b.pose.speech || (voice && b.pose.beakOpen < 0.2 && b.pose.throat < 0.5)) continue;
           const sung = b.pose.speech.startsWith('\u266a') || b.pose.speech === b.ecology.song;
           const word = sung ? (b.pose.speech.match(/^\u266a+/)?.[0] ?? '\u266a') : b.pose.speech.replace(/^an? /, '').split(/[ ,(!]/)[0];
           const bw = ctx.measureText(word).width + 6;

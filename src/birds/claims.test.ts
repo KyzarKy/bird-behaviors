@@ -121,7 +121,7 @@ function mergedFor(birds: { x: number; y: number; down: boolean }[][], size: num
 
 /** A Rock Pigeon's wing clap: the wings meeting over the back on at least `n` beats, and the sound of it. */
 const claps = (rows: Row[], n: number) => {
-  const up = (r: Row) => r.state === 'air' && r.flap > 1.1;
+  const up = (r: Row) => r.state === 'air' && r.flap > 1.25;
   expect(rows.filter((r, i) => up(r) && !(i && up(rows[i - 1]))).length, 'wings meet over the back, beats').toBeGreaterThanOrEqual(n);
   expect(rows.filter((r) => r.speech?.startsWith('clap')).length, 'heard').toBeGreaterThan(10);
 };
@@ -2492,7 +2492,9 @@ const CLAIMS: Claim[] = [
     check({ rows, takes }) {
       const walking = rows.filter((r) => r.state === 'ground' && Math.abs(r.stride) > 0.1);
       expect(walking.length / 30, 'walks, seconds').toBeGreaterThan(1.5);
-      expect(Math.max(...walking.map((r) => r.headThrust)) - Math.min(...walking.map((r) => r.headThrust)), 'head bobs').toBeGreaterThan(0.8);
+      expect(Math.max(...walking.map((r) => r.headThrust)) - Math.min(...walking.map((r) => r.headThrust)), 'head bobs, far enough to see').toBeGreaterThan(1.1);
+      // Each thrust forward ends a step's hold.
+      expect(rows.filter((r, i) => i && r.headThrust - rows[i - 1].headThrust > 0.6).length, 'bobs').toBeGreaterThanOrEqual(5);
       expect(takes.length, 'seeds').toBeGreaterThanOrEqual(4);
     },
   },
@@ -2510,8 +2512,8 @@ const CLAIMS: Claim[] = [
       expect(Math.hypot(end.x - air[0].x, end.y - air[0].y) / path, 'straight').toBeGreaterThan(0.85);
     },
   },
-  {
-    species: 'Rock Pigeon', scene: 'yard', behavior: 'displayFlight',
+  ...(['yard', 'beach'] as const).map((scene): Claim => ({
+    species: 'Rock Pigeon', scene, behavior: 'displayFlight',
     claim: 'flies out from his perch with a few loud claps of his wings, struck together over his back, then glides with the wings held up in a deep V and the tail a little spread',
     check({ rows, size }) {
       claps(rows, 3);
@@ -2521,12 +2523,13 @@ const CLAIMS: Claim[] = [
       expect(glide.length / 30, 'glides, seconds').toBeGreaterThan(1);
       expect(glide[0].t, 'after the claps').toBeGreaterThan(rows.filter((r) => r.flap > 1.1).pop()!.t);
       expect(Math.abs(glide[glide.length - 1].x - glide[0].x), 'a long way').toBeGreaterThan(2.5 * size);
+      for (const r of rows) expect(Math.abs(r.x - 50), `${r.t}: all of it in the scene`).toBeLessThan(50 - size / 2);
     },
-  },
-  {
-    species: 'Rock Pigeon', scene: 'yard', behavior: 'feedTogether',
+  })),
+  ...(['yard', 'beach'] as const).map((scene): Claim => ({
+    species: 'Rock Pigeon', scene, behavior: 'feedTogether',
     claim: 'The flock walks and pecks together for fallen seed, heads bobbing. When something startles one bird, the clap of its wings as it takes off sends the rest up after it',
-    check({ birds }) {
+    check({ birds, size }) {
       expect(birds.filter((b) => b.takes.length > 0).length, 'birds that get seed').toBeGreaterThanOrEqual(birds.length * 0.6);
       for (const b of birds) expect(b.rows.filter((r) => r.state === 'ground' && Math.abs(r.headThrust) > 0.2).length / 30, 'each walks, head bobbing').toBeGreaterThan(1);
       const up = birds.map((b) => { let k = b.rows.findIndex((r) => r.x < 0 || r.x > 100); expect(k, 'every bird leaves').toBeGreaterThan(0); while (b.rows[k - 1].state === 'air') k--; return k; });
@@ -2534,8 +2537,16 @@ const CLAIMS: Claim[] = [
       const rest = up.slice(1);
       expect(Math.min(...rest) - up[0], 'one goes first').toBeGreaterThan(2);
       expect((Math.max(...rest) - up[0]) / 30, 'the rest within a second').toBeLessThan(1);
+      // Feeding: from when all are down and in their rows until the first goes up.
+      const down = Math.max(...birds.map((b, i) => { let k = up[i] - 1; while (k > 0 && b.rows[k - 1].state === 'ground') k--; return k; })) + 60;
+      const feeding = birds.map((b) => b.rows.slice(down, up[0]));
+      const all = feeding.flat();
+      expect(all.filter((r) => r.stride !== 0).length / all.length, 'share of the time walking').toBeGreaterThan(0.25);
+      feeding.forEach((a, i) => feeding.slice(i + 1).forEach((b) => a.forEach((p, k) => expect(Math.hypot(p.x - b[k].x, p.depth - b[k].depth), `${p.t}: apart`).toBeGreaterThanOrEqual(MIN_GAP * size * 0.99))));
+      const gone = birds[0].rows.filter((_, k) => birds.every((b) => !b.rows[k] || Math.abs(b.rows[k].x - 50) > 50 + size / 2));
+      expect(gone.length / 30, 'soon back, seconds with nobody in sight').toBeLessThan(3.5);
     },
-  },
+  })),
   {
     species: 'Rock Pigeon', scene: 'yard', behavior: 'wheelTogether',
     claim: 'The flock circles overhead close together, every bird turning at once, now one way and now the other, and the white undersides of the wings flash',
@@ -2552,6 +2563,24 @@ const CLAIMS: Claim[] = [
         const xs = birds.map((b) => b.rows[k].x);
         expect(Math.max(...xs) - Math.min(...xs), 'close together').toBeLessThan(7 * size);
       }
+      // Circles, not a shuttle: how far round each bird has gone (nearer and higher on one side, farther and lower on
+      // the other), a full circle one way and then a full one the other.
+      for (const b of birds) {
+        const ring = b.rows.filter((r) => r.state === 'air' && r.near !== 0);
+        const xs = ring.map((r) => r.x);
+        const [mid, half] = [(Math.max(...xs) + Math.min(...xs)) / 2, (Math.max(...xs) - Math.min(...xs)) / 2];
+        let [turned, last, most, least] = [0, 0, 0, 0];
+        ring.forEach((r, i) => {
+          const angle = Math.atan2(r.near, (r.x - mid) / half);
+          if (i) turned += Math.atan2(Math.sin(angle - last), Math.cos(angle - last));
+          last = angle;
+          [most, least] = [Math.max(most, turned), Math.min(least, turned)];
+        });
+        expect(Math.max(most, -least) / (2 * Math.PI), 'circles the first way').toBeGreaterThan(0.9);
+        expect(Math.min(Math.abs(most - turned) + Math.abs(least), Math.abs(turned - least) + most) / (2 * Math.PI), 'then the other').toBeGreaterThan(0.9);
+        const mean = (side: number) => { const at = ring.filter((r) => r.near * side > 0.7).map((r) => r.alt); return at.reduce((p, q) => p + q, 0) / at.length; };
+        expect(mean(1) - mean(-1), 'the near side drawn higher than the far').toBeGreaterThan(size);
+      }
     },
   },
   {
@@ -2566,7 +2595,7 @@ const CLAIMS: Claim[] = [
       const tall = Math.max(...show.map((r) => r.bill[1]));
       for (const r of bows) expect(r.bill[1], 'bill well down').toBeLessThan(tall * 0.55);
       expect(rows.filter((r, i) => i && r.yaw === 0 && rows[i - 1].yaw > 6).length, 'full circles').toBe(3);
-      expect(rows.filter((r) => r.speech === "coo-roo-c'too-coo").length / 30, 'coos, seconds').toBeGreaterThan(3);
+      expect(rows.filter((r) => r.speech === "coo-roo-c'too-coo" && r.throat === 1 && r.beakOpen === 0).length / 30, 'coos with the throat swollen and the bill shut, seconds').toBeGreaterThan(3);
       // The female, in front of him at each bow, and led after her in between.
       for (const r of bows) {
         const dx = r.others[0][0] - r.x;

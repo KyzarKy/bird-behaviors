@@ -87,6 +87,8 @@ export interface Pose {
   roll: number;
   /** The whole bird turned about its feet, in radians, from the side `facing` gives: about 1.5 straight at us (or away), pi the other side, 2 pi all the way round (see turnRound). */
   yaw: number;
+  /** -1 on the far side of a circle in the air .. 1 on the near side: drawn that much smaller or larger (see wheelThrough). */
+  near: number;
   /** Body angle: 0 horizontal, positive head-up. */
   pitch: number;
   /** Neck direction and how far it is extended (0..1+). */
@@ -414,7 +416,7 @@ export abstract class Bird {
     const method = (this as unknown as Record<string, unknown>)[key];
     if (typeof method !== 'function') throw new Error(`${this.constructor.name} has no behavior "${key}"`);
     const p = this.pose;
-    p.kickNear = p.kickFar = p.stride = p.headThrust = p.headTilt = p.roll = p.yaw = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = p.epaulet = p.puff = p.drape = p.hunch = p.eyeShut = p.legUp = p.bank = 0;
+    p.kickNear = p.kickFar = p.stride = p.headThrust = p.headTilt = p.roll = p.yaw = p.near = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = p.epaulet = p.puff = p.drape = p.hunch = p.eyeShut = p.legUp = p.bank = 0;
     this.stroke = {};
     this.rowing = false;
     this.bobbing.size = 1;
@@ -800,10 +802,13 @@ export abstract class Bird {
    * its back in that many seconds. With `joins`, the flight set off at world time `at` from `from`, and each bird, in
    * the air already, falls in from wherever it is when it starts (birds that lift off one after another), into the
    * place of its `rank` along x as they set off. Ends in the air halfway along the last leg, at full speed, for a landing or another
-   * flight to carry on from. Without `joins`, every bird must start it in the same step. Returns the world time at which the last of the
+   * flight to carry on from. With `round` the turns are circles, not sweeps out and back along a line: `round.height` up on the
+   * near side, where the birds show their undersides, and as far down on the far side, smaller, showing their backs. On the leg
+   * `round.across` the flock cuts across the middle, rolling over halfway, and circles the other way from there.
+   * Without `joins`, every bird must start it in the same step. Returns the world time at which the last of the
    * flock is through, the same for every bird, so they can time what comes next together.
    */
-  protected *wheelThrough(turns: Vec[], { speed = 1, spread = { x: 0, y: 0 }, ripple = 0, joins }: { speed?: number; spread?: Vec; ripple?: number; joins?: { at: number; from: Vec; rank: number } } = {}): Script<number> {
+  protected *wheelThrough(turns: Vec[], { speed = 1, spread = { x: 0, y: 0 }, ripple = 0, joins, round }: { speed?: number; spread?: Vec; ripple?: number; joins?: { at: number; from: Vec; rank: number }; round?: { height: number; across?: number } } = {}): Script<number> {
     const birds = this.group;
     const c0 = joins ? joins.from : this.flock && birds.length > 1 && (spread.x || spread.y) ? this.flock.center() : { ...this.pos };
     // In the order they stand in, so none crosses the rest to its place, nor from it down to a row (rowSpot).
@@ -819,11 +824,18 @@ export abstract class Bird {
     this.airTime = Math.random();
     const t0 = joins ? this.world.time - joins.at : 0;
     const through = this.world.time - t0 + stop + ripple;
+    // Edge-on at each turn, and where it cuts across the circle.
+    const rolls = [...ends.slice(0, -1), ...(round?.across === undefined ? [] : [ends[round.across] - secs[round.across] / 2])];
     const course = (at: number) => {
       const j = Math.max(0, ends.findIndex((e) => at < e));
       const [a, b] = [path[j], path[j + 1]];
-      const s = 0.5 - 0.5 * Math.cos((Math.PI * (at - ends[j] + secs[j])) / secs[j]);
-      return { j, x: a.x + (b.x - a.x) * s, y: a.y + (b.y - a.y) * s, right: b.x >= a.x };
+      const gone = (at - ends[j] + secs[j]) / secs[j];
+      const s = 0.5 - 0.5 * Math.cos(Math.PI * gone);
+      // Where on the circle: 1 nearest us, -1 farthest. The first leg only swings into it, and the one across goes from
+      // side to side at half the height, so the flock never jerks up or down from one leg to the next.
+      const side = (j % 2 ? 1 : -1) * (round?.across !== undefined && j > round.across ? -1 : 1);
+      const near = !round ? 0 : side * (j === round.across ? Math.sin(2 * Math.PI * gone) / 2 : Math.sin(Math.PI * gone) * (j ? 1 : gone));
+      return { j, side: j === round?.across && gone > 0.5 ? -side : side, near, x: a.x + (b.x - a.x) * s, y: a.y + (b.y - a.y) * s + near * (round?.height ?? 0), right: b.x >= a.x };
     };
     const c = course(t0);
     const from = { x: this.pos.x - c.x, y: this.pos.y - c.y };
@@ -835,7 +847,7 @@ export abstract class Bird {
       const joined = Math.min(1, (t - t0) / (secs[0] - t0));
       // They all set off at once; the ripple is in the turns.
       at = Math.max(0, t - lag * joined);
-      const { j, x: cx, y: cy, right } = course(at);
+      const { j, side, near: closer, x: cx, y: cy, right } = course(at);
       const m = joined * joined * (3 - 2 * joined);
       const x = clamp(cx + from.x + (place.x - from.x) * m, 1, 99);
       const y = Math.max(this.restY(x) + 0.4 * m, cy + from.y + (place.y - from.y) * m);
@@ -844,11 +856,12 @@ export abstract class Bird {
       this.flightPose(true);
       p.facing = right ? 1 : -1;
       // Edge-on at each turn, for a turn's length (see rollOver), and level again by the end.
-      const near = Math.min(...ends.slice(0, -1).map((e) => Math.abs(at - e))) / Bird.TURN_SECONDS;
+      const near = Math.min(...rolls.map((e) => Math.abs(at - e))) / Bird.TURN_SECONDS;
       p.roll = near < 1 ? 1.45 * (0.5 + 0.5 * Math.cos(Math.PI * near)) : 0;
-      p.bank = j === 0 ? 0 : (j % 2 ? 1 : -1) * Math.min(1, (stop - at) / 0.2);
+      p.bank = j === 0 ? 0 : side * Math.min(1, (stop - at) / 0.2);
+      p.near = closer * Math.min(1, (stop - at) / 0.5);
     }
-    p.roll = p.bank = 0;
+    p.roll = p.bank = p.near = 0;
     return through;
   }
 
@@ -1823,6 +1836,7 @@ export abstract class Bird {
     return {
       roll: 0,
       yaw: 0,
+      near: 0,
       pitch: this.ecology.posture,
       neck: 0.95,
       neckExt: 1,
@@ -3035,7 +3049,7 @@ export abstract class Bird {
         phase += (dt * speed * Math.PI) / (this.size * 0.5);
         p.stride = Math.sin(phase);
         // The head stays fixed in space while the body walks under it, then snaps forward.
-        if (this.ecology.headBob) p.headThrust = 0.5 - ((phase / Math.PI) % 1);
+        if (this.ecology.headBob) p.headThrust = (0.5 - ((phase / Math.PI) % 1)) * Number(this.ecology.headBob);
       }
       p.stride = p.headThrust = 0;
     }
