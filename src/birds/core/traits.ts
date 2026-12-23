@@ -39,6 +39,8 @@ export type Item =
   | 'berry'
   | 'cone'
   | 'grass'
+  /** A long, dry plant fiber for a nest. */
+  | 'fiber'
   | 'weed'
   | 'vole'
   /** A small bird, drawn only as a vague dark shape. */

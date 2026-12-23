@@ -87,6 +87,8 @@ export interface TraceRow {
   leaping: number;
   /** Holes cut in the bark (`World.holes`): centre x, y and size w, h of each. */
   holes: [number, number, number, number][];
+  /** Hanging nests (`World.nests`): x, y, how far built, swing, and the end of the fiber being woven, then the weaver's bill x, y, what it carries and whether it is in female plumage. */
+  nests: { x: number; y: number; w: number; h: number; grown: number; swing: number; strand: [number, number] | null; bill: [number, number]; carry: string | null; female: boolean }[];
   /** Hollows dug in the ground (`World.scrapes`): x, width and how deep, 0..1, of each. */
   scrapes: [number, number, number][];
   /** Specks of dust in the air, and the height of the highest. */
@@ -206,6 +208,7 @@ export class Tracer implements BirdTrace {
       prey: at ? [r2(at.x), r2(at.y)] : null, preyScale: at ? r2(at.scale ?? 1) : 0,
       leaping: bird.world.particles.filter((q) => q.kind === 'fish').length,
       holes: bird.world.holes.map((h) => [r2(h.x), r2(h.y), r2(h.w), r2(h.h)]),
+      nests: bird.world.nests.map((n) => ({ x: r2(n.x), y: r2(n.y), w: r2(n.w), h: r2(n.h), grown: r2(n.grown), swing: r2(n.swing), strand: n.strand && [r2(n.strand.x), r2(n.strand.y)], bill: ((b) => [r2(b.x), r2(b.y)] as [number, number])(n.weaver.billTip()), carry: n.weaver.pose.carry ?? null, female: n.weaver.variant === 'female' })),
       scrapes: bird.world.scrapes.map((s) => [r2(s.x), r2(s.w), r2(s.deep)]),
       dust: ((d) => [d.length, r2(Math.max(0, ...d.map((q) => q.y)))])(bird.world.particles.filter((q) => q.kind === 'dust' && q.y > 0)),
       ...chips(bird),

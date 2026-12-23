@@ -4,7 +4,7 @@ import { Flock } from './core/Flock';
 import { behaviorsOf } from './core/reflect';
 import { seededRandom, withRandom } from './core/seed';
 import { runTraced, type BirdTrace } from './core/trace';
-import { HELD_FISH, type HabitatId, type Look } from './core/traits';
+import { HELD_FISH, type HabitatId, type Look, type Variant } from './core/traits';
 import { HABITATS, STAGE, World, type Trunk } from './core/World';
 import { FOOD_SITES, GALL_TOP, REEF, reefTop, STAND, WELL } from './core/food';
 import { SPECIES } from './taxonomy';
@@ -37,13 +37,13 @@ interface Claim {
  * round `Math.atan2` differently in the last bit, and 15 interacting birds grow that until a check flips (a berry free
  * or not). So check a flock claim on its own trace, not by matching the sheet.
  */
-export function traceBehavior(species: string, scene: HabitatId, key: string, seed = 1): Trace {
+export function traceBehavior(species: string, scene: HabitatId, key: string, seed = 1, variant: Variant = 'adult'): Trace {
   return withRandom(seededRandom(seed), () => {
     const cls = SPECIES.find((c) => c.taxon.common === species);
     if (!cls) throw new Error(`no species ${species}`);
     const spec = behaviorsOf(cls).find((b) => b.key === key)?.spec;
     if (!spec) throw new Error(`${species} has no behavior ${key}`);
-    const bird = new cls(new World(HABITATS[scene]));
+    const bird = new cls(new World(HABITATS[scene]), true, variant);
     // The same steps, in the same order, as the sheets tool, so the same seed draws the same run.
     if (bird.missing(key)) throw new Error(`${species} can't ${key} in the ${scene}`);
     const flock = spec.flock ? new Flock(bird) : null;
@@ -4714,4 +4714,64 @@ describe('Bewick’s Wren', () => {
       expect(song.every((r) => r.state === 'perch'), 'perched').toBe(true);
       expect(song.filter((r) => r.beakOpen > 0.9).length, 'bill open').toBeGreaterThan(5);
     });
+});
+
+// Bullock's Oriole (research/birds/icteridae.md: All About Birds, BirdWeb, Audubon, Audubon magazine, BirdNote).
+describe('Bullock’s Oriole', () => {
+  const ORIOLE = 'Bullock’s Oriole';
+  // How far a point is above the middle line of the nearest limb over or under it.
+  const offLimb = (x: number, y: number) =>
+    HABITATS.yard.limbs.filter(([x1, , x2]) => x >= Math.min(x1, x2) && x <= Math.max(x1, x2)).map(([x1, y1, x2, y2]) => y - (y1 + ((y2 - y1) * (x - x1)) / (x2 - x1))).sort((a, b) => Math.abs(a) - Math.abs(b))[0] ?? Infinity;
+
+  for (const seed of SEEDS)
+    it(`forage, seed ${seed}: gleans high in the leafy tree from branch to branch, often hanging upside down, beats a caterpillar and drinks from a flower`, () => {
+      const { rows, takes, size } = traceBehavior(ORIOLE, 'yard', 'forage', seed);
+      expect(takes.length).toBe(6);
+      const insects = takes.slice(0, 5), at = (t: number) => rows.find((r) => r.t >= t)!;
+      for (const k of insects) {
+        const r = at(k.t);
+        expect(k.y, 'high up').toBeGreaterThan(15);
+        expect(k.gap, 'bill on the insect').toBeLessThan(0.6);
+        expect(Math.abs(offLimb(r.x, r.y)), `feet on a limb at ${k.t} s`).toBeLessThan(0.5);
+        expect(HABITATS.yard.foliage.some((f) => f.x > 60 && Math.hypot(f.x - r.x, f.y - r.y) < f.r + size * 0.8), 'among the leaves').toBe(true);
+      }
+      expect(insects.filter((k) => Math.abs(at(k.t).rotation) > 3).length, 'taken hanging upside down').toBe(2);
+      insects.slice(1).forEach((k, i) => expect(Math.hypot(at(k.t).x - at(insects[i].t).x, at(k.t).y - at(insects[i].t).y), 'moved on').toBeGreaterThan(1));
+      const beat = rows.filter((r) => r.t > insects[4].t && r.t < takes[5].t && r.carry === 'caterpillar');
+      const hit = beat.map((r) => r.headTurn > 0.9 && Math.abs(offLimb(...r.bill)) < 0.6);
+      expect(hit.filter((h, i) => h && !hit[i - 1]).length, 'blows on the wood').toBe(4);
+      const flowers = HABITATS.yard.perches.filter((q) => q.kind === 'flower');
+      const sips = rows.filter((r) => r.t >= takes[5].t).map((r) => flowers.some((f) => Math.hypot(f.x - r.bill[0], f.y - r.bill[1]) < 0.4));
+      expect(sips.filter((h, i) => h && !sips[i - 1]).length, 'bill in the flower').toBe(3);
+    });
+
+  for (const variant of ['adult', 'female'] as const)
+    for (const seed of SEEDS)
+      it(`weaveNest, ${variant}, seed ${seed}: the female brings fibers to the drooping twig tip, jabs and pulls them in, and the pouch hangs and swings`, () => {
+        const { rows, size } = traceBehavior(ORIOLE, 'yard', 'weaveNest', seed, variant);
+        const built = rows.filter((r) => r.nests.length).map((r) => ({ ...r.nests[0], t: r.t, others: r.others, at: [r.x, r.y] }));
+        expect(built.every((n) => n.female), 'the female weaves').toBe(true);
+        expect(Math.hypot(built[0].x - 70, built[0].y - 17), 'at the tip of the drooping twig').toBeLessThan(1);
+        expect(built[0].grown, 'starts from nothing').toBeLessThan(0.1);
+        const done = built.at(-1)!;
+        expect(done.grown).toBeCloseTo(1, 1);
+        expect(done.h / size, 'a deep pouch').toBeGreaterThan(0.5);
+        expect(done.h, 'deeper than wide').toBeGreaterThan(done.w);
+        expect(built.filter((n, i) => n.carry === 'fiber' && built[i - 1]?.carry !== 'fiber').length, 'fibers after the first').toBe(2);
+        // Jab and pull: the bill goes in toward the pouch and out again, several times a second.
+        const work = built.filter((n) => n.strand);
+        const out = work.map((n) => n.bill[0] - n.x);
+        expect(reversals(out) / 2 / (work.length / 30), 'jabs a second').toBeGreaterThan(2.5);
+        expect(Math.max(...work.map((n) => Math.hypot(n.strand![0] - n.bill[0], n.strand![1] - n.bill[1]))), 'the fiber in her bill').toBeLessThan(1);
+        expect(Math.min(...out), 'reaches the pouch').toBeLessThan(done.w / 2);
+        const after = built.filter((n) => n.grown > 0.99 && !n.strand && n.swing > 0.05);
+        expect(after.length / 30, 'seconds swinging finished').toBeGreaterThan(2);
+        if (variant === 'adult') expect(Math.min(...built.flatMap((n) => n.others.map((o) => Math.hypot(o[0] - n.at[0], o[1] - n.at[1])))) / size, 'clear of the male').toBeGreaterThan(MIN_GAP);
+      });
+
+  it('no blackbird flock behaviors', () => {
+    const keys = behaviorsOf(SPECIES.find((c) => c.taxon.common === ORIOLE)!).map((b) => b.key);
+    expect(keys).not.toContain('rollFeed');
+    expect(keys).not.toContain('chorus');
+  });
 });

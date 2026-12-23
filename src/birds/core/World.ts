@@ -174,6 +174,23 @@ export interface Hole extends Vec {
   ground?: number;
 }
 
+/**
+ * A pouch nest hanging from a twig at x, `y`, `w` wide and `h` deep when finished. It fills in from fibers wound round
+ * the twig (`grown` 0) to the whole pouch (1). Gone when its builder's behavior ends.
+ */
+export interface HangingNest extends Vec {
+  w: number;
+  h: number;
+  grown: number;
+  /** How far it swings to either side, radians. */
+  swing: number;
+  /** The free end of the fiber being woven in, at the weaver's bill. */
+  strand: Vec | null;
+  weaver: Bird;
+  /** The bird whose behavior this is: the weaver, or the mate she joined. */
+  by: Bird;
+}
+
 /** A shallow hollow a bird has dug in bare soil, `w` across, `deep` 0 untouched .. 1 finished. It stays after the bird has gone, until `until` (World.time). */
 export interface Scrape {
   x: number;
@@ -203,6 +220,7 @@ export class World {
   chased: Prey[] = [];
   holes: Hole[] = [];
   scrapes: Scrape[] = [];
+  nests: HangingNest[] = [];
   /** Birds feeding right now. While any is, no peeks start, so none shows beside the animal one is after. */
   feeders = new Set<Bird>();
   /** Birds working the wave edge: while any is, waves run up the beach. Drawn only; the waterline birds wade from stays put. The number is how high it wants the waves over the reef (1 the usual). */
@@ -309,6 +327,7 @@ export class World {
     this.chased = this.chased.filter((q) => !mine(q.by));
     this.holes = this.holes.filter((h) => !mine(h.by));
     if (!by) this.scrapes = [];
+    this.nests = this.nests.filter((n) => !mine(n.by));
     // A shell, fish or grasshopper the behavior put down goes with it, and chips it left lying; dust and splashes play out.
     this.particles = this.particles.filter((p) => (isDebris(p.kind) && !p.by) || !mine(p.by));
     if (this.peek?.held && !this.feeding) this.peek = null;
@@ -407,6 +426,13 @@ export class World {
     const hole = { x, y, w, h, by, ground };
     this.holes.push(hole);
     return hole;
+  }
+
+  /** Start a pouch nest hanging from `at`, `w` wide and `h` deep once finished; build it by raising its `grown`. */
+  hangNest(at: Vec, w: number, h: number, weaver: Bird, by = weaver): HangingNest {
+    const nest = { x: at.x, y: at.y, w, h, grown: 0, swing: 0.03, strand: null, weaver, by };
+    this.nests.push(nest);
+    return nest;
   }
 
   /** Start a hollow in the ground at x, `w` across; deepen it by raising its `deep`. It lasts well past the behavior that dug it. */

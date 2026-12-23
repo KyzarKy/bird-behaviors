@@ -2,7 +2,7 @@
  * Draws a Habitat from its data. Expects a y-up context scaled to stage units.
  * drawBackdrop goes under the bird, drawForeground over it.
  */
-import { STAGE, WAVE, type World } from '../birds/core/World';
+import { STAGE, WAVE, type HangingNest, type World } from '../birds/core/World';
 import { reefTop } from '../birds/core/food';
 import { drawItem } from './drawBird';
 
@@ -75,6 +75,7 @@ export function drawBackdrop(ctx: Ctx, world: World) {
     ctx.lineTo(x2, y2);
     ctx.stroke();
   }
+  for (const n of world.nests) hangingNest(ctx, n, world.time);
   for (const f of h.foliage) if (f.front) blob(ctx, f);
 
   // Flower stems and blossoms.
@@ -313,4 +314,67 @@ function dot(ctx: Ctx, color: string, r: number, x = 0, y = 0) {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, TAU);
   ctx.fill();
+}
+
+/** An oriole's nest: a gourd-shaped, grayish pouch of crossing fibers with its rim round the twig (see HangingNest). */
+function hangingNest(ctx: CanvasRenderingContext2D, n: HangingNest, time: number) {
+  const { w, h, grown } = n;
+  ctx.save();
+  ctx.translate(n.x, n.y);
+  ctx.rotate(n.swing * Math.sin(time * 2.4));
+  const deep = h * (0.12 + 0.88 * grown);
+  const pouch = () => {
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.3, 0);
+    ctx.bezierCurveTo(-w * 0.35, -deep * 0.4, -w * 0.75, -deep, 0, -deep);
+    ctx.bezierCurveTo(w * 0.75, -deep, w * 0.35, -deep * 0.4, w * 0.3, w * 0.1);
+  };
+  if (grown > 0.02) {
+    ctx.globalAlpha = Math.min(1, 0.35 + grown);
+    ctx.fillStyle = '#a39c8c';
+    pouch();
+    ctx.fill();
+    // Fibers crossing both ways, more of them as it fills in.
+    ctx.save();
+    ctx.clip();
+    ctx.lineWidth = 0.07;
+    const count = Math.round(8 + 22 * grown);
+    for (let i = 0; i < count; i++) {
+      ctx.strokeStyle = ['#d2cbb8', '#7d7565', '#bdb49c'][i % 3];
+      const x = (((i * 7) % 31) / 30 - 0.5) * w * 1.3;
+      const lean = (i % 2 ? 1 : -1) * w * (0.3 + 0.08 * (i % 5));
+      ctx.beginPath();
+      ctx.moveTo(x, 0.3);
+      ctx.quadraticCurveTo(x + lean, -deep * 0.5, x - lean * 0.3, -deep);
+      ctx.stroke();
+    }
+    ctx.restore();
+    if (grown > 0.5) {
+      ctx.fillStyle = '#4a4238';
+      ctx.beginPath();
+      ctx.ellipse(0, -h * 0.14, w * 0.2, h * 0.07, 0, 0, TAU);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  // The rim: fibers wound round the twig.
+  ctx.strokeStyle = '#cdbf98';
+  ctx.lineWidth = 0.1;
+  for (let i = 0; i < 6; i++) {
+    ctx.beginPath();
+    ctx.ellipse((i / 5 - 0.5) * w * 0.62, i * 0.05, 0.12, 0.32, 0.3, 0, TAU);
+    ctx.stroke();
+  }
+  ctx.restore();
+  if (n.strand) {
+    const from = { x: n.x + Math.sign(n.strand.x - n.x) * w * 0.2, y: Math.max(n.y - deep * 0.6, n.strand.y) };
+    ctx.strokeStyle = '#cdbf98';
+    ctx.lineWidth = 0.09;
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.quadraticCurveTo((from.x + n.strand.x) / 2, Math.min(from.y, n.strand.y) - 0.25, n.strand.x, n.strand.y);
+    // The rest of the fiber trails from the bill.
+    ctx.quadraticCurveTo(n.strand.x + 0.2, n.strand.y - 0.5, n.strand.x + 0.1, n.strand.y - 1.3);
+    ctx.stroke();
+  }
 }

@@ -107,6 +107,15 @@ const ITEMS: Record<Item, (ctx: Ctx, s: number) => void> = {
     }
     ctx.stroke();
   },
+  fiber(ctx, s) {
+    ctx.strokeStyle = '#cdbf98';
+    ctx.lineWidth = s * 0.014;
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.02, -s * 0.3);
+    ctx.quadraticCurveTo(-s * 0.05, -s * 0.05, 0, 0);
+    ctx.quadraticCurveTo(s * 0.06, -s * 0.02, s * 0.05, -s * 0.42);
+    ctx.stroke();
+  },
   weed(ctx, s) {
     ctx.strokeStyle = '#3f6b3a';
     ctx.lineWidth = s * 0.018;

@@ -3,7 +3,7 @@ import { behaviorsOf, resolveTraits, variantsOf, type BirdClass } from './reflec
 import { HELD_FISH, type BehaviorTable, type Ecology, type FlightProfile, type Item, type Look, type PerchKind, type Script, type Taxon, type Variant, type Variants, type Vec } from './traits';
 import { Flock, FRAME, type Box } from './Flock';
 import { recorder } from './record';
-import { DEEP, peekSpot, SHELVE, STAGE, type Perch, type Trunk, WAVE, type World } from './World';
+import { DEEP, peekSpot, SHELVE, STAGE, type Habitat, type Perch, type Trunk, WAVE, type World } from './World';
 
 /** Stage units per second for each m/s of real airspeed. */
 const SPEED = 2.2;
@@ -4232,8 +4232,8 @@ export abstract class Bird {
   }
 
   /** Where the feet go for the bill to be on `at` in the reaching pose. */
-  private feetFor(at: Vec, reach: Partial<NumericPose>, hang: boolean): Vec {
-    const tip = this.billWith(this.reachPose(reach, this.reachFacing(at, hang), hang), at, true);
+  private feetFor(at: Vec, reach: Partial<NumericPose>, hang: boolean, f = this.reachFacing(at, hang)): Vec {
+    const tip = this.billWith(this.reachPose(reach, f, hang), at, true);
     return { x: at.x - (tip.x - at.x), y: at.y - (tip.y - at.y) };
   }
 
@@ -4271,6 +4271,29 @@ export abstract class Bird {
     return { ...this.pickPiece(ok) };
   }
 
+  /**
+   * The pieces of the food in the trees it can reach from a drawn limb, standing on the wood in one of the poses `up` or
+   * hanging under it in one of `hang`: for reachFor(). A piece's own spot in the leaves may have no wood under it.
+   */
+  protected reachesFromLimbs(up: Partial<NumericPose>[], hang: Partial<NumericPose>[]) {
+    // Not one too steep to stand across.
+    const limbs = this.world.habitat.limbs.filter(([x1, y1, x2, y2]) => Math.abs(y2 - y1) < Math.abs(x2 - x1));
+    const units = this.world.food.find((f) => f.kind === this.meal?.kind)?.units.filter((u) => !u.gone) ?? [];
+    const out: { at: Vec; feet: Vec; reach: Partial<NumericPose>; hang: boolean; side: 1 | -1; limb: Habitat['limbs'][number] }[] = [];
+    for (const [poses, down] of [[up, false], [hang, true]] as const)
+      for (const reach of poses)
+        for (const side of [1, -1] as const) {
+          // Where the bill is from the feet, the same for every piece.
+          const tip = this.billWith(this.reachPose(reach, down ? (-side as 1 | -1) : side, down), { x: 0, y: 0 }, true);
+          for (const at of units) {
+            const feet = { x: at.x - tip.x, y: at.y - tip.y };
+            const limb = limbs.find(([x1, y1, x2, y2]) => feet.x > Math.min(x1, x2) && feet.x < Math.max(x1, x2) && Math.abs(y1 + ((y2 - y1) * (feet.x - x1)) / (x2 - x1) - feet.y) < 0.35);
+            if (limb) out.push({ at: { x: at.x, y: at.y }, feet, reach, hang: down, side, limb });
+          }
+        }
+    return out;
+  }
+
   /** One hop to `to` within the plant it is in, up, down or across, without taking off. */
   protected *clamber(to: Vec): Script {
     const p = this.pose;
@@ -4287,11 +4310,12 @@ export abstract class Bird {
   /**
    * Pick food from a plant or a twig: a berry, a cone, a caterpillar under a leaf. The bird lands where
    * its bill, in pose `reach`, is on the piece at `at`, swings upside down first if it `hang`s, works at
-   * it `bites` times, and takes it there. Chickadees, bushtits, grosbeaks, pigeons and crossbills.
+   * it `bites` times, and takes it there. `side`: which way of its feet the piece will be (1 right), if not the way
+   * it is from here (reachesFromLimbs). Orioles, chickadees, bushtits, grosbeaks, pigeons and crossbills.
    */
-  protected *reachFor(at: Vec, reach: Partial<NumericPose>, { hang = false, bites = 1, hold = 0.7 } = {}): Script {
-    const f = this.reachFacing(at, hang);
-    const feet = this.feetFor(at, reach, hang);
+  protected *reachFor(at: Vec, reach: Partial<NumericPose>, { hang = false, bites = 1, hold = 0.7, side }: { hang?: boolean; bites?: number; hold?: number; side?: 1 | -1 } = {}): Script {
+    const f = side ? ((hang ? -side : side) as 1 | -1) : this.reachFacing(at, hang);
+    const feet = this.feetFor(at, reach, hang, f);
     const p = this.pose;
     const gap = Math.hypot(feet.x - this.pos.x, feet.y - this.pos.y);
     if (this.airborne || gap > Math.max(4, this.size * 1.5)) yield* this.flyTo(feet);
