@@ -77,6 +77,33 @@ export function drawBackdrop(ctx: Ctx, world: World) {
   }
   for (const n of world.nests) hangingNest(ctx, n, world.time);
   for (const f of h.foliage) if (f.front) blob(ctx, f);
+  for (const [x1, y1, x2, y2, w] of h.twigs ?? []) {
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+
+  if (h.thorn) {
+    // A bare twig up out of the shrub, its longest thorn pointing back over the leaves.
+    const { x, y } = h.thorn;
+    ctx.strokeStyle = '#5a4a30';
+    const stroke = (w: number, x1: number, y1: number, x2: number, y2: number) => {
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    };
+    stroke(0.28, x + 1.4, y - 6, x + 1, y + 0.5);
+    stroke(0.16, x + 1, y - 0.3, x, y);
+    // The back prong of each fork, and the side twig the low one is on; the front prong goes over what is wedged there (drawForeground).
+    for (const f of h.forks ?? []) stroke(0.2, f.x, f.y, f.x + 0.9, f.y + 1.3);
+    const low = h.forks?.[1];
+    if (low) stroke(0.22, x + 1.3, low.y - 1.2, low.x, low.y);
+    for (const [up, side] of [[-0.4, 1], [-1.4, -1], [-2.2, 1]]) stroke(0.12, x + 1.1, y + up, x + 1.1 + side * 0.6, y + up + 0.3);
+  }
 
   // Flower stems and blossoms.
   for (const q of h.perches) {
@@ -292,6 +319,22 @@ export function drawForeground(ctx: Ctx, world: World) {
         drawItem(ctx, p.kind, p.r ?? 6);
     }
     ctx.restore();
+  }
+
+  // The front prong of each fork and a couple of leaves, over what is wedged in it.
+  for (const f of world.habitat.forks ?? []) {
+    ctx.strokeStyle = '#5a4a30';
+    ctx.lineWidth = 0.2;
+    ctx.beginPath();
+    ctx.moveTo(f.x, f.y);
+    ctx.lineTo(f.x - 0.75, f.y + 1.3);
+    ctx.stroke();
+    for (const [dx, dy, turn] of [[0.35, 0.35, 0.5], [-0.75, 0.35, 2.4]]) {
+      ctx.fillStyle = '#4f8a4a';
+      ctx.beginPath();
+      ctx.ellipse(f.x + dx, f.y + dy, 0.5, 0.24, turn, 0, TAU);
+      ctx.fill();
+    }
   }
 }
 

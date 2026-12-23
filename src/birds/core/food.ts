@@ -99,6 +99,9 @@ export const FOODS: Record<FoodKind, FoodSpec> = {
   carrion: { item: null },
 };
 
+/** The twig each cone hangs from: how far above the cone's middle, and how far it runs to either side. Birds at the cone stand on it or hang from it. */
+export const CONE_TWIG = { up: 0.9, half: 3 };
+
 /** How far a goldenrod stalk rises above its gall (`galls`: drawn in drawFood, perched on by the Downy). */
 export const GALL_TOP = 3.4;
 
@@ -181,6 +184,16 @@ function inCrowns(n: number, crowns: [number, number, number][]): Vec[] {
     return { x: x + Math.cos(a) * d, y: y + Math.sin(a) * d };
   });
 }
+/** `some` pieces and more between them, in staggered rows through the crown, none closer than 2 to one of `some`. */
+function fillCrown(some: Vec[], crown: [number, number, number][]): Vec[] {
+  const more: Vec[] = [];
+  for (let row = 0; row < 13; row++)
+    for (let x = 4 + (row % 2) * 1.7; x < 22; x += 3.4) {
+      const q = { x, y: 12 + row * 2.2 };
+      if (crown.some(([cx, cy, r]) => Math.hypot(q.x - cx, q.y - cy) < r - 0.7) && some.every((u) => Math.hypot(u.x - q.x, u.y - q.y) > 2)) more.push(q);
+    }
+  return [...some, ...more];
+}
 const along = (n: number, lo: number, hi: number, y = 0): Vec[] =>
   Array.from({ length: n }, (_, i) => ({ x: lo + ((i + between(0.2, 0.8)) * (hi - lo)) / n, y }));
 
@@ -212,7 +225,9 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
         ...[[69.3, 17.6], [70.2, 16.6], [71.5, 17.2], [72.4, 18.6], [70, 19.4], [71.4, 20], [74, 20.4], [75.4, 20.3], [68.9, 18.9], [70.9, 18.4], [72, 16.2], [73.6, 17.6], [75.1, 18.3], [76.4, 19]].map(([x, y]) => ({ x, y })),
       ],
     },
-    cones: { x: [5, 21], y: 22, units: inCrowns(9, FIR) },
+    // The spots after the first nine fill the crown to its top, a cone each and more for a crossbill flock (worked out
+    // without the random numbers, so the layout of everything after is kept).
+    cones: { x: [5, 21], y: 22, units: fillCrown(inCrowns(9, FIR), [...FIR, [12, 38, 3.6]]) },
     // A sapsucker's wells on the oak: horizontal rows across the trunk, stacked tightly, row above row, in a patch about
     // the bird's body size (research/birds/picidae.md: BirdWeb, Audubon, ML 417418551).
     sap: { x: [85, 87], y: 8, units: [6.6, 7.2, 7.8, 8.4, 9, 9.6].flatMap((y) => SAP_ROW.map((x) => ({ x, y }))) },

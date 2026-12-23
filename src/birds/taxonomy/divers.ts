@@ -70,23 +70,8 @@ export abstract class Gaviiformes extends Bird {
    * back to the water. In a flock all of it is in the flock's room.
    */
   override *fly(): Script {
-    const range = this.world.swimRange();
-    if (!range) return yield* super.fly();
-    const lo = Math.max(range[0], this.box?.x[0] ?? 0);
-    const hi = Math.min(range[1], this.box?.x[1] ?? 100);
-    const run = Math.min(this.runUp, (hi - lo) * 0.85);
-    // Out far enough to have the whole run ahead of it.
-    const start = Math.max(this.pos.x, lo + run);
-    if (!this.afloat) yield* this.flyOver({ x: start, y: 0 });
-    else yield* this.moveOnGround(start, 2);
-    const to = Math.max(lo, this.pos.x - run);
-    yield* this.runOff(to, 0.09 * (this.pos.x - to), { pitch: 0.25, neck: 0.3, head: 0 });
-    const width = this.size * 1.2;
-    const turn = this.within(8 + width, 8 + width);
-    yield* this.flyTo({ x: turn, y: this.size * 0.9 }, { land: false });
-    yield* this.swingRound(Math.min(width, Math.max(1, turn - (this.box?.x[0] ?? 0))));
-    yield* this.flyTo({ x: rand(lo + (hi - lo) * 0.4, hi), y: 0 });
-    yield* this.relax();
+    if (!this.world.swimRange()) return yield* super.fly();
+    yield* this.offAndBack(this.runUp, { pitch: 0.25, neck: 0.3, head: 0 });
   }
 
   protected override adjustFlightPose() {
@@ -528,19 +513,23 @@ export class RedNeckedGrebe extends Podiceps {
   };
 }
 
+/** A rush two birds share (Aechmophorus.rush): how many are in place, of how many and where the hindmost starts and ends. */
+interface Rush { ready: number; birds: number; from: number; to: number }
+
 export abstract class Aechmophorus extends Podicipedidae {
   protected override diveDepth = 8;
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Aechmophorus',
     common: 'Large long-necked grebes',
-    note: 'The biggest North American grebes, with very long necks and long, thin bills. They spear fish instead of grabbing them, and pairs perform a rushing display in which both run upright across the water.',
+    note: 'The biggest North American grebes, with very long necks and long, thin bills. The neck can thrust the bill forward like a spear at a fish, and two birds or more perform a rushing display, running upright side by side across the water.',
   };
 
   static override behaviors: BehaviorTable<Aechmophorus> = {
     rush: {
       label: 'Rushing display',
-      cue: 'Rises upright, neck arched, and runs across the surface with the feet slapping and a wake behind, then dives. A pair does it side by side in perfect step. Nothing else on the bay runs on water like this.',
+      needs: 'water',
+      cue: 'Rises upright, neck curved and wings held back, and runs across the surface with its feet slapping, then tips forward and dives. Usually two birds or more rush side by side at the same speed.',
     },
   };
 
@@ -548,27 +537,84 @@ export abstract class Aechmophorus extends Podicipedidae {
   protected override diveSpan = 9;
   protected override runUp = 14;
 
+  /** How long a rush lasts, in seconds: about 4, up to 7 (Clifton et al. 2015, research/birds/podicipedidae.md). */
+  protected rushSeconds = 4;
+
+  /** Two birds rush side by side: a flockmate with nothing to do, or alone one drawn for it. */
   *rush(): Script {
     if (!this.world.habitat.water) return;
     yield* this.toWater();
-    const p = this.pose;
-    const x0 = this.pos.x;
-    // The way with more room, ending where the water is deep enough to dive on ahead.
-    const near = this.deepEnough + 3;
-    const dir = 96 - x0 >= x0 - near ? 1 : -1;
-    const to = clamp(x0 + dir * 14, near, 96);
-    p.facing = dir;
+    const gap = this.size * 0.5;
+    // The longest run the water leaves (a real one is 5-20 m): out from the shallows, ending where it is deep enough
+    // to dive on ahead, with room for both birds to part under water.
+    const [near, far] = this.world.swimRange()!;
+    const from = Math.max(near, this.box?.x[0] ?? 0);
+    const to = Math.max(this.deepEnough + 3, Math.min(far - this.partAhead, this.box?.x[1] ?? 100) - gap);
+    const run: Rush = { ready: 0, birds: 1, from, to };
     this.say(this.ecology.call, 2);
-    yield* this.poseTo({ neck: 1.3, neckExt: 1.2, pitch: 0.55, head: 0.3 }, 0.4);
-    const secs = 2.2;
-    yield* this.tween(secs, (t) => {
-      this.pos.x = x0 + (to - x0) * t;
-      p.stride = Math.sin(t * secs * 30);
-      if (Math.random() < 0.25) this.world.burst('splash', this.pos.x, 0, 1, -dir);
-    });
-    p.stride = 0;
-    yield* this.diveUnder(2, dir * 3);
+    // Each on its own side, so neither swims through the other.
+    let aside = 0;
+    const mates = this.joinedBy(1, (b) => {
+      if (b.pos.x < this.pos.x) aside = gap;
+      return b.rushAlong(run, gap - aside);
+    }, { variants: [], beside: true });
+    run.birds += mates.length;
+    yield* this.rushAlong(run, aside);
+    yield* this.partyLeaves(undefined, { swim: true });
+  }
+
+  /** One bird's part in a rush, `aside` ahead of the hindmost: swims to its place, rises, runs, tips forward and dives. */
+  protected *rushAlong(run: Rush, aside: number): Script {
+    if (!this.afloat) yield* this.toWater();
+    const p = this.pose;
+    yield* this.moveOnGround(run.from + aside, 2, true);
+    // Side by side facing the same way while one waits for the other, and round together: necks never cross.
+    p.facing = -1;
+    run.ready++;
+    for (let t = 0; run.ready < run.birds && t < 6; ) t += yield;
+    p.facing = 1;
+    // Up on its feet in the first strides, the whole body out of the water, wings held stiffly back, and the head and
+    // neck still from there on.
+    const rest = { ...p };
+    const UP = { neck: 1.35, neckExt: 1.05, neckCurve: 1, pitch: 1.05, head: 0.05, flap: 0.5, sweep: 0.75, patter: 1.35 };
+    const RISE = 0.35, TIP = 0.35;
+    const secs = this.rushSeconds;
+    const [x0, x1] = [run.from + aside, run.to + aside];
+    // Fast at once, steady, then slowing over the last quarter to under half the speed.
+    const pace = (u: number) => Math.min(1, u / 0.12, 1 - (0.6 * Math.max(0, u - 0.75)) / 0.25);
+    const whole = 0.94 - 0.075;
+    let gone = 0, steps = 0;
+    for (let t = 0; t < secs; ) {
+      const dt: number = yield;
+      t += dt;
+      const u = Math.min(1, t / secs);
+      gone += (pace(u) * dt) / secs / whole;
+      this.pos.x = x0 + (x1 - x0) * Math.min(1, gone);
+      // 20 steps a second at first, 16 through the run, 10 at the end.
+      const beat = ((u < 0.12 ? 20 : u < 0.75 ? 16 : 16 - 6 * ((u - 0.75) / 0.25)) / 8) * dt;
+      this.patterStep(this, (steps += beat), beat, 0);
+      const k = Math.min(1, t / RISE);
+      for (const key of Object.keys(UP) as (keyof typeof UP)[]) p[key] = rest[key] + (UP[key] - rest[key]) * k;
+      // Forward from upright over the last strides, into the dive.
+      const tip = Math.max(0, 1 - (secs - t) / TIP);
+      p.pitch -= 0.95 * tip;
+      p.neck -= 1.05 * tip;
+      p.patter *= 1 - 0.8 * tip;
+      p.flap *= 1 - tip;
+      p.neckCurve *= 1 - tip;
+    }
+    Object.assign(p, { stride: 0, patter: 0, flap: 0, sweep: 0, neckCurve: 0, wings: 'folded' });
+    // The one ahead slides on, not so deep; the hindmost goes down steeply.
+    yield* this.diveUnder(2, 3, 0, aside ? { ahead: this.partAhead, deep: 0.4 } : { ahead: 1, deep: 0.8 });
     yield* this.relax();
+  }
+
+  /** How far the bird ahead slides on under water as a rush ends, in units, so the two part. */
+  protected partAhead = 6;
+
+  /** At rest the long neck is drawn in, and each bird looks round now and then. */
+  override *raftTogether(): Script {
+    yield* super.raftTogether(false, { doze: true, neckIn: 0.45 });
   }
 }
 
@@ -577,7 +623,7 @@ export class WesternGrebe extends Aechmophorus {
     rank: 'species',
     name: 'Aechmophorus occidentalis',
     common: 'Western Grebe',
-    note: 'Long white neck and a black cap that runs down to the eye, with a greenish-yellow bill. Winter visitor to the bay and Strait, scattered flocks off Gardiner Beach from fall to spring, in smaller numbers than a few decades ago. Pairing displays start before spring. Highly gregarious, wintering in large flocks. Winter flocks in Bellingham Bay once numbered in the thousands; a few hundred winter on Lake Washington and in Elliott Bay.',
+    note: 'Long white neck and a black cap that reaches down past the eye (on the very similar Clark’s Grebe it stops above it), with a greenish-yellow bill. Winter visitor to the bay and Strait, scattered flocks off Gardiner Beach from fall to spring, in smaller numbers than a few decades ago. Highly gregarious, wintering in large flocks. Winter flocks in Bellingham Bay once numbered in the thousands; a few hundred winter on Lake Washington and in Elliott Bay.',
   };
 
   static override ecology: Partial<Ecology> = { flockSize: 30,

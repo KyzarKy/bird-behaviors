@@ -44,9 +44,15 @@ export interface Habitat {
   trunks: Trunk[];
   /** x1, y1, x2, y2, thickness */
   limbs: [number, number, number, number, number][];
+  /** Twigs that stand out in front of a crown, as limbs: small birds land on them (Bird.mobbedBy). */
+  twigs?: [number, number, number, number, number][];
   foliage: { x: number; y: number; r: number; color: string; front?: boolean }[];
   props: { kind: 'post' | 'rock' | 'log' | 'rail'; x: number; y: number; w: number; h: number }[];
   perches: Perch[];
+  /** The tip of a long thorn on a bare twig at a shrub's edge, in front of a bird on its top: where a shrike sticks its prey. */
+  thorn?: Vec;
+  /** The crotches of the forks in the same twig, where it wedges prey: one up at its top, one low down. */
+  forks?: Vec[];
 }
 
 const DEBRIS = ['dust', 'splash', 'chip', 'leaf'] as const;
@@ -559,6 +565,8 @@ export const HABITATS: Record<HabitatId, Habitat> = {
     ],
     limbs: [
       [12, 21, 21, 22.5, 0.6],
+      // A low bough of the fir, out past its crown.
+      [12, 11.6, 27, 14, 0.4],
       [32, 24, 37, 27, 0.5],
       [86, 16, 74, 21, 0.8],
       [86, 18, 97, 24, 0.8],
@@ -568,11 +576,27 @@ export const HABITATS: Record<HabitatId, Habitat> = {
       [85.5, 23, 76, 27, 0.4],
       [85, 25.5, 96, 29, 0.4],
     ],
+    // Round the fir's low bough.
+    twigs: [
+      [10, 14, 5.6, 15.4, 0.22],
+      [10.5, 18.6, 6, 20, 0.22],
+      [12.5, 22.4, 8, 24.2, 0.22],
+      [9.8, 12.2, 13.2, 11.3, 0.22],
+      [11.5, 16, 15.2, 17.4, 0.22],
+      [12.5, 20.4, 16, 22.4, 0.22],
+      [12, 26, 16, 27.4, 0.22],
+      [23.6, 14.4, 25, 18.4, 0.22],
+      [25.4, 14.4, 28.6, 17, 0.22],
+      [26.4, 13.8, 30.6, 13, 0.22],
+    ],
     foliage: [
       { x: 12, y: 38, r: 3.6, color: '#2f5d3a', front: true },
       { x: 12, y: 32.5, r: 5.4, color: '#2a5535', front: true },
       { x: 11.5, y: 26, r: 7, color: '#2f5d3a', front: true },
       { x: 12.5, y: 18.5, r: 8.2, color: '#2a5535', front: true },
+      { x: 22.4, y: 14.2, r: 1.4, color: '#2f5d3a', front: true },
+      { x: 24.6, y: 14.6, r: 1.7, color: '#2a5535', front: true },
+      { x: 26.9, y: 14.3, r: 1.5, color: '#2f5d3a', front: true },
       { x: 86, y: 31, r: 8, color: '#7fae5a' },
       { x: 78, y: 27, r: 6, color: '#8ab864' },
       { x: 94, y: 29, r: 6, color: '#8ab864' },
@@ -591,12 +615,16 @@ export const HABITATS: Record<HabitatId, Habitat> = {
       { kind: 'rail', x: 67, y: 4.2, w: 10, h: 0.6 },
       { kind: 'rail', x: 67, y: 2.2, w: 10, h: 0.6 },
     ],
+    thorn: { x: 54.3, y: 10.9 },
+    forks: [{ x: 55.3, y: 11.4 }, { x: 53.9, y: 8.2 }],
     perches: [
       { kind: 'treetop', x: 12, y: 44 },
       { kind: 'treetop', x: 32, y: 34 },
       { kind: 'branch', x: 21, y: 22.8 },
       // Low in the fir's crown, near the trunk.
       { kind: 'cover', x: 13, y: 12.6 },
+      // Halfway out along its low bough, where a small owl roosts and hunts from.
+      { kind: 'bough', x: 19.4, y: 13 },
       { kind: 'branch', x: 37, y: 27.3 },
       { kind: 'branch', x: 74, y: 21.4 },
       { kind: 'branch', x: 97, y: 24.4 },
