@@ -87,6 +87,18 @@ function harrierHunt(rows: Row[]) {
   return { search: air.slice(0, from), hover: air.slice(from, to + 1), drop, land: rows[rows.indexOf(drop[drop.length - 1]) + 1] };
 }
 
+/** The rows a merganser swims with its eyes under water: the middle of the head below the surface, the bill pointing on ahead. */
+function snorkeling(species: string, rows: Row[]) {
+  const bird = new (SPECIES.find((c) => c.taxon.common === species)!)(new World(HABITATS.beach));
+  bird.pos = { x: 80, y: 0 };
+  return rows.filter((r) => {
+    if (r.state !== 'afloat' || r.bill[1] >= 0) return false;
+    Object.assign(bird.pose, { neck: r.neck, neckExt: r.neckExt, head: r.head, pitch: r.pitch });
+    return bird.headPoint().y < 0;
+  });
+}
+const span = (xs: number[]) => Math.max(...xs) - Math.min(...xs);
+
 /** A Belted Kingfisher's dive ends at the fish: it is there when the bill arrives, taken at once, and carried off facing the way it flies. */
 function checkSeized(rows: Row[]) {
   const wet = rows.findIndex((r) => r.state === 'under');
@@ -2784,6 +2796,101 @@ const CLAIMS: Claim[] = [
       }
     },
   },
+  // Red-breasted Merganser (research/birds/anatidae.md).
+  {
+    species: 'Red-breasted Merganser', scene: 'beach', behavior: 'forage',
+    claim: 'Swims along with its face in the water, then dives and chases small fish, wings shut, kicking with its feet',
+    check({ rows, events, size }) {
+      const downs = events.filter((e) => e.to === 'under');
+      const ups = events.filter((e) => e.from === 'under');
+      expect(downs.length, 'dives').toBeGreaterThanOrEqual(2);
+      const looking = snorkeling('Red-breasted Merganser', rows);
+      downs.forEach((d, i) => {
+        const look = looking.filter((r) => r.t > d.t - 3 && r.t < d.t);
+        expect(look.length / 30, 'face in the water, seconds').toBeGreaterThan(1.4);
+        expect(span(look.map((r) => r.x)), 'swimming along').toBeGreaterThan(1);
+        const under = rows.filter((r) => r.t > d.t && r.t < ups[i].t);
+        const chase = under.filter((r) => r.prey);
+        const path = (xs: number[]) => xs.slice(1).reduce((sum, x, k) => sum + Math.abs(x - xs[k]), 0) / size;
+        expect(path(chase.map((r) => r.x)), 'swims after it, body lengths').toBeGreaterThan(1);
+        expect(path(chase.map((r) => r.prey![0])), 'the fish flees, body lengths').toBeGreaterThan(1.5);
+        const last = chase.at(-1)!;
+        expect(Math.hypot(last.bill[0] - last.prey![0], last.bill[1] - last.prey![1]), 'caught in the bill').toBeLessThan(1);
+        expect(under.some((r) => r.carry === 'fish'), 'catches it').toBe(true);
+        expect(under.every((r) => r.wings === 'folded'), 'wings shut').toBe(true);
+        expect(span(under.map((r) => r.stride)), 'feet kicking').toBeGreaterThan(1.5);
+      });
+    },
+  },
+  {
+    species: 'Red-breasted Merganser', scene: 'beach', behavior: 'snorkel',
+    claim: 'Cruises along with its eyes just under the surface, scanning for fish before it dives',
+    check({ rows, events, size }) {
+      const dive = events.find((e) => e.to === 'under')!;
+      expect(dive, 'dives').toBeDefined();
+      const look = snorkeling('Red-breasted Merganser', rows).filter((r) => r.t < dive.t);
+      expect(look.length / 30, 'looking, seconds').toBeGreaterThan(5);
+      expect(span(look.map((r) => r.x)) / size, 'cruises, body lengths').toBeGreaterThan(1);
+      expect(Math.min(...look.map((r) => r.bill[1])), 'just under').toBeGreaterThan(-1.6);
+      expect(look.at(-1)!.t, 'up to the dive').toBeGreaterThan(dive.t - 0.3);
+    },
+  },
+  {
+    species: 'Red-breasted Merganser', scene: 'beach', behavior: 'driveFish',
+    claim: 'A group lines up and drives a school of small fish into very shallow water, then scoops them up without diving',
+    check({ birds, size }) {
+      const shore = HABITATS.beach.water!.from;
+      const n = birds[0].rows.length;
+      const first = Math.min(...birds.flatMap((b) => b.takes.map((t) => t.t)));
+      const at = (t: number) => birds.map((b) => b.rows[Math.min(n - 1, Math.round(t * 30))]);
+      // The drive: from lined up (5 s before the first catch) to the catch, all heads under and facing the shore.
+      const from = at(first - 5), to = at(first - 0.4);
+      from.forEach((r, i) => {
+        expect(r.x - to[i].x, 'each swims in toward the shore, body lengths').toBeGreaterThan(size);
+        expect(from[i].facing, 'facing the shore').toBe(-1);
+        expect(to[i].bill[1], 'bill in the water').toBeLessThan(0);
+      });
+      // The school keeps ahead of the first bill all the way, and ends packed into water too shallow to dive in.
+      const school = (row: Row[]) => row.reduce((a, r) => a + r.prey![0], 0) / row.length;
+      expect(school(from) - school(to), 'the school flees toward the shore').toBeGreaterThan(2);
+      for (let t = first - 5; t < first - 0.6; t += 0.2) {
+        const row = at(t);
+        expect(Math.max(...row.map((r) => r.prey![0])), `the fish ahead of the first bill at ${t.toFixed(1)} s`).toBeLessThan(Math.min(...row.map((r) => r.bill[0])) + 0.5);
+      }
+      expect(Math.max(...to.map((r) => r.prey![0])) - shore, 'units from the waterline').toBeLessThan(6);
+      // A line: each bird in turn farther along it, none over another in its own lane, over all the lanes.
+      const line = [...to].sort((a, b) => a.x - b.x);
+      expect((line.at(-1)!.x - line[0].x) / size, 'body lengths long').toBeGreaterThan(2);
+      line.forEach((r, i) => line.slice(i + 1).forEach((q) => Math.abs(q.depth - r.depth) < 0.1 && expect((q.x - r.x) / size, 'clear of the next in its lane').toBeGreaterThan(0.75)));
+      expect(new Set(to.map((r) => r.depth)).size, 'lanes').toBe(3);
+      const held = 0.38 * new (SPECIES.find((c) => c.taxon.common === 'Red-breasted Merganser')!)(new World(HABITATS.beach)).look.catchSize!;
+      to.forEach((r) => expect((r.preyScale * 1.25) / size / held, 'as big in the water as in the bill').toBeGreaterThan(0.9));
+      for (const b of birds) {
+        expect(b.events.some((e) => e.to === 'under'), 'never dives').toBe(false);
+        expect(b.takes.length, 'scoops up fish').toBe(2);
+        b.rows.forEach((r, i) => {
+          if (!i || r.carry !== 'fish' || b.rows[i - 1].carry === 'fish') return;
+          expect(Math.hypot(b.rows[i - 1].prey![0] - r.bill[0], b.rows[i - 1].prey![1] - r.bill[1]), 'a drawn fish, at its bill').toBeLessThan(1);
+        });
+      }
+      // Once lined up no two as one.
+      for (let t = first - 5; t < first + 3; t += 0.2) {
+        const row = at(t);
+        row.forEach((p, i) => row.slice(i + 1).forEach((q) => expect(Math.hypot(p.x - q.x, p.depth - q.depth) / size, `apart at ${t.toFixed(1)} s`).toBeGreaterThan(MIN_GAP - 0.01)));
+      }
+    },
+  },
+  {
+    species: 'Red-breasted Merganser', scene: 'beach', behavior: 'takeoffRun',
+    claim: 'Patters along the surface, flapping hard, before it lifts',
+    check({ rows, size }) {
+      const run = rows.filter((r) => r.patter > 0.5);
+      expect(span(run.map((r) => r.x)) / size, 'run, body lengths').toBeGreaterThan(1);
+      expect(span(run.map((r) => r.flap)), 'flapping').toBeGreaterThan(1);
+      const off = rows.findIndex((r) => r.state === 'air');
+      expect(rows.slice(off - 5, off + 5).every((r) => r.speed > 5), 'no stop before it lifts').toBe(true);
+    },
+  },
   // Hooded Merganser (research/birds/anatidae.md: All About Birds, Audubon, BirdWeb, BirdNote, Johnsgard).
   {
     species: 'Hooded Merganser', scene: 'beach', behavior: 'forage',
@@ -4253,6 +4360,42 @@ describe('Dabbling ducks', () => {
         }
       });
 
+
+  // Diving ducks (research/birds/anatidae.md: DAD, MDC-D, EDW-D, MDC-G).
+  for (const species of ['Red-breasted Merganser', 'Common Goldeneye', 'Surf Scoter', 'Harlequin Duck', 'Long-tailed Duck', 'Ruddy Duck', 'Greater Scaup'])
+    for (const seed of SEEDS) {
+      it(`${species} flyTogether, seed ${seed}: the flock patters off the water, climbs, wheels round and lands on it again`, () => {
+        const { birds, size } = traceBehavior(species, 'beach', 'flyTogether', seed);
+        const off = birds.map((b) => b.rows.findIndex((r) => r.state === 'air'));
+        expect((Math.max(...off) - Math.min(...off)) / 30, 'seconds from the first off to the last').toBeLessThan(2);
+        const n = Math.min(...birds.map((b) => b.rows.length));
+        const lands: number[] = [];
+        birds.forEach(({ rows }, i) => {
+          expect(rows.slice(0, off[i]).filter((r) => r.patter > 0.5).length / 30, 'patters along first, seconds').toBeGreaterThan(0.3);
+          expect(Math.min(...rows.slice(off[i], off[i] + 8).map((r) => r.speed)), 'no stop as it lifts').toBeGreaterThan(4);
+          expect(Math.max(...rows.map((r) => r.alt)) / size, 'climbs').toBeGreaterThan(3);
+          expect(rows.at(-1)!.state, 'down on the water').toBe('afloat');
+          lands.push(rows.length - [...rows].reverse().findIndex((r) => r.state === 'air'));
+        });
+        expect((Math.max(...lands) - Math.min(...lands)) / 30, 'down together, seconds').toBeLessThan(2);
+        let brief = 0;
+        for (let k = Math.max(...off) + 15; k < n; k++) {
+          const up = birds.map((b) => b.rows[k]).filter((r) => r.state === 'air');
+          if (up.length > 1 && nearest(up, size) < MIN_GAP) brief++;
+        }
+        expect(brief / 30, 'seconds with two birds in the air as one').toBeLessThan(0.7);
+      });
+      for (const key of ['fly', 'takeoffRun'])
+        it(`${species} ${key}, seed ${seed}: patters off the water, in the frame all the way, and settles on it again`, () => {
+          const { rows } = traceBehavior(species, 'beach', key, seed);
+          expect(rows.some((r) => r.patter > 0.9), 'patters').toBe(true);
+          expect(rows.some((r) => r.state === 'air'), 'flies').toBe(true);
+          expect(rows.every((r) => r.x > 5 && r.x < 97), 'in the frame').toBe(true);
+          const down = rows.length - [...rows].reverse().findIndex((r) => r.state === 'air');
+          expect(rows[down - 1].speed, 'slows before it settles').toBeLessThan(0.7 * Math.max(...rows.map((r) => r.speed)));
+          expect(rows.slice(down).every((r) => r.state === 'afloat') && rows.at(-1)!.state === 'afloat', 'on the water at the end').toBe(true);
+        });
+    }
 
   for (const species of ['Mallard', 'Northern Pintail', 'Green-winged Teal', 'American Wigeon', 'Northern Shoveler'])
     for (const seed of SEEDS)

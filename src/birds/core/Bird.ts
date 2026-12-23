@@ -2703,6 +2703,30 @@ export abstract class Bird {
     this.vel = { x: speed, y: 3 + 10 * this.flight.power };
   }
 
+  /**
+   * Off the water with a run of `runUp` units (less if there is less water), in along it toward the shore; straight on
+   * over the beach at `height` body lengths, round wide and level at `out` (or its room's edge), and back down on the
+   * water. With `ease` it levels out as it settles. In a flock all of it is in the flock's room.
+   */
+  protected *offAndBack(runUp: number, pose: Partial<NumericPose>, { out = 8, height = 0.9, ease = false } = {}): Script {
+    const range = this.world.swimRange()!;
+    const lo = Math.max(range[0], this.box?.x[0] ?? 0);
+    const hi = Math.min(range[1], this.box?.x[1] ?? 100);
+    const run = Math.min(runUp, (hi - lo) * 0.85);
+    // Out far enough to have the whole run ahead of it.
+    const start = Math.max(this.pos.x, lo + run);
+    if (!this.afloat) yield* this.flyOver({ x: start, y: 0 });
+    else yield* this.moveOnGround(start, 2);
+    const to = Math.max(lo, this.pos.x - run);
+    yield* this.runOff(to, 0.09 * (this.pos.x - to), pose);
+    const width = this.size * 1.2;
+    const turn = this.within(out + width, 8 + width);
+    yield* this.flyTo({ x: turn, y: this.size * height }, { land: false });
+    yield* this.swingRound(Math.min(width, Math.max(1, turn - (this.box?.x[0] ?? 0))));
+    yield* this.flyTo({ x: rand(lo + (hi - lo) * 0.4, ease ? hi - 6 : hi), y: 0 }, { ease });
+    yield* this.relax();
+  }
+
   /** A running takeoff from the water (coots): a long run over the surface, then a short, low flight. */
   protected *runAndFly(): Script {
     const range = this.world.swimRange();
@@ -2760,14 +2784,14 @@ export abstract class Bird {
 
   /**
    * Paddling slowly along the surface toward `dir` for `secs` with the head dipped into the water, looking down: all
-   * the way under (auks), or in `pose` (a loon's is pushed forward and partly under).
+   * the way under (auks), or in `pose` (a loon's is pushed forward and partly under). `far` is how far it swims, units.
    */
-  protected *swimPeering(dir: 1 | -1, pose: Partial<NumericPose> = { neck: -0.35, head: -1.1, pitch: -0.1 }, secs: [number, number] = [1, 1.6]): Script {
+  protected *swimPeering(dir: 1 | -1, pose: Partial<NumericPose> = { neck: -0.35, head: -1.1, pitch: -0.1 }, secs: [number, number] = [1, 1.6], far: [number, number] = [1.5, 3]): Script {
     const [lo, hi] = this.world.swimRange()!;
     this.pose.facing = dir;
     yield* this.poseTo(pose, 0.3);
     const from = this.pos.x;
-    const to = clamp(this.inBoxX(from + dir * rand(1.5, 3)), lo, hi);
+    const to = clamp(this.inBoxX(from + dir * rand(...far)), lo, hi);
     yield* this.tween(rand(...secs), (t) => {
       this.pos.x = from + (to - from) * t;
       this.pose.stride = Math.sin(t * 14);
@@ -2973,6 +2997,7 @@ export abstract class Bird {
     const first = seen ?? { x: x0 + dir * (bill + 6), y: wet(x0 + dir * (bill + 6), under - 1) };
     this.aimAt({ x: first.x, y: first.y });
     const fish = this.world.prey!;
+    if (this.look.catchSize) fish.scale = this.fishScale(1.5);
     if (this.flock?.on) {
       this.world.prey = null;
       this.world.chased.push(fish);
@@ -4874,6 +4899,11 @@ export abstract class Bird {
   protected aimAtFish(at: Vec, item: 'fish' | 'bigFish', dir: 1 | -1) {
     this.aimAt(at);
     this.showAsHeld(item, dir);
+  }
+
+  /** How big to draw a fish in the water, `length` units long at scale 1, for it to be as big as in the bill (Look.catchSize). */
+  protected fishScale(length: number): number {
+    return (0.38 * this.look.catchSize! * this.size) / length;
   }
 
   /** The fish it is after, wherever it is now, drawn as aimAtFish does. */
