@@ -1,4 +1,4 @@
-import { EXTRAS, FOOD_SITES, FOODS, type FoodKind, type FoodSite } from './food';
+import { EXTRAS, FOOD_SITES, FOODS, LEDGE, type FoodKind, type FoodSite, type Piece } from './food';
 import type { Bird } from './Bird';
 import { recorder } from './record';
 import type { HabitatId, Item, PerchKind, Vec } from './traits';
@@ -47,6 +47,10 @@ export interface Habitat {
   foliage: { x: number; y: number; r: number; color: string; front?: boolean }[];
   props: { kind: 'post' | 'rock' | 'log' | 'rail'; x: number; y: number; w: number; h: number }[];
   perches: Perch[];
+  /** The tip of a long thorn on a bare twig at a shrub's edge, in front of a bird on its top: where a shrike sticks its prey. */
+  thorn?: Vec;
+  /** The crotches of the forks in the same twig, where it wedges prey: one up at its top, one low down. */
+  forks?: Vec[];
 }
 
 const DEBRIS = ['dust', 'splash', 'chip', 'leaf'] as const;
@@ -74,7 +78,7 @@ export interface FoodPatch {
   kind: FoodKind;
   site: FoodSite;
   /** `by` is the bird that took a piece; it comes back when that bird's behavior ends. */
-  units: (Vec & { gone: boolean; by?: Bird })[];
+  units: (Piece & { gone: boolean; by?: Bird })[];
   /** Set while a hunter is after the flock: it bursts out of cover, and settles back once the hunt is over. */
   flushed: boolean;
   flushedBy?: Bird;
@@ -186,9 +190,10 @@ export interface Scrape {
 
 /**
  * The waves on a beach (ENGINE.md S3), seconds: each runs `up` the sand, slides `back`, and the next comes `every` so
- * often, reaching `reach` units above the waterline. No source gives a period or a length; these are ours.
+ * often, reaching `reach` units above the waterline. Over the reef each is seen coming in, `height` high, at `speed`
+ * units a second (World.swell). No source gives a period or a length; these are ours.
  */
-export const WAVE = { up: 1.4, back: 1.5, every: 4.6, reach: 11 };
+export const WAVE = { up: 1.4, back: 1.5, every: 4.6, reach: 11, speed: 9, height: 1.3 };
 
 /** How far from the bill a piece of food can be and still be taken. */
 const REACH = 4;
@@ -204,16 +209,33 @@ export class World {
   scrapes: Scrape[] = [];
   /** Birds feeding right now. While any is, no peeks start, so none shows beside the animal one is after. */
   feeders = new Set<Bird>();
-  /** Birds working the wave edge: while any is, waves run up the beach. Drawn only; the waterline birds wade from stays put. */
-  surfers = new Set<Bird>();
+  /** Birds working the wave edge: while any is, waves run up the beach. Drawn only; the waterline birds wade from stays put. The number is how high it wants the waves over the reef (1 the usual). */
+  surfers = new Map<Bird, number>();
   /** 0 calm .. 1 waves running in full, and seconds into the wave now on the beach (see WAVE). */
   surf = 0;
   waveTime = 0;
+  /** How high the waves over the reef are now, against WAVE.height. */
+  seas = 1;
   /** x of the front of the wave now: at the waterline between waves, up to WAVE.reach above it. */
   get wash(): number {
     const t = this.waveTime;
     const up = t < WAVE.up ? Math.sin((Math.PI * t) / (2 * WAVE.up)) : t < WAVE.up + WAVE.back ? 0.5 + 0.5 * Math.cos((Math.PI * (t - WAVE.up)) / WAVE.back) : 0;
     return (this.habitat.water?.from ?? STAGE.width) - WAVE.reach * up * this.surf;
+  }
+  /** x of the wave rolling in over the reef: out at the edge of the scene as the last one starts up the beach, at the waterline as its own turn comes. */
+  get crest(): number {
+    return (this.habitat.water?.from ?? STAGE.width) + WAVE.speed * (WAVE.every - this.waveTime);
+  }
+  /**
+   * How far the wave coming in lifts the water at x: steep toward the shore, a long back behind, growing as it comes
+   * into view and spent at the waterline. Only over the reef (`reef` on show), and only while waves run (see surfers).
+   */
+  swell(x: number): number {
+    const from = this.habitat.water?.from;
+    if (from === undefined || x <= from || this.surf <= 0 || !this.site('reef')) return 0;
+    const at = this.crest;
+    const grown = Math.min(1, (from + WAVE.speed * WAVE.every - at) / 8, (at - from) / 3);
+    return WAVE.height * this.seas * this.surf * grown * Math.exp(-(((x - at) / (x < at ? 1.6 : 3.5)) ** 2));
   }
   get feeding(): boolean {
     return this.feeders.size > 0;
@@ -233,7 +255,7 @@ export class World {
     const sites = FOOD_SITES[this.habitat.id];
     this.food = [...new Set([...EXTRAS[this.habitat.id], ...kinds])].flatMap((kind) => {
       const site = sites[kind] && this.place(sites[kind]);
-      return site ? [{ kind, site, units: (site.units ?? []).map((u) => ({ x: u.x, y: site.onBottom ? this.floorY(u.x) + u.y : u.y, gone: false })), flushed: false, away: 0, side: 0 as const, gathered: false, moved: 0 }] : [];
+      return site ? [{ kind, site, units: (site.units ?? []).map((u) => ({ ...u, y: site.onBottom ? this.floorY(u.x) + u.y : u.y, gone: false })), flushed: false, away: 0, side: 0 as const, gathered: false, moved: 0 }] : [];
     });
   }
 
@@ -257,14 +279,17 @@ export class World {
   eat(kind: FoodKind, at: Vec, by?: Bird) {
     this.prey = null;
     if (by) this.release(by);
-    const patch = this.food.find((f) => f.kind === kind);
-    if (!patch) return;
-    const d = (u: Vec) => Math.hypot(u.x - at.x, u.y - at.y);
-    const piece = patch.units.filter((u) => !u.gone && d(u) < REACH).sort((a, b) => d(a) - d(b))[0];
+    const piece = this.pieceAt(kind, at);
     if (piece) {
       piece.gone = true;
       piece.by = by;
     }
+  }
+
+  /** The nearest piece of `kind` still there within reach of a bill (or feet) at `at`. */
+  pieceAt(kind: FoodKind, at: Vec) {
+    const d = (u: Vec) => Math.hypot(u.x - at.x, u.y - at.y);
+    return this.food.find((f) => f.kind === kind)?.units.filter((u) => !u.gone && d(u) < REACH).sort((a, b) => d(a) - d(b))[0];
   }
 
   /** The animal of its own `by` was after in a flock is gone. */
@@ -315,7 +340,11 @@ export class World {
     recorder.frame(this);
     this.time += dt;
     this.surf = Math.max(0, Math.min(1, this.surf + (this.surfers.size ? dt : -dt)));
+    if (this.surfers.size) this.seas += Math.max(-dt, Math.min(dt, Math.max(...this.surfers.values()) - this.seas));
+    const crest = this.crest;
     this.waveTime = this.surf > 0 ? (this.waveTime + dt) % WAVE.every : 0;
+    // The wave breaks on the seaward end of the ledge.
+    if (this.surf > 0.5 && crest > LEDGE[1] - 1 && this.crest <= LEDGE[1] - 1 && this.site('reef')) this.spout(LEDGE[1] - 1, 4 * this.seas, 45 * this.seas, 5 * this.seas);
     this.scrapes = this.scrapes.filter((s) => s.until > this.time);
     for (const f of this.food) {
       f.away = Math.max(0, Math.min(1, f.away + (f.flushed ? dt / (f.side ? 1.6 : 1.2) : -dt / 2)));
@@ -529,6 +558,8 @@ export const HABITATS: Record<HabitatId, Habitat> = {
       { kind: 'rail', x: 67, y: 4.2, w: 10, h: 0.6 },
       { kind: 'rail', x: 67, y: 2.2, w: 10, h: 0.6 },
     ],
+    thorn: { x: 54.3, y: 10.9 },
+    forks: [{ x: 55.3, y: 11.4 }, { x: 53.9, y: 8.2 }],
     perches: [
       { kind: 'treetop', x: 12, y: 44 },
       { kind: 'treetop', x: 32, y: 34 },

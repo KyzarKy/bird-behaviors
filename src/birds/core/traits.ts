@@ -27,6 +27,7 @@ export type Item =
   /** A mussel's meat, snipped out of its shell (the shell stays where it was). */
   | 'meat'
   | 'crab'
+  | 'snail'
   | 'fish'
   /** One too heavy for the bird to lift (see Bird.haulAshore). */
   | 'bigFish'
@@ -166,6 +167,8 @@ export interface Look {
   frontEyes?: boolean;
   /** Multiple of head diameter. */
   beakLength: number;
+  /** What it holds in its bill, drawn this many times the usual size for a bird its length (1 if unset): a shrike takes big prey. */
+  itemScale?: number;
   /** How far the tongue reaches past the bill tip, in meters, from a source (`Pose.tongue` 1 is this far). */
   tongueReach?: number;
   /** Colour of the inside of the mouth, shown in the gape when the bill opens (a guillemot's scarlet). Unset: not drawn. */
@@ -178,7 +181,7 @@ export interface Look {
   wingShape?: 'pointed' | 'angled' | 'kinked';
   /** Color of a throat pouch under the bill, for a pelican. */
   pouch?: string;
-  beakShape: 'cone' | 'stout' | 'thin' | 'needle' | 'dagger' | 'hook' | 'chisel';
+  beakShape: 'cone' | 'stout' | 'thin' | 'needle' | 'dagger' | 'hook' | 'chisel' | 'crossed';
   tailShape: 'square' | 'fan' | 'pointed' | 'forked';
   /** Resting tail angle above horizontal, radians. */
   tailCock: number;
@@ -198,6 +201,10 @@ export interface Look {
   tailBand?: string;
   /** The outer tail feathers, down both edges of the tail (a pipit's white), widest when the tail is spread. Unset: like the rest. */
   tailEdge?: string;
+  /** Only the outer tips of the tail (a Bewick's Wren's small white corners), widest when the tail is spread. Unset: like the rest. */
+  tailCorners?: string;
+  /** Insects it holds in the bill are drawn as a sizable beetle or spider, legs and all, not a speck (a bird whose cue shows what it does with one). */
+  bigInsects?: boolean;
   beak: string;
   legs: string;
   eye: string;
