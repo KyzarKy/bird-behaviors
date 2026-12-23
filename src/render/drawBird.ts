@@ -876,7 +876,8 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.strokeStyle = k.legs;
     ctx.lineCap = 'round';
     for (const side of [-1, 1]) {
-      const swing = side * p.stride * 0.5 - 0.25;
+      // Together, one foot just shows past the other.
+      const swing = (bird.kicksTogether ? 1 : side) * p.stride * 0.5 - 0.25 + (bird.kicksTogether ? 0.12 * side : 0);
       const hx0 = -a * 0.75;
       const hy0 = -b * 0.3;
       const fx = hx0 - Math.cos(swing) * L * 0.2;
@@ -994,9 +995,12 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   // Neck and head. The neck angle is in the bird's frame, so the head stays level when the body tips.
   const nx = a * 0.7;
   const ny = b * 0.3;
+  // Neck and breast swollen in a display, bulging forward over the water.
+  const swollen = k.pouch ? 0 : p.throat || 0;
+  if (swollen > 0) shape(ctx, k.breast ?? k.body, () => ctx.ellipse(a * (0.62 + 0.16 * swollen), b * 0.22, b * (0.5 + 0.18 * swollen), b * (0.55 + 0.25 * swollen), 0, 0, TAU));
   ctx.save();
   ctx.strokeStyle = k.neck ?? (k.neckLength > 0.25 ? k.body : k.head);
-  ctx.lineWidth = hr * 1.5;
+  ctx.lineWidth = hr * (1.5 + 0.6 * swollen);
   ctx.beginPath();
   ctx.moveTo(nx, ny);
   ctx.lineTo(hx, hy);
