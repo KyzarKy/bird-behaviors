@@ -17,7 +17,8 @@ export interface Vec {
 
 export type HabitatId = 'yard' | 'beach';
 /** `snag`: a bare, broken-off limb of a dead tree, where vultures roost and sun. */
-export type PerchKind = 'treetop' | 'branch' | 'snag' | 'twig' | 'shrub' | 'post' | 'rock' | 'log' | 'flower';
+/** `cover`: in among a tree's leaves, for a bird hiding there (Bird.intoCover). */
+export type PerchKind = 'treetop' | 'branch' | 'bough' | 'cover' | 'snag' | 'twig' | 'shrub' | 'post' | 'rock' | 'log' | 'flower' | 'roost';
 /** Something a bird holds in its bill or feet. */
 export type Item =
   | 'worm'
@@ -26,6 +27,7 @@ export type Item =
   /** A mussel's meat, snipped out of its shell (the shell stays where it was). */
   | 'meat'
   | 'crab'
+  | 'snail'
   | 'fish'
   /** One too heavy for the bird to lift (see Bird.haulAshore). */
   | 'bigFish'
@@ -37,6 +39,8 @@ export type Item =
   | 'berry'
   | 'cone'
   | 'grass'
+  /** A long, dry plant fiber for a nest. */
+  | 'fiber'
   | 'weed'
   | 'vole'
   /** A small bird, drawn only as a vague dark shape. */
@@ -161,8 +165,12 @@ export interface Look {
   wingSpan: number;
   /** 1 is typical for a songbird. */
   headSize: number;
+  /** Both eyes face forward, as an owl's: a turned head (`Pose.headTurn`) shows the face from the front, and its plain back. */
+  frontEyes?: boolean;
   /** Multiple of head diameter. */
   beakLength: number;
+  /** What it holds in its bill, drawn this many times the usual size for a bird its length (1 if unset): a shrike takes big prey. */
+  itemScale?: number;
   /** How far the tongue reaches past the bill tip, in meters, from a source (`Pose.tongue` 1 is this far). */
   tongueReach?: number;
   /** Colour of the inside of the mouth, shown in the gape when the bill opens (a guillemot's scarlet). Unset: not drawn. */
@@ -175,8 +183,13 @@ export interface Look {
   wingShape?: 'pointed' | 'angled' | 'kinked';
   /** Color of a throat pouch under the bill, for a pelican. */
   pouch?: string;
-  beakShape: 'cone' | 'stout' | 'thin' | 'needle' | 'dagger' | 'hook' | 'chisel';
-  tailShape: 'square' | 'fan' | 'pointed' | 'forked';
+  /** Pose.throat swells a round crop in front of the neck (pigeons), not the whole neck and breast. */
+  crop?: boolean;
+  /** Size of a fish held in the bill, as a multiple of the usual 0.38 of the bird's length; the fish it chases is drawn as big. */
+  catchSize?: number;
+  beakShape: 'cone' | 'stout' | 'thin' | 'needle' | 'dagger' | 'hook' | 'chisel' | 'crossed';
+  /** 'plumes' is a short pointed tail with its long middle feathers drawn out to a thin point (a Long-tailed Duck drake's). */
+  tailShape: 'square' | 'fan' | 'pointed' | 'forked' | 'plumes';
   /** Resting tail angle above horizontal, radians. */
   tailCock: number;
   crest: 'none' | 'pointed' | 'plume' | 'comb' | 'shaggy' | 'peak' | 'fan';
@@ -195,6 +208,10 @@ export interface Look {
   tailBand?: string;
   /** The outer tail feathers, down both edges of the tail (a pipit's white), widest when the tail is spread. Unset: like the rest. */
   tailEdge?: string;
+  /** Only the outer tips of the tail (a Bewick's Wren's small white corners), widest when the tail is spread. Unset: like the rest. */
+  tailCorners?: string;
+  /** Insects it holds in the bill are drawn as a sizable beetle or spider, legs and all, not a speck (a bird whose cue shows what it does with one). */
+  bigInsects?: boolean;
   beak: string;
   legs: string;
   eye: string;
@@ -209,6 +226,11 @@ export interface Look {
   /** A few dark spots on the folded wing (a Mourning Dove's). `spots` are on the underparts. */
   wingSpots?: string;
   eyeLine?: string;
+  /** A patch on the side of the head, behind and below the eye. */
+  cheek?: string;
+  /** A large pale patch from the bill back over the cheek, below the eye, and a line across it (a Ruddy Duck's). */
+  cheekPatch?: string;
+  cheekLine?: string;
   /** A broad mask over the eye and cheek, from the bill to the back of the head (a yellowthroat's), and the pale border along its top. */
   mask?: string;
   maskEdge?: string;
@@ -221,6 +243,8 @@ export interface Look {
   /** The edge along the bottom of `epaulet` (its yellow), the part that shows when the patch is hidden. */
   epauletEdge?: string;
   underwing?: string;
+  /** A patch above the base of the tail that contrasts with the back (a harrier's white rump). */
+  rump?: string;
   /** Underside of the flight feathers, when paler than the wing linings: drawn as the open wing's trailing half (two-toned underwing). */
   flightFeathers?: string;
 }
@@ -250,7 +274,7 @@ export interface BehaviorSpec {
   /** What a birder should watch for. */
   cue: string;
   /** Something the scene must have for the behavior to make sense. */
-  needs?: 'water' | 'rocks' | 'bark';
+  needs?: 'water' | 'rocks' | 'bark' | 'grass';
   /** Relative odds of the bird choosing this on its own. Defaults to 1. */
   weight?: number;
   /** Finding, catching, handling or eating food. Shown as a tag, since many labels don't say so. */

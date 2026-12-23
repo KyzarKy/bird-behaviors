@@ -8,10 +8,12 @@
  * Presence arrays are what separate them from the resident birds: most are
  * zero for several months, and the winter visitors are zero all summer.
  */
-import { clamp, rand } from '../core/Bird';
-import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants, Vec } from '../core/traits';
+import { clamp, rand, type Bird, type NumericPose } from '../core/Bird';
+import type { BehaviorTable, Ecology, FlightProfile, Item, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
+import { STAGE, type HangingNest } from '../core/World';
+import { ChestnutBackedChickadee } from './forestbirds';
 import { Phasianidae } from './galliformes';
-import { AmericanCrow, Passerellidae, Passeriformes, Tyrannidae, Turdidae } from './passeriformes';
+import { AmericanCrow, Passerellidae, Passeriformes, RedBreastedNuthatch, Tyrannidae, Turdidae } from './passeriformes';
 import { Buteo, Strigidae } from './raptors';
 import { Icteridae, Melospiza, Zonotrichia } from './seedeaters';
 import { Cardinalidae } from './summerbirds';
@@ -340,46 +342,206 @@ export abstract class Icterus extends Icteridae {
 
   static override behaviors: BehaviorTable<Icterus> = {
     forage: {
-      eats: 'leafBugs',
+      eats: ['treeBugs', 'nectar'],
       label: 'Glean in the canopy',
-      cue: 'Works along twigs and flower clusters high in a leafy tree, pecking at insects and nectar, then pauses to look around. The blackbirds it is related to walk on the ground.',
+      cue: 'Gleans insects high in a leafy tree, hopping from branch to branch and often hanging upside down to reach them, and beats a caterpillar against the branch before swallowing it. It also drinks nectar from flowers.',
     },
     weaveNest: {
       label: 'Weave the hanging nest',
-      cue: 'Picks up a grass strand, flies to the drooping tip of a twig, hangs beneath it and threads the fiber through with the bill. The finished nest is a pouch that swings from the end of a branch.',
+      cue: 'The female flies to the drooping tip of a branch with a long plant fiber, winds it round the twig and weaves it in with rapid jabs and pulls of the bill. The finished nest is a deep, grayish pouch that swings from the end of the branch.',
     },
+    // Orioles feed in trees, usually alone [BW, AU]: no flock rolling over the grass, no blackbird roost.
+    rollFeed: null,
+    chorus: null,
   };
 
   override forage(): Script {
     return this.glean();
   }
 
-  /** Picks insects and nectar from twigs and flower clusters in the canopy rather than from the ground. */
+  /**
+   * From limb to limb of a tree in short hops, every other insect taken hanging under the wood, the last beaten on it;
+   * then down to a flower for nectar (research/birds/icteridae.md: AAB, BW, AU).
+   */
   protected *glean(): Script {
-    yield* this.toPerch(['twig', 'branch'], 'any');
+    const up = [{ pitch: 0.35, neck: 0.95, head: 0 }, { pitch: 0.2, neck: 0.6, head: -0.2 }, { pitch: -0.2, neck: 0.3, head: -0.6 }, { pitch: 0.6, neck: 1.2, head: 0.5 }];
+    const under = [{ pitch: -0.2, neck: 0.3, head: 0 }, { pitch: -0.2, neck: 0.3, head: -0.3 }, { pitch: 0.1, neck: 0.6, head: 0.8 }, { pitch: 0.35, neck: 0.9, head: 0.8 }, { pitch: 0.35, neck: 1.2, head: -0.3 }, { pitch: -0.2, neck: 1.2, head: 0.8 }];
+    // The one it saw first, wherever that is.
+    const seen = this.takeLead();
+    if (seen) {
+      yield* this.reachFor(seen, up[1]);
+      yield* this.tossDown();
+    }
+    for (let i = 0; i < 5; i++) {
+      const far = (o: { feet: Vec }) => Math.hypot(o.feet.x - this.pos.x, o.feet.y - this.pos.y);
+      // The oak, the leafy tree; a new spot each time, a hop off where there is one. The last on a limb long enough to beat it on.
+      const spots = this.reachesFromLimbs(up, under).filter((o) => o.feet.x > STAGE.width / 2 && o.hang === (i % 2 === 1) && far(o) > this.size * 0.3 && (i < 4 || Math.abs(o.limb[2] - o.limb[0]) > this.size * 1.5));
+      const near = spots.filter((o) => far(o) < this.size * 1.5);
+      const spot = near.length ? near[Math.floor(Math.random() * near.length)] : spots.sort((a, b) => far(a) - far(b))[0];
+      if (!spot) break;
+      yield* this.reachFor(spot.at, spot.reach, { hang: spot.hang, side: spot.side, hold: Infinity, flutter: true });
+      yield* this.wait(0.15);
+      if (spot.hang) yield* this.poseTo({ rotation: 0 }, 0.18);
+      if (i === 4) {
+        // On top of the limb, far enough in from its tip to have wood in front of the bill, facing up its slope.
+        const [x1, y1, x2, y2, w] = spot.limb;
+        const slope = (y2 - y1) / (x2 - x1);
+        const top = (x: number) => y1 + slope * (x - x1) + w / 2;
+        const out = Math.sign(x2 - x1);
+        const x = out > 0 ? Math.min(this.pos.x, x2 - this.size / 2) : Math.max(this.pos.x, x2 + this.size / 2);
+        yield* this.clamber({ x, y: top(x) });
+        this.pose.facing = slope > 0 ? 1 : -1;
+        yield* this.whackCatch(4, this.bentTo({ pitch: -0.45, neck: -0.9, head: -1.3, headTurn: 1 }, top));
+      }
+      yield* this.tossDown();
+      yield* this.wait(rand(0.2, 0.5));
+    }
+    yield* this.sipNectar(up[1]);
+    yield* this.relax();
+  }
+
+  /** Perched by the flower with the nearest footing, bill down into it a few times. */
+  private *sipNectar(reach: Partial<NumericPose>): Script {
+    const { perches } = this.world.habitat;
+    const top = perches.find((q) => q.kind === 'shrub');
+    const flower = top && perches.filter((q) => q.kind === 'flower').sort((a, b) => Math.abs(a.x - top.x) - Math.abs(b.x - top.x))[0];
+    if (!flower || !this.world.site('nectar')) return;
+    this.feedOn('nectar');
+    yield* this.reachFor(flower, reach, { side: flower.x > top.x ? 1 : -1 });
     for (let i = 0; i < 3; i++) {
-      yield* this.peck(Math.ceil(rand(1, 2)), 0.8);
-      yield* this.lookAround(rand(0.4, 0.9));
+      yield* this.wait(rand(0.5, 0.8));
+      if (i === 2) break;
+      yield* this.poseTo({ neck: 0.95, head: 0.2 }, 0.15);
+      yield* this.wait(0.3);
+      yield* this.poseTo(reach, 0.15);
     }
     yield* this.relax();
   }
 
+  /** The female weaves; a male perches by while a female does it (BW, AU, ADW: the female weaves, the male may help). */
   *weaveNest(): Script {
-    const twig = this.findPerch(['twig'], 'far');
+    const twig = this.world.habitat.perches.filter((q) => q.kind === 'twig').sort((a, b) => Math.abs(a.x - STAGE.width / 2) - Math.abs(b.x - STAGE.width / 2))[0];
     if (!twig) return;
-    yield* this.toGround(8);
-    yield* this.peck(2);
-    this.pose.carry = 'seed';
-    yield* this.flyTo(twig);
-    yield* this.poseTo({ rotation: Math.PI * this.pose.facing }, 0.2);
-    for (let i = 0; i < 4; i++) {
-      yield* this.poseTo({ head: -0.9, neck: 0.2 }, 0.1);
-      yield* this.poseTo({ head: -0.3, neck: 0.8 }, 0.12);
-      yield* this.wait(0.15);
+    if (this.variant === 'female') return yield* this.buildNest(twig);
+    // On the limb beside her, well in from its tip, out of her way.
+    const branch = this.world.habitat.perches.filter((q) => q.kind === 'branch').sort((a, b) => Math.hypot(a.x - twig.x, a.y - twig.y) - Math.hypot(b.x - twig.x, b.y - twig.y))[0];
+    if (branch) yield* this.flyOver(this.world.seatsOn(branch, this.size * 1.6)[1] ?? branch);
+    const home = { ...this.pos };
+    const toward: 1 | -1 = twig.x < home.x ? -1 : 1;
+    this.pose.facing = toward;
+    const owner = this;
+    let done = false;
+    this.joinedBy(1, function* (hen): Script {
+      yield* hen.buildNest(twig, owner);
+      done = true;
+      yield* hen.lookAround(60);
+    }, { variants: ['female'] });
+    // He looks about, turns round, and shifts along the limb and back.
+    for (let i = 0; !done; i++) {
+      yield* this.lookAround(rand(1.2, 2.2));
+      if (done) break;
+      if (i % 3 === 0 && branch) yield* this.clamber(i % 2 ? home : this.world.seatsOn(branch, this.size * 1.85)[1] ?? home);
+      this.pose.facing = i % 3 === 1 ? (-toward as 1 | -1) : toward;
     }
-    this.pose.carry = null;
-    yield* this.poseTo({ rotation: 0 }, 0.2);
     yield* this.relax();
+  }
+
+  /**
+   * Three trips stand for one to two weeks of work [AUM]: a fiber from the ground each time, wound round the twig, then
+   * thrust into the pouch and drawn out again (research/birds/icteridae.md). The pouch is 4 to 8 inches deep [BN] on a
+   * bird about 7 to 8 long. Hanging under the twig to reach it is how this bird feeds [AAB]; no source gives her posture at the nest.
+   */
+  private *buildNest(twig: Vec, owner: Bird = this): Script {
+    const { world } = this;
+    const limb = world.habitat.limbs.find(([, , x2, y2]) => Math.hypot(x2 - twig.x, y2 - twig.y) < 1);
+    if (!limb) return;
+    const [x1, y1, x2, y2] = limb;
+    const slope = (y2 - y1) / (x2 - x1);
+    // From the tip, `in_` along the twig: standing there the bill goes round it 1.85 units nearer the tip.
+    const along = Math.sign(x1 - x2) as 1 | -1;
+    const side = -along as 1 | -1;
+    const on = (in_: number): Vec => ({ x: x2 + along * in_, y: y2 + slope * along * in_ });
+    const ground = { x: this.within(on(this.size).x, 3), y: 0 };
+    // Dry fibers lying in the grass, where her bill comes down.
+    const fibers = [0, 0.5, 1].map((d) => world.emit('fiber', ground.x + along * (this.size * 0.42 + d), 0.2, { life: Infinity, by: owner, r: this.size, turn: along * (Math.PI / 2) }));
+    let nest: HangingNest | null = null;
+    for (let trip = 0; trip < 3; trip++) {
+      yield* this.flyTo(ground);
+      this.pose.facing = along;
+      yield* this.peck(1, 1, false);
+      yield* this.poseTo(this.peckPose(1, 0), 0.12);
+      fibers[trip].life = 0;
+      this.hold('fiber');
+      yield* this.poseTo(this.restingPose(), 0.2);
+      yield* this.wait(0.3);
+      const from = nest?.loops ?? 0;
+      const turns = trip ? 2 : 4;
+      const foot = (loop: number) => on(0.15 + 1.85 + loop * this.size * 0.55 * 0.11);
+      yield* this.flyTo(foot(from));
+      this.pose.facing = side;
+      nest ??= world.hangNest(on(0), along, slope, this.size * 0.55, this.size * 0.75, this, owner);
+      nest.swingTo = 0.04;
+      this.hold(null);
+      yield* this.wind(nest, turns, foot);
+      yield* this.threaded(nest, 1, this.clamber(on(this.size * 0.77)));
+      // Hung under the twig, she goes on with it in the pouch.
+      this.pose.facing = along;
+      nest.strand = null;
+      yield* this.threaded(nest, 1, this.poseTo({ ...this.restingPose(), rotation: -Math.PI * side }, 0.2));
+      yield* this.stitch(
+        nest,
+        10,
+        (trip + 1) / 3,
+        trip ? { pitch: 0.35, neck: 0.6, head: 0, headThrust: 0.6 } : { pitch: 0.2, neck: 0.3, head: -0.3, headThrust: 0.6 },
+        trip ? { pitch: 0.35, neck: 1.2, head: 1, headThrust: -0.6 } : { pitch: 0.35, neck: 0.9, head: 0.6, headThrust: -0.6 },
+      );
+      nest.strand = null;
+      yield* this.poseTo({ ...this.restingPose(), rotation: 0 }, 0.2);
+      // Off her weight, it swings.
+      nest.swingTo = 0.16;
+    }
+    // Finished: she looks it over.
+    this.pose.facing = side;
+    yield* this.lookAround(7);
+    yield* this.relax();
+  }
+
+  /** Runs `main` with the fiber, `left` of it (0..1) still to go in, running from the coil (while `winding`) or the pouch's side to the bill. */
+  private threaded(nest: HangingNest, left: number, main: Script, winding = false): Script {
+    const reach = () => {
+      const k = Math.max(0, Math.ceil(nest.loops) - 1);
+      const from = winding ? { x: nest.tip.x + nest.pitch * k, y: nest.tip.y + nest.pitch * k * nest.slope } : { x: nest.x + Math.sign(nest.pitch) * nest.w * 0.15, y: nest.y - nest.h * (0.1 + 0.35 * nest.grown) };
+      nest.strand = { from, to: this.billTip(), left: left * this.size * 0.6 };
+    };
+    reach();
+    return this.alongside(main, reach, { after: true });
+  }
+
+  /** The fiber wound `turns` times round the twig: the bill goes over it, down the far side, under and up again, a loop a turn, and she shifts along to `foot` for the next. */
+  private *wind(nest: HangingNest, turns: number, foot: (loop: number) => Vec): Script {
+    const round = [{ pitch: -1.2, neck: -1.25, head: -0.6, crouch: 0.3 }, { pitch: -1, neck: -1.5, head: -1, crouch: 0.6 }, { pitch: -0.3, neck: -1.5, head: -1.2, crouch: 0 }];
+    const start = nest.loops;
+    yield* this.threaded(nest, 1, this.poseTo(round[2], 0.15), true);
+    for (let i = 0; i < turns; i++) {
+      const [a, b] = [foot(start + i), foot(start + i + 1)];
+      for (const [k, pose] of round.entries())
+        yield* this.threaded(nest, 1, this.alongside(this.poseTo(pose, 0.17), (dt) => {
+          nest.loops = Math.min(start + i + (k + 1) / 3, nest.loops + dt / 0.51);
+          if (k < 2) return;
+          this.pos.x = Math.min(Math.max(a.x, b.x), Math.max(Math.min(a.x, b.x), this.pos.x + ((b.x - a.x) * dt) / 0.17));
+          this.pos.y = a.y + (this.pos.x - a.x) * nest.slope;
+        }), true);
+      nest.loops = start + i + 1;
+    }
+  }
+
+  /** `n` quick thrusts of the bill into the nest and long pulls back out, the fiber getting shorter, until it has `grown` to `to`. */
+  private *stitch(nest: HangingNest, n: number, to: number, jab: Partial<NumericPose>, draw: Partial<NumericPose>): Script {
+    const step = (to - nest.grown) / n;
+    for (let i = 0; i < n; i++) {
+      for (const [pose, seconds] of [[jab, 0.08], [draw, 0.16], [draw, i % 4 === 3 ? 0.25 : 0.04]] as const) yield* this.threaded(nest, 1 - i / n, this.poseTo(pose, seconds));
+      nest.grown += step;
+    }
   }
 }
 
@@ -497,21 +659,21 @@ export abstract class Laniidae extends Passeriformes {
     note: 'Songbirds that hunt like small hawks: a hooked, toothed bill and a hunter’s patience. The feet are too weak to hold prey, so the catch is jammed onto a thorn or barbed wire and torn up there.',
   };
 
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 10, flapRate: 10, flapDuty: 0.65, cyclePeriod: 0.6 };
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 10, hover: 0.3, flapRate: 10, flapDuty: 0.65, cyclePeriod: 0.6 };
   static override ecology: Partial<Ecology> = { perches: ['shrub', 'treetop', 'post'], posture: 0.5 };
-  static override look: Partial<Look> = { build: 0.65, headSize: 1.1, beakShape: 'hook', beakLength: 0.5, tailLength: 0.7 };
+  static override look: Partial<Look> = { build: 0.65, headSize: 1.1, beakShape: 'hook', beakLength: 0.5, tailLength: 0.7, itemScale: 1.6 };
 
   static override behaviors: BehaviorTable<Laniidae> = {
     forage: {
       eats: 'voles',
       label: 'Hunt from a high perch',
-      cue: 'Sits bolt upright on the very top of a shrub, post or snag and scans the ground for voles. Then a low swoop, a catch, and a climb back to a perch. A kestrel hovers to hunt; a shrike waits.',
+      cue: 'Sits in the open on the top of a tree, shrub or post and scans the ground for voles. It flies straight down onto one, sometimes hovering over it first, kills it with a bite to the neck and a shake of its head, and carries it off to wedge in a fork of twigs.',
     },
     impale: {
       eats: 'grassBugs',
       label: 'Impale prey on a thorn',
       feeding: true,
-      cue: 'Carries its catch (a vole, a small bird, or early and late in the season a grasshopper) to a thorn, a twig fork or a splinter on a fence post and jams it on, then tears off pieces. Impaled prey left on a thorn or a wire fence is the sign of a shrike.',
+      cue: 'Sticks its catch (a vole, a small bird, or a large insect such as a grasshopper) on a thorn or a barb of wire, or wedges it in a fork of twigs, because its feet are too weak to hold it. Then it tears off pieces with its hooked bill, and often leaves the rest there and comes back to it later.',
     },
   };
 
@@ -519,43 +681,70 @@ export abstract class Laniidae extends Passeriformes {
     return this.perchHunt();
   }
 
+  /** A vole is only a dark, shapeless bundle from the moment it is caught (CLAUDE.md, carrion). */
+  protected override hold(item: Item | null, seconds?: number, underfoot?: boolean) {
+    super.hold(item === 'vole' ? 'prey' : item, seconds, underfoot);
+  }
+
+  /** From the top of a tall tree straight down onto a vole, then from the shrub, hovering over the next one first [AAB]. */
   *perchHunt(): Script {
-    yield* this.toPerch(['shrub', 'treetop', 'post'], 'any');
-    const perch = { ...this.pos };
-    yield* this.lookAround(2);
-    yield* this.poseTo({ head: -0.5, neck: 0.8 }, 0.2);
-    yield* this.wait(0.6);
-    yield* this.strikeAt(this.preySpot(this.groundSpot(perch.x + (perch.x < 50 ? 1 : -1) * 9, 2)), { land: true, speed: 1.2, hold: Infinity });
-    yield* this.peck(2, 1.2);
-    yield* this.flyTo(perch);
+    for (const hover of [false, true]) {
+      if (!hover) yield* this.toLookout();
+      yield* this.lookAround(1.8);
+      const spot = this.preySpot(this.groundSpot(this.pos.x + this.inward * 9, 2));
+      this.pose.facing = spot.x > this.pos.x ? 1 : -1;
+      yield* this.poseTo({ head: -0.6, neck: 0.8 }, 0.2);
+      yield* this.wait(0.5);
+      if (hover) {
+        yield* this.flyTo({ x: spot.x, y: 7 }, { land: false });
+        yield* this.hoverFor(1, { aim: -1 });
+      }
+      yield* this.strikeAt(spot, { land: true, speed: 1.4, hold: Infinity });
+      yield* this.killBite();
+      // Up onto the shrub beside a forked twig, to push it down into the fork, where it stays.
+      const top = this.findPerch(['shrub'], 'near');
+      const fork = this.world.habitat.forks?.[hover ? 1 : 0];
+      if (!top || !fork) return yield* this.relax();
+      const off = (q: Vec) => Math.abs(q.x - (fork.x - this.size * 0.5));
+      yield* this.flyOver(this.world.seatsOn({ ...top, kind: 'shrub' }, this.size * 0.2).reduce((a, b) => (off(b) < off(a) ? b : a)));
+      yield* this.fixCatch({ x: fork.x, y: fork.y + this.size * 0.17 });
+      yield* this.wait(0.5);
+      yield* this.flyTo(top);
+    }
+    yield* this.lookAround(0.8);
     yield* this.relax();
   }
 
+  /** The bare top of a tall tree: not one whose crown, drawn in front of the birds, would hide the drop from it. */
+  private *toLookout(): Script {
+    const { perches, foliage } = this.world.habitat;
+    const tops = perches.filter((q) => q.kind === 'treetop' && this.inBox(q) && !foliage.some((c) => c.front && Math.abs(c.x - q.x) < c.r));
+    if (tops.length) yield* this.flyOver(tops[0]);
+    else yield* this.toPerch(['treetop', 'shrub', 'post'], 'any');
+  }
+
   *impale(): Script {
-    // Drops from a perch onto a grasshopper in the grass.
-    yield* this.toPerch(['post', 'shrub', 'treetop'], 'any');
+    const { thorn } = this.world.habitat;
+    // Drops from a lookout onto a grasshopper in the grass.
+    yield* this.toLookout();
     yield* this.lookAround(1.2);
-    yield* this.strikeAt(this.preySpot(this.groundSpot(this.pos.x + this.inward * 9, 2)), { land: true, speed: 1.2, hold: Infinity });
-    // Up to a fence post or the shrub, to jam it onto a splinter or a twig fork.
-    const spike = this.findPerch(['post'], 'near') ?? this.findPerch(['shrub'], 'near');
-    if (!spike) return;
-    const item = this.pose.carry;
-    yield* this.flyTo(spike);
-    const rest = this.restingPose();
-    // On a splinter on the side of the post, just under the top, or in a fork of the shrub's twigs.
-    const post = this.world.habitat.props.find((q) => q.kind === 'post' && Math.abs(q.x - spike.x) < q.w);
-    const at = post ? { x: spike.x + this.pose.facing * (post.w / 2 + 0.1), y: spike.y - 0.5 } : { x: spike.x + this.pose.facing * 0.4, y: spike.y };
-    for (let i = 0; i < 3; i++) {
-      yield* this.poseTo({ pitch: rest.pitch - 0.3, head: -0.9, neck: 0.3 }, 0.08);
-      yield* this.poseTo({ pitch: rest.pitch, head: -0.2, neck: 0.9 }, 0.1);
-    }
-    this.hold(null);
-    // The grasshopper stays stuck there while it tears at it.
-    const stuck = item && this.world.emit(item, at.x, at.y, { gravity: 0, floor: at.y, life: 8, by: this });
+    yield* this.strikeAt(this.preySpot(this.groundSpot(this.pos.x + this.inward * 9, 2)), { land: true, speed: 1.4, hold: Infinity });
+    yield* this.wait(0.3);
+    const perch = this.findPerch(['shrub'], 'near');
+    if (!thorn || !perch) return yield* this.relax();
+    yield* this.flyOver(perch);
+    const stuck = yield* this.fixCatch(thorn);
+    if (!stuck) return;
     yield* this.wait(0.4);
-    yield* this.peck(3, 1, false);
+    yield* this.tearAt(stuck, 2, 0.6);
+    // Off to its lookout with the rest left hanging, and back to finish it.
+    yield* this.toLookout();
+    yield* this.lookAround(1.5);
+    yield* this.flyOver(perch);
+    this.pose.facing = thorn.x > this.pos.x ? 1 : -1;
+    yield* this.tearAt(stuck, 2, 0);
+    yield* this.lookAround(0.6);
     yield* this.relax();
-    if (stuck) stuck.life = 0;
   }
 }
 
@@ -575,13 +764,13 @@ export class NorthernShrike extends Lanius {
     rank: 'species',
     name: 'Lanius borealis',
     common: 'Northern Shrike',
-    note: 'Pale gray above, finely barred below, with a black mask that does not reach over the bill and a white wing patch. A scarce winter visitor to open fields and brush at Gardiner and the Miller Peninsula, from October to March.',
+    note: 'Pale gray above, faintly barred with gray below, with a narrow black mask, thinnest in front of the eye, and white patches in black wings. A scarce winter visitor to open fields and brush at Gardiner and the Miller Peninsula, from late October to mid-April.',
   };
 
   static override ecology: Partial<Ecology> = {
     call: 'shek-shek (a harsh, grating scold)',
     song: 'a jumbled warble of squeaks and whistles, often mimicking other birds',
-    presence: [1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1],
+    presence: [1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1],
   };
 
   static override look: Partial<Look> = {
@@ -1130,23 +1319,29 @@ export abstract class Aegolius extends Strigidae {
   };
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 9, power: 0.55, agility: 0.6, flapRate: 7, flapDuty: 0.6, cyclePeriod: 1.2 };
-  static override ecology: Partial<Ecology> = { perches: ['branch'], posture: 0.55 };
+  static override ecology: Partial<Ecology> = { perches: ['bough', 'branch'], posture: 0.55 };
   static override look: Partial<Look> = { build: 0.7, headSize: 1.4, tailLength: 0.28, wingSpan: 1.7, legLength: 0.1 };
 
   static override behaviors: BehaviorTable<Aegolius> = {
     dozeRoost: {
       label: 'Doze on the roost',
-      cue: 'Round and fluffed with the head sunk into the shoulders, eyes half shut, on a low branch against the trunk. It opens one eye now and then. A screech-owl roosting in the open stretches thin and raises its ear tufts instead.',
+      cue: 'Sits still and silent on a low branch in a dense evergreen, usually partway out from the trunk, and is easy to walk past. Small songbirds that find it gather round and scold. Under threat it freezes instead of flying: it stretches thin, like a branch stub, often with one wing drawn across its front. It has no ear tufts; a screech-owl does.',
     },
   };
 
   *dozeRoost(): Script {
-    yield* this.toPerch(['branch'], 'near');
-    yield* this.poseTo({ crouch: 0.35, neck: 0.5, head: -0.25, pitch: 0.4 }, 0.5);
-    yield* this.wait(2.5);
-    yield* this.poseTo({ head: 0.1, neck: 0.9 }, 0.2);
-    yield* this.lookAround(1);
-    yield* this.relax(0.4);
+    // research/birds/strigidae.md, Doze on the roost.
+    yield* this.toPerchWhere(() => true, ['bough']);
+    yield* this.poseTo({ crouch: 0.35, puff: 0.5, neck: 0.5, neckExt: 0.6, pitch: 0.7, eyeShut: 0.7 }, 0.8);
+    yield* this.wait(1.5);
+    const birds = [...Array.from({ length: 6 }, () => new ChestnutBackedChickadee(this.world, false)), new RedBreastedNuthatch(this.world, false)];
+    this.mobbedBy(birds);
+    while (!birds.some((b) => Math.hypot(b.pos.x - this.pos.x, b.pos.y - this.pos.y) < 2.5 * this.size)) yield;
+    yield* this.poseTo({ crouch: 0, puff: -1, neck: 1.5, neckExt: 1, pitch: 1.25, eyeShut: 0, wingAcross: 1 }, 0.4);
+    yield* this.wait(7);
+    yield* this.partyLeaves(() => this.wait(0.2), { around: (b, to) => this.wayRound(b, to) });
+    yield* this.wait(0.8);
+    yield* this.relax(1);
   }
 }
 
@@ -1155,7 +1350,7 @@ export class NorthernSawWhetOwl extends Aegolius {
     rank: 'species',
     name: 'Aegolius acadicus',
     common: 'Northern Saw-whet Owl',
-    note: 'Smaller than a robin, with a big round head, white eyebrows and a streaked chest. Hard to see on the Miller Peninsula and at Gardiner, but it toots steadily at night in late winter and spring.',
+    note: 'Smaller than a robin, with a big round head, no ear tufts and a streaked chest. Hard to see on the Miller Peninsula and at Gardiner, but it toots steadily at night in late winter and spring.',
   };
 
   static override ecology: Partial<Ecology> = {
@@ -1163,8 +1358,18 @@ export class NorthernSawWhetOwl extends Aegolius {
     presence: [1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1],
   };
 
+  // research/birds/strigidae.md, Hoot.
+  static override behaviors: BehaviorTable<NorthernSawWhetOwl> = {
+    hoot: {
+      label: 'Hoot',
+      cue: 'Calls from a perch: an even string of whistled toots, about two a second, that can go on for hours with hardly a break. A night call, mostly of late winter and spring; shown here in daylight.',
+    },
+  };
+
   // A long, even series of toots with no breaks.
-  protected override hootGaps = Array.from({ length: 12 }, () => 0.28);
+  protected override hootGaps = Array.from({ length: 23 }, () => 0.28);
+  // Low perches, 6 to 12 feet up [BW-S].
+  protected override huntsFrom: PerchKind[] = ['bough'];
   protected override pounceRange = 6;
 
   static override look: Partial<Look> = {
@@ -1199,7 +1404,7 @@ export abstract class Megascops extends Strigidae {
   static override behaviors: BehaviorTable<Megascops> = {
     stubPose: {
       label: 'Freeze as a stub',
-      cue: 'Pulls the body in tall and thin, raises the ear tufts and closes the eyes to slits, so it looks like a broken branch stub. A saw-whet stays round and fluffed.',
+      cue: 'Pulls the body in tall and thin, raises the ear tufts and closes the eyes to slits, so it looks like a broken branch stub. A saw-whet can stretch thin too, but it has no ear tufts.',
     },
   };
 

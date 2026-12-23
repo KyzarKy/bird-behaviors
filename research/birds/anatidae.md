@@ -172,6 +172,16 @@ Description now: "The drake throws the head up and back, cocks the long tail and
 - Proposed wording: "Several drakes crowd round a hen. Each shakes his head, lifts the long tail high, then bows and tosses his head back, bill to the sky, with a rolling, musical ow-owdle-ow. The noise of a winter flock carries a long way."
 - Length of one toss: no source found (Alison 1975, Ornithol. Monogr. 18, is the primary study).
 
+### Read in the browser (All About Birds, 2026-12-22)
+- Winters on coasts and large lakes, often far offshore; eats crustaceans, mussels and small fish taken at the bottom, to 200 ft [AAB-LT]
+- Under water it flaps with partly opened wings and does not push with its feet, unlike other ducks [AAB-LT]. Others say feet too [AU-L, SDJV-L, LAP]: the app draws both
+- Social outside breeding, sometimes in mixed flocks with other diving ducks [AAB-LT]
+- Head-shaking and bill-tossing displays: males defending an arctic pond [AAB-LT]
+- Nothing on a leap at the dive or where it surfaces [AAB-LT]
+
+### In the app now (2026-12-22)
+- Both descriptions rewritten from the proposed wordings above. The leap, coming up well away and the silent scoters are gone: no source. Yodel is a flock behavior, several drakes round a hen [BOR, ADW-L].
+
 ## Red-breasted Merganser (Mergus serrator)
 ### Flight, takeoff, flocks
 - "strong and direct, is usually low over the water" [DAD]; "Direct Flight, Rapid Wingbeats" [AU-R]. Migrating flocks fly "in V-formation or lines" [AU-R]. Slender, pointed profile [DU-R].
@@ -205,6 +215,13 @@ Description now: "A group lines up and drives a school of small fish into very s
 
 ### Courtship (not in the app)
 - Drake "stretches neck forward and upward, then suddenly dips neck and forepart of body underwater" [AU-R], bill wide open [BB]; order: crest down, neck stretched (salute), curtsy, crest up [BNR]. [LEAD: best when several drakes display to one hen, Townsend 1911, Auk 28:341.]
+
+### Read in the browser (All About Birds, 2026-12-22) [AAB-RB]
+- Fish 4-6 in. In winter forages in shallow salt water, estuaries and bays. Dives, or swims with its eyes just under the surface looking for prey: this settles the eye level of the Snorkel cue.
+- Lines of birds herd small fish into tight places. Social all year.
+- Needs a running start to take off. Among the fastest ducks (to 81 mph).
+- Courtship: the male holds the head high, then curtsies: tips up, rear in the air, bill high; shakes the head side to side. The female often jabs him with the bill.
+- Nothing on a forward roll at the dive, or on which end of the fish goes down first: both dropped from the cue.
 
 ## Greater White-fronted Goose (Anser albifrons)
 ### Flight, takeoff, flocks
@@ -273,12 +290,22 @@ Best source: Clark & Brennan 2024, high-speed video of captive drakes [CB].
 - Verdict: right on tail, bill, breast; "boil up around him" overstates (froth at the breast, late in the display); the croak and speed are missing; the season is unsupported.
 - Proposed wording: "Close beside a hen, the drake cocks his tail over his back, swells his neck and drums his bill on his breast, eight or nine blows in a second, faster and faster until the water froths, and ends with a low croak. A spring display."
 
+### Read in the browser (All About Birds, 2026-12-22)
+[AAB-RU] https://www.allaboutbirds.org/guide/Ruddy_Duck/lifehistory (first 3800 characters)
+- Winters on fresh water, brackish bays and tidal estuaries. Dives to the bottom of shallow water and strains mouthfuls of mud through the bill for midge larvae and other invertebrates; seldom strains the surface. Swims or dives from danger rather than flying; fast but clumsy in the air.
+- Courtship: tail straight up, bill beaten on the inflated neck, bubbles in the water, a belch-like call at the end. Pairs form only on the breeding grounds. Nothing on the tail at the dive or on splash.
+
+### Plumage and predators (read 2026-12-22)
+- Winter drake: mottled gray, gray bill, "markings on the head are similar to those of breeding plumage" (dark cap, large white cheek patch). Hen: a "dark, horizontal line that bisects her white cheek" [BW-D]; "pale cheeks" "crossed by smeary dark line" [AU-D].
+- Tail "held erect or horizontal to the water" [ADW-D].
+- Predators of adults: Red-tailed Hawk, Great Horned Owl, red fox, mink, possibly Swainson's Hawk. Escapes them by sinking below the surface [ADW-D].
+
 ## For the browser (all but the Hooded Merganser, 2026-12-22)
 All About Birds, Macaulay and every page marked LEAD:
 - Mallard: grunt-whistle timing, https://www.allaboutbirds.org/news/what-to-watch-for-duck-courtship-video/ ; hen's part, flock size, https://www.allaboutbirds.org/guide/Mallard/lifehistory ; first wingbeat, https://www.startribune.com/how-ducks-get-cleared-for-takeoff/600196833
 - Harlequin: bobbing, diving between waves, head tucked on rocks, takeoff, https://www.allaboutbirds.org/guide/Harlequin_Duck/lifehistory and Macaulay video
 - Long-tailed: leap at the dive, wings at entry, where it surfaces, head-toss length, https://www.allaboutbirds.org/guide/Long-tailed_Duck/lifehistory and Macaulay video; landing, https://www.birdforum.net/opus/Long-tailed_Duck ; Alison 1975, https://sora.unm.edu/sites/default/files/journals/om/om018.pdf
-- Red-breasted Merganser: forward roll, fish head first, eyes at the surface, takeoff, https://www.allaboutbirds.org/guide/Red-breasted_Merganser/lifehistory and Macaulay video; Auk 82:639; Auk 87:164; Auk 28:341 (SORA)
+- Red-breasted Merganser: forward roll, fish head first, Macaulay video; Auk 82:639; Auk 87:164; Auk 28:341 (SORA)
 - White-fronted Goose: spacing, alarm, takeoff, landing, https://www.allaboutbirds.org/guide/Greater_White-fronted_Goose/lifehistory ; Lazarus 1978, https://wildfowl.wwt.org.uk/index.php/wildfowl/article/view/564 ; flight height, Weiser et al. 2024, https://pubs.usgs.gov/publication/70251828
 - Ruddy: tail last, splash, day sleeping, https://www.allaboutbirds.org/guide/Ruddy_Duck/lifehistory ; Condor 90:168; display video ML 618729479, 618729262 (slow motion), 618729464 (normal speed); Chew Valley, https://wildfowl.wwt.org.uk/index.php/wildfowl/article/view/844
 
@@ -332,5 +359,7 @@ All below accessed 2026-12-22.
 - [CB] Clark & Brennan 2024, Wilson J. Ornithol. 136:471-479, https://par.nsf.gov/servlets/purl/10612311
 - [AAB-M] All About Birds, Mallard, Life History, https://www.allaboutbirds.org/guide/Mallard/lifehistory
 - [AAB-H] All About Birds, Harlequin Duck, Life History, https://www.allaboutbirds.org/guide/Harlequin_Duck/lifehistory
+- [AAB-LT] All About Birds, Long-tailed Duck, Life History, https://www.allaboutbirds.org/guide/Long-tailed_Duck/lifehistory
+- [AAB-RB] All About Birds, Red-breasted Merganser, Life History, https://www.allaboutbirds.org/guide/Red-breasted_Merganser/lifehistory
 - [DU-W] Ducks Unlimited, Wings in Action, https://www.ducks.org/conservation/waterfowl-research-science/wings-in-action
 - [AU-T] [AU-P] Audubon, https://www.audubon.org/field-guide/bird/ + green-winged-teal, northern-pintail

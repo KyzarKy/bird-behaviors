@@ -579,6 +579,7 @@ export abstract class Columbidae extends Columbiformes {
   };
 
   static override look: Partial<Look> = {
+    crop: true,
     build: 0.7,
     neckLength: 0.1,
     legLength: 0.1,

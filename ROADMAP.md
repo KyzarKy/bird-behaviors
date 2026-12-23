@@ -29,7 +29,7 @@ Flock behaviors that were taken out because no source described them, and what c
 - [ ] **Common Loon:** solitary while feeding but gathers in loose flocks at night (BirdWeb, Audubon). It is drawn alone for now; a night gathering needs a source for how it looks.
 - [ ] **Horned and Red-necked Grebes:** solitary or seldom in large flocks here (BirdWeb, Audubon), so they are drawn alone. Find a source for any group behavior.
 - [ ] **Pelagic Cormorant:** feeds alone (BirdWeb) and lost "Fish together". It still dries its wings with the others.
-- [ ] **Ring-necked Duck, Ruddy Duck, Harlequin Duck, Long-tailed Duck, Hooded and Common Mergansers:** lost "Dive together". Find a group behavior a source describes. The Harlequin's "Haul out on a rock", often in a tight group, is a candidate.
+- [ ] **Ring-necked Duck, Ruddy Duck, Long-tailed Duck, Hooded and Common Mergansers:** lost "Dive together". Find a group behavior a source describes.
 - [ ] **Bufflehead:** lost the group courtship, which the sources give only for the Goldeneye.
 - [ ] **Common and Caspian Terns:** lost the dread ("Panic flight").
 - [ ] **Alcids (murres, auklet, guillemot, Marbled Murrelet):** lost "Feed together". They forage singly underwater.

@@ -2,7 +2,8 @@
  * Draws a Habitat from its data. Expects a y-up context scaled to stage units.
  * drawBackdrop goes under the bird, drawForeground over it.
  */
-import { STAGE, WAVE, type World } from '../birds/core/World';
+import { STAGE, WAVE, type HangingNest, type World } from '../birds/core/World';
+import { reefTop } from '../birds/core/food';
 import { drawItem } from './drawBird';
 
 const TAU = Math.PI * 2;
@@ -59,6 +60,7 @@ export function drawBackdrop(ctx: Ctx, world: World) {
   }
   // Holes cut in the bark: fresh pale wood round a dark opening.
   for (const o of world.holes) {
+    if (o.ground !== undefined) continue;
     const rim = Math.min(0.12, o.w * 0.2, o.h * 0.2);
     ctx.fillStyle = '#c9a46a';
     ctx.fillRect(o.x - o.w / 2, o.y - o.h / 2, o.w, o.h);
@@ -73,7 +75,35 @@ export function drawBackdrop(ctx: Ctx, world: World) {
     ctx.lineTo(x2, y2);
     ctx.stroke();
   }
+  for (const n of world.nests) hangingNest(ctx, n, world.time);
   for (const f of h.foliage) if (f.front) blob(ctx, f);
+  for (const [x1, y1, x2, y2, w] of h.twigs ?? []) {
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+
+  if (h.thorn) {
+    // A bare twig up out of the shrub, its longest thorn pointing back over the leaves.
+    const { x, y } = h.thorn;
+    ctx.strokeStyle = '#5a4a30';
+    const stroke = (w: number, x1: number, y1: number, x2: number, y2: number) => {
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    };
+    stroke(0.28, x + 1.4, y - 6, x + 1, y + 0.5);
+    stroke(0.16, x + 1, y - 0.3, x, y);
+    // The back prong of each fork, and the side twig the low one is on; the front prong goes over what is wedged there (drawForeground).
+    for (const f of h.forks ?? []) stroke(0.2, f.x, f.y, f.x + 0.9, f.y + 1.3);
+    const low = h.forks?.[1];
+    if (low) stroke(0.22, x + 1.3, low.y - 1.2, low.x, low.y);
+    for (const [up, side] of [[-0.4, 1], [-1.4, -1], [-2.2, 1]]) stroke(0.12, x + 1.1, y + up, x + 1.1 + side * 0.6, y + up + 0.3);
+  }
 
   // Flower stems and blossoms.
   for (const q of h.perches) {
@@ -109,6 +139,18 @@ export function drawBackdrop(ctx: Ctx, world: World) {
   ctx.fillStyle = h.ground === 'grass' ? '#5e8747' : '#c9b78d';
   // The soil below the surface, on land only: under the water it would hide the seabed.
   ctx.fillRect(0, bottom, h.water ? h.water.from : width, -bottom - 3.5);
+
+  // Holes pried open in the soil: dark, widest at the surface.
+  ctx.fillStyle = '#21160f';
+  for (const o of world.holes) {
+    if (o.ground === undefined) continue;
+    const top = o.y + o.h / 2 - o.ground;
+    ctx.beginPath();
+    ctx.ellipse(o.x, top, o.w / 2, 0.14, 0, 0, Math.PI);
+    ctx.quadraticCurveTo(o.x - o.w * 0.4, top - o.h * 1.1, o.x, top - o.h * 1.15);
+    ctx.quadraticCurveTo(o.x + o.w * 0.4, top - o.h * 1.1, o.x + o.w / 2, top);
+    ctx.fill();
+  }
 
   if (h.litter) {
     const [from, to] = h.litter;
@@ -205,6 +247,27 @@ export function drawForeground(ctx: Ctx, world: World) {
     ctx.stroke();
   }
 
+  if (water && world.surf > 0 && world.site('reef')) {
+    // The wave coming in over the reef, white along its front and where it washes the rocks.
+    const at = world.crest;
+    ctx.fillStyle = 'rgba(70, 130, 165, 0.6)';
+    ctx.beginPath();
+    ctx.moveTo(water.from, 0);
+    for (let x = water.from; x <= STAGE.width; x += 0.5) ctx.lineTo(x, world.swell(x));
+    ctx.lineTo(STAGE.width, 0);
+    ctx.fill();
+    const high = world.swell(at + 0.01);
+    const big = world.seas;
+    if (high > 0.1) for (let i = 0; i < 9; i++) dot(ctx, '#ffffff', (0.36 - i * 0.02) * big * Math.min(1, high), at - 1 + i * 0.35 * big, world.swell(at - 1 + i * 0.35 * big) + (i % 2) * 0.12);
+    // Up the rock as far as the wave is high, a band of foam from the waterline to there.
+    for (let x = 70; x < 94; x += 0.6) {
+      const rock = reefTop(x);
+      const wash = world.swell(x) * 1.3;
+      if (rock > -0.3 && wash > 0.25)
+        for (let y = Math.min(rock, wash) + 0.1; y > 0; y -= 0.55) dot(ctx, 'rgba(255,255,255,0.8)', (0.3 + 0.15 * Math.sin(x * 9 + y * 5)) * big, x, y);
+    }
+  }
+
   if (water && world.surf > 0) {
     // The sand the waves reach is dark and wet, and a thin sheet of water runs up it with foam at its front.
     const { wash, surf } = world;
@@ -257,6 +320,22 @@ export function drawForeground(ctx: Ctx, world: World) {
     }
     ctx.restore();
   }
+
+  // The front prong of each fork and a couple of leaves, over what is wedged in it.
+  for (const f of world.habitat.forks ?? []) {
+    ctx.strokeStyle = '#5a4a30';
+    ctx.lineWidth = 0.2;
+    ctx.beginPath();
+    ctx.moveTo(f.x, f.y);
+    ctx.lineTo(f.x - 0.75, f.y + 1.3);
+    ctx.stroke();
+    for (const [dx, dy, turn] of [[0.35, 0.35, 0.5], [-0.75, 0.35, 2.4]]) {
+      ctx.fillStyle = '#4f8a4a';
+      ctx.beginPath();
+      ctx.ellipse(f.x + dx, f.y + dy, 0.5, 0.24, turn, 0, TAU);
+      ctx.fill();
+    }
+  }
 }
 
 function blob(ctx: Ctx, f: { x: number; y: number; r: number; color: string }) {
@@ -278,4 +357,70 @@ function dot(ctx: Ctx, color: string, r: number, x = 0, y = 0) {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, TAU);
   ctx.fill();
+}
+
+/** An oriole's nest: a gourd-shaped, grayish pouch of crossing fibers with its rim round the twig (see HangingNest). */
+function hangingNest(ctx: CanvasRenderingContext2D, n: HangingNest, time: number) {
+  const { w, h, grown, slope } = n;
+  // Fading over its last seconds.
+  const alpha = Math.min(1, (n.until - time) / 3);
+  ctx.save();
+  ctx.translate(n.x, n.y);
+  ctx.rotate(n.swing * Math.sin(time * 2.4));
+  const deep = h * (0.12 + 0.88 * grown);
+  const pouch = () => {
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.3, -w * 0.3 * slope);
+    ctx.bezierCurveTo(-w * 0.35, -deep * 0.4, -w * 0.75, -deep, 0, -deep);
+    ctx.bezierCurveTo(w * 0.75, -deep, w * 0.35, -deep * 0.4, w * 0.3, w * 0.3 * slope);
+  };
+  if (grown > 0.02) {
+    ctx.globalAlpha = alpha * Math.min(1, 0.35 + 1.5 * grown);
+    ctx.fillStyle = '#a39c8c';
+    pouch();
+    ctx.fill();
+    // Fibers crossing both ways, more of them as it fills in.
+    ctx.save();
+    ctx.clip();
+    ctx.lineWidth = 0.07;
+    const count = Math.round(8 + 22 * grown);
+    for (let i = 0; i < count; i++) {
+      ctx.strokeStyle = ['#d2cbb8', '#7d7565', '#bdb49c'][i % 3];
+      const x = (((i * 7) % 31) / 30 - 0.5) * w * 1.3;
+      const lean = (i % 2 ? 1 : -1) * w * (0.3 + 0.08 * (i % 5));
+      ctx.beginPath();
+      ctx.moveTo(x, w * 0.3 * Math.abs(slope));
+      ctx.quadraticCurveTo(x + lean, -deep * 0.5, x - lean * 0.3, -deep);
+      ctx.stroke();
+    }
+    ctx.restore();
+    if (grown > 0.5) {
+      ctx.fillStyle = '#4a4238';
+      ctx.beginPath();
+      ctx.ellipse(0, -h * 0.14, w * 0.2, h * 0.07, 0, 0, TAU);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  // Fibers wound round the twig, turn by turn.
+  ctx.strokeStyle = '#d9cb9f';
+  ctx.lineWidth = 0.13;
+  for (let i = 0; i < n.loops; i++) {
+    const turn = Math.min(1, n.loops - i);
+    ctx.beginPath();
+    ctx.ellipse(n.tip.x + n.pitch * i, n.tip.y + n.pitch * i * slope, 0.13, 0.36, 0.3, Math.PI / 2, Math.PI / 2 - turn * TAU, true);
+    ctx.stroke();
+  }
+  if (n.strand) {
+    const { from, to, left } = n.strand;
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    // Taut from the nest to the bill; what is left of it trails from there.
+    ctx.lineTo(to.x, to.y);
+    ctx.quadraticCurveTo(to.x + 0.35, to.y - left * 0.4, to.x + 0.1, to.y - left);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
