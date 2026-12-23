@@ -175,6 +175,8 @@ export interface Look {
   wingShape?: 'pointed' | 'angled' | 'kinked';
   /** Color of a throat pouch under the bill, for a pelican. */
   pouch?: string;
+  /** Size of a fish held in the bill, as a multiple of the usual 0.38 of the bird's length; the fish it chases is drawn as big. */
+  catchSize?: number;
   beakShape: 'cone' | 'stout' | 'thin' | 'needle' | 'dagger' | 'hook' | 'chisel';
   tailShape: 'square' | 'fan' | 'pointed' | 'forked';
   /** Resting tail angle above horizontal, radians. */

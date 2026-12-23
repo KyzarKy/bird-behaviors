@@ -483,7 +483,7 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
       ctx.rotate(Math.PI / 2);
     }
     if (p.carryTurn) ctx.rotate(p.carryTurn);
-    drawItem(ctx, p.carry, bird.size);
+    drawItem(ctx, p.carry, bird.size * (p.carry === 'fish' ? k.catchSize ?? 1 : 1));
   }
 }
 
