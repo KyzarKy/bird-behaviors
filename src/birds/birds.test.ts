@@ -198,6 +198,29 @@ describe('regressions', () => {
     expect(bird.pos.x).toBeLessThanOrEqual(99);
   });
 
+  // A diving duck at the water's edge swims out to have room for its run. It used to stop short beside a flockmate, at
+  // times not moving at all, and a run of no length left it with no place (NaN): gone from the scene, its turn never over.
+  it('a duck boxed in by its flock at the edge of the water still has its whole run', () =>
+    seeded(23, () => {
+      const cls = SPECIES.find((c) => c.taxon.common === 'Hooded Merganser')!;
+      for (let run = 0; run < 40; run++) {
+        const f = new Flock(make(cls, 'beach'));
+        f.grow();
+        const edge = f.lead.world.swimRange()![0];
+        f.birds.forEach((b, i) => (b.pos = { x: edge + (i * 8) / f.birds.length, y: 0 }));
+        const duck = f.lead;
+        duck.perform('takeoffRun');
+        const ran: number[] = [];
+        for (let i = 0; i < 30 * 10 && !duck.airborne; i++) {
+          duck.update(1 / 30);
+          if (duck.pose.patter > 0) ran.push(duck.pos.x);
+        }
+        for (let i = 0; i < 30; i++) duck.update(1 / 30);
+        expect(Number.isFinite(duck.pos.x), 'still somewhere').toBe(true);
+        expect(ran[0] - ran[ran.length - 1], 'units it runs').toBeGreaterThan(3);
+      }
+    }));
+
   // From a piling the run-up used to be placed back over the beach, and the turn toward the water went through the sand.
   for (const post of HABITATS.beach.perches.filter((p) => p.kind === 'post')) {
     it(`Bald Eagle fishing from the piling at x=${post.x} never hits the beach`, () => {
