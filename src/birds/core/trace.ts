@@ -44,6 +44,8 @@ export interface TraceRow {
   jaw: number;
   /** Wings swept back toward the tail (0..1) and the pouch swollen with water (0..1). */
   sweep: number; throat: number;
+  /** Gone out of sight under water (Pose.murk). */
+  murk: number;
   /** The legs in flight (Pose.feet: 0 tucked, 1 dangling, 2 thrust forward) and where the talons are. */
   feet: number; foot: [number, number];
   /** The near wing lowered and the far wing raised by this much flap (Pose.wingTilt): a teeter, or wings held out to either side. */
@@ -211,7 +213,7 @@ export class Tracer implements BirdTrace {
       crest: r2(p.crest), tailAngle: r2(p.tailAngle), tailFan: r2(p.tailFan), tailSway: r2(p.tailSway), beakOpen: r2(p.beakOpen),
       carry: p.carry ?? null, underfoot: p.underfoot, bill: [r2(bill.x), r2(bill.y)],
       tongue: r2(p.tongue * (bird.look.tongueReach ?? 0) * (bird.size / bird.look.length)), tongueSide: r2(p.tongueSide), jaw: r2(p.jaw),
-      sweep: r2(p.sweep), feet: r2(p.feet), foot: [r2(foot.x), r2(foot.y)], throat: r2(p.throat), wingTilt: r2(p.wingTilt), wingTip: p.wings === 'open' ? [r2(bird.wingTip().x), r2(bird.wingTip().y)] : null, epaulet: r2(p.epaulet), puff: r2(p.puff), wingAcross: r2(p.wingAcross), drape: r2(p.drape), speech: p.speech, eyeShut: r2(p.eyeShut), cover: r2(p.cover), legUp: r2(p.legUp), leaves: r2(p.leaves), hunch: r2(p.hunch), heave: r2(p.heave), swell: r2(bird.world.swell(x)), crown: r2(bird.headPoint().y + bird.headPoint().r), keel: r2(bird.pos.y + bird.frame.cy - bird.frame.b), kicks: bird.tippedFeet?.map((f) => r2(f.y)) ?? null, eggs: bird.world.particles.filter((q) => q.kind === 'egg').map((q) => r2(q.x)), bank: r2(p.bank), wash: bird.world.surf > 0 ? r2(bird.world.wash) : null,
+      sweep: r2(p.sweep), feet: r2(p.feet), foot: [r2(foot.x), r2(foot.y)], throat: r2(p.throat), murk: r2(p.murk), wingTilt: r2(p.wingTilt), wingTip: p.wings === 'open' ? [r2(bird.wingTip().x), r2(bird.wingTip().y)] : null, epaulet: r2(p.epaulet), puff: r2(p.puff), wingAcross: r2(p.wingAcross), drape: r2(p.drape), speech: p.speech, eyeShut: r2(p.eyeShut), cover: r2(p.cover), legUp: r2(p.legUp), leaves: r2(p.leaves), hunch: r2(p.hunch), heave: r2(p.heave), swell: r2(bird.world.swell(x)), crown: r2(bird.headPoint().y + bird.headPoint().r), keel: r2(bird.pos.y + bird.frame.cy - bird.frame.b), kicks: bird.tippedFeet?.map((f) => r2(f.y)) ?? null, eggs: bird.world.particles.filter((q) => q.kind === 'egg').map((q) => r2(q.x)), bank: r2(p.bank), wash: bird.world.surf > 0 ? r2(bird.world.wash) : null,
       splash: r2(Math.max(0, ...bird.world.particles.filter((q) => q.kind === 'splash').map((q) => q.y))),
       prey: at ? [r2(at.x), r2(at.y)] : null, preyScale: at ? r2(at.scale ?? 1) : 0,
       leaping: bird.world.particles.filter((q) => q.kind === 'fish').length,

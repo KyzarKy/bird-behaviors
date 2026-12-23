@@ -226,6 +226,9 @@ export interface Look {
   eyeLine?: string;
   /** A patch on the side of the head, behind and below the eye. */
   cheek?: string;
+  /** A large pale patch from the bill back over the cheek, below the eye, and a line across it (a Ruddy Duck's). */
+  cheekPatch?: string;
+  cheekLine?: string;
   /** A broad mask over the eye and cheek, from the bill to the back of the head (a yellowthroat's), and the pale border along its top. */
   mask?: string;
   maskEdge?: string;

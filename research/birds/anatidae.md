@@ -290,6 +290,16 @@ Best source: Clark & Brennan 2024, high-speed video of captive drakes [CB].
 - Verdict: right on tail, bill, breast; "boil up around him" overstates (froth at the breast, late in the display); the croak and speed are missing; the season is unsupported.
 - Proposed wording: "Close beside a hen, the drake cocks his tail over his back, swells his neck and drums his bill on his breast, eight or nine blows in a second, faster and faster until the water froths, and ends with a low croak. A spring display."
 
+### Read in the browser (All About Birds, 2026-12-22)
+[AAB-RU] https://www.allaboutbirds.org/guide/Ruddy_Duck/lifehistory (first 3800 characters)
+- Winters on fresh water, brackish bays and tidal estuaries. Dives to the bottom of shallow water and strains mouthfuls of mud through the bill for midge larvae and other invertebrates; seldom strains the surface. Swims or dives from danger rather than flying; fast but clumsy in the air.
+- Courtship: tail straight up, bill beaten on the inflated neck, bubbles in the water, a belch-like call at the end. Pairs form only on the breeding grounds. Nothing on the tail at the dive or on splash.
+
+### Plumage and predators (read 2026-12-22)
+- Winter drake: mottled gray, gray bill, "markings on the head are similar to those of breeding plumage" (dark cap, large white cheek patch). Hen: a "dark, horizontal line that bisects her white cheek" [BW-D]; "pale cheeks" "crossed by smeary dark line" [AU-D].
+- Tail "held erect or horizontal to the water" [ADW-D].
+- Predators of adults: Red-tailed Hawk, Great Horned Owl, red fox, mink, possibly Swainson's Hawk. Escapes them by sinking below the surface [ADW-D].
+
 ## For the browser (all but the Hooded Merganser, 2026-12-22)
 All About Birds, Macaulay and every page marked LEAD:
 - Mallard: grunt-whistle timing, https://www.allaboutbirds.org/news/what-to-watch-for-duck-courtship-video/ ; hen's part, flock size, https://www.allaboutbirds.org/guide/Mallard/lifehistory ; first wingbeat, https://www.startribune.com/how-ducks-get-cleared-for-takeoff/600196833

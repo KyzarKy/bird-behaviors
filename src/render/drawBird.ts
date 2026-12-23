@@ -491,6 +491,22 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
     ctx.restore();
   }
   if (k.cheek) shape(ctx, k.cheek, () => ctx.ellipse(-hr * 0.35, -hr * 0.2, hr * 0.36, hr * 0.46, 0, 0, TAU), false);
+  if (k.cheekPatch) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, hr, 0, TAU);
+    ctx.clip();
+    shape(ctx, k.cheekPatch, () => ctx.ellipse(hr * 0.05, -hr * 0.36, hr * 0.92, hr * 0.44, -0.05, 0, TAU), false);
+    if (k.cheekLine) {
+      ctx.strokeStyle = k.cheekLine;
+      ctx.lineWidth = hr * 0.2;
+      ctx.beginPath();
+      ctx.moveTo(hr * 0.95, -hr * 0.22);
+      ctx.lineTo(-hr * 0.85, -hr * 0.38);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   if (k.mask) {
     ctx.save();
     ctx.beginPath();
@@ -828,6 +844,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.arc(head.x - p.facing * L * 0.07, head.y - L * 0.06 - bird.depth, L * (1 - p.cover), 0, TAU);
     ctx.clip();
   }
+  if (p.murk) ctx.globalAlpha *= 1 - 0.9 * p.murk;
   ctx.translate(bird.pos.x, bird.pos.y + lift - bird.depth);
   ctx.rotate(p.rotation);
   ctx.scale(p.facing, 1);
@@ -922,7 +939,8 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.save();
     ctx.lineCap = 'round';
     for (const side of [-1, 1]) {
-      const swing = side * p.stride * 0.6 - 0.55;
+      // Together, one foot just shows past the other.
+      const swing = (bird.kicksTogether ? 1 : side) * p.stride * 0.6 - 0.55 + (bird.kicksTogether ? 0.12 * side : 0);
       const hx0 = -a * 0.7;
       const hy0 = -b * 0.45;
       const fx = hx0 - Math.cos(swing) * L * 0.23;
@@ -1043,10 +1061,13 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   // Neck and head. The neck angle is in the bird's frame, so the head stays level when the body tips.
   const nx = a * 0.7;
   const ny = b * 0.3;
+  // Neck and breast swollen in a display, bulging forward over the water.
+  const swollen = k.pouch || k.throat ? 0 : p.throat || 0;
+  if (swollen > 0) shape(ctx, k.breast ?? k.body, () => ctx.ellipse(a * (0.62 + 0.3 * swollen), b * (0.2 + 0.2 * swollen), b * (0.5 + 0.3 * swollen), b * (0.55 + 0.4 * swollen), 0, 0, TAU));
   ctx.save();
   // An owl's is the color of its back: in the head's, its round end shows as a second head when the first bobs down.
   ctx.strokeStyle = k.neck ?? (k.neckLength > 0.25 || k.frontEyes ? k.body : k.head);
-  ctx.lineWidth = hr * 1.5;
+  ctx.lineWidth = hr * (1.5 + swollen);
   ctx.beginPath();
   ctx.moveTo(nx, ny);
   const [dx, dy, bow] = [hx - nx, hy - ny, 0.6 * p.neckCurve];
