@@ -167,6 +167,8 @@ export interface Look {
   frontEyes?: boolean;
   /** Multiple of head diameter. */
   beakLength: number;
+  /** What it holds in its bill, drawn this many times the usual size for a bird its length (1 if unset): a shrike takes big prey. */
+  itemScale?: number;
   /** How far the tongue reaches past the bill tip, in meters, from a source (`Pose.tongue` 1 is this far). */
   tongueReach?: number;
   /** Colour of the inside of the mouth, shown in the gape when the bill opens (a guillemot's scarlet). Unset: not drawn. */
@@ -181,7 +183,7 @@ export interface Look {
   pouch?: string;
   /** Size of a fish held in the bill, as a multiple of the usual 0.38 of the bird's length; the fish it chases is drawn as big. */
   catchSize?: number;
-  beakShape: 'cone' | 'stout' | 'thin' | 'needle' | 'dagger' | 'hook' | 'chisel';
+  beakShape: 'cone' | 'stout' | 'thin' | 'needle' | 'dagger' | 'hook' | 'chisel' | 'crossed';
   /** 'plumes' is a short pointed tail with its long middle feathers drawn out to a thin point (a Long-tailed Duck drake's). */
   tailShape: 'square' | 'fan' | 'pointed' | 'forked' | 'plumes';
   /** Resting tail angle above horizontal, radians. */

@@ -9,7 +9,7 @@
  * zero for several months, and the winter visitors are zero all summer.
  */
 import { clamp, rand } from '../core/Bird';
-import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants, Vec } from '../core/traits';
+import type { BehaviorTable, Ecology, FlightProfile, Item, Look, Script, Taxon, Variants, Vec } from '../core/traits';
 import { Phasianidae } from './galliformes';
 import { AmericanCrow, Passerellidae, Passeriformes, Tyrannidae, Turdidae } from './passeriformes';
 import { Buteo, Strigidae } from './raptors';
@@ -497,21 +497,21 @@ export abstract class Laniidae extends Passeriformes {
     note: 'Songbirds that hunt like small hawks: a hooked, toothed bill and a hunter’s patience. The feet are too weak to hold prey, so the catch is jammed onto a thorn or barbed wire and torn up there.',
   };
 
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 10, flapRate: 10, flapDuty: 0.65, cyclePeriod: 0.6 };
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 10, hover: 0.3, flapRate: 10, flapDuty: 0.65, cyclePeriod: 0.6 };
   static override ecology: Partial<Ecology> = { perches: ['shrub', 'treetop', 'post'], posture: 0.5 };
-  static override look: Partial<Look> = { build: 0.65, headSize: 1.1, beakShape: 'hook', beakLength: 0.5, tailLength: 0.7 };
+  static override look: Partial<Look> = { build: 0.65, headSize: 1.1, beakShape: 'hook', beakLength: 0.5, tailLength: 0.7, itemScale: 1.6 };
 
   static override behaviors: BehaviorTable<Laniidae> = {
     forage: {
       eats: 'voles',
       label: 'Hunt from a high perch',
-      cue: 'Sits bolt upright on the very top of a shrub, post or snag and scans the ground for voles. Then a low swoop, a catch, and a climb back to a perch. A kestrel hovers to hunt; a shrike waits.',
+      cue: 'Sits in the open on the top of a tree, shrub or post and scans the ground for voles. It flies straight down onto one, sometimes hovering over it first, kills it with a bite to the neck and a shake of its head, and carries it off to wedge in a fork of twigs.',
     },
     impale: {
       eats: 'grassBugs',
       label: 'Impale prey on a thorn',
       feeding: true,
-      cue: 'Carries its catch (a vole, a small bird, or early and late in the season a grasshopper) to a thorn, a twig fork or a splinter on a fence post and jams it on, then tears off pieces. Impaled prey left on a thorn or a wire fence is the sign of a shrike.',
+      cue: 'Sticks its catch (a vole, a small bird, or a large insect such as a grasshopper) on a thorn or a barb of wire, or wedges it in a fork of twigs, because its feet are too weak to hold it. Then it tears off pieces with its hooked bill, and often leaves the rest there and comes back to it later.',
     },
   };
 
@@ -519,43 +519,70 @@ export abstract class Laniidae extends Passeriformes {
     return this.perchHunt();
   }
 
+  /** A vole is only a dark, shapeless bundle from the moment it is caught (CLAUDE.md, carrion). */
+  protected override hold(item: Item | null, seconds?: number, underfoot?: boolean) {
+    super.hold(item === 'vole' ? 'prey' : item, seconds, underfoot);
+  }
+
+  /** From the top of a tall tree straight down onto a vole, then from the shrub, hovering over the next one first [AAB]. */
   *perchHunt(): Script {
-    yield* this.toPerch(['shrub', 'treetop', 'post'], 'any');
-    const perch = { ...this.pos };
-    yield* this.lookAround(2);
-    yield* this.poseTo({ head: -0.5, neck: 0.8 }, 0.2);
-    yield* this.wait(0.6);
-    yield* this.strikeAt(this.preySpot(this.groundSpot(perch.x + (perch.x < 50 ? 1 : -1) * 9, 2)), { land: true, speed: 1.2, hold: Infinity });
-    yield* this.peck(2, 1.2);
-    yield* this.flyTo(perch);
+    for (const hover of [false, true]) {
+      if (!hover) yield* this.toLookout();
+      yield* this.lookAround(1.8);
+      const spot = this.preySpot(this.groundSpot(this.pos.x + this.inward * 9, 2));
+      this.pose.facing = spot.x > this.pos.x ? 1 : -1;
+      yield* this.poseTo({ head: -0.6, neck: 0.8 }, 0.2);
+      yield* this.wait(0.5);
+      if (hover) {
+        yield* this.flyTo({ x: spot.x, y: 7 }, { land: false });
+        yield* this.hoverFor(1, { aim: -1 });
+      }
+      yield* this.strikeAt(spot, { land: true, speed: 1.4, hold: Infinity });
+      yield* this.killBite();
+      // Up onto the shrub beside a forked twig, to push it down into the fork, where it stays.
+      const top = this.findPerch(['shrub'], 'near');
+      const fork = this.world.habitat.forks?.[hover ? 1 : 0];
+      if (!top || !fork) return yield* this.relax();
+      const off = (q: Vec) => Math.abs(q.x - (fork.x - this.size * 0.5));
+      yield* this.flyOver(this.world.seatsOn({ ...top, kind: 'shrub' }, this.size * 0.2).reduce((a, b) => (off(b) < off(a) ? b : a)));
+      yield* this.fixCatch({ x: fork.x, y: fork.y + this.size * 0.17 });
+      yield* this.wait(0.5);
+      yield* this.flyTo(top);
+    }
+    yield* this.lookAround(0.8);
     yield* this.relax();
   }
 
+  /** The bare top of a tall tree: not one whose crown, drawn in front of the birds, would hide the drop from it. */
+  private *toLookout(): Script {
+    const { perches, foliage } = this.world.habitat;
+    const tops = perches.filter((q) => q.kind === 'treetop' && this.inBox(q) && !foliage.some((c) => c.front && Math.abs(c.x - q.x) < c.r));
+    if (tops.length) yield* this.flyOver(tops[0]);
+    else yield* this.toPerch(['treetop', 'shrub', 'post'], 'any');
+  }
+
   *impale(): Script {
-    // Drops from a perch onto a grasshopper in the grass.
-    yield* this.toPerch(['post', 'shrub', 'treetop'], 'any');
+    const { thorn } = this.world.habitat;
+    // Drops from a lookout onto a grasshopper in the grass.
+    yield* this.toLookout();
     yield* this.lookAround(1.2);
-    yield* this.strikeAt(this.preySpot(this.groundSpot(this.pos.x + this.inward * 9, 2)), { land: true, speed: 1.2, hold: Infinity });
-    // Up to a fence post or the shrub, to jam it onto a splinter or a twig fork.
-    const spike = this.findPerch(['post'], 'near') ?? this.findPerch(['shrub'], 'near');
-    if (!spike) return;
-    const item = this.pose.carry;
-    yield* this.flyTo(spike);
-    const rest = this.restingPose();
-    // On a splinter on the side of the post, just under the top, or in a fork of the shrub's twigs.
-    const post = this.world.habitat.props.find((q) => q.kind === 'post' && Math.abs(q.x - spike.x) < q.w);
-    const at = post ? { x: spike.x + this.pose.facing * (post.w / 2 + 0.1), y: spike.y - 0.5 } : { x: spike.x + this.pose.facing * 0.4, y: spike.y };
-    for (let i = 0; i < 3; i++) {
-      yield* this.poseTo({ pitch: rest.pitch - 0.3, head: -0.9, neck: 0.3 }, 0.08);
-      yield* this.poseTo({ pitch: rest.pitch, head: -0.2, neck: 0.9 }, 0.1);
-    }
-    this.hold(null);
-    // The grasshopper stays stuck there while it tears at it.
-    const stuck = item && this.world.emit(item, at.x, at.y, { gravity: 0, floor: at.y, life: 8, by: this });
+    yield* this.strikeAt(this.preySpot(this.groundSpot(this.pos.x + this.inward * 9, 2)), { land: true, speed: 1.4, hold: Infinity });
+    yield* this.wait(0.3);
+    const perch = this.findPerch(['shrub'], 'near');
+    if (!thorn || !perch) return yield* this.relax();
+    yield* this.flyOver(perch);
+    const stuck = yield* this.fixCatch(thorn);
+    if (!stuck) return;
     yield* this.wait(0.4);
-    yield* this.peck(3, 1, false);
+    yield* this.tearAt(stuck, 2, 0.6);
+    // Off to its lookout with the rest left hanging, and back to finish it.
+    yield* this.toLookout();
+    yield* this.lookAround(1.5);
+    yield* this.flyOver(perch);
+    this.pose.facing = thorn.x > this.pos.x ? 1 : -1;
+    yield* this.tearAt(stuck, 2, 0);
+    yield* this.lookAround(0.6);
     yield* this.relax();
-    if (stuck) stuck.life = 0;
   }
 }
 
@@ -575,13 +602,13 @@ export class NorthernShrike extends Lanius {
     rank: 'species',
     name: 'Lanius borealis',
     common: 'Northern Shrike',
-    note: 'Pale gray above, finely barred below, with a black mask that does not reach over the bill and a white wing patch. A scarce winter visitor to open fields and brush at Gardiner and the Miller Peninsula, from October to March.',
+    note: 'Pale gray above, faintly barred with gray below, with a narrow black mask, thinnest in front of the eye, and white patches in black wings. A scarce winter visitor to open fields and brush at Gardiner and the Miller Peninsula, from late October to mid-April.',
   };
 
   static override ecology: Partial<Ecology> = {
     call: 'shek-shek (a harsh, grating scold)',
     song: 'a jumbled warble of squeaks and whistles, often mimicking other birds',
-    presence: [1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1],
+    presence: [1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1],
   };
 
   static override look: Partial<Look> = {

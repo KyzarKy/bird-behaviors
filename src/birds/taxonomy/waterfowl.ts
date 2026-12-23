@@ -5,8 +5,8 @@
  * numbers, so a teal and a swan upend by the same code and look nothing alike.
  */
 import { Bird, clamp, LANE, rand } from '../core/Bird';
-import { LEDGE, reefTop } from '../core/food';
 import type { Prey } from '../core/World';
+import { LEDGE, reefTop } from '../core/food';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants, Vec } from '../core/traits';
 
 type Feeding = 'dabble' | 'dive' | 'graze';
@@ -198,7 +198,7 @@ export abstract class Anatidae extends Anseriformes {
     const last = dest.x < 50 ? [{ x: 24, y: 6 }] : [{ x: 24, y: 32 }, { x: 80, y: 6 }];
     // The turn runs through the flock front to back, so that at no moment most of them are edge-on; quicker in a fast
     // flier, which would otherwise fold up on itself.
-    yield* this.wheelThrough([away, { x: 78, y: 37 }, ...last], { speed: 0.75, spread: this.airSpread, ripple: 0.045 * this.airSpread.x * Math.min(1, 16 / this.flight.cruiseSpeed), joins: { at, from, rank } });
+    yield* this.wheelThrough([away, { x: 78, y: 37 }, ...last], { speed: 0.75, spread: this.airSpread, ripple: 0.045 * this.airSpread.x * Math.min(1, 16 / this.flight.cruiseSpeed), joins: { at, from, rank }, levels: runs });
     if (planned) f.depart();
     yield* this.flyTo(dest, { ease: true });
     yield* this.relax();
@@ -1270,7 +1270,7 @@ export abstract class Mergus extends Anatidae {
   protected override *diveBout(): Script {
     yield* this.toWater();
     for (let i = 0; i < this.diveCount; i++) {
-      yield* this.swimPeering(this.chaseDir(), SNORKEL, [1.8, 2.4]);
+      yield* this.swimPeering(this.chaseDir(), SNORKEL, [1.8, 2.4], [5, 7]);
       yield* this.dashAfterFish();
     }
   }
