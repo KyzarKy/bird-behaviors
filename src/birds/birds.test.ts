@@ -198,6 +198,29 @@ describe('regressions', () => {
     expect(bird.pos.x).toBeLessThanOrEqual(99);
   });
 
+  // A diving duck at the water's edge swims out to have room for its run. It used to stop short beside a flockmate, at
+  // times not moving at all, and a run of no length left it with no place (NaN): gone from the scene, its turn never over.
+  it('a duck boxed in by its flock at the edge of the water still has its whole run', () =>
+    seeded(23, () => {
+      const cls = SPECIES.find((c) => c.taxon.common === 'Hooded Merganser')!;
+      for (let run = 0; run < 40; run++) {
+        const f = new Flock(make(cls, 'beach'));
+        f.grow();
+        const edge = f.lead.world.swimRange()![0];
+        f.birds.forEach((b, i) => (b.pos = { x: edge + (i * 8) / f.birds.length, y: 0 }));
+        const duck = f.lead;
+        duck.perform('takeoffRun');
+        const ran: number[] = [];
+        for (let i = 0; i < 30 * 10 && !duck.airborne; i++) {
+          duck.update(1 / 30);
+          if (duck.pose.patter > 0) ran.push(duck.pos.x);
+        }
+        for (let i = 0; i < 30; i++) duck.update(1 / 30);
+        expect(Number.isFinite(duck.pos.x), 'still somewhere').toBe(true);
+        expect(ran[0] - ran[ran.length - 1], 'units it runs').toBeGreaterThan(3);
+      }
+    }));
+
   // From a piling the run-up used to be placed back over the beach, and the turn toward the water went through the sand.
   for (const post of HABITATS.beach.perches.filter((p) => p.kind === 'post')) {
     it(`Bald Eagle fishing from the piling at x=${post.x} never hits the beach`, () => {
@@ -1518,6 +1541,22 @@ describe('flock mode reaches every behavior', () => {
 
   // Only just out of reach: on some seeds a flock gets to it, on others not, so it may be on the list or off it.
   const BORDERLINE = 'Greater Yellowlegs (beach): forage';
+
+  // One hidden animal can show anywhere along its food's site, so a flock's room has to take in all of it. A room with
+  // part of the minnows in it counted as at them, and about half of the flocks never moved over to fish.
+  it('a flock with part of a hidden food in its room moves over to take in all of it', () => {
+    for (let seed = 1; seed <= 8; seed++)
+      seeded(seed, () => {
+        const f = new Flock(make(SPECIES.find((c) => c.taxon.common === 'Hooded Merganser')!, 'beach'));
+        f.grow();
+        let fished = false;
+        for (let i = 0; i < 30 * 60 * 20 && !fished; i++) {
+          f.update(1 / 30);
+          fished = f.birds.some((b) => b.current === 'forage');
+        }
+        expect(fished, 'some bird goes fishing within 20 minutes').toBe(true);
+      });
+  });
 
   // Five flocks each, started wherever the species starts: a behavior that comes up in any of them is in reach.
   it('every behavior of its own comes up in a flock in auto mode', () => {
