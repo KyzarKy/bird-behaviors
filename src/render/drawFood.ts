@@ -140,6 +140,37 @@ const BACK: Record<FoodKind, Draw> = {
       ctx.restore();
     }
   },
+  mud(ctx, f, world) {
+    // A soft dark layer along the bottom, thinning out at either end, with pale-ended red larvae and seeds in it.
+    const [lo, hi] = [f.site.x[0] - 2, f.site.x[1] + 2];
+    ctx.fillStyle = '#5d5140';
+    ctx.beginPath();
+    ctx.moveTo(lo, world.floorY(lo));
+    ctx.quadraticCurveTo(lo + 1, world.floorY(lo + 1) + 0.35, lo + 3, world.floorY(lo + 3) + 0.25);
+    ctx.lineTo(hi - 3, world.floorY(hi - 3) + 0.25);
+    ctx.quadraticCurveTo(hi - 1, world.floorY(hi - 1) + 0.3, hi, world.floorY(hi));
+    ctx.lineTo(hi, world.floorY(hi) - 0.9);
+    ctx.lineTo(lo + 1, world.floorY(lo + 1) - 0.9);
+    ctx.closePath();
+    ctx.fill();
+    for (const u of f.units) {
+      if (u.gone) continue;
+      if (u.item === 'seed') {
+        ctx.save();
+        ctx.translate(u.x, u.y);
+        oval(ctx, '#d9c48a', 0.2, 0.13);
+        ctx.restore();
+        continue;
+      }
+      ctx.strokeStyle = '#d0563c';
+      ctx.lineWidth = 0.14;
+      ctx.beginPath();
+      ctx.moveTo(u.x - 0.32, u.y);
+      ctx.quadraticCurveTo(u.x - 0.1, u.y + 0.3, u.x + 0.05, u.y);
+      ctx.quadraticCurveTo(u.x + 0.2, u.y - 0.25, u.x + 0.35, u.y + 0.08);
+      ctx.stroke();
+    }
+  },
   // The mussel bed on the bottom of the shallows, for the diving ducks.
   shellfish: (ctx, f) =>
     units(ctx, f, (r) => {

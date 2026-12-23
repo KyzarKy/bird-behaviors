@@ -180,6 +180,30 @@ export interface Hole extends Vec {
   ground?: number;
 }
 
+/**
+ * A pouch nest hanging from a twig at x, `y`, `w` wide and `h` deep when finished. It fills in from fibers wound round
+ * the twig (`grown` 0) to the whole pouch (1). Its builder leaves it behind: it stays until `until` (World.time), like a Scrape.
+ */
+export interface HangingNest extends Vec {
+  w: number;
+  h: number;
+  grown: number;
+  /** The twig's rise per unit of x, and the fiber wound round it: `loops` turns so far (part of one while it goes round), the first at `tip`, each `pitch` farther along in x. */
+  slope: number;
+  tip: Vec;
+  pitch: number;
+  loops: number;
+  /** How far it swings to either side, radians, easing toward `swingTo`. */
+  swing: number;
+  swingTo: number;
+  /** The fiber being worked in: where it comes out of the nest or the coil, the weaver's bill, and how much is left hanging from the bill. */
+  strand: { from: Vec; to: Vec; left: number } | null;
+  until: number;
+  weaver: Bird;
+  /** The bird whose behavior this is: the weaver, or the mate she joined. */
+  by: Bird;
+}
+
 /** A shallow hollow a bird has dug in bare soil, `w` across, `deep` 0 untouched .. 1 finished. It stays after the bird has gone, until `until` (World.time). */
 export interface Scrape {
   x: number;
@@ -209,6 +233,7 @@ export class World {
   chased: Prey[] = [];
   holes: Hole[] = [];
   scrapes: Scrape[] = [];
+  nests: HangingNest[] = [];
   /** Birds feeding right now. While any is, no peeks start, so none shows beside the animal one is after. */
   feeders = new Set<Bird>();
   /** Birds working the wave edge: while any is, waves run up the beach. Drawn only; the waterline birds wade from stays put. The number is how high it wants the waves over the reef (1 the usual). */
@@ -316,6 +341,8 @@ export class World {
     this.chased = this.chased.filter((q) => !mine(q.by));
     this.holes = this.holes.filter((h) => !mine(h.by));
     if (!by) this.scrapes = [];
+    if (!by) this.nests = [];
+    for (const n of this.nests) if (mine(n.by) && n.until === Infinity) Object.assign(n, { strand: null, until: this.time + 45 });
     // A shell, fish or grasshopper the behavior put down goes with it, and chips it left lying; dust and splashes play out.
     this.particles = this.particles.filter((p) => (isDebris(p.kind) && !p.by) || !mine(p.by));
     if (this.peek?.held && !this.feeding) this.peek = null;
@@ -349,6 +376,8 @@ export class World {
     // The wave breaks on the seaward end of the ledge.
     if (this.surf > 0.5 && crest > LEDGE[1] - 1 && this.crest <= LEDGE[1] - 1 && this.site('reef')) this.spout(LEDGE[1] - 1, 4 * this.seas, 45 * this.seas, 5 * this.seas);
     this.scrapes = this.scrapes.filter((s) => s.until > this.time);
+    this.nests = this.nests.filter((n) => n.until > this.time);
+    for (const n of this.nests) n.swing += (n.swingTo - n.swing) * Math.min(1, 2 * dt);
     for (const f of this.food) {
       f.away = Math.max(0, Math.min(1, f.away + (f.flushed ? dt / (f.side ? 1.6 : 1.2) : -dt / 2)));
       // Out of the frame it changes places at once.
@@ -414,6 +443,14 @@ export class World {
     const hole = { x, y, w, h, by, ground };
     this.holes.push(hole);
     return hole;
+  }
+
+  /** Start a pouch nest at the end `tip` of a twig that runs the way `along` (1 right) and rises by `slope`, `w` wide and `h` deep once finished: wind it on with `loops`, build it with `grown`. An older nest there goes. */
+  hangNest(tip: Vec, along: 1 | -1, slope: number, w: number, h: number, weaver: Bird, by = weaver): HangingNest {
+    const x = tip.x + along * w * 0.42;
+    const nest: HangingNest = { x, y: tip.y + slope * (x - tip.x), w, h, grown: 0, slope, tip: { x: tip.x + along * 0.15, y: tip.y + slope * along * 0.15 }, pitch: along * w * 0.11, loops: 0, swing: 0, swingTo: 0.04, strand: null, until: Infinity, weaver, by };
+    this.nests = [nest];
+    return nest;
   }
 
   /** Start a hollow in the ground at x, `w` across; deepen it by raising its `deep`. It lasts well past the behavior that dug it. */

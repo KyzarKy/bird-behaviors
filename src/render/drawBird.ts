@@ -107,6 +107,15 @@ const ITEMS: Record<Item, (ctx: Ctx, s: number) => void> = {
     }
     ctx.stroke();
   },
+  fiber(ctx, s) {
+    ctx.strokeStyle = '#d9cb9f';
+    ctx.lineWidth = s * 0.02;
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.03, -s * 0.55);
+    ctx.quadraticCurveTo(-s * 0.09, -s * 0.2, 0, 0);
+    ctx.quadraticCurveTo(s * 0.08, -s * 0.25, s * 0.03, -s * 0.75);
+    ctx.stroke();
+  },
   weed(ctx, s) {
     ctx.strokeStyle = '#3f6b3a';
     ctx.lineWidth = s * 0.018;
@@ -482,6 +491,22 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
     ctx.restore();
   }
   if (k.cheek) shape(ctx, k.cheek, () => ctx.ellipse(-hr * 0.35, -hr * 0.2, hr * 0.36, hr * 0.46, 0, 0, TAU), false);
+  if (k.cheekPatch) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, hr, 0, TAU);
+    ctx.clip();
+    shape(ctx, k.cheekPatch, () => ctx.ellipse(hr * 0.05, -hr * 0.36, hr * 0.92, hr * 0.44, -0.05, 0, TAU), false);
+    if (k.cheekLine) {
+      ctx.strokeStyle = k.cheekLine;
+      ctx.lineWidth = hr * 0.2;
+      ctx.beginPath();
+      ctx.moveTo(hr * 0.95, -hr * 0.22);
+      ctx.lineTo(-hr * 0.85, -hr * 0.38);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   if (k.mask) {
     ctx.save();
     ctx.beginPath();
@@ -819,10 +844,22 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.arc(head.x - p.facing * L * 0.07, head.y - L * 0.06 - bird.depth, L * (1 - p.cover), 0, TAU);
     ctx.clip();
   }
+  if (p.murk) ctx.globalAlpha *= 1 - 0.9 * p.murk;
   ctx.translate(bird.pos.x, bird.pos.y + lift - bird.depth);
   ctx.rotate(p.rotation);
-  ctx.scale(p.facing, 1);
+  const s = 1 + 0.2 * p.near;
+  ctx.scale(p.facing * s, s);
   ctx.lineCap = ctx.lineJoin = 'round';
+  // Turned toward or away from us (Pose.yaw) the bird is foreshortened, but its body and head stay as round as they are deep.
+  if (p.yaw) {
+    const c = Math.cos(p.yaw);
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = L * 0.012;
+    shape(ctx, k.body, () => ctx.arc(0, cy, b, 0, TAU));
+    if (p.throat && k.neck) shape(ctx, k.neck, () => ctx.arc((hx * 0.7 * cos - hy * 0.5 * sin) * c, cy + hx * 0.7 * sin + hy * 0.5 * cos, b * 0.72 * p.throat, 0, TAU));
+    shape(ctx, k.head, () => ctx.arc((hx * cos - hy * sin) * c, cy + hx * sin + hy * cos, hr, 0, TAU));
+    ctx.scale(c || 0.01, 1);
+  }
 
   if (lift > 0) {
     // From under the belly, or the more upright the body, from its lower end.
@@ -908,12 +945,17 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   const plank = bird.flight.fromBelow && bird.airborne ? PLANK * clamp(-tilt / bird.flight.fromBelow, 0, 1) * clamp(1 - Math.abs(p.flap) / 0.4, 0, 1) : 0;
   const slant = () => ctx.transform(1, 0, -plank, 1, plank * b * 0.25, 0);
 
+  // Past straight up (a pigeon's clap) the wings lean together over the back, one from either side, and their tips strike.
+  const meet = clamp((p.flap - 1) / 0.3, 0, 1) * a * 0.65;
+  const lean = (side: 1 | -1) => ctx.transform(1, 0, (-side * meet) / span, 1, side * meet * (1 + (b * 0.25) / span), 0);
+
   // Feet kick behind the body as it swims under water (held still by a bird that only flies there).
   if (bird.submerged) {
     ctx.save();
     ctx.lineCap = 'round';
     for (const side of [-1, 1]) {
-      const swing = side * p.stride * 0.6 - 0.55;
+      // Together, one foot just shows past the other.
+      const swing = (bird.kicksTogether ? 1 : side) * p.stride * 0.6 - 0.55 + (bird.kicksTogether ? 0.12 * side : 0);
       const hx0 = -a * 0.7;
       const hy0 = -b * 0.45;
       const fx = hx0 - Math.cos(swing) * L * 0.23;
@@ -975,6 +1017,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.save();
     ctx.translate(a * 0.12, 0);
     slant();
+    if (meet) lean(1);
     // Seen through the air a far wing is paler; set level it is as dark as the near one, so the two read as one plank.
     ctx.globalAlpha = plank ? 1 : 0.8;
     if (k.wingShape === 'angled' || k.wingShape === 'kinked') drawAngledWing(ctx, p.bank < 0 ? k.wing : (k.underwing ?? k.wing), a, b, span, p.flap + tilt, p.sweep, k.wingBar, k.wingShape === 'kinked');
@@ -1034,10 +1077,13 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   // Neck and head. The neck angle is in the bird's frame, so the head stays level when the body tips.
   const nx = a * 0.7;
   const ny = b * 0.3;
+  // Neck and breast swollen in a display, bulging forward over the water.
+  const swollen = k.pouch || k.throat || k.crop ? 0 : p.throat || 0;
+  if (swollen > 0) shape(ctx, k.breast ?? k.body, () => ctx.ellipse(a * (0.62 + 0.3 * swollen), b * (0.2 + 0.2 * swollen), b * (0.5 + 0.3 * swollen), b * (0.55 + 0.4 * swollen), 0, 0, TAU));
   ctx.save();
   // An owl's is the color of its back: in the head's, its round end shows as a second head when the first bobs down.
   ctx.strokeStyle = k.neck ?? (k.neckLength > 0.25 || k.frontEyes ? k.body : k.head);
-  ctx.lineWidth = hr * 1.5;
+  ctx.lineWidth = hr * (1.5 + swollen);
   ctx.beginPath();
   ctx.moveTo(nx, ny);
   const [dx, dy, bow] = [hx - nx, hy - ny, 0.6 * p.neckCurve];
@@ -1045,6 +1091,13 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   else ctx.lineTo(hx, hy);
   ctx.stroke();
   ctx.restore();
+  // The throat puffed out: a round bulge from the breast to the chin, in the neck's color.
+  if (p.throat && k.crop) {
+    // Out in front of the neck, not behind it, whichever way the neck points.
+    const up = Math.atan2(hy - ny, hx - nx);
+    const [out, down] = [hr * 0.8 * p.throat, hr * 0.25 * p.throat];
+    shape(ctx, k.neck ?? k.head, () => ctx.ellipse((nx + hx) / 2 + out * Math.sin(up) - down * Math.cos(up), (ny + hy) / 2 - out * Math.cos(up) - down * Math.sin(up), hr * (0.75 + 0.4 * p.throat), Math.hypot(hx - nx, hy - ny) * 0.5 + hr * 0.6 * p.throat, up - Math.PI / 2, 0, TAU));
+  }
 
   ctx.save();
   ctx.translate(hx, hy);
@@ -1078,6 +1131,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     // Banked to show its underside, the near wing does too.
     ctx.save();
     slant();
+    if (meet) lean(-1);
     if (p.bank < 1) drawWing(ctx, k.wing, a, b, span, p.flap - tilt, p.sweep, k.wingShape === 'pointed', k.flightFeathers, k.wingStripe, p.wingBend);
     ctx.globalAlpha *= Math.min(1, p.bank);
     if (p.bank > 0) drawWing(ctx, k.underwing ?? k.belly, a, b, span, p.flap - tilt, p.sweep, k.wingShape === 'pointed', k.flightFeathers);

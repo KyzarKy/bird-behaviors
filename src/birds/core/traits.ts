@@ -39,6 +39,8 @@ export type Item =
   | 'berry'
   | 'cone'
   | 'grass'
+  /** A long, dry plant fiber for a nest. */
+  | 'fiber'
   | 'weed'
   | 'vole'
   /** A small bird, drawn only as a vague dark shape. */
@@ -116,7 +118,7 @@ export interface Ecology {
   /** For a hopper, the length and height of one hop in body lengths. Unset: a short one, 0.45 by 0.12. */
   hop?: [number, number];
   /** Pigeon-style head thrust while walking. */
-  headBob: boolean;
+  headBob: boolean | number;
   /** How far the tail is pumped down and up, in radians either way, all the while it is on the ground (see Bird.wagTail): pipits and wagtails. Unset: it isn't. */
   tailWag?: number;
   /** How far the rear half of the body is pumped up and down, in radians of body angle either way, all the while it is on its feet (see Bird.bobRear): the teetering sandpipers. Unset: it isn't. */
@@ -181,6 +183,8 @@ export interface Look {
   wingShape?: 'pointed' | 'angled' | 'kinked';
   /** Color of a throat pouch under the bill, for a pelican. */
   pouch?: string;
+  /** Pose.throat swells a round crop in front of the neck (pigeons), not the whole neck and breast. */
+  crop?: boolean;
   /** Size of a fish held in the bill, as a multiple of the usual 0.38 of the bird's length; the fish it chases is drawn as big. */
   catchSize?: number;
   beakShape: 'cone' | 'stout' | 'thin' | 'needle' | 'dagger' | 'hook' | 'chisel' | 'crossed';
@@ -224,6 +228,9 @@ export interface Look {
   eyeLine?: string;
   /** A patch on the side of the head, behind and below the eye. */
   cheek?: string;
+  /** A large pale patch from the bill back over the cheek, below the eye, and a line across it (a Ruddy Duck's). */
+  cheekPatch?: string;
+  cheekLine?: string;
   /** A broad mask over the eye and cheek, from the bill to the back of the head (a yellowthroat's), and the pale border along its top. */
   mask?: string;
   maskEdge?: string;
