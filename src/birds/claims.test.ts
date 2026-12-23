@@ -4585,6 +4585,10 @@ describe('Hummingbird displays', () => {
       const slide = rows.filter((r) => r.t > takes[0].t && r.t < takes[1].t);
       expect(new Set(slide.map((r) => r.facing)).size, 'faces one way').toBe(1);
       expect((Math.max(...slide.map((r) => r.x)) - slide[slide.length - 1].x) / size, 'body lengths out past where it feeds').toBeLessThan(0.5);
+      // To the third, beside it on the other side, it turns round once and doesn't back off far.
+      const over = rows.filter((r) => r.t > takes[1].t && r.t < takes[2].t);
+      expect(over.filter((r, i) => i && r.facing !== over[i - 1].facing).length, 'turns round once').toBe(1);
+      expect((over[over.length - 1].x - Math.min(...over.slice(over.findIndex((r) => r.facing === 1)).map((r) => r.x))) / size, 'body lengths back from where it feeds').toBeLessThan(0.5);
       for (const k of takes) {
         expect(Math.min(...flowers.map((q) => Math.hypot(q.x - k.x, q.y - k.y))), 'bill to the flower').toBeLessThan(0.3);
         const i = rows.findIndex((r) => r.t >= k.t);

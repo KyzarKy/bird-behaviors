@@ -77,11 +77,15 @@ export abstract class Trochilidae extends Apodiformes {
       const dir = flower.x >= this.pos.x ? 1 : -1;
       // Hang a short way off the flower, then ease in until the bill tip is in it.
       const off = (reach: number): Vec => ({ x: flower.x - dir * this.size * reach, y: flower.y - this.size * 0.3 });
-      const by = { x: off(1.05).x - this.pos.x, y: off(1.05).y - this.pos.y };
+      // Turning to one beside it, it backs off no farther than its bill needs to clear the flower.
+      const to = off(this.pose.facing === dir ? 1.05 : 0.85);
+      const by = { x: to.x - this.pos.x, y: to.y - this.pos.y };
       const far = Math.hypot(by.x, by.y);
-      // One close by it slides over to, still facing it, instead of flying off past it and turning back.
-      if (this.airborne && far < this.size * 1.4 && this.pose.facing === dir) yield* this.hoverFor(far / 10, { drift: by });
-      else yield* this.flyTo(off(1.5), { land: false });
+      // One close by it slides over to, facing it, instead of flying off past it and turning back.
+      if (this.airborne && far < this.size * 1.4) {
+        this.pose.facing = dir;
+        yield* this.hoverFor(far / 10, { drift: by });
+      } else yield* this.flyTo(off(1.5), { land: false });
       this.pose.facing = dir;
       yield* this.hoverFor(0.35);
       const bill = this.billTip();
