@@ -184,6 +184,9 @@ function inCrowns(n: number, crowns: [number, number, number][]): Vec[] {
     return { x: x + Math.cos(a) * d, y: y + Math.sin(a) * d };
   });
 }
+/** How far toward the viewer (Bird.depth) the beach grass grows: under the front row of a grazing goose flock too. */
+export const GRASS_DEPTH = 6.5;
+
 /** Seed on the ground lies in three rows, each as far toward the viewer as `depth` (Bird.depth) and `x` along from the food's units. */
 export const SEED_ROWS = [
   { x: 0, depth: 0 },

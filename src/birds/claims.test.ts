@@ -6,7 +6,7 @@ import { seededRandom, withRandom } from './core/seed';
 import { runTraced, type BirdTrace } from './core/trace';
 import { HELD_FISH, type HabitatId, type Look } from './core/traits';
 import { HABITATS, STAGE, World, type Trunk } from './core/World';
-import { CONE_TWIG, FOOD_SITES, GALL_TOP, REEF, reefTop, SEED_ROWS, STAND, WELL } from './core/food';
+import { CONE_TWIG, FOOD_SITES, GALL_TOP, GRASS_DEPTH, REEF, reefTop, SEED_ROWS, STAND, WELL } from './core/food';
 import { SPECIES } from './taxonomy';
 import { drawBird } from '../render/drawBird';
 import { AmericanRobin } from './taxonomy/passeriformes';
@@ -3111,6 +3111,13 @@ const CLAIMS: Claim[] = [
       const from = Math.min(...turns.map((t) => t[0]?.t ?? Infinity)), to = Math.max(...turns.map((t) => t.at(-1)?.t ?? 0));
       const during = birds[0].rows.map((_, i) => birds.map((b) => b.rows[i])).filter((now) => now[0].t >= from && now[0].t <= to);
       expect(during.filter((now) => now.some(looks)).length / during.length, 'someone looking').toBeGreaterThan(0.95);
+      // Every bite of grass is taken where grass is drawn: along its strip, and no nearer the viewer than it grows.
+      const [g0, g1] = FOOD_SITES.beach.grass!.x;
+      for (const b of birds)
+        for (const r of b.rows.filter((r, i) => i && r.carry === 'grass' && b.rows[i - 1].carry !== 'grass')) {
+          expect(r.bill[0] > g0 - 0.5 && r.bill[0] < g1 + 0.5, `${r.t}: a bite at x ${r.bill[0]}, in the grass`).toBe(true);
+          expect(r.depth, `${r.t}: as deep as the grass grows`).toBeLessThanOrEqual(GRASS_DEPTH);
+        }
       // From the first second of grazing to the end.
       const grazing = birds[0].rows.map((_, i) => birds.map((b) => b.rows[i])).filter((now) => now[0].t > Math.min(...birds.map((b) => b.rows.find((r) => r.carry === 'grass')!.t)));
       expect(from, 'the first look').toBeLessThan(grazing[0][0].t + 1);

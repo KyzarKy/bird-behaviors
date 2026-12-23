@@ -3,7 +3,7 @@
  * Expects a y-up context in stage units.
  * drawFoodBack goes under the bird. drawFoodFront goes over it: the cover that hides carrion.
  */
-import { CONE_TWIG, FOODS, GALL_TOP, REEF, reefTop, SEED_ROWS, STAND, STONES, WELL, type FoodKind } from '../birds/core/food';
+import { CONE_TWIG, FOODS, GALL_TOP, GRASS_DEPTH, REEF, reefTop, SEED_ROWS, STAND, STONES, WELL, type FoodKind } from '../birds/core/food';
 import { drawBigInsect } from './drawBird';
 import { flockSpots, peekSpot, type FoodPatch, type Peek, type World } from '../birds/core/World';
 
@@ -77,7 +77,16 @@ const BACK: Record<FoodKind, Draw> = {
   nectar: nothing,
   grass(ctx, f, world) {
     // Dune grass on the beach. The yard's lawn is already grass.
-    if (world.habitat.ground === 'sand') tufts(ctx, f.site.x[0], f.site.x[1], '#8fa65a', 3.2);
+    if (world.habitat.ground !== 'sand') return;
+    tufts(ctx, f.site.x[0], f.site.x[1], '#8fa65a', 3.2);
+    // Short grass in rows on toward the viewer, as deep as a flock grazes, each row set over from the one behind.
+    const rows = 5;
+    for (let i = 1; i <= rows; i++) {
+      ctx.save();
+      ctx.translate((i % 2) * 0.35, (-GRASS_DEPTH * i) / rows);
+      tufts(ctx, f.site.x[0], f.site.x[1], '#8fa65a', 1.2, 0.7);
+      ctx.restore();
+    }
   },
   eelgrass(ctx, f, world) {
     ctx.strokeStyle = '#3f7a4a';
