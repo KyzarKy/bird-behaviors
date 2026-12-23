@@ -167,6 +167,8 @@ export interface Look {
   frontEyes?: boolean;
   /** Multiple of head diameter. */
   beakLength: number;
+  /** What it holds in its bill, drawn this many times the usual size for a bird its length (1 if unset): a shrike takes big prey. */
+  itemScale?: number;
   /** How far the tongue reaches past the bill tip, in meters, from a source (`Pose.tongue` 1 is this far). */
   tongueReach?: number;
   /** Colour of the inside of the mouth, shown in the gape when the bill opens (a guillemot's scarlet). Unset: not drawn. */
@@ -179,7 +181,9 @@ export interface Look {
   wingShape?: 'pointed' | 'angled' | 'kinked';
   /** Color of a throat pouch under the bill, for a pelican. */
   pouch?: string;
-  beakShape: 'cone' | 'stout' | 'thin' | 'needle' | 'dagger' | 'hook' | 'chisel';
+  /** Size of a fish held in the bill, as a multiple of the usual 0.38 of the bird's length; the fish it chases is drawn as big. */
+  catchSize?: number;
+  beakShape: 'cone' | 'stout' | 'thin' | 'needle' | 'dagger' | 'hook' | 'chisel' | 'crossed';
   tailShape: 'square' | 'fan' | 'pointed' | 'forked';
   /** Resting tail angle above horizontal, radians. */
   tailCock: number;
@@ -217,6 +221,9 @@ export interface Look {
   /** A few dark spots on the folded wing (a Mourning Dove's). `spots` are on the underparts. */
   wingSpots?: string;
   eyeLine?: string;
+  /** A large pale patch from the bill back over the cheek, below the eye, and a line across it (a Ruddy Duck's). */
+  cheekPatch?: string;
+  cheekLine?: string;
   /** A broad mask over the eye and cheek, from the bill to the back of the head (a yellowthroat's), and the pale border along its top. */
   mask?: string;
   maskEdge?: string;

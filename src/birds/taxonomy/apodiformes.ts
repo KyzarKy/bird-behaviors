@@ -1,4 +1,4 @@
-import { Bird, rand } from '../core/Bird';
+import { Bird, clamp, rand } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants, Vec } from '../core/traits';
 
 export abstract class Apodiformes extends Bird {
@@ -50,7 +50,7 @@ export abstract class Trochilidae extends Apodiformes {
     forage: {
       eats: 'nectar',
       label: 'Feed at flowers',
-      cue: 'Arrives fast and stops dead with no slowing. Hangs motionless, bill in the flower, then backs straight out in reverse before pivoting to the next one. Nothing else flies backward.',
+      cue: 'Flies fast and straight to a flower and hovers in front of it with its bill inside, then backs straight out in reverse and goes on to the next.',
     },
     diveDisplay: {
       label: 'Dive display',
@@ -60,6 +60,8 @@ export abstract class Trochilidae extends Apodiformes {
 
   /** How high the display dive starts, in stage units above the audience. */
   protected diveHeight = 28;
+  /** How many dives in a row. */
+  protected dives = 2;
 
   override forage(): Script {
     return this.hoverFeed();
@@ -74,7 +76,16 @@ export abstract class Trochilidae extends Apodiformes {
     for (const flower of flowers) {
       const dir = flower.x >= this.pos.x ? 1 : -1;
       // Hang a short way off the flower, then ease in until the bill tip is in it.
-      yield* this.flyTo({ x: flower.x - dir * this.size * 1.5, y: flower.y - this.size * 0.3 }, { land: false });
+      const off = (reach: number): Vec => ({ x: flower.x - dir * this.size * reach, y: flower.y - this.size * 0.3 });
+      // Turning to one beside it, it backs off no farther than its bill needs to clear the flower.
+      const to = off(this.pose.facing === dir ? 1.05 : 0.85);
+      const by = { x: to.x - this.pos.x, y: to.y - this.pos.y };
+      const far = Math.hypot(by.x, by.y);
+      // One close by it slides over to, facing it, instead of flying off past it and turning back.
+      if (this.airborne && far < this.size * 1.4) {
+        this.pose.facing = dir;
+        yield* this.hoverFor(far / 10, { drift: by });
+      } else yield* this.flyTo(off(1.5), { land: false });
       this.pose.facing = dir;
       yield* this.hoverFor(0.35);
       const bill = this.billTip();
@@ -89,33 +100,89 @@ export abstract class Trochilidae extends Apodiformes {
     yield* this.relax();
   }
 
+  /**
+   * A female comes in and perches at `seat` while this bird waits on a perch of its own. Returns the side of her it is
+   * on (1 right), which she faces.
+   */
+  protected *femaleComes(seat: Vec): Script<1 | -1> {
+    if (this.airborne || Math.hypot(this.pos.x - seat.x, this.pos.y - seat.y) < this.size * 2) yield* this.toPerch(['twig']);
+    const side = this.pos.x >= seat.x ? 1 : -1;
+    let here = false;
+    this.joinedBy(1, function* (b): Script {
+      yield* b.flyTo({ x: seat.x, y: seat.y });
+      b.pose.facing = side;
+      here = true;
+      yield* b.wait(Infinity);
+    }, { variants: ['female'], edge: () => (side > 0 ? -1 : 1) });
+    while (!here) yield* this.lookAround(0.2);
+    yield* this.lookAround(0.5);
+    return side;
+  }
+
+  /** Where a female perches to be displayed to: a shrub, low down. */
+  protected get seat(): Vec {
+    return this.world.habitat.perches.find((q) => q.kind === 'shrub') ?? { x: this.mid, y: this.restY(this.mid) };
+  }
+
+  /**
+   * Dives in a J at a perched female (Myers et al. 2019, Table 1): a slow climb inside the J, round at the top, fast down
+   * its long arm and close over her with the tail spread, and a short way up the other side, where the next one starts.
+   */
   *diveDisplay(): Script {
-    const audience = this.findPerch(['shrub', 'flower'], 'near') ?? { x: this.mid, y: 8 };
-    const dir = this.pos.x > audience.x ? -1 : 1;
-    yield* this.flyTo({ x: audience.x - dir * 3, y: audience.y + 3 }, { land: false });
-    this.pose.facing = dir;
-    yield* this.hoverFor(0.8);
-    for (let i = 0; i < 2; i++) {
-      yield* this.flyTo({ x: audience.x - dir * 7, y: Math.min(this.sky, audience.y + this.diveHeight) }, { land: false });
-      yield* this.flyTo({ x: audience.x - dir * 1.5, y: audience.y + 2 }, { land: false, speed: 2.2 });
-      this.diveSound();
-      yield* this.flyTo({ x: audience.x + dir * 7, y: audience.y + 7 }, { land: false, speed: 1.6 });
-      yield* this.flyTo({ x: audience.x - dir * 3, y: audience.y + 3 }, { land: false });
-      this.pose.facing = dir;
-      yield* this.hoverFor(0.5);
+    const seat = this.seat;
+    const side = yield* this.femaleComes(seat);
+    const low = seat.y + this.size * 1.4;
+    const high = Math.min(this.sky - low, this.diveHeight);
+    // Places by how far they are across from her, away from the side he starts on, and up from the bottom of the dive.
+    const at = (x: number, y: number): Vec => ({ x: seat.x - side * high * x, y: low + high * y });
+    // The dive: its long arm for u from -1 to 0 (the bottom, over her), its hook from there to 1.
+    const j = (u: number) => {
+      const a = u < 0 ? (u * Math.PI) / 2 : u * 1.2;
+      return u < 0 ? at(-0.45 * Math.sin(a), 0.9 * (1 - Math.cos(a))) : at(-0.3 * Math.sin(a), 0.2 * (1 - Math.cos(a)));
+    };
+    const from = j(1);
+    const [b, c, d] = [at(0.12, 0), at(0.25, 0.4), at(0.25, 0.9)];
+    const climb = (k: number): Vec => {
+      const mix = (v: 'x' | 'y') => (1 - k) ** 3 * from[v] + 3 * k * (1 - k) ** 2 * b[v] + 3 * k * k * (1 - k) * c[v] + k ** 3 * d[v];
+      return { x: mix('x'), y: mix('y') };
+    };
+    const p = this.pose;
+    const out = -side as 1 | -1;
+    yield* this.flyTo(from, { land: false });
+    for (let i = 0; i < this.dives; i++) {
+      yield* this.flyAlong(2.4, (k) => climb(k ** 1.3), { facing: out });
+      yield* this.flyAlong(0.6, (k) => at(0.35 - 0.1 * Math.cos(Math.PI * k), 0.9 + 0.1 * Math.sin(Math.PI * k)), { facing: out });
+      // Faster and faster down to the bottom, where the tail opens and sounds.
+      let sounded = false;
+      yield* this.flyAlong(0.9, (k) => j(0.35 * k + 0.65 * k ** 1.9 - 1), { facing: side, each: (k) => {
+        p.tailFan = clamp((k - 0.84) / 0.06, 0, 1);
+        if (k > 0.84 && !sounded) this.diveSound();
+        sounded ||= k > 0.84;
+      } });
+      // Up the other side, braking hard, then rising on slowly.
+      let t = 0;
+      const secs = this.hookSeconds;
+      yield* this.flyAlong(secs, (k) => j(0.5 * (1 - (1 - k) ** 6) + 0.5 * k), { facing: side, each: (k) => {
+        p.tailFan = clamp((0.4 - k * secs) / 0.08, 0, 1);
+        this.riseFromDive(k * secs, t);
+        t = k * secs;
+      } });
+      p.tailAngle = this.look.tailCock;
     }
-    yield* this.toPerch();
+    yield* this.toPerch(['twig']);
+    yield* this.partyLeaves();
     yield* this.relax();
   }
+
+  /** How long the short rise after a dive takes. */
+  protected hookSeconds = 0.8;
+
+  /** What it does as it rises after a dive, every frame: `t` seconds past the bottom, `last` the frame before's. */
+  protected riseFromDive(_t: number, _last: number) {}
 
   /** The noise at the bottom of the dive. Each genus has its own. */
   protected diveSound() {
     this.say('bzzzt!', 1);
-  }
-
-  /** Hover along a path without turning to face it. */
-  protected *hoverAlong(to: Vec, seconds: number): Script {
-    yield* this.hoverFor(seconds, { drift: { x: to.x - this.pos.x, y: to.y - this.pos.y } });
   }
 }
 
@@ -133,7 +200,7 @@ export abstract class Calypte extends Trochilidae {
   protected override diveHeight = 38;
 
   protected override diveSound() {
-    this.say('TEWK!', 1.2);
+    this.say('TEWK!', 0.55);
   }
 }
 
@@ -168,7 +235,7 @@ export abstract class Selasphorus extends Trochilidae {
     rank: 'genus',
     name: 'Selasphorus',
     common: 'Flame-bearers',
-    note: 'Small, rufous, pugnacious. Notched outer wing feathers give adult males a metallic wing trill you can hear before you see them.',
+    note: 'Small, partly rufous, and quick to chase other hummingbirds. The wings of adult males trill in flight.',
   };
 
   // Female Rufous-type hummingbirds are slightly larger than males.
@@ -177,25 +244,53 @@ export abstract class Selasphorus extends Trochilidae {
   static override behaviors: BehaviorTable<Selasphorus> = {
     shuttle: {
       label: 'Shuttle display',
-      cue: 'Swings side to side in tight, fast arcs just in front of a perched female, tail fanned, wings buzzing loudly at each pass.',
+      cue: 'Flies back and forth in a bouncy flight just in front of a perched female, facing her with his orange-red throat flared, wings buzzing at each pass.',
+    },
+    diveDisplay: {
+      label: 'Dive display',
+      cue: 'Climbs high, turns and dives steeply in a J, close over a female. Near the bottom he spreads his tail, and its feathers make a buzzy “chu-chu-chu-chuuu”. Then he swings up a little way, flipping his tail up and down. He often makes several dives in a row.',
     },
   };
 
+  // 3.6 dives in a row on average (Myers et al. 2019).
+  protected override dives = 3;
+
   protected override diveSound() {
-    this.say('ch-ch-ch-chew!', 1.2);
+    this.say('chu-chu-chu-chuuu', 0.55);
   }
 
+  protected override hookSeconds = 1.6;
+
+  /** The "writhing" that ends a dive: rising still, the tail flipped up and down as the wings chirrup, about eight times. */
+  protected override riseFromDive(t: number, last: number) {
+    const from = 0.45;
+    if (t < from) return;
+    if (last < from) this.say('ch-ch-ch-ch', this.hookSeconds - from);
+    this.pose.tailAngle = this.look.tailCock + 0.7 * Math.sin(((t - from) / (this.hookSeconds - from)) * 8 * 2 * Math.PI);
+  }
+
+  /**
+   * He stays to one side of her, so it is seen from beside her: the passes across her front come nearer and go off
+   * again, and he faces her all the while, as the real bird does (Myers et al. 2019).
+   */
   *shuttle(): Script {
-    const audience = this.findPerch(['shrub', 'flower'], 'near') ?? { x: this.mid, y: 8 };
-    yield* this.flyTo({ x: audience.x - 4, y: audience.y + 2.5 }, { land: false });
-    this.say('zeeeeeee (wing trill)', 2.5);
-    for (let pass = 0; pass < 8; pass++) {
-      const side = pass % 2 ? -1 : 1;
-      this.pose.facing = side;
-      yield* this.hoverAlong({ x: audience.x + side * 4, y: audience.y + 2.5 + rand(-0.4, 0.4) }, 0.28);
-      this.pose.tailFan = 1;
-    }
-    yield* this.toPerch();
+    const seat = this.seat;
+    const side = yield* this.femaleComes(seat);
+    const p = this.pose;
+    const near = (d: number): Vec => ({ x: seat.x + side * this.size * d, y: seat.y + this.size * rand(0.35, 0.6) });
+    yield* this.flyTo(near(2.6), { land: false });
+    p.facing = -side as 1 | -1;
+    const passes = function* (this: Selasphorus): Script {
+      for (let pass = 0; pass < 14; pass++) {
+        const to = near(pass % 2 ? 2.6 : 1.35);
+        this.say('zeee', 0.3);
+        yield* this.hoverFor(0.42, { drift: { x: to.x - this.pos.x, y: to.y - this.pos.y }, bounce: this.size * rand(0.2, 0.4) });
+      }
+    }.call(this);
+    yield* this.alongside(passes, (dt) => (p.throat = Math.min(1, p.throat + 4 * dt)));
+    p.throat = 0;
+    yield* this.toPerch(['twig']);
+    yield* this.partyLeaves();
     yield* this.relax();
   }
 }
@@ -205,7 +300,7 @@ export class RufousHummingbird extends Selasphorus {
     rank: 'species',
     name: 'Selasphorus rufus',
     common: 'Rufous Hummingbird',
-    note: 'Arrives in March with the red-flowering currant and leaves by late summer. Smaller than an Anna’s, bright orange, and the one starting every fight at the currant bush.',
+    note: 'Arrives from late February to early March, as the red-flowering currant blooms. Males leave in June and July, females and young by September. Smaller than an Anna’s; the male is bright orange, and chases other hummingbirds from his flowers.',
   };
 
   static override ecology: Partial<Ecology> = { call: 'chip-chip-chip (hard, scolding)', presence: [0, 0, 2, 3, 3, 3, 3, 2, 1, 0, 0, 0] };

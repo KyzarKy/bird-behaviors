@@ -3,7 +3,7 @@
  * Expects a y-up context in stage units.
  * drawFoodBack goes under the bird. drawFoodFront goes over it: the cover that hides carrion.
  */
-import { FOODS, GALL_TOP, REEF, reefTop, STAND, STONES, WELL, type FoodKind } from '../birds/core/food';
+import { CONE_TWIG, FOODS, GALL_TOP, REEF, reefTop, STAND, STONES, WELL, type FoodKind } from '../birds/core/food';
 import { drawBigInsect } from './drawBird';
 import { flockSpots, peekSpot, type FoodPatch, type Peek, type World } from '../birds/core/World';
 
@@ -20,7 +20,11 @@ const nothing: Draw = () => {};
 const BACK: Record<FoodKind, Draw> = {
   berries: (ctx, f) => units(ctx, f, (r) => disc(ctx, '#b3263a', 0.36 * r)),
   acorns: (ctx, f) => units(ctx, f, (r) => acorn(ctx, r)),
-  cones: (ctx, f) => units(ctx, f, (r) => oval(ctx, '#7a5532', 0.32 * r, 0.62 * r)),
+  // One a bird has taken a seed out of stays on the tree, its scales spread.
+  cones: (ctx, f) => {
+    for (const u of f.units) firTwig(ctx, u.x, u.y + CONE_TWIG.up, CONE_TWIG.half);
+    for (const u of f.units) cone(ctx, u.x, u.y, u.gone);
+  },
   sap(ctx, f) {
     // Each well a small dark rectangle, wider than tall; sap beads at its foot until a bird has licked it.
     for (const u of f.units) {
@@ -736,6 +740,39 @@ function disc(ctx: Ctx, color: string, r: number, x = 0, y = 0) {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, TAU);
   ctx.fill();
+}
+
+/** A twig with its needles standing out above and below, paler than the crown behind it. */
+function firTwig(ctx: Ctx, x: number, y: number, half: number) {
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#427c4d';
+  ctx.lineWidth = 0.13;
+  for (let s = -half; s <= half + 0.01; s += 0.3) {
+    const long = 0.75 - 0.35 * Math.abs(s / half);
+    line(ctx, x + s, y, x + s + Math.sign(s) * 0.25, y + long);
+    line(ctx, x + s, y, x + s + Math.sign(s) * 0.25, y - long);
+  }
+  ctx.strokeStyle = '#8a6946';
+  ctx.lineWidth = 0.22;
+  line(ctx, x - half, y, x + half, y);
+}
+
+/** A hanging cone: rows of scales, overlapping down it; with `open`, pried apart, the dark gaps showing. */
+function cone(ctx: Ctx, x: number, y: number, open = false) {
+  oval(ctx, open ? '#3d2717' : '#7a5532', 0.42, 0.85, x, y);
+  const lift = open ? 0.32 : 0.12;
+  for (let i = 0; i < 5; i++) {
+    const up = y + 0.6 - i * 0.3, w = 0.42 * Math.sqrt(1 - (0.6 - i * 0.3) ** 2 / 0.8);
+    ctx.fillStyle = open ? '#a87b4c' : i % 2 ? '#8a623b' : '#6d4a2b';
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(x, up + 0.12);
+      ctx.lineTo(x + side * (w + lift * 0.8), up - lift * 0.4);
+      ctx.lineTo(x + side * w * 0.5, up - 0.2);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
 }
 
 function oval(ctx: Ctx, color: string, rx: number, ry: number, x = 0, y = 0) {

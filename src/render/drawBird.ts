@@ -346,7 +346,7 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
   }
 
   // Beak, behind the head circle so the gape meets the face cleanly.
-  const depth = { cone: 0.75, stout: 0.95, thin: 0.32, needle: 0.2, dagger: 0.55, hook: 0.9, chisel: 0.45 }[k.beakShape] * hr;
+  const depth = { cone: 0.75, stout: 0.95, thin: 0.32, needle: 0.2, dagger: 0.55, hook: 0.9, chisel: 0.45, crossed: 0.8 }[k.beakShape] * hr;
   const len = k.beakLength * 2 * hr;
   const gape = p.beakOpen * (k.gape ?? 0.3);
   ctx.save();
@@ -367,6 +367,9 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
     if (k.beakShape === 'hook') {
       ctx.quadraticCurveTo(len * 0.9, depth / 2, len, -depth * 0.4);
       ctx.lineTo(len * 0.72, -depth * 0.02);
+    } else if (k.beakShape === 'crossed') {
+      ctx.quadraticCurveTo(len * 0.8, depth * 0.5, len, -depth * 0.5);
+      ctx.quadraticCurveTo(len * 0.7, depth * 0.05, len * 0.45, -depth * 0.05);
     } else {
       ctx.lineTo(len, 0);
     }
@@ -401,7 +404,20 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
       ctx.closePath();
     });
   }
+  // Pushed sideways, a crossed bill's lower half slides across the upper one, the way its tip points: a shift, not a gape.
+  if (k.beakShape === 'crossed') {
+    ctx.translate(0, p.jaw * depth * 0.6);
+    ctx.rotate(p.jaw * 0.2);
+  }
   shape(ctx, k.beak, () => {
+    if (k.beakShape === 'crossed') {
+      // Its tip curves up past the upper one's, on the side nearer us.
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(len * 0.55, 0, len * 0.93, depth * 0.45);
+      ctx.quadraticCurveTo(len * 0.75, -depth * 0.45, 0, -depth / 2);
+      ctx.closePath();
+      return;
+    }
     ctx.moveTo(0, 0);
     ctx.lineTo(len * (k.beakShape === 'hook' ? 0.75 : 0.96), 0);
     ctx.lineTo(0, -depth / 2);
@@ -426,6 +442,17 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
       ctx.arc(0, 0, hr, 0.35, Math.PI);
       ctx.closePath();
     }, false);
+  }
+  if (k.throat && !k.pouch && p.throat > 0) {
+    // A gorget flared: its feathers stand out from the chin in a bib below the head, longest at the back corner.
+    const f = p.throat;
+    shape(ctx, k.throat, () => {
+      ctx.moveTo(hr * 0.95, -hr * 0.1);
+      ctx.quadraticCurveTo(hr * 0.75, -hr * (0.8 + 0.5 * f), hr * 0.1, -hr * (0.95 + 0.6 * f));
+      ctx.lineTo(-hr * (0.4 + 0.65 * f), -hr * (0.9 + 0.65 * f));
+      ctx.lineTo(-hr * 0.6, -hr * 0.4);
+      ctx.closePath();
+    });
   }
   // Rolled over (headTilt), the face slides down or up the head: the eye with it, the throat out of sight or into view.
   const slide = hr * 0.95 * (Math.sin(0.21 - p.headTilt) - Math.sin(0.21));
@@ -452,6 +479,22 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
     ctx.moveTo(hr * 0.85, hr * 0.12);
     ctx.lineTo(-hr * 0.8, hr * 0.38);
     ctx.stroke();
+    ctx.restore();
+  }
+  if (k.cheekPatch) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, hr, 0, TAU);
+    ctx.clip();
+    shape(ctx, k.cheekPatch, () => ctx.ellipse(hr * 0.05, -hr * 0.36, hr * 0.92, hr * 0.44, -0.05, 0, TAU), false);
+    if (k.cheekLine) {
+      ctx.strokeStyle = k.cheekLine;
+      ctx.lineWidth = hr * 0.2;
+      ctx.beginPath();
+      ctx.moveTo(hr * 0.95, -hr * 0.22);
+      ctx.lineTo(-hr * 0.85, -hr * 0.38);
+      ctx.stroke();
+    }
     ctx.restore();
   }
   if (k.mask) {
@@ -517,7 +560,7 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
     if (p.carryTurn) ctx.rotate(p.carryTurn);
     if (p.carryGrip) ctx.translate(0, bird.size * 0.135 * p.carryGrip);
     if (k.bigInsects && p.carry === 'insect') drawBigInsect(ctx, bird.size);
-    else drawItem(ctx, p.carry, bird.size);
+    else drawItem(ctx, p.carry, bird.size * (k.itemScale ?? 1) * (p.carry === 'fish' ? k.catchSize ?? 1 : 1));
   }
 }
 
@@ -785,6 +828,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.arc(head.x - p.facing * L * 0.07, head.y - L * 0.06 - bird.depth, L * (1 - p.cover), 0, TAU);
     ctx.clip();
   }
+  if (p.murk) ctx.globalAlpha *= 1 - 0.9 * p.murk;
   ctx.translate(bird.pos.x, bird.pos.y + lift - bird.depth);
   ctx.rotate(p.rotation);
   ctx.scale(p.facing, 1);
@@ -996,11 +1040,11 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   const nx = a * 0.7;
   const ny = b * 0.3;
   // Neck and breast swollen in a display, bulging forward over the water.
-  const swollen = k.pouch ? 0 : p.throat || 0;
-  if (swollen > 0) shape(ctx, k.breast ?? k.body, () => ctx.ellipse(a * (0.62 + 0.16 * swollen), b * 0.22, b * (0.5 + 0.18 * swollen), b * (0.55 + 0.25 * swollen), 0, 0, TAU));
+  const swollen = k.pouch || k.throat ? 0 : p.throat || 0;
+  if (swollen > 0) shape(ctx, k.breast ?? k.body, () => ctx.ellipse(a * (0.62 + 0.3 * swollen), b * (0.2 + 0.2 * swollen), b * (0.5 + 0.3 * swollen), b * (0.55 + 0.4 * swollen), 0, 0, TAU));
   ctx.save();
   ctx.strokeStyle = k.neck ?? (k.neckLength > 0.25 ? k.body : k.head);
-  ctx.lineWidth = hr * (1.5 + 0.6 * swollen);
+  ctx.lineWidth = hr * (1.5 + swollen);
   ctx.beginPath();
   ctx.moveTo(nx, ny);
   ctx.lineTo(hx, hy);
@@ -1029,7 +1073,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.translate(tip * Math.cos(p.head) * turned, tip * Math.sin(p.head));
     ctx.rotate(p.head);
     if (k.bigInsects && p.carry === 'insect') drawBigInsect(ctx, L);
-    else drawItem(ctx, p.carry, L);
+    else drawItem(ctx, p.carry, L * (k.itemScale ?? 1));
     ctx.restore();
   }
 

@@ -47,6 +47,10 @@ export interface Habitat {
   foliage: { x: number; y: number; r: number; color: string; front?: boolean }[];
   props: { kind: 'post' | 'rock' | 'log' | 'rail'; x: number; y: number; w: number; h: number }[];
   perches: Perch[];
+  /** The tip of a long thorn on a bare twig at a shrub's edge, in front of a bird on its top: where a shrike sticks its prey. */
+  thorn?: Vec;
+  /** The crotches of the forks in the same twig, where it wedges prey: one up at its top, one low down. */
+  forks?: Vec[];
 }
 
 const DEBRIS = ['dust', 'splash', 'chip', 'leaf'] as const;
@@ -554,6 +558,8 @@ export const HABITATS: Record<HabitatId, Habitat> = {
       { kind: 'rail', x: 67, y: 4.2, w: 10, h: 0.6 },
       { kind: 'rail', x: 67, y: 2.2, w: 10, h: 0.6 },
     ],
+    thorn: { x: 54.3, y: 10.9 },
+    forks: [{ x: 55.3, y: 11.4 }, { x: 53.9, y: 8.2 }],
     perches: [
       { kind: 'treetop', x: 12, y: 44 },
       { kind: 'treetop', x: 32, y: 34 },

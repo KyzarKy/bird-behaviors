@@ -9,6 +9,7 @@ import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Varian
 import { SHELVE } from '../core/World';
 import { Anatidae, Branta, SPRING_CUE, TIGHT } from './waterfowl';
 import { Alcidae, Charadrius, Scolopacidae } from './shorebirds';
+import { RedTailedHawk } from './raptors';
 import { BaldEagle, Charadriiformes, Laridae, Pelecaniformes } from './waterside';
 
 type Feeding = 'dabble' | 'dive' | 'graze';
@@ -296,13 +297,13 @@ export abstract class Oxyura extends Anatidae {
     rank: 'genus',
     name: 'Oxyura',
     common: 'Stifftails',
-    note: 'Dumpy diving ducks with stiff, spiky tail feathers that are held cocked at rest. The feet sit far back, so they barely walk and rarely fly.',
+    note: 'Dumpy diving ducks with stiff, spiky tail feathers, often held cocked. The feet sit far back, so they barely walk and rarely fly.',
   };
 
   // Stub-winged: the heaviest takeoff run of any duck here.
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 13, power: 0.3, agility: 0.35, flapRate: 10 };
   static override ecology: Partial<Ecology> = { groundSpeed: 1.5 };
-  static override look: Partial<Look> = { build: 0.9, tailShape: 'fan', tailCock: 0.9, beakLength: 0.8 };
+  static override look: Partial<Look> = { build: 0.9, tailShape: 'pointed', tailCock: 0.5, beakLength: 0.8 };
 
   static override behaviors: BehaviorTable<Oxyura> = {
     forage: {
@@ -347,18 +348,26 @@ export abstract class Oxyura extends Anatidae {
     yield* this.relax();
   }
 
-  /** An eagle comes over twice. The first time it dives and swims off, the second time it sinks where it is. */
+  /** A hawk comes over, turns back and comes over again. The first time it dives and swims off, the second time it sinks where it is. */
   *slipAway(): Script {
     const start = this.world.time;
-    // One eagle for the flock: the birds with nothing else to do go under with the one that called it up.
+    // One hawk for the flock: the birds with nothing else to do go under with the one that called it up.
     if (!this.group.some((b) => b !== this && b.current === this.current)) {
       const mates = this.flock?.birds.filter((b) => b !== this && b.current === null && b.afloat) ?? [];
       for (const b of mates as this[]) this.enlist(b, b.goUnder(start + rand(0, 0.4)));
-      const over = this.pos.x;
-      this.flyOther(new BaldEagle(this.world, false), (t) => {
-        const x = -14 + 16 * (t < PASS ? t : t - PASS);
-        return { x: Math.min(x, 118), y: 15 - 5 * Math.exp(-(((x - over) / 16) ** 2)) };
-      }, 1.5);
+      const clock = this.world.time;
+      let aim = this.pos.x + (this.pos.x > 82 ? -8 : 8);
+      const hawk = new RedTailedHawk(this.world, false);
+      this.flyOther(hawk, (t) => {
+        const { x, turn } = hawkAt(t);
+        // Low over the duck, wherever it has come up, each time.
+        if (turn > 0 && turn < 1) aim = this.pos.x;
+        return { x: Math.min(x, 118), y: 12 - 7 * Math.exp(-(((x - aim) / 13) ** 2)) };
+      }, 2, () => {
+        // Rolled edge-on as it turns about.
+        const { turn } = hawkAt(this.world.time - clock);
+        hawk.pose.roll = turn > 0 && turn < 1 ? 1.45 * (1 - Math.abs(2 * turn - 1) ** 3) : 0;
+      });
     }
     yield* this.goUnder(start);
   }
@@ -368,17 +377,20 @@ export abstract class Oxyura extends Anatidae {
     yield* this.toWater();
     if (this.pos.x < this.deepEnough + 4) yield* this.moveOnGround(this.inBoxX(this.deepEnough + 5), 2);
     const rest = this.restingPose();
-    // How long the eagle takes to come over it.
-    const over = () => (this.pos.x + 14) / 16;
+    // Diving, it goes along the deep water, whichever way there is more of it.
+    const dx = this.inBoxX(this.pos.x + (this.pos.x > 82 ? -1 : 1) * rand(9, 12)) - this.pos.x;
     for (const dives of [true, false]) {
-      const pass = dives ? 0 : PASS;
-      yield* until(pass + over() - 3.2);
-      yield* this.poseTo({ neck: rest.neck + 0.3, neckExt: rest.neckExt + 0.3, head: 0.15 }, 0.2);
-      yield* until(pass + over() - (dives ? 1.9 : 2.4));
+      // When the hawk comes over it, well along on its dive or where it sinks.
+      const over = dives ? (HAWK.from - this.pos.x - 0.8 * dx) / HAWK.speed : HAWK.back + (this.pos.x - HAWK.turnsAt) / HAWK.speed;
+      yield* until(over - 3.8);
+      // Head up, turned to it.
+      this.pose.facing = dives ? 1 : -1;
+      yield* this.poseTo({ neck: rest.neck + 0.3, neckExt: rest.neckExt + 0.3, head: 0.25 }, 0.2);
+      yield* until(over - (dives ? 1.8 : 2.2));
       yield* this.poseTo({ neck: rest.neck, neckExt: rest.neckExt, head: 0 }, 0.15);
-      // Along the deep water, whichever way there is more of it.
-      if (dives) yield* this.diveUnder(3.4, this.inBoxX(this.pos.x + (this.pos.x > 82 ? -1 : 1) * rand(9, 12)) - this.pos.x);
-      else yield* this.sinkUnder(2, 1.5);
+      const under = dives ? this.diveUnder(3.4, dx) : this.sinkUnder(1.8, 1.6);
+      yield* this.alongside(under, () => (this.pose.murk = clamp((-this.pos.y - 1) / 2, 0, 1)), { after: true });
+      this.pose.murk = 0;
     }
     yield* this.relax();
   }
@@ -390,13 +402,26 @@ export abstract class Oxyura extends Anatidae {
     yield* this.toWater();
     const his = this.variant === 'adult';
     const far = (b: Bird) => Math.abs(b.pos.x - this.pos.x) + (b.variant === 'female' === his ? 0 : 1000);
-    const mate = (this.flock
-      ? this.flock.birds.filter((b) => b !== this && b.current === null && b.afloat).sort((a, b) => far(a) - far(b))[0]
-      : this.company(1, range, [his ? 'female' : 'adult'])[0]) as this | undefined;
-    if (!mate) return yield* this.lookAround(1);
-    if (!this.flock) this.others = (dt) => mate.update(dt);
-    this.enlist(mate, his ? mate.watch(this) : mate.drumTo(this));
-    yield* his ? this.drumTo(mate) : this.watch(mate);
+    const near = 1.15 * this.size;
+    if (this.flock) {
+      const mate = this.flock.birds.filter((b) => b !== this && b.current === null && b.afloat).sort((a, b) => far(a) - far(b))[0] as this | undefined;
+      if (!mate) return yield* this.lookAround(1);
+      this.enlist(mate, his ? mate.watch(this) : mate.drumTo(this.pos.x));
+      return yield* his ? this.drumTo(mate.pos.x) : this.watch(mate);
+    }
+    // Alone, the other swims in from the edge of the scene, and off again when it is over.
+    const [mate] = this.company(1, [-Infinity, Infinity], [his ? 'female' : 'adult']) as this[];
+    this.others = (dt) => mate.update(dt);
+    mate.pos.x = OFF;
+    const hers = his ? clamp(this.pos.x + near, 88, range[1]) : Math.min(this.pos.x, range[1] - near);
+    this.enlist(mate, his ? mate.swimAcross(hers, 0, 3.6) : mate.drumTo(hers, 3.6));
+    if (his) yield* this.drumTo(hers, 2.4, () => Math.abs(mate.pos.x - hers) < 0.1);
+    else {
+      yield* this.moveOnGround(hers);
+      yield* this.watch(mate);
+    }
+    this.enlist(mate, mate.swimAcross(OFF, 0, 3.6));
+    while (mate.pos.x < OFF - 0.1) yield* this.lookAround(0.5);
   }
 
   /** Keeps her place until `drake` is done. */
@@ -406,14 +431,15 @@ export abstract class Oxyura extends Anatidae {
     yield* this.relax();
   }
 
-  /** Swims up to `hen`, about 20 cm (half a body length) of water between them [CB], and displays to her. */
-  private *drumTo(hen: Bird): Script {
+  /** Swims up to a hen at x `hen` (waiting until she is `here`), about 20 cm (half a body length) of water between them [CB], and displays to her. */
+  private *drumTo(hen: number, speed = 2.4, here = () => true): Script {
     const [lo, hi] = this.world.swimRange()!;
     const near = 1.15 * this.size;
-    let side = this.pos.x < hen.pos.x ? -1 : 1;
-    if (hen.pos.x + side * near < lo || hen.pos.x + side * near > hi) side = -side;
-    yield* this.moveOnGround(hen.pos.x + side * near, 2);
+    let side = this.pos.x < hen ? -1 : 1;
+    if (hen + side * near < lo || hen + side * near > hi) side = -side;
+    yield* this.swimAcross(hen + side * near, 0, speed);
     this.pose.facing = -side as 1 | -1;
+    while (!here()) yield;
     for (let i = 0; i < 3; i++) {
       yield* this.wait(0.6);
       yield* this.drum(Math.random() < 0.4 ? 8 : 9);
@@ -430,7 +456,7 @@ export abstract class Oxyura extends Anatidae {
     const p = this.pose;
     const UP = { neck: 1.35, neckExt: 1.35, head: -0.95 };
     const DOWN = { neck: 1.0, neckExt: 1.05, head: -2 };
-    yield* this.poseTo({ ...UP, tailAngle: 1.9, hunch: 0.7, throat: 1 }, 0.4);
+    yield* this.poseTo({ ...UP, tailAngle: 1.85, tailFan: 0.3, hunch: 0.5, throat: 1 }, 0.4);
     for (let i = 0, t = 0; i < blows; i++) {
       const gap = 0.13 - (0.07 * i) / (blows - 1);
       for (; t < gap; t += yield) {
@@ -453,8 +479,19 @@ export abstract class Oxyura extends Anatidae {
   }
 }
 
-/** Seconds from one pass of the eagle to the next (slipAway). */
-const PASS = 11;
+/** Just out of view past the end of the water, where a visitor swims in from (bubbleDisplay). */
+const OFF = 108;
+
+/**
+ * The hawk's two passes (slipAway): in off the water from past the edge of the scene, over the ducks, about over the shore
+ * at `turnsAt` in `turn` seconds, and back over them; `back` is when it has turned. `from` leaves the ducks time to swim out.
+ */
+const HAWK = { from: 142, speed: 11, turnsAt: 45, turn: 1.6, back: (142 - 45) / 11 + 1.6 };
+const hawkAt = (t: number) => {
+  const { from, speed, turnsAt, turn, back } = HAWK;
+  const u = t - (back - turn);
+  return { x: u < 0 ? from - speed * t : u < turn ? turnsAt - speed * u + (speed * u * u) / turn : turnsAt + speed * (t - back), turn: clamp(u / turn, 0, 1) };
+};
 
 
 export class RuddyDuck extends Oxyura {
@@ -462,7 +499,7 @@ export class RuddyDuck extends Oxyura {
     rank: 'species',
     name: 'Oxyura jamaicensis',
     common: 'Ruddy Duck',
-    note: 'In winter plumage: gray-brown with a dark cap, a white cheek crossed by a faint line, and a gray-blue bill. The tail is cocked up at rest. Small groups on the bay and coastal ponds, November to March. Winter flocks often sleep through the day in tight rafts.',
+    note: 'In winter plumage: gray-brown with a dark cap, and a gray bill. The drake’s cheek is plain white; a dark line crosses the hen’s. The tail is often cocked up. Small groups on the bay and coastal ponds, November to March. Winter flocks often sleep through the day in tight rafts.',
   };
 
   static override ecology: Partial<Ecology> = {
@@ -475,21 +512,21 @@ export class RuddyDuck extends Oxyura {
     length: 0.38,
     neckLength: 0.15,
     headSize: 0.7,
-    tailLength: 0.35,
+    tailLength: 0.55,
     body: '#7a6e62',
     belly: '#d8d2c8',
     head: '#6a5e52',
     cap: '#2e2824',
-    throat: '#f2f0ea',
+    cheekPatch: '#f4f2ec',
     wing: '#5a5048',
     tail: '#2a2420',
-    beak: '#6a7e90',
+    beak: '#6e747a',
     legs: '#7a8088',
     eye: '#1a1a1a',
   };
   static override variants: Variants = {
     // The hen: like the drake but with a dark line across the pale cheek.
-    female: { cap: '#4a3e34', throat: '#c8c0b0', eyeLine: '#5a4e44' },
+    female: { cap: '#3a3028', cheekPatch: '#d6cfc0', cheekLine: '#3e342c' },
   };
 }
 
