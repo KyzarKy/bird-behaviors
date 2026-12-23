@@ -80,6 +80,8 @@ export class Playback {
       if (!patch) return;
       patch.flushed = x.flushed;
       patch.away = x.away;
+      patch.side = x.side ?? 0;
+      patch.moved = x.moved ?? 0;
       patch.units.forEach((u, j) => (u.gone = x.gone[j] ?? false));
     });
     w.peek = f.peek && { ...f.peek };

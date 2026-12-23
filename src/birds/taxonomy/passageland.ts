@@ -9,7 +9,7 @@
  * zero for several months, and the winter visitors are zero all summer.
  */
 import { clamp, rand } from '../core/Bird';
-import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants, Vec } from '../core/traits';
+import type { BehaviorTable, Ecology, FlightProfile, Item, Look, Script, Taxon, Variants, Vec } from '../core/traits';
 import { Phasianidae } from './galliformes';
 import { AmericanCrow, Passerellidae, Passeriformes, Tyrannidae, Turdidae } from './passeriformes';
 import { Buteo, Strigidae } from './raptors';
@@ -517,6 +517,11 @@ export abstract class Laniidae extends Passeriformes {
 
   override forage(): Script {
     return this.perchHunt();
+  }
+
+  /** A vole is only a dark, shapeless bundle from the moment it is caught (CLAUDE.md, carrion). */
+  protected override hold(item: Item | null, seconds?: number, underfoot?: boolean) {
+    super.hold(item === 'vole' ? 'prey' : item, seconds, underfoot);
   }
 
   /** From the top of a tall tree straight down onto a vole, then from the shrub, hovering over the next one first [AAB]. */

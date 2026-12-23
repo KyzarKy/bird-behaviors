@@ -1,9 +1,9 @@
-import { foodsIn, FOODS, type FoodKind, type FoodSite, type FoodSpec } from './food';
+import { foodsIn, FOODS, type FoodKind, type FoodSite, type FoodSpec, type Piece } from './food';
 import { behaviorsOf, resolveTraits, variantsOf, type BirdClass } from './reflect';
 import { HELD_FISH, type BehaviorTable, type Ecology, type FlightProfile, type Item, type Look, type PerchKind, type Script, type Taxon, type Variant, type Variants, type Vec } from './traits';
 import { Flock, FRAME, type Box } from './Flock';
 import { recorder } from './record';
-import { DEEP, peekSpot, SHELVE, STAGE, type Particle, type Perch, type Trunk, type World } from './World';
+import { DEEP, peekSpot, SHELVE, STAGE, type Particle, type Perch, type Trunk, WAVE, type World } from './World';
 
 /** Stage units per second for each m/s of real airspeed. */
 const SPEED = 2.2;
@@ -95,12 +95,14 @@ export interface Pose {
   headThrust: number;
   /** The head rolled about the bill, in radians: the near eye turned down to the ground (positive) or up to the sky, the far eye then down (negative). */
   headTilt: number;
-  /** The head turned about the neck, in radians: 0 in profile, about 1.5 the bill straight at us (or away), past that swung over to the other side. */
+  /** The head turned about the neck, in radians: 0 in profile, about 1.5 the bill straight at us (or away), past that swung over to the other side. With `Look.frontEyes` the sign counts: above 0 it turns toward us first, below 0 away. */
   headTurn: number;
   /** A catch in the bill: 0 held crosswise, above 0 lengthwise, its head in the bill, going down: 1 is gone. */
   swallow: number;
   tailAngle: number;
   tailFan: number;
+  /** The tail swung to one side, in radians: 0 straight back, positive toward us (drawn in front of the rump), negative away (partly behind the body). */
+  tailSway: number;
   /** 0 standing tall .. 1 sitting on its belly. */
   crouch: number;
   crest: number;
@@ -150,16 +152,26 @@ export interface Pose {
   puff: number;
   /** 0 .. 1 the body drawn up short between a raised head and a tail cocked straight up: a dabbling drake's head-up-tail-up. */
   hunch: number;
+  /** How far a swimming bird rides above its usual waterline, in stage units: bobbing up, or hauling itself out. */
+  heave: number;
   /** 0 open .. 1 shut: a roosting nightjar's squint. */
   eyeShut: number;
   /** 0 in full view .. 1 hidden among the leaves of a shrub; between, only what is round its head and breast shows, as through a gap in them. Lasts until it flies. */
   cover: number;
   /** 0 both feet down .. 1 one leg drawn up into the belly feathers, standing on the other (a resting shorebird). */
   legUp: number;
+  /** 0 in view .. 1 the leaves round the nearest `cover` perch drawn over it, so it shows only between them (Bird.intoCover). */
+  leaves: number;
   carry: Item | null;
   /** How far what the bill holds has been turned over in it, in radians (a finch working a seed). */
   carryTurn: number;
+  /** 0 the bill holds a fish by its end .. 1 by the middle, crosswise. */
+  carryGrip: number;
+  /** 0 .. 1 the open wings bent at the wrist, the hand swept back (a tern flexing its wings into a dive). */
+  wingBend: number;
   carryInFeet: boolean;
+  /** What it carries in its feet drawn this many times its usual size: prey nearly as big as the bird it was. */
+  carrySize: number;
   /** What it carries is held down on the perch between its feet, to be hammered (see Bird.hammerHeld). */
   underfoot: boolean;
   speech: string | null;
@@ -362,6 +374,8 @@ export abstract class Bird {
   private aim: Vec | null = null;
   /** Where a bird of a rolling flock is walking to (see rollAcross). */
   private walkingTo: number | null = null;
+  /** Its place in a flock rolling in rows, counted from the back (see rollInRows). */
+  private place = 0;
   /** How many times it has waited for its flock in the running behavior (see regroup). */
   private met = 0;
   /** The tail wag (see wagTail): seconds into the present pump (below 0, the pause before it) and pumps left till the next pause. */
@@ -390,6 +404,7 @@ export abstract class Bird {
       wings: 'folded',
       carry: null,
       carryInFeet: false,
+      carrySize: 1,
       underfoot: false,
       speech: null,
       ...this.restingPose(),
@@ -412,7 +427,8 @@ export abstract class Bird {
     const method = (this as unknown as Record<string, unknown>)[key];
     if (typeof method !== 'function') throw new Error(`${this.constructor.name} has no behavior "${key}"`);
     const p = this.pose;
-    p.kickNear = p.kickFar = p.stride = p.headThrust = p.headTilt = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = p.epaulet = p.puff = p.drape = p.hunch = p.eyeShut = p.legUp = p.bank = 0;
+    p.kickNear = p.kickFar = p.stride = p.headThrust = p.headTilt = p.roll = p.beakOpen = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = p.epaulet = p.puff = p.drape = p.hunch = p.eyeShut = p.legUp = p.bank = p.leaves = p.tailSway = 0;
+    p.headTurn = 0;
     this.stroke = {};
     this.rowing = false;
     this.bobbing.size = 1;
@@ -468,11 +484,12 @@ export abstract class Bird {
     if (this.meal && here.length > 1) this.feedOn(here[(here.indexOf(this.meal.kind) + 1) % here.length]);
   }
 
-  /** What this scene lacks for a behavior (open water, rocks, bark to climb), or null if it can be done here. */
+  /** What this scene lacks for a behavior (open water, open grass, rocks, bark to climb), or null if it can be done here. */
   missing(key: string): string | null {
     const needs = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec.needs;
     if (needs === 'water' && !this.world.habitat.water) return 'open water';
     if (needs === 'rocks' && !this.world.habitat.perches.some((p) => p.kind === 'rock')) return 'rocks';
+    if (needs === 'grass' && this.world.habitat.ground !== 'grass') return 'open grass';
     if (needs === 'bark' && !this.world.habitat.trunks.some((t) => t.climb)) return 'a trunk with bark to climb';
     return null;
   }
@@ -795,13 +812,16 @@ export abstract class Bird {
    * comes round at each, and quickest halfway between. The turns lean one way, then the other, so every leg after the
    * first shows the other side of the birds (Pose.bank): underparts, then backs. Each bird keeps its own place, up to
    * `spread` from the middle, places spaced evenly. With `ripple` a turn runs through the flock from its front end to
-   * its back in that many seconds. With `joins`, the flight set off at world time `at` from `from`, and each bird, in
+   * its back in that many seconds. `shape(j)` is the flock's outline at the end of leg j: `spread` stretched `x` and `y` times and
+   * tilted (its slope), passing smoothly from one to the next. With `arch` the flock doesn't go straight back at a turn but
+   * round: each leg bows `arch` units a second of its length, up one way and down the other, so the legs join into
+   * loops, and nobody turns quite edge-on. With `joins`, the flight set off at world time `at` from `from`, and each bird, in
    * the air already, falls in from wherever it is when it starts (birds that lift off one after another), into the
    * place of its `rank` along x as they set off. Ends in the air halfway along the last leg, at full speed, for a landing or another
    * flight to carry on from. Without `joins`, every bird must start it in the same step. Returns the world time at which the last of the
    * flock is through, the same for every bird, so they can time what comes next together.
    */
-  protected *wheelThrough(turns: Vec[], { speed = 1, spread = { x: 0, y: 0 }, ripple = 0, joins }: { speed?: number; spread?: Vec; ripple?: number; joins?: { at: number; from: Vec; rank: number } } = {}): Script<number> {
+  protected *wheelThrough(turns: Vec[], { speed = 1, spread = { x: 0, y: 0 }, ripple = 0, arch = 0, shape, joins }: { speed?: number; spread?: Vec; ripple?: number; arch?: number; shape?: (j: number) => { x: number; y: number; tilt: number }; joins?: { at: number; from: Vec; rank: number } } = {}): Script<number> {
     const birds = this.group;
     const c0 = joins ? joins.from : this.flock && birds.length > 1 && (spread.x || spread.y) ? this.flock.center() : { ...this.pos };
     // In the order they stand in, so none crosses the rest to its place, nor from it down to a row (rowSpot).
@@ -821,7 +841,8 @@ export abstract class Bird {
       const j = Math.max(0, ends.findIndex((e) => at < e));
       const [a, b] = [path[j], path[j + 1]];
       const s = 0.5 - 0.5 * Math.cos((Math.PI * (at - ends[j] + secs[j])) / secs[j]);
-      return { j, x: a.x + (b.x - a.x) * s, y: a.y + (b.y - a.y) * s, right: b.x >= a.x };
+      const bow = (j % 2 ? -1 : 1) * arch * secs[j] * Math.sin((Math.PI * (at - ends[j] + secs[j])) / secs[j]);
+      return { j, s, x: a.x + (b.x - a.x) * s, y: a.y + (b.y - a.y) * s + bow, right: b.x >= a.x };
     };
     const c = course(t0);
     const from = { x: this.pos.x - c.x, y: this.pos.y - c.y };
@@ -833,17 +854,20 @@ export abstract class Bird {
       const joined = Math.min(1, (t - t0) / (secs[0] - t0));
       // They all set off at once; the ripple is in the turns.
       at = Math.max(0, t - lag * joined);
-      const { j, x: cx, y: cy, right } = course(at);
+      const { j, s, x: cx, y: cy, right } = course(at);
       const m = joined * joined * (3 - 2 * joined);
-      const x = clamp(cx + from.x + (place.x - from.x) * m, 1, 99);
-      const y = Math.max(this.restY(x) + 0.4 * m, cy + from.y + (place.y - from.y) * m);
+      const [u, v] = shape ? [shape(j - 1), shape(j)] : [];
+      const mix = (k: 'x' | 'y' | 'tilt') => u![k] + (v![k] - u![k]) * s;
+      const own = u ? { x: place.x * mix('x'), y: place.y * mix('y') + place.x * mix('tilt') } : place;
+      const x = clamp(cx + from.x + (own.x - from.x) * m, 1, 99);
+      const y = Math.max(this.restY(x) + 0.4 * m, cy + from.y + (own.y - from.y) * m);
       this.vel = { x: (x - this.pos.x) / dt, y: (y - this.pos.y) / dt };
       this.pos = { x, y };
       this.flightPose(true);
       p.facing = right ? 1 : -1;
       // Edge-on at each turn, for a turn's length (see rollOver), and level again by the end.
       const near = Math.min(...ends.slice(0, -1).map((e) => Math.abs(at - e))) / Bird.TURN_SECONDS;
-      p.roll = near < 1 ? 1.45 * (0.5 + 0.5 * Math.cos(Math.PI * near)) : 0;
+      p.roll = near < 1 ? (arch ? 1.2 : 1.45) * (0.5 + 0.5 * Math.cos(Math.PI * near)) : 0;
       p.bank = j === 0 ? 0 : (j % 2 ? 1 : -1) * Math.min(1, (stop - at) / 0.2);
     }
     p.roll = p.bank = 0;
@@ -934,6 +958,92 @@ export abstract class Bird {
       yield* step(finds);
     }
     yield* this.relax();
+  }
+
+  /** Steps toward the viewer or away until it is at the depth it is making for (depthTo). */
+  protected *stepToDepth(): Script {
+    for (let t = 0; Math.abs(this.depthTo - this.depth) > 0.05; ) this.pose.stride = Math.sin((t += yield) * 14) || 0.01;
+    this.pose.stride = 0;
+  }
+
+  /**
+   * A big rolling feeding flock, in `rows` rows (see depth) that cross its food in one direction: every bird feeds a
+   * `step`, walks on a little and feeds again, while the rearmost keep flying over the rest, several on their way at
+   * once, to land in front (rollAcross goes one at a time). `spacing` is the most body lengths between
+   * one bird and the next along the way, in whichever row; `step` takes about `stepSeconds`.
+   */
+  protected *rollInRows(step: () => Script, { rows = 3, spacing = 0.3, stepSeconds = 2 }: { rows?: number; spacing?: number; stepSeconds?: number } = {}): Script {
+    const f = this.flock;
+    const all = this.meal && this.world.site(this.meal.kind);
+    if (!f || !all) return;
+    const { world } = this;
+    const size = Math.max(...f.birds.map((o) => o.size));
+    const n = f.birds.length;
+    const land = world.habitat.land;
+    const [a, b] = [Math.max(land[0], all.x[0]), Math.min(land[1], all.x[1])];
+    const dir = f.center().x < (a + b) / 2 ? 1 : -1;
+    // The front bird's bill still comes down on the food at the far end.
+    const start = dir > 0 ? a : b;
+    const length = b - a - this.groundReach;
+    // One timetable for the whole flock, worked out in the same step by every bird. Place `i` counts from the back and
+    // moves on at `pace`; a bird that flies over takes the next place in front of all.
+    const gap = Math.min(size * spacing, (length * 0.45) / Math.max(1, n - 1));
+    const every = Math.max(0.42, 4 / n);
+    const pace = size * 0.15;
+    // After the last has gone over they feed and walk on for `after` seconds, at half the pace.
+    const after = stepSeconds * 2;
+    const until = (length - gap * (n - 1) - (pace * after) / 2) / (gap / every + pace);
+    this.place = [...f.birds].sort((p, q) => p.pos.x * dir - q.pos.x * dir).indexOf(this);
+    // Not in even ranks.
+    const off = rand(-0.08, 0.08) * size;
+    const at = (t: number) => start + dir * clamp(gap * this.place + pace * (clamp(t, 0, until) + clamp(t - until, 0, after) / 2) + off, 0, length);
+    const row = () => (this.depthTo = (this.place % rows) * size * 0.3);
+    row();
+    // The clock starts when most of them are down.
+    const zero = world.time + Math.max(...f.birds.map((o) => Math.hypot(o.pos.x - start, o.pos.y))) / this.cruise + 0.6;
+    const now = () => world.time - zero;
+    f.moveTo((a + b) / 2);
+    yield* this.wait(this.stagger * 0.5);
+    this.feedOn(this.meal!.kind);
+    const home = at(0);
+    this.claim = { x: home, y: 0 };
+    if (!(yield* this.flyOver({ x: home, y: 0 }, { ease: true }))) yield* this.moveOnGround(home, 1, true);
+    this.claim = null;
+    yield* this.stepToDepth();
+    let fed = false;
+    const round = function* (this: Bird): Script {
+      const leap = this.place * every;
+      if (leap < until && now() > leap - stepSeconds * 0.8) {
+        // Its turn: head up till then, and over the backs of the rest.
+        if (now() < leap) yield* this.relax(0.15);
+        while (now() < leap) yield;
+        this.place = Math.max(...f.birds.map((o) => o.place)) + 1;
+        const x = at(now() + 1.4);
+        this.claim = { x, y: 0 };
+        row();
+        const up = size * rand(1.1, 1.6);
+        const opts = { land: false, ease: true };
+        const from = this.pos.x;
+        const over = (yield* this.flyTo({ x: from + (x - from) * 0.3, y: up }, opts)) && (yield* this.flyTo({ x: from + (x - from) * 0.75, y: up }, opts));
+        if (!over || !(yield* this.flyTo({ x, y: 0 }, { ease: true }))) yield* this.moveOnGround(x, 1, true);
+        this.claim = null;
+        yield* this.stepToDepth();
+      } else {
+        // On to its place by now, short of the next bird in its row.
+        const next = Math.min(...f.birds.filter((o) => o !== this && Math.abs(o.depthTo - this.depthTo) < size * 0.1).map((o) => (o.onGround ? o.pos.x : (o.claim?.x ?? Infinity * dir)) * dir).filter((x) => x > this.pos.x * dir));
+        const x = Math.min(at(now()) * dir, next - (MIN_GAP + 0.03) * size) * dir;
+        // Never the same spot twice: with no room to go on, it looks up till there is.
+        if (fed && (x - this.pos.x) * dir < size * 0.13) {
+          return yield* this.lookAround(0.3);
+        }
+        if ((x - this.pos.x) * dir > 0.25) yield* this.moveOnGround(x, 0.7, true);
+      }
+      yield* step();
+      fed = true;
+    }.bind(this);
+    while (now() < until + after / 2) yield* round();
+    // Feeding on till all are done: they stop together, or the rows would close up into one while some still feed.
+    yield* this.regroup(round);
   }
 
   /** The whole flock feeds at once, a perch or spot each, with a contact call as it starts. Listed by flocking families. */
@@ -1358,8 +1468,7 @@ export abstract class Bird {
     if (this.onGround && y === 0) yield* this.moveOnGround(spot.x, 1, true);
     if (opts.sleep) {
       // The rest of the way toward the viewer (see depth), in small steps.
-      for (let t = 0; Math.abs(this.depthTo - this.depth) > 0.05; ) this.pose.stride = Math.sin((t += yield) * 14) || 0.01;
-      this.pose.stride = 0;
+      yield* this.stepToDepth();
       return yield* this.sleepInFlock();
     }
     // Into the wind: the same way for everyone.
@@ -1817,7 +1926,7 @@ export abstract class Bird {
   }
 
   /** The pose the bird returns to between actions. */
-  protected restingPose(): Omit<NumericPose, 'rotation'> {
+  protected restingPose(): Omit<NumericPose, 'rotation' | 'carrySize'> {
     return {
       roll: 0,
       pitch: this.ecology.posture,
@@ -1829,8 +1938,11 @@ export abstract class Bird {
       headTurn: 0,
       swallow: 0,
       carryTurn: 0,
+      carryGrip: 0,
+      wingBend: 0,
       tailAngle: this.look.tailCock,
       tailFan: 0,
+      tailSway: 0,
       crouch: 0,
       crest: 0,
       beakOpen: 0,
@@ -1851,9 +1963,11 @@ export abstract class Bird {
       puff: 0,
       drape: 0,
       hunch: 0,
+      heave: 0,
       eyeShut: 0,
       cover: this.pose?.cover ?? 0,
       legUp: 0,
+      leaves: 0,
     };
   }
 
@@ -2100,9 +2214,10 @@ export abstract class Bird {
    * has to hang to manage it. `drift` moves the hover point, which is how a
    * hummingbird flies backward; weak hoverers should leave it alone. `headStill` keeps the head at one point in the
    * air while the wings and tail beat and the body rocks under it (a kingfisher watching a fish). `feet`: legs let
-   * down as it hangs there (Pose.feet).
+   * down as it hangs there (Pose.feet). `settle`: it first slows from its flight over SETTLE seconds to this point,
+   * rearing up into the hover's pose on the way, instead of stopping at once where it is.
    */
-  protected *hoverFor(seconds: number, { aim = 0, drift = { x: 0, y: 0 }, headStill = false, feet = 0 }: { aim?: number; drift?: Vec; headStill?: boolean; feet?: number } = {}): Script {
+  protected *hoverFor(seconds: number, { aim = 0, drift = { x: 0, y: 0 }, headStill = false, feet = 0, settle }: { aim?: number; drift?: Vec; headStill?: boolean; feet?: number; settle?: Vec } = {}): Script {
     const h = this.flight.hover;
     if (!this.airborne || h < 0.15) return;
     const hold = h > 0.9 ? seconds : Math.min(seconds, 1 + 9 * h);
@@ -2111,8 +2226,23 @@ export abstract class Bird {
     const p = this.pose;
     this.vel = { x: 0, y: 0 };
     p.wings = 'open';
-    p.rotation = 0;
+    p.rotation = p.wingTilt = p.bank = 0;
     let head: Vec | null = null;
+    if (settle) {
+      const SETTLE = 0.6;
+      const v = { ...this.pos }, was = { pitch: p.pitch, neck: p.neck, head: p.head, tailFan: p.tailFan, tailAngle: p.tailAngle };
+      const to = { pitch: 0.45 + (1 - h) * 0.7, neck: 0.6, head: aim, tailFan: h > 0.9 ? 0.2 : 1, tailAngle: h > 0.9 ? 0 : -0.5 };
+      let last = 0;
+      yield* this.tween(SETTLE, (t) => {
+        this.airTime += (t - last) * SETTLE;
+        last = t;
+        const slow = 1 - (1 - t) ** 2;
+        this.pos = { x: v.x + (settle.x - v.x) * slow, y: v.y + (settle.y - v.y) * slow };
+        for (const k of Object.keys(to) as (keyof typeof to)[]) p[k] = was[k] + (to[k] - was[k]) * ease(t);
+        p.flap = this.beat(this.airTime, 1 + 0.3 * t);
+      });
+      Object.assign(from, settle);
+    }
     for (let t = 0; t < hold; ) {
       const dt = yield;
       t += dt;
@@ -2268,9 +2398,9 @@ export abstract class Bird {
     p.neck = 0.25;
     p.neckExt = 1;
     p.head = 0;
-    p.stride = p.crouch = p.sweep = 0;
-    // A fish hangs below the belly in the feet; the legs draw back to that from a strike over a few frames.
-    p.feet = p.carry === 'fish' && p.carryInFeet ? HELD_FEET + (p.feet - HELD_FEET) * 0.85 : 0;
+    p.stride = p.crouch = p.sweep = p.wingBend = 0;
+    // A fish, or prey too big to tuck up, hangs below the belly in the feet; the legs draw back to that from a strike over a few frames.
+    p.feet = p.carryInFeet && (p.carry === 'fish' || (p.carry === 'prey' && p.carrySize > 1)) ? HELD_FEET + (p.feet - HELD_FEET) * 0.85 : p.carry === 'prey' ? p.feet * 0.85 : 0;
     p.wingTilt = 0;
     if (f.flapBurst && flapping) flapping = this.inBurst();
     if (flapping) {
@@ -2307,6 +2437,12 @@ export abstract class Bird {
 
   /** Carries the wings over from the last frame's pose `was` when they go from beating to set or back, over `wingEase`. */
   private easeWings(was: Pose, beating: boolean) {
+    this.carryWings(was, beating);
+    // Tipped with its near wing up, a rocking bird shows us its underside; with it down, its back.
+    if (this.flight.teeter) this.pose.bank = clamp(-2.5 * this.pose.wingTilt, -1, 1);
+  }
+
+  private carryWings(was: Pose, beating: boolean) {
     const secs = this.flight.wingEase;
     if (!secs) return;
     const p = this.pose, now = this.world.time;
@@ -2747,6 +2883,7 @@ export abstract class Bird {
     // The fish or mussel is right at the bill as it takes it.
     if (food) {
       this.aimAt(this.billTip());
+      if (this.pries) yield* this.pryLoose(this.pries, feet);
       this.take(Infinity);
     }
     // Back up to the surface with it.
@@ -2757,18 +2894,34 @@ export abstract class Bird {
       up = back;
       p.facing = p.facing === 1 ? -1 : 1;
     }
-    yield* this.tween(seconds * 0.4, (t) => {
+    if (this.surfacesClear && this.flock?.on) {
+      up = this.clearWater(up);
+      this.claim = { x: up, y: 0 };
+      if (Math.abs(up - bodyX) > 0.3) p.facing = up > bodyX ? 1 : -1;
+    }
+    yield* this.tween(seconds * (this.buoyant ? 0.3 : 0.4), (t) => {
       this.pos.x = bodyX + (up - bodyX) * t;
-      this.pos.y = bodyY * (1 - t);
+      // A buoyant bird is still rising fast when it gets there.
+      this.pos.y = bodyY * (this.buoyant ? Math.sqrt(1 - t) : 1 - t);
       p.pitch = (reach.pitch ?? 0) + (0.6 - (reach.pitch ?? 0)) * Math.sin(Math.PI * t * 0.9);
-      p.neck = 0.6;
-      p.head = 0;
+      // The head comes up over the first part of the rise, not in one frame.
+      const k = Math.min(1, t * 5);
+      p.neck = (reach.neck ?? 0) + (0.6 - (reach.neck ?? 0)) * k;
+      p.head = (reach.head ?? 0) * (1 - k);
       stroke(t * seconds, seconds * (0.6 + 0.4 * t));
     });
     this.pos = { x: up, y: 0 };
     p.stride = 0;
     if (wings) Object.assign(p, { wings: 'folded', flap: 0 });
-    this.world.burst('splash', up, 0, 3);
+    this.world.burst('splash', up, 0, this.buoyant ? 8 : 3);
+    if (this.buoyant) {
+      let s = 0;
+      while (s < 1.2) {
+        s += yield;
+        p.heave = 0.14 * this.size * Math.exp(-3 * s) * Math.sin(s * TAU * 1.7);
+      }
+      p.heave = 0;
+    }
     // Shown at the surface for a moment, then swallowed.
     if (food && this.pose.carry) this.holdTimer = 1.2;
     yield* this.relax(0.25);
@@ -2897,6 +3050,125 @@ export abstract class Bird {
     yield* this.relax(0.25);
   }
 
+  /**
+   * Swimming level with the whole head under, crown and all (`pose`), looking about, pick `bites` pieces off what grows
+   * close under the surface: at each the head goes down to it, jabs, tugs it off and draws back. In a flock it goes to
+   * a piece with room for it on the water.
+   */
+  protected *pickUnder(bites: number, pose: Partial<NumericPose> = { neck: -1.2, neckExt: 1.6, head: -0.15, pitch: -0.12 }): Script {
+    const p = this.pose;
+    const [lo, hi] = this.world.swimRange()!;
+    const STEEP = -1.45;
+    // The bill's place from the bird's on still water, with the head at an angle.
+    const tip = (head: number, facing: 1 | -1) => {
+      const at = this.billWith({ ...pose, head, facing });
+      return { x: at.x - this.pos.x, y: at.y - this.pos.y - p.heave - this.world.swell(this.pos.x) };
+    };
+    const deepest = tip(STEEP, 1).y - 0.1;
+    yield* this.poseTo(pose, 0.35);
+    for (let i = 0; i < bites; i++) {
+      const pieces = this.world.food.find((f) => f.kind === this.meal?.kind)?.units.filter((u) => !u.gone && u.y > deepest) ?? [];
+      const spots = pieces.flatMap((u) =>
+        ([1, -1] as const).map((facing) => {
+          // The head tips down as far as it takes for the bill to be on it.
+          let head = STEEP;
+          while (head < -0.3 && tip(head, facing).y < u.y) head += 0.03;
+          return { u, facing, head, x: u.x - tip(head, facing).x };
+        }),
+      );
+      const ok = spots.filter((s) => s.x >= lo && s.x <= hi && this.inBoxX(s.x) === s.x);
+      const clear = ok.filter((s) => this.clearOf({ x: s.x, y: 0 }, MIN_GAP + 0.05));
+      const pool = clear.length ? clear : ok;
+      if (!pool.length) break;
+      // One it swims forward to, a little way on, inshore if there is room, and not past the others on the water.
+      const passes = (x: number) => (this.flock?.birds ?? []).filter((b) => b !== this && b.afloat && (b.pos.x - this.pos.x) * (b.pos.x - x) < 0).length;
+      const cost = (s: (typeof pool)[number]) => 25 * passes(s.x) + (Math.sign(s.x - this.pos.x) === s.facing ? 0 : 20) + Math.abs(Math.abs(s.x - this.pos.x) - (this.flock?.on ? 0 : 2)) + (s.u.x < 72 ? 0 : this.flock?.on ? 2 : 12);
+      const go = pool.reduce((q, s) => (cost(s) < cost(q) ? s : q));
+      // Hemmed in by the others: that was its last bite.
+      if (i && this.flock?.on && (!clear.length || cost(go) >= 25)) break;
+      this.claim = { x: go.x, y: 0 };
+      yield* this.moveOnGround(go.x, 0.8, true);
+      p.facing = go.facing;
+      // Between waves, with time for the peck before the next one gets here.
+      const near = () => this.world.surf > 0 && this.world.crest > go.x && this.world.crest - go.x < WAVE.speed * 0.8;
+      while (this.world.swell(this.pos.x) > 0.05 || near()) yield;
+      yield* this.poseTo({ head: go.head + 0.4, headThrust: -0.5 }, 0.3);
+      yield* this.poseTo({ head: go.head, headThrust: 0 }, 0.1);
+      yield* this.wait(0.1);
+      if (this.atFood()) this.take(0.6, go.u);
+      // Tugged off, and the head back up to look for the next.
+      yield* this.poseTo({ head: go.head - 0.2, headThrust: -0.6 }, 0.12);
+      yield* this.poseTo({ head: pose.head, headThrust: 0 }, 0.35);
+      yield* this.wait(0.3);
+    }
+    yield* this.relax(0.3);
+  }
+
+  /**
+   * On foot over rocks whose top is at `top(x)`, to x: up out of the water onto them, or down off them and in. It hauls
+   * its breast up over the edge, waddles up, and slips back in on its belly. Out of the water it walks on the near face
+   * of the rocks, `near` units down from their top (see depth), so neither foot hangs over a slope.
+   */
+  protected *clamberTo(x: number, top: (x: number) => number, speed = 2.4, near = 0): Script {
+    const p = this.pose;
+    const dir = x > this.pos.x ? 1 : -1;
+    p.facing = dir;
+    // How much higher the body is lying on a rock than afloat (see frame).
+    const up = this.frame.b * (0.4 + this.look.draft);
+    if (this.afloat) {
+      this.world.burst('splash', this.pos.x, 0, 4, -dir);
+      yield* this.poseTo({ heave: up, pitch: 0.35 }, 0.3);
+    }
+    const from = this.pos.x;
+    let phase = 0;
+    while (Math.abs(x - this.pos.x) > 0.01) {
+      const dt = yield;
+      const step = Math.min(speed * dt, Math.abs(x - this.pos.x));
+      this.pos.x += dir * step;
+      const y = top(this.pos.x);
+      if (y <= 0.06) {
+        // At the edge: in the water, or not yet out of it.
+        if (this.pos.y > 0) {
+          this.pos.y = this.depth = this.depthTo = 0;
+          Object.assign(p, { crouch: 0, heave: up });
+          this.world.burst('splash', this.pos.x, 0, 6, dir);
+          return yield* this.relax(0.35);
+        }
+        continue;
+      }
+      this.pos.y = y;
+      this.depth = this.depthTo = Math.min(near, y);
+      phase += (step * TAU) / (this.size * 0.35);
+      p.stride = Math.sin(phase);
+      p.heave = 0;
+      // Flat on its belly at the water's edge, up on its feet as it gets clear of it, leaning into the slope.
+      const k = Math.min(1, 6 * dt);
+      p.crouch = Math.abs(this.pos.x - from) < step * 1.5 || y < 0.12 ? 1 : p.crouch + (clamp(1.2 - y * 1.6, 0.15, 1) - p.crouch) * k;
+      p.pitch += (Math.atan(((top(this.pos.x + dir) - y) || 0) * 0.8) + 0.05 - p.pitch) * k;
+    }
+    p.stride = 0;
+  }
+
+  /**
+   * Under water, wrench at what the bill has hold of, `times`: the whole body levers up and down about the bill, which
+   * stays in the crevice, kicking hard (`feet`).
+   */
+  protected *pryLoose(times: number, feet = true): Script {
+    const p = this.pose;
+    const { y } = this.billTip();
+    const { head, pitch } = p;
+    const hold = () => {
+      this.pos.y = Math.min(-0.4, this.pos.y + y - this.billTip().y);
+      if (feet) p.stride = Math.sin(this.world.time * 24);
+    };
+    for (let i = 0; i < times; i++) {
+      const way = i % 2 ? 1 : -1;
+      yield* this.alongside(this.poseTo({ pitch: pitch + 0.32 * way, head: head - 0.5 * way }, 0.2), hold);
+      yield* this.wait(0.06);
+    }
+    yield* this.alongside(this.poseTo({ pitch, head }, 0.14), hold);
+  }
+
   /** Where the water gets deep enough to swim all the way under. */
   protected get deepEnough(): number {
     return this.world.habitat.water!.from + (this.frame.b * 1.85 + 0.8) / SHELVE;
@@ -2931,6 +3203,15 @@ export abstract class Bird {
   /** How far past its catch it swims before it comes up, in units: far for a bird that surfaces well away. */
   protected surfaceReach = 1.5;
 
+  /** Bobs up out of the water as it surfaces and rocks to rest, like a float let go under water (a Harlequin Duck). */
+  protected buoyant = false;
+  /** In a flock, comes up from a dive (diveUnder) only where there is room among the birds on the water (clearWater). */
+  protected surfacesClear = false;
+  /** Times it wrenches (pryLoose) at what it takes under water before it comes loose: shellfish pried out of a crevice. */
+  protected pries = 0;
+  /** What it dives for next, of a food with more than one kind of piece; null takes any. */
+  protected wanted: Item | null = null;
+
   /** Where a dive near x ends with the bill on the food: a piece of it, or the water it swims in. Null when not feeding. */
   protected catchPoint(x: number, from = x, ahead = 0): Vec | null {
     const site = this.meal?.site;
@@ -2946,7 +3227,7 @@ export abstract class Bird {
     const prefer = (list: Vec[], ok: (u: Vec) => boolean) => (list.some(ok) ? list.filter(ok) : list);
     const usual = (u: Vec) => -u.y >= d / 2;
     const wet = this.world.swimRange()!;
-    let pieces: Vec[] = patch?.units.filter((u) => !u.gone && u.x > wet[0]) ?? [];
+    let pieces: Vec[] = prefer(patch?.units.filter((u) => !u.gone && u.x > wet[0]) ?? [], (u: Piece) => !this.wanted || u.item === this.wanted);
     for (const ok of [(u: Vec) => -u.y <= d, (u: Vec) => usual(u) && far(u), usual, far, (u: Vec) => u.x > deep]) pieces = prefer(pieces, ok);
     if (pieces.length) return { ...pieces.sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0] };
     const lo = Math.max(site.x[0], wet[0]);
@@ -3121,6 +3402,15 @@ export abstract class Bird {
     const perch = this.findPerch(kinds, pick);
     if (perch) yield* this.flyOver(perch);
     else yield* this.settle(move);
+  }
+
+  /** Flies in among a tree's leaves (a `cover` perch), which hide it (Pose.leaves) until it leaves; an ordinary perch where there is none. */
+  protected *intoCover(): Script {
+    const here = this.world.habitat.perches.find((q) => q.kind === 'cover' && Math.hypot(q.x - this.pos.x, q.y - this.pos.y) < 3);
+    const spot = here ?? this.findPerch(['cover'], 'near');
+    if (!spot) return yield* this.toPerch();
+    yield* this.flyTo(spot, { hold: { leaves: 1 } });
+    this.pose.leaves = 1;
   }
 
   /**
@@ -3317,6 +3607,40 @@ export abstract class Bird {
       });
       left -= g;
     }
+  }
+
+  /**
+   * Pries in the ground: the shut bill goes `into` of its length into the soil, then opens there, which widens the hole
+   * (World.cut), the head tips to bring the eye to it, and what it was after shows in the hole, is taken and swallowed. Starlings; blackbirds and meadowlarks do it too.
+   */
+  protected *pryOpen({ into = 0.45, look = 0.45 }: { into?: number; look?: number } = {}): Script {
+    this.turnToFood(() => this.pos.x + this.pose.facing * this.groundReach);
+    const { neck, head, ...body } = this.peckPose(1, 0);
+    const bill = this.look.beakLength * 2 * this.frame.hr;
+    const deep = into * bill;
+    yield* this.poseTo({ ...body, beakOpen: 0 }, 0.12);
+    yield* this.reachDown({ neck, head }, 0.12);
+    yield* this.reachDown({ neck, head: head! - 0.6 }, 0.1, undefined, deep);
+    const at = this.billTip();
+    yield* this.wait(0.15);
+    // No hole till it opens. Wider than a call or a bite (1), to show against the soil.
+    const hole = this.world.cut(at.x, at.y / 2, 0, -at.y, this, this.depth);
+    yield* this.tween(0.25, (t) => {
+      this.pose.beakOpen = 1.8 * t;
+      hole.w = 1.3 * t * bill;
+      // Between the two halves, one of which opens toward its feet.
+      hole.x = at.x - this.pose.facing * 0.25 * t * bill;
+    });
+    this.aimAt(at);
+    // Drawn small enough to stay down in the hole.
+    const food = [this.world.prey, ...this.world.chased].find((q) => q?.by === this);
+    if (food) food.scale = 0.4;
+    yield* this.poseTo({ headTilt: 0.6 }, 0.12);
+    yield* this.wait(look);
+    yield* this.poseTo({ beakOpen: 0, headTilt: 0 }, 0.1);
+    this.takeOrHide(true);
+    if (this.pose.carry) yield* this.swallow();
+    else yield* this.relax(0.2);
   }
 
   /**
@@ -3757,23 +4081,29 @@ export abstract class Bird {
    * `hold` seconds; Infinity holds it until the behavior lets go with hold(null).
    * peck(), diveUnder() and strikeAt() call this when they land on the food.
    */
-  protected take(hold = 0.7, at: Vec = this.takesInFeet ? this.pos : this.billTip()) {
+  protected take(hold = 0.7, at: Vec = this.takesInFeet ? this.pos : this.billTip(), size = 1) {
     if (!this.meal) return;
     this.lead = null;
     this.taken++;
+    const item = this.world.pieceAt(this.meal.kind, at)?.item ?? FOODS[this.meal.kind].item;
     this.world.eat(this.meal.kind, at, this);
-    const item = FOODS[this.meal.kind].item;
     if (item) this.hold(item, hold);
+    this.pose.carrySize = size;
   }
 
   /** Hold an item in the bill or feet for `seconds`, or let go with null. With `underfoot`, down on the perch between the feet. */
   protected hold(item: Item | null, seconds = Infinity, underfoot = false) {
     this.pose.carry = item;
+    this.pose.carrySize = 1;
     this.pose.carryTurn = 0;
+    this.pose.carryGrip = item && this.holdsCrosswise ? 1 : 0;
     this.pose.underfoot = !!item && underfoot;
     this.pose.carryInFeet = !!item && this.takesInFeet;
     this.holdTimer = item ? seconds : 0;
   }
+
+  /** Whether it holds a catch in the bill by the middle, crosswise, rather than by the end. */
+  protected holdsCrosswise = false;
 
   /** Raptors and owls take prey in their feet; other birds use the bill. */
   protected get takesInFeet(): boolean {
@@ -3799,7 +4129,9 @@ export abstract class Bird {
     // Going under it settles from there to where it swims over its own depth, not in one frame.
     const float = b * (0.45 - k.draft);
     const down = this.submerged ? Math.min(1, -this.pos.y / b) : 0;
-    const cy = this.afloat || this.submerged ? float + (b * 0.85 - float) * down : legLen + b * 0.85;
+    // Lifted by a wave passing under it (World.swell), less and less as it goes under.
+    const lift = this.afloat || this.submerged ? (p.heave + this.world.swell(this.pos.x)) * (1 - down) : 0;
+    const cy = this.afloat || this.submerged ? float + (b * 0.85 - float) * down + lift : legLen + b * 0.85;
     const neckLen = k.neckLength * 2 * a0 * p.neckExt + hr * 0.5;
     const neckAngle = p.neck - p.pitch;
     const hx = a * 0.7 + Math.cos(neckAngle) * neckLen + p.headThrust * L * 0.12;
@@ -4004,14 +4336,39 @@ export abstract class Bird {
 
   /**
    * The catch at the end of a pounce, plunge, sally or stoop: the prey is
-   * startled as the hunter comes in, and the hunter takes it at `target`.
+   * startled as the hunter comes in, and the hunter takes it at `target`. With `pose`, held on
+   * the way (legs let down), it comes down on its feet, the body going on from where it was in the air. Feet thrust out
+   * ahead (`feet` above 1, an owl) hold the prey from the first touch, and the body comes in over them.
    */
-  protected *strikeAt(target: Vec, { land = false, speed = 1.3, hold = 1.2 }: { land?: boolean; speed?: number; hold?: number } = {}): Script {
+  protected *strikeAt(target: Vec, { land = false, speed = 1.3, hold = 1.2, pose }: { land?: boolean; speed?: number; hold?: number; pose?: Partial<NumericPose> } = {}): Script {
     // At the animal it saw, if it saw one.
     target = this.takeLead() ?? target;
     this.startlePrey();
     this.aimAt(target);
-    yield* this.flyTo(target, { land, speed });
+    if (land && pose) {
+      // In the air `pos` is under the body, on the ground under the feet: a leg's length apart. It slows at the last.
+      const ahead = (pose.feet ?? 0) > 1;
+      const foot = ahead ? this.billWith({ rotation: 0, roll: 0, facing: target.x > this.pos.x ? 1 : -1, ...pose }, { x: 0, y: 0 }, false, true) : { x: 0, y: -this.frame.legFull };
+      const to = { x: target.x - foot.x, y: target.y - foot.y };
+      const pace = () => clamp(Math.hypot(to.x - this.pos.x, to.y - this.pos.y) / (this.size * 0.4), 0.4, 1);
+      yield* this.flyTo(to, { land: false, speed, hold: pose, pace });
+      if (ahead) {
+        this.vel = { x: 0, y: 0 };
+        this.take(hold, target);
+        const { feet, pitch } = this.pose, from = { ...this.pos };
+        yield* this.tween(0.35, (t) => {
+          this.pose.feet = feet + (this.legsDown - feet) * t;
+          this.pose.pitch = pitch + (this.restingPose().pitch - pitch) * t;
+          // The feet stay on the ground, the body sinking and never rising again over them.
+          this.pos = { x: from.x + (target.x - from.x) * t, y: Math.min(this.pos.y, this.pos.y + target.y - this.footTip().y) };
+        });
+      }
+      const { pitch, neck, head, flap } = this.pose;
+      this.pos = { ...target };
+      this.touchDown();
+      Object.assign(this.pose, { pitch, neck, head, flap, wings: 'open' });
+      if (ahead) return;
+    } else yield* this.flyTo(target, { land, speed, hold: pose });
     this.take(hold, target);
   }
 
@@ -4028,7 +4385,8 @@ export abstract class Bird {
    * the dive it takes this pose, the wings thrown back and `Pose.feet` forward, the talons take the fish as they hit
    * the water, and it goes on under to `depth`, in water at least that deep, leveling out with the wings trailing.
    *
-   * With `shut` in `fold`, the wings close right against the body once they have swung back. `under` goes right under
+   * With `bend` in `fold`, the open wings bend at the wrist (Pose.wingBend) by that much on the way down.
+   * With `shut`, the wings close right against the body once they have swung back. `under` goes right under
    * bill first (ENGINE.md M1), not with `strike`: it moves out to where the water is deep enough, goes on down below the
    * surface, levelling, takes the fish there (pick it with pickFish, so that it is there), and swims up before it
    * bursts out, turning on the way to face `exit`, the x it leaves toward.
@@ -4037,7 +4395,7 @@ export abstract class Bird {
     x: number,
     { speed = 1.6, depth = 1.2, miss = false, fold, splash = 0, surface = false, strike, under = false, exit = null }: {
       speed?: number; depth?: number; miss?: boolean;
-      fold?: { sweep: number; raise: number; pitch: number; twist: number; shut?: boolean };
+      fold?: { sweep: number; raise: number; pitch: number; twist: number; shut?: boolean; bend?: number };
       splash?: number; surface?: boolean; strike?: Partial<NumericPose>; under?: boolean; exit?: number | null;
     } = {},
   ): Script {
@@ -4102,7 +4460,7 @@ export abstract class Bird {
     const down = this.flyTo(body, { land: false, speed });
     // Folded: tipping over into the dive in the first moments, the wings swinging back and up, the body tilting
     // past what flightPose allows (it keeps level flight's pitch to its flight path) and turning on its long axis.
-    let tilt = this.pose.pitch, fell = 0, thrown = 0, wet = false;
+    let tilt = this.pose.pitch, bow = this.pose.head, fell = 0, thrown = 0, wet = false;
     // The strike's pose so far, over the flight pose flyTo sets each frame.
     const thrust: Partial<NumericPose> = {}, legs = this.pose.feet;
     const splashUp = () => {
@@ -4126,7 +4484,8 @@ export abstract class Bird {
       fell += dt;
       const tip = Math.min(1, fell / 0.35);
       tilt += (dive.pitch! - tilt) * Math.min(1, dt * 6);
-      Object.assign(this.pose, { pitch: tilt, head: tilt, wings: fold.shut && tip > 0.3 ? 'folded' : 'open', flap: fold.raise * tip, sweep: fold.sweep * tip, roll: fold.twist * Math.min(1, fell / 0.8) });
+      bow += (dive.head! - bow) * Math.min(1, dt * 6);
+      Object.assign(this.pose, { pitch: tilt, head: bow, wings: fold.shut && tip > 0.3 ? 'folded' : 'open', flap: fold.raise * tip, sweep: fold.sweep * tip, roll: fold.twist * Math.min(1, fell / 0.8), wingBend: (fold.bend ?? 0) * Math.min(1, fell / 0.5) });
       if (!strike) continue;
       // The last moments before the water: the wings go back and the feet swing out ahead, over about a fifth of a second.
       if (this.pos.y < -this.vel.y * 0.4) thrown = Math.min(1, thrown + dt / 0.2);
@@ -4145,13 +4504,14 @@ export abstract class Bird {
     this.pose.facing = f;
     yield* this.alongside(this.poseTo(entry, 0.06), swim);
     if (under) {
-      // In, and on down until the tail is under too, the body levelling as it goes, clear of the bottom.
+      // In, and on down until the tail is under too, the body levelling as it goes, clear of the bottom, and wings held
+      // part open closing against it.
       splashUp();
-      const from = this.pos.y, p0 = this.pose.pitch, h0 = this.pose.head;
+      const from = this.pos.y, p0 = this.pose.pitch, h0 = this.pose.head, flap = this.pose.flap;
       this.vel = { x: 0, y: 0 };
       yield* this.alongside(this.tween(0.25, (t) => {
         this.pos.y = from + (sunk.y - from) * t;
-        Object.assign(this.pose, { pitch: p0 + (sunk.pose.pitch - p0) * t, head: h0 + (sunk.pose.head - h0) * t });
+        Object.assign(this.pose, { pitch: p0 + (sunk.pose.pitch - p0) * t, head: h0 + (sunk.pose.head - h0) * t, flap: flap * Math.max(0, 1 - 2 * t), wings: t < 0.5 ? this.pose.wings : 'folded' });
       }), swim);
     }
     // The last of the way to wherever the bill really went in: just under the surface, if the shallows kept the bill
@@ -4195,10 +4555,16 @@ export abstract class Bird {
     this.world.burst('splash', body.x, 0, 6);
   }
 
+  /** How it lies at the bottom of a plungeAt dive with `under`, as it takes the fish: levelled out, or still head down, the fish straight below the dive. */
+  protected sunkPose = { pitch: -0.4, head: -0.3 };
+
   /** Where a plungeAt dive with `under` that goes in at `x` facing `f` ends: the body levelled below the surface, clear of the bottom, and the bill, where the fish has to be. */
   private sunkAt(x: number, f: 1 | -1) {
-    const pose = { pitch: -0.4, head: -0.3, neck: 0.25 };
-    const y = Math.max(-this.size * 0.65, this.world.floorY(x) + this.size * 0.15);
+    const pose = { ...this.sunkPose, neck: 0.25 };
+    const level = Math.max(-this.size * 0.65, this.world.floorY(x) + this.size * 0.15);
+    // The bill clear of the bottom too.
+    const tip = this.billWith({ ...pose, facing: f }, { x, y: level }, false);
+    const y = level + Math.max(0, this.world.floorY(tip.x) + 0.3 - tip.y);
     return { y, pose, bill: this.billWith({ ...pose, facing: f }, { x, y }, false) };
   }
 
@@ -4465,6 +4831,31 @@ export abstract class Bird {
   }
 
   /**
+   * `quarry`, a bird that comes down on the ground at `at` from the side `dir` points to and feeds there until a hunter
+   * coming the other way flushes it: `rise(k, to)` has it `k` (0..1) of the way up from the ground to `to`, as the hunter
+   * closes in. Then either it is taken there, or it gets away: `flee` sends it on up and out of the frame ahead.
+   */
+  protected landQuarry(quarry: Bird, at: Vec, dir: 1 | -1) {
+    const IN = 1.5;
+    const rest = { ...quarry.pose, facing: dir };
+    let spot = at;
+    let fled = Infinity;
+    const clock = this.flyOther(quarry, (t) => {
+      const k = 1 - Math.min(1, t / IN), out = Math.max(0, t - fled);
+      return { x: spot.x + dir * (42 * k + 34 * out), y: spot.y + 14 * k * k + 30 * out };
+    }, drawnFlapRate(quarry.flight.flapRate), (t) => {
+      quarry.airborne = t < IN || spot !== at;
+      // Pecking now and then while it stands there.
+      if (!quarry.airborne) Object.assign(quarry.pose, rest, t % 1.1 > 0.8 ? { pitch: -0.5, head: -0.6 } : {});
+      else Object.assign(quarry.pose, { wings: 'open', facing: spot === at ? -dir : dir }, spot === at ? {} : { pitch: 0.5 });
+    });
+    return {
+      rise: (k: number, to: Vec) => { if (k > 0) spot = { x: at.x + (to.x - at.x) * k, y: at.y + (to.y - at.y) * k }; },
+      flee: () => { fled = clock(); },
+    };
+  }
+
+  /**
    * aimAt for a fish it will carry off in its feet: drawn from now on as long as it will be there, and lying the way it
    * will hang, head away from the bird as it comes in heading `dir`, so nothing changes at the catch.
    */
@@ -4475,8 +4866,9 @@ export abstract class Bird {
 
   /** The fish it is after, wherever it is now, drawn as aimAtFish does. */
   protected showAsHeld(item: 'fish' | 'bigFish', dir: 1 | -1) {
-    // The fish in the water is 1.5 units long at scale 1 (drawFood), a held one 0.3 of the bird times HELD_FISH.
-    if (this.world.prey) Object.assign(this.world.prey, { scale: (0.3 * HELD_FISH[item] * this.size) / 1.5, facing: dir });
+    const held = this.takesInFeet ? HELD_FISH[item] : 1;
+    // The fish in the water is 1.5 units long at scale 1 (drawFood), a held one 0.3 of the bird, times HELD_FISH in the feet.
+    if (this.world.prey) Object.assign(this.world.prey, { scale: (0.3 * held * this.size) / 1.5, facing: dir });
   }
 
   /**
@@ -4598,13 +4990,12 @@ export abstract class Bird {
     yield* this.swallowCatch();
   }
 
-  /** Bites down on a catch on the ground and shakes its head hard with it. From then on it is only a dark bundle in the bill (CLAUDE.md, carrion). Shrikes. */
+  /** Bites down on a catch on the ground and shakes its head hard with it. Shrikes. */
   protected *killBite(shakes = 4): Script {
     yield* this.poseTo({ beakOpen: 0.6 }, 0.08);
     yield* this.reachDown(this.peckPose(), 0.09, this.peckHeight() ?? -Infinity);
     yield* this.poseTo({ beakOpen: 0 }, 0.06);
     yield* this.wait(0.45);
-    this.hold('prey');
     // Head up off the ground, then swung from one side right over to the other and back.
     yield* this.poseTo({ pitch: this.restingPose().pitch - 0.3, neck: 0.6, head: -0.4, crouch: 0.1 }, 0.12);
     for (let i = 0; i < shakes * 2; i++) yield* this.poseTo({ headTurn: i % 2 ? 0.5 : 2.6 }, 0.09);
@@ -4684,6 +5075,65 @@ export abstract class Bird {
     yield* this.wait(0.25);
   }
 
+  /** Perched: how far toward the pose `to` it bends for the bill to come `into` below the wood, whose top is at `top(x)` (a sloping limb). */
+  protected bentTo(to: Partial<NumericPose>, top: (x: number) => number, into = 0): Partial<NumericPose> {
+    const rest = this.restingPose() as Record<string, number>;
+    const at = (k: number) => Object.fromEntries(Object.entries(to).map(([key, v]) => [key, rest[key] + (v - rest[key]) * k])) as Partial<NumericPose>;
+    let k = 0;
+    // The turn of the head is part of the pose at every step, not something it bends into.
+    const pose = () => (to.headTurn === undefined ? at(k) : { ...at(k), headTurn: to.headTurn });
+    for (let tip = this.billWith(pose()); k < 1 && tip.y > top(tip.x) - into; tip = this.billWith(pose())) k += 0.02;
+    return pose();
+  }
+
+  /**
+   * Wipe the bill on the perch: bent down to it (`down`, the pose that brings the bill onto the wood), `strokes` quick
+   * drags along it, one side of the bill and then the other.
+   */
+  protected *wipeBill(strokes: number, down: Partial<NumericPose>): Script {
+    yield* this.poseTo({ ...down, headThrust: 0.6, headTurn: 0.2 }, 0.15);
+    for (let i = 0; i < strokes; i++) {
+      const out = i % 2 === 1;
+      yield* this.poseTo({ headThrust: out ? 0.6 : -0.6, headTurn: out ? 0.2 : 1 }, 0.12);
+    }
+    yield* this.relax();
+  }
+
+  /**
+   * Swing the tail from side to side `swings` times, `sway` radians either way (Pose.tailSway), `seconds` from one side to
+   * the other. It spreads by `fan` before the first swing and closes after the last, straight back again.
+   */
+  protected *swingTail(swings: number, { sway = 1, fan = 0, seconds = 0.3 }: { sway?: number; fan?: number; seconds?: number } = {}): Script {
+    yield* this.poseTo({ tailFan: fan }, 0.25);
+    for (let i = 0; i < swings; i++) yield* this.poseTo({ tailSway: i % 2 ? -sway : sway }, i ? seconds : seconds / 2);
+    yield* this.poseTo({ tailSway: 0 }, seconds / 2);
+    yield* this.poseTo({ tailFan: 0 }, 0.25);
+  }
+
+  /** Swallow a small catch with a short toss of the head: dipped, thrown up and back, the catch sliding in, and level again. */
+  protected *tossDown(): Script {
+    if (!this.pose.carry) return;
+    this.hold(this.pose.carry);
+    const rest = this.restingPose();
+    yield* this.poseTo({ pitch: rest.pitch, neck: rest.neck, head: rest.head - 0.2, headTurn: 0 }, 0.12);
+    yield* this.wait(0.25);
+    yield* this.poseTo({ neck: rest.neck + 0.3, head: rest.head + 0.9, beakOpen: 0.5 }, 0.12);
+    yield* this.poseTo({ swallow: 1 }, 0.15);
+    this.hold(null);
+    this.pose.swallow = 0;
+    yield* this.poseTo({ beakOpen: 0 }, 0.08);
+    yield* this.poseTo({ neck: rest.neck, head: rest.head }, 0.15);
+  }
+
+  /** Turn leaves over on the ground with the bill: down under them, then a quick flick up that sends `leaves` off it. */
+  protected *flipLeaves(leaves = 3): Script {
+    yield* this.reachDown(this.peckPose(1, 0), 0.1, this.world.floorY(this.pos.x));
+    const at = this.billTip();
+    this.world.burst('leaf', at.x, at.y + 0.2, leaves, this.pose.facing);
+    yield* this.poseTo({ neck: 0.1, head: -0.3, crouch: 0.2 }, 0.08);
+    yield* this.wait(0.15);
+  }
+
   /** Flip a catch into the air, end over end, catch it by the head and swallow it head first, the tail last to go. */
   protected *flipAndSwallow(): Script {
     const item = this.pose.carry;
@@ -4737,6 +5187,58 @@ export abstract class Bird {
     yield* this.poseTo({ neck: 1.2, head: 0.5 }, 0.15);
     yield* this.wait(0.5);
     this.hold(null);
+  }
+
+  /** Fly `main` with the head bent down to `aim`, eased in over a moment: a bird searching the water below it. */
+  protected *billDown(main: Script<unknown>, aim: number): Script {
+    let head = this.pose.head;
+    yield* this.alongside(main, (dt) => {
+      head += (aim - head) * Math.min(1, dt * 6);
+      this.pose.head = head;
+    }, { after: true });
+  }
+
+  /**
+   * Swallow the catch in the bill while `main` flies on: `after` seconds in, the head comes up, the catch is turned to
+   * lie along the bill and goes down in `gulps`. `main` has to last long enough (after + 0.35 + 0.3 * gulps seconds).
+   */
+  protected *swallowInFlight(main: Script<unknown>, { after = 0.4, gulps = 3 }: { after?: number; gulps?: number } = {}): Script {
+    const p = this.pose;
+    this.hold(p.carry);
+    const TURN = 0.35;
+    let t = -after;
+    yield* this.alongside(main, (dt) => {
+      t += dt;
+      if (t < 0) return;
+      const up = ease(Math.min(1, t / TURN));
+      const g = (t - TURN) / 0.3;
+      const back = g > gulps ? Math.max(0, 1 - (g - gulps) * 1.5) : 1;
+      p.head = 0.6 * up * back;
+      p.neck += 0.35 * up * back;
+      if (!p.carry) return;
+      if (this.holdsCrosswise) p.carryGrip = 1 - up;
+      if (g >= gulps) {
+        this.hold(null);
+        p.swallow = p.carryTurn = p.beakOpen = 0;
+      } else if (g >= 0) {
+        p.carryTurn = 0;
+        p.swallow = Math.max(0.01, (Math.floor(g) + Math.min(1, (g % 1) * 2)) / gulps);
+        p.beakOpen = 0.35 * Math.sin(Math.PI * (g % 1));
+      } else p.carryTurn = (Math.PI / 2) * up;
+    }, { after: true });
+    this.hold(null);
+    p.swallow = p.carryTurn = p.beakOpen = 0;
+  }
+
+  /**
+   * Come down on `spot` slowing all the way: past a point low short of it, then the last of it with the body reared up
+   * and the tail spread to brake, easing down to its standing pose.
+   */
+  protected *flareDown(spot: Vec): Script {
+    const dir = Math.sign(spot.x - this.pos.x) || 1;
+    yield* this.flyTo({ x: spot.x - dir * this.size * 0.9, y: spot.y + this.size * 0.35 }, { land: false, speed: 0.55, ease: true });
+    yield* this.flyTo(spot, { speed: 0.25, hold: { pitch: 0.65, tailFan: 1, head: -0.3 }, ease: true });
+    this.pose.tailFan = 0;
   }
 
   /**
@@ -4876,16 +5378,38 @@ export abstract class Bird {
     p.rotation = 0;
   }
 
-  /** Drop onto prey on the ground, mantle over it with wings spread, then tear at it. Hawks, owls and the harrier. */
-  protected *grab(spot: Vec, bites = 2): Script {
+  /**
+   * Drop onto prey on the ground, mantle over it with wings spread, then tear at it. Hawks, owls and the harrier.
+   * It comes down on its feet, `pose` held on the way. `mantle` is how the wings are then held (as `flap`), and `tear` the
+   * pose in which this bird's bill reaches the catch under its feet, for slow bites there (tearHeld) instead of pecks.
+   */
+  protected *grab(spot: Vec, bites = 2, { pose, mantle = -0.5, tear }: { pose?: Partial<NumericPose>; mantle?: number; tear?: Partial<NumericPose> } = {}): Script {
     spot = this.takeLead() ?? spot;
-    yield* this.strikeAt(spot, { land: true, speed: 0.9, hold: Infinity });
+    yield* this.strikeAt(spot, { land: true, speed: 0.9, hold: Infinity, pose: { feet: this.legsDown, ...pose } });
     this.world.burst('dust', spot.x, 0, 4);
     this.pose.wings = 'open';
-    yield* this.poseTo({ crouch: 0.5, flap: -0.5 }, 0.15);
+    const { pitch, neck, head } = this.restingPose();
+    yield* this.poseTo({ pitch, neck, head, crouch: 0.5, flap: mantle }, 0.2);
     yield* this.wait(0.8);
     yield* this.relax();
-    yield* this.peck(bites, 0.9);
+    if (tear) yield* this.tearHeld(tear, bites);
+    else yield* this.peck(bites, 0.9);
+  }
+
+  /** The Pose.feet at which the legs hang as far below the body in the air as they are long standing. */
+  private get legsDown(): number {
+    const { b, legFull } = this.frame;
+    return clamp((legFull - b * 0.15) / (this.size * 0.34 - b * 0.4), 0, 1);
+  }
+
+  /** Bends to the catch in its feet, takes hold in the pose `at`, pulls and swallows, `bites` times. */
+  protected *tearHeld(at: Partial<NumericPose>, bites: number): Script {
+    for (let i = 0; i < bites; i++) {
+      yield* this.poseTo(at, 0.2);
+      yield* this.wait(0.35);
+      yield* this.relax(0.25);
+      yield* this.wait(0.3);
+    }
   }
 
   /**
@@ -5063,7 +5587,8 @@ export abstract class Bird {
     return rand(...(ways.find(([a, b]) => b > a) ?? [lo, hi]));
   }
 
-  protected preySpot(fallback: Vec): Vec {
+  /** Where the next catch is. One it picks itself is at least `away` to either side of the bird, or at the far end of food that does not reach so far. */
+  protected preySpot(fallback: Vec, away = 0): Vec {
     const site = this.meal?.site;
     if (!site) return fallback;
     const lead = this.takeLead();
@@ -5071,7 +5596,13 @@ export abstract class Bird {
     const piece = site.units?.length ? this.pickPiece(site.units) : null;
     if (piece) return { ...piece };
     // Anywhere through a loose swarm or flock's depth, but not into the ground under it; a fish stays in the water.
-    const x = this.aheadIn(site.x);
+    let x = this.aheadIn(site.x);
+    if (away) {
+      const [lo, hi] = site.x, me = this.pos.x;
+      const sides = [[lo, me - away], [me + away, hi]].filter(([a, b]) => b > a);
+      const side = sides[Math.floor(Math.random() * sides.length)];
+      x = side ? rand(side[0], side[1]) : me - lo > hi - me ? lo : hi;
+    }
     const y = site.y + (site.spread ? rand(-1, 1) * site.spread : 0);
     return this.aimAt({ x, y: site.y > 0 ? Math.max(1, y) : site.y < 0 ? clamp(y, this.world.floorY(x) + 0.6, -0.4) : y });
   }
