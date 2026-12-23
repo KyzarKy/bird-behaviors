@@ -50,6 +50,10 @@ const ITEMS: Record<Item, (ctx: Ctx, s: number) => void> = {
   mussel(ctx, s) {
     shape(ctx, '#2c3142', () => ctx.ellipse(0, -s * 0.02, s * 0.035, s * 0.08, 0.3, 0, TAU));
   },
+  snail(ctx, s) {
+    shape(ctx, '#8a7458', () => ctx.arc(0, -s * 0.015, s * 0.035, 0, TAU));
+    shape(ctx, '#c9b48c', () => ctx.arc(s * 0.006, -s * 0.013, s * 0.016, 0, TAU), false);
+  },
   crab(ctx, s) {
     ctx.strokeStyle = '#9a5a35';
     ctx.lineWidth = s * 0.012;
@@ -130,6 +134,23 @@ const ITEMS: Record<Item, (ctx: Ctx, s: number) => void> = {
     shape(ctx, '#5a4e44', () => ctx.ellipse(s * 0.05, -s * 0.1, s * 0.055, s * 0.04, -0.4, 0, TAU), false);
   },
 };
+
+/** An insect big enough to make out in the bill (Look.bigInsects): a beetle's body held crosswise, legs sticking out. */
+export function drawBigInsect(ctx: Ctx, s: number) {
+  ctx.save();
+  ctx.strokeStyle = '#1d1712';
+  ctx.lineWidth = s * 0.01;
+  ctx.beginPath();
+  for (const y of [-0.045, -0.01, 0.025])
+    for (const side of [-1, 1]) {
+      ctx.moveTo(0, s * y);
+      ctx.lineTo(side * s * 0.06, s * (y + (y < 0 ? -0.015 : 0.015)));
+    }
+  ctx.stroke();
+  shape(ctx, '#3a2418', () => ctx.ellipse(0, -s * 0.01, s * 0.032, s * 0.06, 0, 0, TAU));
+  shape(ctx, '#1d1712', () => ctx.arc(0, s * 0.055, s * 0.02, 0, TAU), false);
+  ctx.restore();
+}
 
 export function drawItem(ctx: Ctx, kind: Item | string, s: number) {
   ctx.save();
@@ -325,7 +346,7 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
   }
 
   // Beak, behind the head circle so the gape meets the face cleanly.
-  const depth = { cone: 0.75, stout: 0.95, thin: 0.32, needle: 0.2, dagger: 0.55, hook: 0.9, chisel: 0.45 }[k.beakShape] * hr;
+  const depth = { cone: 0.75, stout: 0.95, thin: 0.32, needle: 0.2, dagger: 0.55, hook: 0.9, chisel: 0.45, crossed: 0.8 }[k.beakShape] * hr;
   const len = k.beakLength * 2 * hr;
   const gape = p.beakOpen * (k.gape ?? 0.3);
   ctx.save();
@@ -346,6 +367,9 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
     if (k.beakShape === 'hook') {
       ctx.quadraticCurveTo(len * 0.9, depth / 2, len, -depth * 0.4);
       ctx.lineTo(len * 0.72, -depth * 0.02);
+    } else if (k.beakShape === 'crossed') {
+      ctx.quadraticCurveTo(len * 0.8, depth * 0.5, len, -depth * 0.5);
+      ctx.quadraticCurveTo(len * 0.7, depth * 0.05, len * 0.45, -depth * 0.05);
     } else {
       ctx.lineTo(len, 0);
     }
@@ -380,7 +404,20 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
       ctx.closePath();
     });
   }
+  // Pushed sideways, a crossed bill's lower half slides across the upper one, the way its tip points: a shift, not a gape.
+  if (k.beakShape === 'crossed') {
+    ctx.translate(0, p.jaw * depth * 0.6);
+    ctx.rotate(p.jaw * 0.2);
+  }
   shape(ctx, k.beak, () => {
+    if (k.beakShape === 'crossed') {
+      // Its tip curves up past the upper one's, on the side nearer us.
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(len * 0.55, 0, len * 0.93, depth * 0.45);
+      ctx.quadraticCurveTo(len * 0.75, -depth * 0.45, 0, -depth / 2);
+      ctx.closePath();
+      return;
+    }
     ctx.moveTo(0, 0);
     ctx.lineTo(len * (k.beakShape === 'hook' ? 0.75 : 0.96), 0);
     ctx.lineTo(0, -depth / 2);
@@ -405,6 +442,17 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
       ctx.arc(0, 0, hr, 0.35, Math.PI);
       ctx.closePath();
     }, false);
+  }
+  if (k.throat && !k.pouch && p.throat > 0) {
+    // A gorget flared: its feathers stand out from the chin in a bib below the head, longest at the back corner.
+    const f = p.throat;
+    shape(ctx, k.throat, () => {
+      ctx.moveTo(hr * 0.95, -hr * 0.1);
+      ctx.quadraticCurveTo(hr * 0.75, -hr * (0.8 + 0.5 * f), hr * 0.1, -hr * (0.95 + 0.6 * f));
+      ctx.lineTo(-hr * (0.4 + 0.65 * f), -hr * (0.9 + 0.65 * f));
+      ctx.lineTo(-hr * 0.6, -hr * 0.4);
+      ctx.closePath();
+    });
   }
   // Rolled over (headTilt), the face slides down or up the head: the eye with it, the throat out of sight or into view.
   const slide = hr * 0.95 * (Math.sin(0.21 - p.headTilt) - Math.sin(0.21));
@@ -433,6 +481,7 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
     ctx.stroke();
     ctx.restore();
   }
+  if (k.cheek) shape(ctx, k.cheek, () => ctx.ellipse(-hr * 0.35, -hr * 0.2, hr * 0.36, hr * 0.46, 0, 0, TAU), false);
   if (k.mask) {
     ctx.save();
     ctx.beginPath();
@@ -495,7 +544,8 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
     if (p.carryGrip) ctx.translate(-len * 0.2 * p.carryGrip, 0);
     if (p.carryTurn) ctx.rotate(p.carryTurn);
     if (p.carryGrip) ctx.translate(0, bird.size * 0.135 * p.carryGrip);
-    drawItem(ctx, p.carry, bird.size);
+    if (k.bigInsects && p.carry === 'insect') drawBigInsect(ctx, bird.size);
+    else drawItem(ctx, p.carry, bird.size * (k.itemScale ?? 1) * (p.carry === 'fish' ? k.catchSize ?? 1 : 1));
   }
 }
 
@@ -631,30 +681,43 @@ function drawFlyingLegs(ctx: Ctx, bird: Bird) {
   ctx.restore();
 }
 
-function drawTail(ctx: Ctx, k: Look, a: number, b: number, angle: number, fan: number, hunch = 0) {
+function drawTail(ctx: Ctx, k: Look, a: number, b: number, angle: number, fan: number, hunch = 0, sway = 0) {
   // Cocked up by a hunched bird, the coverts lift with it and it stands clear of the back.
   const len = k.tailLength * 2 * a * (1 + 1.6 * hunch);
   const spread = Math.max(fan, k.tailShape === 'fan' ? 0.6 : 0);
   const w0 = b * 0.3;
   const w1 = b * (0.35 + 1.1 * spread);
   ctx.save();
-  ctx.translate(-a * 0.8, b * (0.1 + 0.4 * hunch));
+  // Swung toward us it lies lower and forward over the flank, a little larger; swung away, higher behind the back and smaller.
+  const s = Math.sin(sway);
+  ctx.translate(-a * (0.8 - 0.3 * Math.abs(s)), b * (0.1 + 0.4 * hunch - (s > 0 ? 0.45 : 0.65) * s));
   ctx.rotate(-angle);
+  ctx.scale(1 + 0.12 * s, 1 + 0.12 * s);
   const outline = () => {
     ctx.moveTo(0, w0);
     if (k.tailShape === 'pointed') {
       ctx.lineTo(-len * 0.8, w1);
       ctx.lineTo(-len * 1.1, 0);
       ctx.lineTo(-len * 0.8, -w1);
+    } else if (k.tailShape === 'plumes') {
+      ctx.lineTo(-len * 0.3, w1 * 0.7);
+      ctx.lineTo(-len * 0.42, w0 * 0.5);
+      ctx.quadraticCurveTo(-len * 0.8, w0 * 0.35, -len * 1.1, w0 * 0.7);
+      ctx.quadraticCurveTo(-len * 0.8, -w0 * 0.1, -len * 0.42, -w0 * 0.3);
+      ctx.lineTo(-len * 0.3, -w1 * 0.7);
     } else if (k.tailShape === 'forked') {
       ctx.lineTo(-len, w1);
       ctx.lineTo(-len * 0.8, 0);
       ctx.lineTo(-len, -w1);
     } else {
       ctx.lineTo(-len, w1);
-      ctx.lineTo(-len, -w1);
+      // Spread, a tail with pale corners is drawn rounded, as a fan of feathers.
+      if (k.tailCorners) ctx.quadraticCurveTo(-len * (1 + 0.45 * spread), 0, -len, -w1);
+      else ctx.lineTo(-len, -w1);
     }
     ctx.lineTo(0, -w0);
+    // Its root rounded into the rump where a swing toward us shows it.
+    if (s > 0) ctx.quadraticCurveTo(w0 * 1.6, 0, 0, w0);
     ctx.closePath();
   };
   shape(ctx, k.tail, outline);
@@ -670,6 +733,28 @@ function drawTail(ctx: Ctx, k: Look, a: number, b: number, angle: number, fan: n
         ctx.closePath();
       }, false);
     shape(ctx, 'transparent', outline);
+  }
+  if (k.tailCorners) {
+    // The tips of the outer feathers, all but covered while the tail is closed.
+    const in_ = 1 - 0.55 * spread, up = 1 - 0.05 - 0.17 * spread;
+    for (const side of [1, -1])
+      shape(ctx, k.tailCorners, () => {
+        ctx.moveTo(-len, side * w1);
+        ctx.quadraticCurveTo(-len * (1 + 0.12 * spread), side * w1 * (1 + in_) / 2, -len * (1 + 0.16 * spread), side * w1 * in_);
+        ctx.lineTo(-len * up, side * (w0 + (w1 - w0) * up));
+        ctx.closePath();
+      }, false);
+    // The feathers of the fan.
+    if (spread > 0.3)
+      for (const f of [-0.6, -0.2, 0.2, 0.6]) {
+        ctx.beginPath();
+        ctx.moveTo(-len * 0.25, f * w0);
+        ctx.lineTo(-len * (1 + 0.2 * spread * (1 - f * f)), f * w1);
+        ctx.stroke();
+      }
+    shape(ctx, 'transparent', outline);
+    // In the bird's own shade on the far side.
+    if (s < 0) shape(ctx, `rgba(0,0,0,${-0.3 * s})`, outline, false);
   }
   if (k.tailBand) {
     // The last quarter of the tail, clipped to its outline.
@@ -740,8 +825,10 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   ctx.lineCap = ctx.lineJoin = 'round';
 
   if (lift > 0) {
-    const hipX = -a * 0.05 * cos + b * 0.55 * sin;
-    const hipY = cy - a * 0.05 * sin - b * 0.55 * cos;
+    // From under the belly, or the more upright the body, from its lower end.
+    const back = a * (0.05 + 0.65 * clamp((p.pitch - 0.4) / 0.5, 0, 1));
+    const hipX = -back * cos + b * 0.55 * sin;
+    const hipY = cy - back * sin - b * 0.55 * cos;
     ctx.strokeStyle = k.legs;
     ctx.lineWidth = Math.max(0.15, L * 0.03);
     // One foot down on the water, the other swung up behind or ahead, in turn; a lobed foot is drawn broad.
@@ -824,25 +911,27 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   // Feet kick behind the body as it swims under water (held still by a bird that only flies there).
   if (bird.submerged) {
     ctx.save();
-    ctx.strokeStyle = k.legs;
     ctx.lineCap = 'round';
     for (const side of [-1, 1]) {
-      const swing = side * p.stride * 0.5 - 0.25;
-      const hx0 = -a * 0.75;
-      const hy0 = -b * 0.3;
-      const fx = hx0 - Math.cos(swing) * L * 0.2;
-      const fy = hy0 + Math.sin(swing) * L * 0.2;
-      ctx.lineWidth = Math.max(0.12, L * 0.022);
-      ctx.beginPath();
-      ctx.moveTo(hx0, hy0);
-      ctx.lineTo(fx, fy);
-      ctx.stroke();
-      // The spread foot, broad side to the stroke.
-      ctx.lineWidth = L * 0.035;
-      ctx.beginPath();
-      ctx.moveTo(fx - Math.sin(swing) * L * 0.045, fy - Math.cos(swing) * L * 0.045);
-      ctx.lineTo(fx + Math.sin(swing) * L * 0.045, fy + Math.cos(swing) * L * 0.045);
-      ctx.stroke();
+      const swing = side * p.stride * 0.6 - 0.55;
+      const hx0 = -a * 0.7;
+      const hy0 = -b * 0.45;
+      const fx = hx0 - Math.cos(swing) * L * 0.23;
+      const fy = hy0 + Math.sin(swing) * L * 0.23;
+      // The shank and the spread foot, broad side to the stroke, over a dark edge: gray feet were lost against the water.
+      for (const [color, edge] of [['#16242e', L * 0.022], [k.legs, 0]] as const) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = L * 0.03 + edge;
+        ctx.beginPath();
+        ctx.moveTo(hx0, hy0);
+        ctx.lineTo(fx, fy);
+        ctx.stroke();
+        ctx.lineWidth = L * 0.045 + edge;
+        ctx.beginPath();
+        ctx.moveTo(fx - Math.sin(swing) * L * 0.06, fy - Math.cos(swing) * L * 0.06);
+        ctx.lineTo(fx + Math.sin(swing) * L * 0.06, fy + Math.cos(swing) * L * 0.06);
+        ctx.stroke();
+      }
     }
     ctx.restore();
   }
@@ -900,7 +989,9 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.restore();
   }
 
-  drawTail(ctx, k, a, b, p.tailAngle, p.tailFan, p.hunch);
+  // Swung toward us, the tail is in front of the rump and wing: drawn after them, below.
+  const tail = () => drawTail(ctx, k, a, b, p.tailAngle, p.tailFan, p.hunch, p.tailSway);
+  if (p.tailSway <= 0) tail();
   if (flying && p.feet > 0.05) drawFlyingLegs(ctx, bird);
 
   // Lying on its belly, the ground is this far below the body's middle.
@@ -949,7 +1040,9 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   ctx.lineWidth = hr * 1.5;
   ctx.beginPath();
   ctx.moveTo(nx, ny);
-  ctx.lineTo(hx, hy);
+  const [dx, dy, bow] = [hx - nx, hy - ny, 0.6 * p.neckCurve];
+  if (bow) ctx.bezierCurveTo(nx + dx * 0.3 + dy * bow, ny + dy * 0.3 - dx * bow, nx + dx * 0.7 - dy * bow, ny + dy * 0.7 + dx * bow, hx, hy);
+  else ctx.lineTo(hx, hy);
   ctx.stroke();
   ctx.restore();
 
@@ -974,7 +1067,8 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.rotate(-p.pitch);
     ctx.translate(tip * Math.cos(p.head) * turned, tip * Math.sin(p.head));
     ctx.rotate(p.head);
-    drawItem(ctx, p.carry, L);
+    if (k.bigInsects && p.carry === 'insect') drawBigInsect(ctx, L);
+    else drawItem(ctx, p.carry, L * (k.itemScale ?? 1));
     ctx.restore();
   }
 
@@ -1010,6 +1104,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     }
     ctx.restore();
   }
+  if (p.tailSway > 0) tail();
   // A shoulder patch at the front top of the wing, where it joins the body, open or folded.
   if (k.epaulet || k.epauletEdge) {
     ctx.save();

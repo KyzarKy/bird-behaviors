@@ -791,12 +791,12 @@ export class Sanderling extends Calidris {
 
   // Its flights are over the surf, so the waves run for them too.
   override *wheel(): Script {
-    this.world.surfers.add(this);
+    this.world.surfers.set(this, 1);
     yield* super.wheel();
   }
 
   override *wheelTogether(): Script {
-    this.world.surfers.add(this);
+    this.world.surfers.set(this, 1);
     yield* super.wheelTogether();
   }
 
@@ -807,7 +807,7 @@ export class Sanderling extends Calidris {
   *chaseWaves(): Script {
     const edge = edgeOf(this.world.habitat.water);
     const w = this.world;
-    w.surfers.add(this);
+    w.surfers.set(this, 1);
     // Just above the highest the waves reach. A step or two down the beach from the wash when it follows it.
     const top = edge - WAVE.reach - rand(2.5, 5);
     yield* this.travelTo({ x: w.clampLand(top), y: 0 });
