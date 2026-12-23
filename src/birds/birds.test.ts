@@ -1535,6 +1535,22 @@ describe('flock mode reaches every behavior', () => {
   // Only just out of reach: on some seeds a flock gets to it, on others not, so it may be on the list or off it.
   const BORDERLINE = 'Greater Yellowlegs (beach): forage';
 
+  // One hidden animal can show anywhere along its food's site, so a flock's room has to take in all of it. A room with
+  // part of the minnows in it counted as at them, and about half of the flocks never moved over to fish.
+  it('a flock with part of a hidden food in its room moves over to take in all of it', () => {
+    for (let seed = 1; seed <= 8; seed++)
+      seeded(seed, () => {
+        const f = new Flock(make(SPECIES.find((c) => c.taxon.common === 'Hooded Merganser')!, 'beach'));
+        f.grow();
+        let fished = false;
+        for (let i = 0; i < 30 * 60 * 20 && !fished; i++) {
+          f.update(1 / 30);
+          fished = f.birds.some((b) => b.current === 'forage');
+        }
+        expect(fished, 'some bird goes fishing within 20 minutes').toBe(true);
+      });
+  });
+
   // Five flocks each, started wherever the species starts: a behavior that comes up in any of them is in reach.
   it('every behavior of its own comes up in a flock in auto mode', () => {
     const out: string[] = [];
