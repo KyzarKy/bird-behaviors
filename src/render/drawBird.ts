@@ -772,9 +772,10 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   // Legs stay planted while the body pitches above them.
   const standing = !flying && !afloat && !bird.submerged;
   // A catch in the feet of a standing bird is pinned under them, where the bill comes down to it: on legs too short to
-  // show it under the belly, out at the toes.
+  // show it under the belly, out at the toes on the ground, and against the edge of a perch.
   const pinned = standing && p.carry && p.carryInFeet;
-  if (pinned) drawInFeet(ctx, p.carry!, L, L * 9 * Math.max(0, 0.12 - k.legLength), L * 0.05, true, p.carrySize);
+  const short = pinned ? Math.max(0, 0.12 - k.legLength) : 0;
+  if (pinned) drawInFeet(ctx, p.carry!, L, bird.onGround ? L * 9 * short : 0, L * (0.05 - (bird.onGround ? 0 : 3 * short)), true, p.carrySize);
   if (standing) {
     const hipX = -a * 0.05 * cos + b * 0.55 * sin;
     const hipY = cy - a * 0.05 * sin - b * 0.55 * cos;
