@@ -3,7 +3,7 @@
  * Expects a y-up context in stage units.
  * drawFoodBack goes under the bird. drawFoodFront goes over it: the cover that hides carrion.
  */
-import { GALL_TOP, STAND, WELL, type FoodKind } from '../birds/core/food';
+import { GALL_TOP, SEED_ROWS, STAND, WELL, type FoodKind } from '../birds/core/food';
 import { peekSpot, type FoodPatch, type Peek, type World } from '../birds/core/World';
 
 const TAU = Math.PI * 2;
@@ -281,13 +281,12 @@ function units(ctx: Ctx, f: FoodPatch, draw: (r: number) => void) {
   }
 }
 
-/** Seed on the ground, in three rows as deep as a flock feeds on it (Bird.depth). A seed taken goes from one row only, so a feeding flock always has seed under it. */
+/** Seed on the ground, in three rows as deep as a flock feeds on it (Bird.depth). A seed taken goes only from the row nearest the bird, so a feeding flock always has seed under it. */
 function seedRows(ctx: Ctx, f: FoodPatch) {
-  const rows = [[0, 0], [0.4, -1.9], [-0.3, -3.8]];
-  f.units.forEach((u, i) => rows.forEach(([x, y], row) => {
-    if (u.gone && row === i % rows.length) return;
+  f.units.forEach((u) => SEED_ROWS.forEach(({ x, depth }) => {
+    if (u.gone && Math.abs(depth - Math.min(u.depth ?? 0, 3.8)) < 0.95) return;
     ctx.save();
-    ctx.translate(u.x + x, u.y + y);
+    ctx.translate(u.x + x, u.y - depth);
     oval(ctx, '#6b5536', 0.16, 0.1);
     ctx.restore();
   }));

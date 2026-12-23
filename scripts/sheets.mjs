@@ -95,7 +95,7 @@ for (const [name, scene, key] of todo) {
       let peekAt = null;
       let t = 0;
       const eat = bird.world.eat.bind(bird.world);
-      bird.world.eat = (k, at, by) => (takes.push([+t.toFixed(2), +at.x.toFixed(1), +at.y.toFixed(1)]), eat(k, at, by));
+      bird.world.eat = (k, at, by) => (takes.push([+t.toFixed(2), +at.x.toFixed(1), +(at.y - (by?.depth ?? 0)).toFixed(1)]), eat(k, at, by)); // where it is drawn: a bird nearer the viewer is lower
 
       // The food's site, the path so far and the takes so far, in world units (`px` is one screen pixel).
       const overlay = (ctx, px, upTo) => {

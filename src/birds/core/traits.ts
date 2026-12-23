@@ -257,8 +257,11 @@ export interface BehaviorSpec {
   feeding?: boolean;
   /** Done by the whole flock together. Listed only for species seen in flocks; picking it turns the Flock setting on. */
   flock?: boolean;
-  /** A flock behavior that takes the flock off past the edge of the scene for a while before it comes back (see Bird.flyTogether). */
-  leaves?: boolean;
+  /**
+   * A flock behavior that takes the flock off past the edge of the scene for a while before it comes back (see
+   * Bird.flyTogether). `'gone'`: it ends out there, the flock passing on, and the next turn brings birds in from the other edge.
+   */
+  leaves?: boolean | 'gone';
   /**
    * The food it goes after, if it differs by scene then per scene. A list means any of them: each run it goes to the
    * one where it is (in the flock's room, nearest; see Bird.nearestFood), and a script may move on to another with

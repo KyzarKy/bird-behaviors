@@ -55,6 +55,8 @@ export class Flock {
   private stop: Vec | null = null;
   /** While the flock is off past the edge of the scene (see Bird.flyTogether), no room holds the birds. */
   away = false;
+  /** The behavior just over took the flock out of the scene for good (see BehaviorSpec.leaves). */
+  private passedOn = false;
   private ownTurns = 0;
   /** Each bird's seat in the rows the flock is perched in (see seat), or null until the behavior under way asks. */
   private seats: Map<Bird, Vec> | null = null;
@@ -190,7 +192,7 @@ export class Flock {
     // Most of the flock up high: the band is on the middle bird by height, which is one of them. The mean of the
     // high birds alone would sit above the middle of a flock that is always in the air, and the band crept up off it.
     const ys = this.birds.map((b) => b.pos.y).sort((p, q) => p - q);
-    const at = c ?? { x: this.center().x, y: high.length * 2 > this.birds.length ? ys[Math.floor(ys.length / 2)] : -Infinity };
+    const at = c ?? { x: this.center().x, y: !this.comesDown && high.length * 2 > this.birds.length ? ys[Math.floor(ys.length / 2)] : -Infinity };
     const { land, water } = this.lead.world.habitat;
     const out = water && !this.lead.ecology.swims && !food ? land[1] : Infinity;
     const x = clamp(Math.min(at.x, out), half + 1, STAGE.width - half - 1);
@@ -203,6 +205,12 @@ export class Flock {
     };
     const up = band(at.y);
     return !this.lead.ecology.perches.length || this.perchesIn(up) >= n ? up : band(-Infinity);
+  }
+
+  /** Whether these are birds that swim and never perch (geese, ducks): caught in the air, a flock's room is still down below. */
+  private get comesDown(): boolean {
+    const { swims, perches } = this.lead.ecology;
+    return !!swims && !perches.length;
   }
 
   /** How many perches the species uses are in `box`. */
@@ -228,14 +236,27 @@ export class Flock {
     this.plan.clear();
     this.turn = null;
     this.area = this.moveArea = this.seats = this.stop = this.nextStop = null;
-    this.away = false;
+    this.away = this.passedOn = false;
     // One bird is drawn at the species' size, whatever its plumage, so plumages compare side by side.
     keep.scale(1);
     return keep;
   }
 
+  /** The flock that passed on is gone: the birds that come in next do so low, on the same heading, from beyond the other edge. */
+  private comeIn() {
+    if (!this.passedOn) return;
+    const right = this.center().x < STAGE.width / 2;
+    // Close behind each other, the first just out of sight.
+    [...this.birds].sort((a, b) => a.pos.x - b.pos.x).forEach((b, i) => {
+      const out = b.size * 0.8 + (right ? i : this.birds.length - 1 - i) * b.size * MIN_GAP;
+      b.pos = { x: right ? STAGE.width + out : -out, y: b.size * 0.6 };
+    });
+    this.away = this.passedOn = false;
+  }
+
   /** Every bird does `key`, a flock behavior. */
   perform(key: string) {
+    this.comeIn();
     this.seats = null;
     this.planMove();
     // A flock that feeds together does it at the food: with too little of it in the room, the room moves over it.
@@ -361,6 +382,7 @@ export class Flock {
   /** Steps the world once and every bird in it, and moves the flock's auto mode along (see `turn`). */
   update(dt: number) {
     this.lead.world.step(dt);
+    this.comeIn();
     for (const b of this.birds) b.update(dt);
     if (!this.on) return;
     const turn = this.turn;
@@ -394,6 +416,8 @@ export class Flock {
       return;
     }
     this.ownTurns++;
+    const last = this.current;
+    this.passedOn = options.some((b) => b.key === last && b.spec.leaves === 'gone');
     // Still at the stop it moved to, the room stays over that food, even off the shore for a bird that doesn't swim.
     const c = this.center();
     // One whose moves together take it out of the scene to a roost, never to a stop, goes to one now and then for a
@@ -401,7 +425,9 @@ export class Flock {
     const stops = options.some((b) => b.spec.leaves) && Math.random() < 0.3 ? this.stops() : [];
     if (stops.length) this.stop = stops[Math.floor(Math.random() * stops.length)];
     const atStop = !!this.stop && (stops.length > 0 || Math.abs(c.x - this.stop.x) < FRAME.width / 2);
-    this.area = this.anchor(atStop ? { x: this.stop!.x, y: this.stop!.y } : undefined, atStop ? 0 : undefined, atStop);
+    // Where the next birds come in (see comeIn), when the last ones are gone.
+    if (this.passedOn) this.area = this.anchor({ x: STAGE.width - c.x, y: 0 });
+    else this.area = this.anchor(atStop ? { x: this.stop!.x, y: this.stop!.y } : undefined, atStop ? 0 : undefined, atStop);
     this.turn = { own: new Map(this.birds.map((b) => [b, { left: 1 + Math.floor(Math.random() * 2), wait: this.strays(b) ? 0 : rand(0, 4) }])) };
   }
 
@@ -518,7 +544,7 @@ export class Flock {
       const box = this.anchor(q);
       return { box, room: Math.min(this.perchesIn(box), this.birds.length), away: Math.abs((box.x[0] + box.x[1]) / 2 - c.x) > 15 };
     });
-    if (!options.length) return this.anchor({ x, y: c.y });
+    if (!options.length) return this.anchor({ x, y: this.comesDown ? 0 : c.y });
     const most = Math.max(...options.map((o) => o.room));
     const best = options.filter((o) => o.room === most);
     const off = best.filter((o) => o.away);

@@ -151,6 +151,13 @@ function inCrowns(n: number, crowns: [number, number, number][]): Vec[] {
     return { x: x + Math.cos(a) * d, y: y + Math.sin(a) * d };
   });
 }
+/** Seed on the ground lies in three rows, each as far toward the viewer as `depth` (Bird.depth) and `x` along from the food's units. */
+export const SEED_ROWS = [
+  { x: 0, depth: 0 },
+  { x: 0.4, depth: 1.9 },
+  { x: -0.3, depth: 3.8 },
+];
+
 const along = (n: number, lo: number, hi: number, y = 0): Vec[] =>
   Array.from({ length: n }, (_, i) => ({ x: lo + ((i + between(0.2, 0.8)) * (hi - lo)) / n, y }));
 
@@ -242,7 +249,8 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     carrion: { x: [91, 95], y: 0 },
   },
   beach: {
-    grass: { x: [4, 18], y: 0 },
+    // In among the drift log, up to the wrack line: room for a goose flock to graze spread out.
+    grass: { x: [4, 33], y: 0 },
     fallenSeed: { x: [5, 17], y: 0, units: along(12, 5, 17, 0.12) },
     grassBugs: { x: [5, 17], y: 0 },
     voles: { x: [5, 17], y: 0 },

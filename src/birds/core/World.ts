@@ -74,7 +74,7 @@ export interface FoodPatch {
   kind: FoodKind;
   site: FoodSite;
   /** `by` is the bird that took a piece; it comes back when that bird's behavior ends. */
-  units: (Vec & { gone: boolean; by?: Bird })[];
+  units: (Vec & { gone: boolean; by?: Bird; depth?: number })[];
   /** Set while a hunter is after the flock: it bursts out of cover, and settles back once the hunt is over. */
   flushed: boolean;
   flushedBy?: Bird;
@@ -242,6 +242,7 @@ export class World {
     if (piece) {
       piece.gone = true;
       piece.by = by;
+      piece.depth = by?.depth;
     }
   }
 

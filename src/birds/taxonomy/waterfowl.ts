@@ -89,34 +89,49 @@ export abstract class Anatidae extends Anseriformes {
     yield* this.formationFlight(this.formation, this.formationHeight);
   }
 
-  /** Feed with the flock, about a quarter of the birds at a time breaking off to look round with the neck stretched up, by turns. Listed by the geese. */
+  /**
+   * Feed with the flock, about a quarter of the birds at a time breaking off to look round with the neck stretched up, by
+   * turns: the first as soon as they are at the food, and again as the last look before it ends. Listed by the geese.
+   */
   *feedWithLookouts(): Script {
     const TURN = 3;
-    // The first look up is after the flock has come over to the food and settled to it.
-    const start = this.world.time + 3.5;
-    const mine = start + ((this.flock?.station(this).rank ?? 0) % 4) * TURN;
+    const start = this.world.time + 2;
+    const group = (this.flock?.station(this).rank ?? 0) % 4;
+    const end = start + 5 * TURN;
     const rest = this.restingPose();
     const ashore = this.mealRange(true);
     if (ashore) {
       // A row over the food, a neck's reach past either end of it, and on foot exactly to its place.
       const reach = this.groundReach;
-      const spot = this.rowSpot(this.world.clampLand(ashore[0] - reach), this.world.clampLand(ashore[1] + reach), 0.5, undefined, (ashore[0] + ashore[1]) / 2);
-      // Three deep, so a lookout shows over the feeding birds beside it.
-      this.depthTo = ([...this.group].sort((a, b) => a.pos.x - b.pos.x).indexOf(this) % 3) * this.size * 0.2;
+      const box = this.box?.x ?? [-Infinity, Infinity];
+      const spot = this.rowSpot(Math.max(this.world.clampLand(ashore[0] - reach), box[0]), Math.min(this.world.clampLand(ashore[1] + reach), box[1]), 0.5, undefined, (ashore[0] + ashore[1]) / 2);
+      // Three deep: the birds at one depth stand a body length and more apart, and a lookout shows over those in front.
+      this.depthTo = ([...this.group].sort((a, b) => a.pos.x - b.pos.x).indexOf(this) % 3) * this.size * 0.3;
       yield* this.travelTo({ x: spot.x, y: 0 });
       yield* this.moveOnGround(spot.x, 1, true);
       this.pose.facing = spot.x > (ashore[0] + ashore[1]) / 2 ? -1 : 1;
     } else yield* this.toWater();
     const feed = function* (this: Anatidae, until: number): Script {
-      while (this.world.time < until) yield* ashore ? this.crop(1) : this.tipUp(1);
+      while (this.world.time < until) yield* ashore ? this.crop(1, { apart: 0.9, until }) : this.tipUp(1);
     };
-    yield* feed.call(this, mine);
-    yield* this.settle();
-    yield* this.poseTo({ ...rest, neck: rest.neck + 0.35, neckExt: rest.neckExt + 0.3, head: 0 }, 0.3);
-    yield* this.lookAround(TURN + rand(0, 0.8));
-    yield* this.relax();
-    yield* feed.call(this, Math.max(start + 4 * TURN, this.world.time + 1.5));
-    yield* this.relax();
+    // Until a little into the next group's turn, so someone is always up.
+    const look = function* (this: Anatidae, until: number): Script {
+      yield* this.settle();
+      yield* this.poseTo({ ...rest, neck: rest.neck + 0.35, neckExt: rest.neckExt + 0.3, head: 0 }, 0.3);
+      const left = Math.max(2, until - this.world.time);
+      const done = this.world.time + left;
+      // A look to one side lasts up to a second: the last one ends on time.
+      yield* this.lookAround(left - 1);
+      yield* this.wait(done - this.world.time);
+    };
+    if (group) yield* feed.call(this, start + group * TURN);
+    yield* look.call(this, start + (group + 1) * TURN + 0.6);
+    if (!group) {
+      yield* feed.call(this, end - TURN);
+      yield* look.call(this, end);
+    } else yield* feed.call(this, end - 0.5);
+    // All in the same step, the heads of those feeding still low.
+    yield* this.wait(end - this.world.time);
   }
 
   /**

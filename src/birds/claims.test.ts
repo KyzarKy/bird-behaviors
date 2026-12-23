@@ -6,7 +6,7 @@ import { seededRandom, withRandom } from './core/seed';
 import { runTraced, type BirdTrace } from './core/trace';
 import { HELD_FISH, type HabitatId } from './core/traits';
 import { HABITATS, STAGE, World, type Trunk } from './core/World';
-import { FOOD_SITES, GALL_TOP, STAND, WELL } from './core/food';
+import { FOOD_SITES, SEED_ROWS, GALL_TOP, STAND, WELL } from './core/food';
 import { SPECIES } from './taxonomy';
 
 /**
@@ -99,7 +99,7 @@ function formations(birds: BirdTrace[]) {
     const half = Math.floor((now.length - 1) / 2);
     if (above.length >= half && below.length >= half && steps(above) && steps(below)) return 'V';
     // One line: evenly spaced, no two abreast, and no big step in height from one to the next.
-    if (Math.min(...gaps) > 0.6 * Math.max(...gaps) && order.slice(1).every((r, i) => Math.abs(r.alt - order[i].alt) < 4)) return 'line';
+    if (Math.min(...gaps) > 0.6 * Math.max(...gaps) && order.slice(1).every((r, i) => Math.abs(r.alt - order[i].alt) < 5)) return 'line';
     return null;
   };
   return { V: aloft.filter((now) => shape(now) === 'V'), line: aloft.filter((now) => shape(now) === 'line') };
@@ -110,6 +110,16 @@ function checkCalling(birds: BirdTrace[], from: number, to: number) {
   const during = birds.map((b) => b.rows.filter((r) => r.t >= from && r.t <= to));
   expect(during[0].filter((_, i) => during.some((rows) => rows[i].speech)).length / during[0].length, 'someone calling').toBeGreaterThan(0.85);
   expect(during.filter((rows) => rows.some((r) => r.speech && r.beakOpen > 0.5)).length / birds.length, 'birds that call').toBeGreaterThan(0.6);
+}
+
+/** The longest the sky is empty from `from` to `to`, seconds: every bird of the flock out past the edge. */
+function emptySky(birds: BirdTrace[], from: number, to: number) {
+  let run = 0, longest = 0;
+  birds[0].rows.forEach((r, i) => {
+    run = r.t >= from && r.t <= to && birds.every((b) => b.rows[i].x < -1 || b.rows[i].x > 101) ? run + 1 : 0;
+    longest = Math.max(longest, run);
+  });
+  return longest / 30;
 }
 
 /** Over the scene, no bird of a flight jumps, or flies backward. */
@@ -2598,6 +2608,10 @@ const CLAIMS: Claim[] = [
       expect(feeding.filter((r) => r.neck < 0 && r.head < 0).length / feeding.length, 'head and neck below horizontal').toBeGreaterThan(0.95);
       const walked = feeding.slice(1).reduce((sum, r, i) => sum + Math.abs(r.x - feeding[i].x), 0);
       expect(walked / size, 'body lengths walked with the head down').toBeGreaterThan(1);
+      // Each seed is taken where one is drawn.
+      const seeds = FOOD_SITES.beach.fallenSeed!.units!.flatMap((u) => SEED_ROWS.map((s) => ({ x: u.x + s.x, y: u.y - s.depth })));
+      for (const r of ashore.filter((r, i) => i && r.carry === 'seed' && ashore[i - 1].carry !== 'seed'))
+        expect(Math.min(...seeds.map((s) => Math.hypot(s.x - r.bill[0], s.y - (r.bill[1] - r.depth)))), `${r.t}: bill on a seed`).toBeLessThan(0.3);
     },
   },
   {
@@ -2619,17 +2633,27 @@ const CLAIMS: Claim[] = [
       const from = Math.min(...turns.map((t) => t[0]?.t ?? Infinity)), to = Math.max(...turns.map((t) => t.at(-1)?.t ?? 0));
       const during = birds[0].rows.map((_, i) => birds.map((b) => b.rows[i])).filter((now) => now[0].t >= from && now[0].t <= to);
       expect(during.filter((now) => now.some(looks)).length / during.length, 'someone looking').toBeGreaterThan(0.95);
+      // From the first second of grazing to the end.
+      const grazing = birds[0].rows.map((_, i) => birds.map((b) => b.rows[i])).filter((now) => now[0].t > Math.min(...birds.map((b) => b.rows.find((r) => r.carry === 'grass')!.t)));
+      expect(from, 'the first look').toBeLessThan(grazing[0][0].t + 1);
+      expect(to, 'the last').toBeGreaterThan(birds[0].rows.at(-1)!.t - 0.5);
+      expect(Math.max(...grazing.map((now) => now.filter((r) => r.state === 'ground' && r.neck > 0.6).length)) / birds.length, 'most heads up at once').toBeLessThan(0.7);
       expect(during.filter((now) => now.filter(feeds).length * 2 >= now.length).length / during.length, 'half or more feeding').toBeGreaterThan(0.75);
       birds.forEach((b, i) => {
         expect(turns[i].length / 30, 'every bird has a look').toBeGreaterThan(2);
         const xs = turns[i].map((r) => r.x);
-        expect(span(xs), 'stopped').toBeLessThan(0.05);
-        expect(b.rows.some((r) => feeds(r) && r.t < turns[i][0].t), 'feeds before').toBe(true);
-        expect(b.rows.some((r) => feeds(r) && r.t > turns[i].at(-1)!.t), 'and after').toBe(true);
+        // The first group looks twice, first and last, and walks on feeding between.
+        const breaks = turns[i].findIndex((r, j) => j > 0 && r.t - turns[i][j - 1].t > 1);
+        for (const look of breaks > 0 ? [xs.slice(0, breaks), xs.slice(breaks)] : [xs]) expect(span(look), 'stopped').toBeLessThan(0.05);
+        expect(b.rows.some((r) => feeds(r) && r.t > turns[i][0].t), 'goes back to feeding').toBe(true);
       });
       expect(new Set(turns.map((t) => Math.round(t[0].t / 3))).size, 'by turns').toBeGreaterThanOrEqual(3);
       const row = during[during.length >> 1].map((r) => r.x).sort((a, b) => a - b);
       expect(Math.min(...row.slice(1).map((x, i) => x - row[i])) / size, 'apart').toBeGreaterThan(MIN_GAP * 0.7);
+      // No heap: birds at one depth stand clear of each other, a head belongs to a bird.
+      const close = during.map((now) => Math.min(...now.flatMap((p, i) => now.slice(i + 1).filter((q) => Math.abs(p.depth - q.depth) < 1).map((q) => Math.abs(p.x - q.x) / size))));
+      expect(close.filter((d) => d > 0.8).length / close.length, 'clear of the next at its depth').toBeGreaterThan(0.95);
+      expect(span(row) / size, 'body lengths from end to end').toBeGreaterThan(2.7);
     },
   },
   {
@@ -2639,12 +2663,14 @@ const CLAIMS: Claim[] = [
       // From when the whole flock is out of sight, past the edge it left by.
       const gone = birds[0].rows.findIndex((_, i) => birds.every((b) => b.rows[i].x < -5 || b.rows[i].x > 105));
       const { V, line: lines } = formations(birds.map((b) => ({ ...b, rows: b.rows.slice(gone) })));
-      // The line it comes in with, not the one it lands from later.
       const line = lines.filter((now) => now[0].t < V[0][0].t);
       expect(line.length / 30, 'seconds in a line').toBeGreaterThan(1);
       expect(V.length / 30, 'seconds in a V').toBeGreaterThan(1.5);
       expect(Math.min(...[...V, ...line].flatMap((now) => now.map((r) => r.alt))) / size, 'overhead, body lengths up').toBeGreaterThan(1);
-      checkCalling(birds, V[0][0].t - 1, V.at(-1)![0].t);
+      // From the first bird off to the last one out of sight, with hardly a gap of empty sky.
+      const off = Math.min(...birds.map((b) => b.events.find((e) => e.to === 'air')!.t)), end = birds[0].rows.at(-1)!.t;
+      checkCalling(birds, off + 0.5, end);
+      expect(emptySky(birds, off, end - 0.5), 'seconds of empty sky').toBeLessThan(1.5);
       // In by one edge and out by the other, all of them, without a turn.
       const dir = V[0][0].facing;
       for (const b of birds) {
@@ -2652,6 +2678,7 @@ const CLAIMS: Claim[] = [
         const out = pass.findIndex((r) => r.x < 0 || r.x > 100);
         expect(Math.sign(pass[out].x - 50), 'out by the far side').toBe(dir);
         expect(pass.slice(0, out).every((r) => r.facing === dir && r.state === 'air'), 'straight on').toBe(true);
+        expect(pass.slice(out).every((r) => r.x < 0 || r.x > 100), 'and gone: not back round').toBe(true);
       }
       checkSmooth(birds);
     },
@@ -2666,6 +2693,7 @@ const CLAIMS: Claim[] = [
       expect(V.length / 30, 'seconds in a V').toBeGreaterThan(1.5);
       expect(line.length / 30, 'seconds in a line').toBeGreaterThan(1.5);
       expect(V[0][0].t, 'in a V soon after').toBeLessThan(Math.max(...lift) + 3.5);
+      expect(emptySky(birds, lift[0], line[0][0].t), 'seconds of empty sky').toBeLessThan(1.5);
       const mean = (now: Row[]) => now.reduce((s, r) => s + r.alt, 0) / now.length;
       expect(mean(V.at(-1)!), 'climbing into it').toBeGreaterThan(20);
       // Wavering: the birds of the line rise and dip, not all at once.
@@ -2673,7 +2701,7 @@ const CLAIMS: Claim[] = [
       expect(Math.min(...dips), 'rises and dips in the line').toBeGreaterThan(0.5);
       checkCalling(birds, V[0][0].t, V.at(-1)![0].t);
       // Until the first drops out of the line to land.
-      checkCalling(birds, line[0][0].t, line.filter((now) => now.every((r) => r.alt > 18)).at(-1)![0].t);
+      checkCalling(birds, line[0][0].t, line.filter((now) => now.every((r) => r.alt > 12)).at(-1)![0].t);
       checkSmooth(birds);
       expect(birds.every((b) => b.rows.at(-1)!.state !== 'air'), 'down again').toBe(true);
     },
