@@ -1358,6 +1358,36 @@ const CLAIMS: Claim[] = [
       expect(Math.max(...apart), 'side by side').toBeLessThan(0.6);
       expect(Math.max(...apart) - Math.min(...apart), 'at one speed').toBeLessThan(0.05);
       expect(rows.some((r) => r.state === 'under' && r.others[0]?.[1] < -0.5), 'both under').toBe(true);
+      // Before the run neither swims through the other, or up to it head on.
+      const from = rows.indexOf(run[0]);
+      for (const r of rows.slice(0, from).filter((r) => r.others[0])) {
+        const away = r.others[0][0] - r.x;
+        expect(Math.abs(away) / size, 'apart on the way, body lengths').toBeGreaterThan(MIN_GAP);
+        if (Math.abs(away) < size * 1.4) expect(r.others[0][7], 'facing the same way').toBe(r.facing);
+      }
+      // Under water they part: a body length between them, or one well below the other.
+      const deep = rows.filter((r) => r.state === 'under' && r.y < -3 && r.others[0]);
+      expect(deep.length).toBeGreaterThan(10);
+      for (const r of deep) expect(Math.hypot(r.others[0][0] - r.x, r.others[0][1] - r.y) / size, 'apart under water').toBeGreaterThan(0.75);
+      // The partner is out of the scene before it goes.
+      expect(rows.filter((r) => r.others[0]).at(-1)!.others[0][0], 'swims out of the scene').toBeGreaterThan(108);
+    },
+  },
+  {
+    species: 'Western Grebe', scene: 'beach', behavior: 'raftTogether',
+    claim: 'In winter the flock rests together on open water',
+    check({ birds, size }) {
+      // In place by 3.5 s; the first to finish is done at 9 s or later.
+      const settled = birds.map((b) => b.rows.slice(105, 285));
+      for (const rows of settled) {
+        expect(rows.every((r) => r.state === 'afloat'), 'on the water').toBe(true);
+        expect(rows.filter((r) => r.neckExt < 0.5).length / rows.length, 'neck drawn in most of the time').toBeGreaterThan(0.5);
+        expect(rows.some((r) => r.neckExt > 0.65), 'looks round').toBe(true);
+      }
+      const xs = settled.map((rows) => rows[0].x).sort((a, b) => a - b);
+      expect(Math.max(...xs.slice(1).map((x, i) => x - xs[i])) / size, 'together').toBeLessThan(1);
+      // Not all in step: at some moment some look round while others rest.
+      expect(settled[0].some((_, i) => new Set(settled.map((rows) => (rows[i]?.neckExt ?? 0) > 0.65)).size === 2), 'on their own clocks').toBe(true);
     },
   },
   {

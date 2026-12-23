@@ -561,10 +561,10 @@ export abstract class Aechmophorus extends Podicipedidae {
     yield* this.toWater();
     const gap = this.size * 0.5;
     // The longest run the water leaves (a real one is 5-20 m): out from the shallows, ending where it is deep enough
-    // to dive on ahead, with room for both birds to come up apart.
+    // to dive on ahead, with room for both birds to part under water.
     const [near, far] = this.world.swimRange()!;
     const from = Math.max(near, this.box?.x[0] ?? 0);
-    const to = Math.max(this.deepEnough + 3, Math.min(far - 3 - this.surfaceReach, this.box?.x[1] ?? 100) - gap);
+    const to = Math.max(this.deepEnough + 3, Math.min(far - this.partAhead, this.box?.x[1] ?? 100) - gap);
     const run: Rush = { ready: 0, birds: 1, from, to };
     this.say(this.ecology.call, 2);
     // Each on its own side, so neither swims through the other.
@@ -575,6 +575,7 @@ export abstract class Aechmophorus extends Podicipedidae {
     }, { variants: [], beside: true });
     run.birds += mates.length;
     yield* this.rushAlong(run, aside);
+    yield* this.partyLeaves(undefined, true);
   }
 
   /** One bird's part in a rush, `aside` ahead of the hindmost: swims to its place, rises, runs, tips forward and dives. */
@@ -582,9 +583,11 @@ export abstract class Aechmophorus extends Podicipedidae {
     if (!this.afloat) yield* this.toWater();
     const p = this.pose;
     yield* this.moveOnGround(run.from + aside, 2, true);
-    p.facing = 1;
+    // Side by side facing the same way while one waits for the other, and round together: necks never cross.
+    p.facing = -1;
     run.ready++;
     for (let t = 0; run.ready < run.birds && t < 6; ) t += yield;
+    p.facing = 1;
     // Up on its feet in the first strides, the whole body out of the water, wings held stiffly back, and the head and
     // neck still from there on.
     const rest = { ...p };
@@ -616,8 +619,17 @@ export abstract class Aechmophorus extends Podicipedidae {
       p.neckCurve *= 1 - tip;
     }
     Object.assign(p, { stride: 0, patter: 0, flap: 0, sweep: 0, neckCurve: 0, wings: 'folded' });
-    yield* this.diveUnder(2, 3);
+    // The one ahead slides on, not so deep; the hindmost goes down steeply.
+    yield* this.diveUnder(2, 3, 0, aside ? { ahead: this.partAhead, deep: 0.4 } : { ahead: 1, deep: 0.8 });
     yield* this.relax();
+  }
+
+  /** How far the bird ahead slides on under water as a rush ends, in units, so the two part. */
+  protected partAhead = 6;
+
+  /** At rest the long neck is drawn in, and each bird looks round now and then. */
+  override *raftTogether(): Script {
+    yield* super.raftTogether(false, { doze: true, neckIn: 0.45 });
   }
 }
 

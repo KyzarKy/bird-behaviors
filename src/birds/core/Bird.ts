@@ -1394,9 +1394,10 @@ export abstract class Bird {
    * A raft: the flock swims into a tight cluster on the water and rests, hunched. With `splash`, each bird beats
    * the water as it bunches up. Listed by swimming birds. `opts` loosen it: `spacing` and `mates` (body lengths
    * between birds, and between the two of a pair; see rowSpot), `inshore` (units out from the waterline it rests
-   * within) and `doze` (rests in bouts of dozing, head sunk and bill drooping, between short looks round).
+   * within), `doze` (rests in bouts of dozing, head sunk and bill drooping, between short looks round) and `neckIn` (how far
+   * the neck stays out at rest, for a long-necked bird that draws it in: Pose.neckExt).
    */
-  *raftTogether(splash = false, opts: { spacing?: number; mates?: number; inshore?: number; doze?: boolean; splashes?: number; then?: () => Script } = {}): Script {
+  *raftTogether(splash = false, opts: { spacing?: number; mates?: number; inshore?: number; doze?: boolean; neckIn?: number; splashes?: number; then?: () => Script } = {}): Script {
     const water = this.world.habitat.water;
     if (!water || !this.ecology.swims) return yield* this.relax();
     // Its place in the row, taken before anyone moves: every bird sorts the same positions, so no two take one spot.
@@ -1418,19 +1419,21 @@ export abstract class Bird {
       return yield* this.relax();
     }
     const rest = this.restingPose();
+    const neckExt = opts.neckIn ?? rest.neckExt;
     if (!opts.doze) {
-      yield* this.poseTo({ crouch: 0.3, neck: rest.neck - 0.25, head: 0.1 }, 0.5);
+      yield* this.poseTo({ crouch: 0.3, neck: rest.neck - 0.25, neckExt, head: 0.1 }, 0.5);
       yield* this.wait(rand(8, 12));
       return yield* this.relax();
     }
     // Each bird on its own clock: long dozes, a short look round between them.
     const end = this.world.time + rand(9, 13);
-    yield* this.wait(rand(0, 1.5));
+    yield* this.poseTo({ neckExt }, 0.4);
+    yield* this.wait(rand(0, 3));
     while (this.world.time < end) {
-      yield* this.poseTo({ crouch: 0.4, neck: rest.neck - 0.55, head: -0.35 }, 0.6);
+      yield* this.poseTo({ crouch: 0.4, neck: rest.neck - 0.55, neckExt, head: -0.35 }, 0.6);
       yield* this.wait(Math.min(rand(3, 5), Math.max(0, end - this.world.time)));
       if (this.world.time >= end) break;
-      yield* this.poseTo({ crouch: 0.2, neck: rest.neck, head: 0.15 }, 0.3);
+      yield* this.poseTo({ crouch: 0.2, neck: rest.neck, neckExt: (neckExt + rest.neckExt) / 2, head: 0.15 }, 0.3);
       yield* this.wait(rand(0.6, 1.2));
     }
     yield* this.relax();
@@ -2778,9 +2781,11 @@ export abstract class Bird {
   /**
    * Go under, swim to the food and take it there, and come up again. Loons, grebes, cormorants,
    * sea ducks and auks are unrelated and all hunt this way, so the routine lives here. Without food
-   * it surfaces `dx` away. `leap` is the forward jump some of them make to get under.
+   * it surfaces `dx` away. `leap` is the forward jump some of them make to get under. Without food, `on` says how far the
+   * body slides on ahead while it goes down, and how deep, as a share of the water there: two birds diving side by side
+   * part under water instead of becoming one shape.
    */
-  protected *diveUnder(seconds: number, dx: number, leap = 0): Script {
+  protected *diveUnder(seconds: number, dx: number, leap = 0, on?: { ahead: number; deep: number }): Script {
     const water = this.world.habitat.water;
     if (!this.afloat || !water) return;
     const p = this.pose;
@@ -2831,9 +2836,9 @@ export abstract class Bird {
     // into the bottom, at the body or at the bill.
     const place = (reach: Partial<NumericPose>) => {
       const off = lead(reach);
-      const bodyX = clamp(p.facing === 1 ? Math.max(from.x, goal.x - off.x) : Math.min(from.x, goal.x + off.x), lo, hi);
+      const bodyX = clamp(on && !food ? from.x + p.facing * on.ahead : p.facing === 1 ? Math.max(from.x, goal.x - off.x) : Math.min(from.x, goal.x + off.x), lo, hi);
       const billFloor = this.world.floorY(bodyX + p.facing * off.x) + 0.1 - off.y;
-      const bodyY = Math.max(this.world.floorY(bodyX) + 0.1, billFloor, bottom ? goal.y - off.y : Math.min(under, goal.y - off.y));
+      const bodyY = Math.max(this.world.floorY(bodyX) + 0.1, billFloor, bottom ? goal.y - off.y : Math.min(under, on && !food ? this.world.floorY(bodyX) * on.deep : goal.y - off.y));
       const bill = { x: bodyX + p.facing * off.x, y: bodyY + off.y };
       return { reach, off, bodyX, bodyY, miss: Math.hypot(bill.x - goal.x, Math.max(0, bill.y - goal.y)) };
     };
@@ -2862,6 +2867,8 @@ export abstract class Bird {
       p.pitch = pitch + (-0.9 - pitch) * t;
       p.neck = neck + (0.15 - neck) * t;
       this.pos.y = leap * Math.sin(Math.PI * t) - 0.3 * t;
+      // Already sliding on, at the speed it keeps on the way down.
+      if (on && !food) this.pos.x = from.x + ((bodyX - from.x) * 0.3 * t) / (0.3 + seconds * 0.6);
     });
     // A bird that slips under without a leap hardly leaves a ripple.
     this.world.burst('splash', from.x, 0, leap ? 4 : 1);
@@ -4503,11 +4510,12 @@ export abstract class Bird {
    * Up to `n` others of its kind join in, each doing the script `doing` gives it: flockmates standing by with nothing to
    * do, the nearest first; alone, birds drawn for it (`variants` as in company), which fly in from the nearer edge and
    * stay until the behavior ends (partyLeaves sends them off first). `edge` picks the edge for each (-1 left). A
-   * flockmate's script has to end by itself. With `beside`, drawn birds are next to it from the start, as company puts them.
+   * flockmate's script has to end by itself. With `beside`, drawn birds are near it from the start, as company puts them,
+   * all on its seaward side (toward the right edge), where they can come and go without passing it.
    */
   protected joinedBy(n: number, doing: (bird: this, i: number) => Script, { variants = ['female', 'adult'], edge, beside = false }: { variants?: Variant[]; edge?: (i: number) => -1 | 1; beside?: boolean } = {}): this[] {
     const far = (b: Bird) => Math.hypot(b.pos.x - this.pos.x, b.pos.y - this.pos.y);
-    const birds = (this.flock ? this.flock.birds.filter((b) => b !== this && b.current === null && !b.airborne).sort((a, b) => far(a) - far(b)).slice(0, n) : this.company(n, beside && this.afloat ? this.world.swimRange()! : [-Infinity, Infinity], variants)) as this[];
+    const birds = (this.flock ? this.flock.birds.filter((b) => b !== this && b.current === null && !b.airborne).sort((a, b) => far(a) - far(b)).slice(0, n) : this.company(n, [beside ? this.pos.x : -Infinity, Infinity], variants)) as this[];
     birds.forEach((b, i) => {
       if (!this.flock && !beside) {
         const left = edge ? edge(i) < 0 : this.pos.x < STAGE.width / 2;
@@ -4522,12 +4530,21 @@ export abstract class Bird {
     return birds;
   }
 
-  /** The birds drawn for this behavior (see joinedBy) fly off one after another past the nearer edge, while this one looks round, or goes on doing `meanwhile`. */
-  protected *partyLeaves(meanwhile: () => Script = () => this.lookAround(0.5)): Script {
+  /** The birds drawn for this behavior (see joinedBy) fly off one after another past the nearer edge, while this one looks round, or goes on doing `meanwhile`. With `swim` they swim out past the right edge instead. */
+  protected *partyLeaves(meanwhile: () => Script = () => this.lookAround(0.5), swim = false): Script {
     this.party.forEach((b, i) => {
       b.current = this.current;
       b.script = (function* (): Script {
         yield* b.wait(0.25 * i);
+        if (swim) {
+          b.pose.facing = 1;
+          for (let t = 0; !offStage(b); ) {
+            const dt: number = yield;
+            b.pos.x += b.ecology.groundSpeed * 2 * dt;
+            b.pose.stride = Math.sin((t += dt) * 8);
+          }
+          yield* b.wait(Infinity);
+        }
         const dir = b.pos.x < STAGE.width / 2 ? -1 : 1;
         yield* b.flyTo({ x: b.pos.x + dir * 6, y: 7 + i }, { land: false });
         yield* b.flyTo({ x: dir < 0 ? -12 : STAGE.width + 12, y: 9 + i }, { land: false, exit: true });

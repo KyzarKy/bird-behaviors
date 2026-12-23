@@ -96,8 +96,8 @@ export interface TraceRow {
   flock: [number, number][];
   /** How big what it carries is drawn (Pose.carrySize). */
   carrySize: number;
-  /** Where the other birds in the behavior's story are (`Bird.party`): an intruder chased off, a robber's victim. Each is x, y, its cruising speed (`Bird.cruise`), its neck angle (Pose.neck: a fleeing coot's head up) and Pose.patter. */
-  others: [number, number, number, number, number, number, number][];
+  /** Where the other birds in the behavior's story are (`Bird.party`): an intruder chased off, a robber's victim. Each is x, y, its cruising speed (`Bird.cruise`), its neck angle (Pose.neck: a fleeing coot's head up), Pose.patter, Pose.head, Pose.crest and Pose.facing. */
+  others: [number, number, number, number, number, number, number, number][];
 }
 
 export interface TraceEvent extends Pick<TraceRow, 't' | 'x' | 'pitch' | 'rotation' | 'neck' | 'head' | 'crouch' | 'wings' | 'flap' | 'facing'> {
@@ -206,7 +206,7 @@ export class Tracer implements BirdTrace {
       ...chips(bird),
       gone: bird.world.food.flatMap((f) => f.units.filter((u) => u.gone).map((u): [number, number] => [r2(u.x), r2(u.y)])),
       flock: bird.world.food.filter((f) => f.side && f.away < 1).flatMap((f) => flockSpots(f).map((q): [number, number] => [r2(q.x), r2(q.y)])), carrySize: r2(p.carrySize),
-      others: bird.party.map((o) => [r2(o.pos.x), r2(o.pos.y), r2(o.cruise), r2(o.pose.neck), r2(o.pose.patter), r2(o.pose.head), r2(o.pose.crest)]),
+      others: bird.party.map((o) => [r2(o.pos.x), r2(o.pos.y), r2(o.cruise), r2(o.pose.neck), r2(o.pose.patter), r2(o.pose.head), r2(o.pose.crest), o.pose.facing]),
     });
     this.last = { x, y: bird.pos.y };
   }
