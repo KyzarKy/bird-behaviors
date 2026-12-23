@@ -70,23 +70,8 @@ export abstract class Gaviiformes extends Bird {
    * back to the water. In a flock all of it is in the flock's room.
    */
   override *fly(): Script {
-    const range = this.world.swimRange();
-    if (!range) return yield* super.fly();
-    const lo = Math.max(range[0], this.box?.x[0] ?? 0);
-    const hi = Math.min(range[1], this.box?.x[1] ?? 100);
-    const run = Math.min(this.runUp, (hi - lo) * 0.85);
-    // Out far enough to have the whole run ahead of it.
-    const start = Math.max(this.pos.x, lo + run);
-    if (!this.afloat) yield* this.flyOver({ x: start, y: 0 });
-    else yield* this.moveOnGround(start, 2);
-    const to = Math.max(lo, this.pos.x - run);
-    yield* this.runOff(to, 0.09 * (this.pos.x - to), { pitch: 0.25, neck: 0.3, head: 0 });
-    const width = this.size * 1.2;
-    const turn = this.within(8 + width, 8 + width);
-    yield* this.flyTo({ x: turn, y: this.size * 0.9 }, { land: false });
-    yield* this.swingRound(Math.min(width, Math.max(1, turn - (this.box?.x[0] ?? 0))));
-    yield* this.flyTo({ x: rand(lo + (hi - lo) * 0.4, hi), y: 0 });
-    yield* this.relax();
+    if (!this.world.swimRange()) return yield* super.fly();
+    yield* this.offAndBack(this.runUp, { pitch: 0.25, neck: 0.3, head: 0 });
   }
 
   protected override adjustFlightPose() {
