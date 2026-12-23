@@ -4272,13 +4272,13 @@ export abstract class Bird {
   }
 
   /**
-   * The pieces of the food in the trees it can reach from a drawn limb, standing on the wood in one of the poses `up` or
+   * The pieces of the food among a tree's leaves it can reach from a drawn limb, standing on the wood in one of the poses `up` or
    * hanging under it in one of `hang`: for reachFor(). A piece's own spot in the leaves may have no wood under it.
    */
   protected reachesFromLimbs(up: Partial<NumericPose>[], hang: Partial<NumericPose>[]) {
     // Not one too steep to stand across.
     const limbs = this.world.habitat.limbs.filter(([x1, y1, x2, y2]) => Math.abs(y2 - y1) < Math.abs(x2 - x1));
-    const units = this.world.food.find((f) => f.kind === this.meal?.kind)?.units.filter((u) => !u.gone) ?? [];
+    const units = this.world.food.find((f) => f.kind === this.meal?.kind)?.units.filter((u) => !u.gone && this.world.habitat.foliage.some((f) => Math.hypot(f.x - u.x, f.y - u.y) < f.r - 0.1)) ?? [];
     const out: { at: Vec; feet: Vec; reach: Partial<NumericPose>; hang: boolean; side: 1 | -1; limb: Habitat['limbs'][number] }[] = [];
     for (const [poses, down] of [[up, false], [hang, true]] as const)
       for (const reach of poses)
@@ -4294,13 +4294,30 @@ export abstract class Bird {
     return out;
   }
 
-  /** One hop to `to` within the plant it is in, up, down or across, without taking off. */
-  protected *clamber(to: Vec): Script {
+  /** One hop to `to` within the plant it is in, up, down or across, without taking off. With `flutter`, a hop of over half a body length is a leap in an arc, with a few beats of the wings. */
+  protected *clamber(to: Vec, flutter = false): Script {
     const p = this.pose;
     const from = { ...this.pos };
     if (Math.abs(to.x - from.x) > 0.3) p.facing = to.x > from.x ? 1 : -1;
     if (p.rotation !== 0) yield* this.poseTo({ rotation: 0 }, 0.12);
-    yield* this.tween(0.15 + Math.hypot(to.x - from.x, to.y - from.y) * 0.06, (t) => {
+    const gap = Math.hypot(to.x - from.x, to.y - from.y);
+    if (flutter && gap > this.size * 0.5) {
+      const beats = Math.max(2, Math.round(gap / this.size * 2.5));
+      const pitch = p.pitch;
+      yield* this.poseTo({ crouch: 0.5 }, 0.08);
+      p.wings = 'open';
+      yield* this.tween(0.12 + beats * 0.09, (t) => {
+        this.pos.x = from.x + (to.x - from.x) * t;
+        this.pos.y = from.y + (to.y - from.y) * t + (this.size * 0.12 + gap * 0.18) * Math.sin(Math.PI * t);
+        p.flap = 0.1 + 0.8 * Math.cos(t * beats * TAU);
+        p.crouch = 0.5 * Math.max(0, 1 - 4 * t);
+        p.pitch = pitch + 0.25 * Math.sin(Math.PI * t);
+      });
+      p.wings = 'folded';
+      p.flap = 0;
+      return yield* this.poseTo({ crouch: 0 }, 0.06);
+    }
+    yield* this.tween(0.15 + gap * 0.06, (t) => {
       this.pos.x = from.x + (to.x - from.x) * t;
       this.pos.y = from.y + (to.y - from.y) * t + this.size * 0.1 * Math.sin(Math.PI * t);
       p.crouch = 0.3 * Math.sin(Math.PI * t);
@@ -4311,9 +4328,9 @@ export abstract class Bird {
    * Pick food from a plant or a twig: a berry, a cone, a caterpillar under a leaf. The bird lands where
    * its bill, in pose `reach`, is on the piece at `at`, swings upside down first if it `hang`s, works at
    * it `bites` times, and takes it there. `side`: which way of its feet the piece will be (1 right), if not the way
-   * it is from here (reachesFromLimbs). Orioles, chickadees, bushtits, grosbeaks, pigeons and crossbills.
+   * it is from here (reachesFromLimbs). `flutter`: see clamber. Orioles, chickadees, bushtits, grosbeaks, pigeons and crossbills.
    */
-  protected *reachFor(at: Vec, reach: Partial<NumericPose>, { hang = false, bites = 1, hold = 0.7, side }: { hang?: boolean; bites?: number; hold?: number; side?: 1 | -1 } = {}): Script {
+  protected *reachFor(at: Vec, reach: Partial<NumericPose>, { hang = false, bites = 1, hold = 0.7, side, flutter = false }: { hang?: boolean; bites?: number; hold?: number; side?: 1 | -1; flutter?: boolean } = {}): Script {
     const f = side ? ((hang ? -side : side) as 1 | -1) : this.reachFacing(at, hang);
     const feet = this.feetFor(at, reach, hang, f);
     const p = this.pose;
@@ -4321,7 +4338,7 @@ export abstract class Bird {
     if (this.airborne || gap > Math.max(4, this.size * 1.5)) yield* this.flyTo(feet);
     else if (gap > 0.3) {
       // Within the same plant it clambers across rather than taking off.
-      yield* this.clamber(feet);
+      yield* this.clamber(feet, flutter);
     }
     p.facing = f;
     // A reach that sets the wings (half open for balance, hanging) opens them, whatever landing folded them.

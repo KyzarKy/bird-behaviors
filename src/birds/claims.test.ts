@@ -4731,12 +4731,15 @@ describe('Bullock’s Oriole', () => {
       for (const k of insects) {
         const r = at(k.t);
         expect(k.y, 'high up').toBeGreaterThan(15);
+        expect(HABITATS.yard.foliage.some((f) => Math.hypot(f.x - k.x, f.y - k.y) < f.r), 'the insect in the leaves').toBe(true);
         expect(k.gap, 'bill on the insect').toBeLessThan(0.6);
         expect(Math.abs(offLimb(r.x, r.y)), `feet on a limb at ${k.t} s`).toBeLessThan(0.5);
         expect(HABITATS.yard.foliage.some((f) => f.x > 60 && Math.hypot(f.x - r.x, f.y - r.y) < f.r + size * 0.8), 'among the leaves').toBe(true);
       }
       expect(insects.filter((k) => Math.abs(at(k.t).rotation) > 3).length, 'taken hanging upside down').toBe(2);
       insects.slice(1).forEach((k, i) => expect(Math.hypot(at(k.t).x - at(insects[i].t).x, at(k.t).y - at(insects[i].t).y), 'moved on').toBeGreaterThan(1));
+      const slid = rows.filter((r, i) => i && r.state === 'perch' && r.wings === 'folded' && Math.hypot(r.x - rows[i - 1].x, r.y - rows[i - 1].y) > 0.7);
+      expect(slid.length, 'no long slides with folded wings').toBeLessThan(4);
       const beat = rows.filter((r) => r.t > insects[4].t && r.t < takes[5].t && r.carry === 'caterpillar');
       const hit = beat.map((r) => r.headTurn > 0.9 && Math.abs(offLimb(...r.bill)) < 0.6);
       expect(hit.filter((h, i) => h && !hit[i - 1]).length, 'blows on the wood').toBe(4);
@@ -4751,23 +4754,53 @@ describe('Bullock’s Oriole', () => {
         const { rows, size } = traceBehavior(ORIOLE, 'yard', 'weaveNest', seed, variant);
         const built = rows.filter((r) => r.nests.length).map((r) => ({ ...r.nests[0], t: r.t, others: r.others, at: [r.x, r.y] }));
         expect(built.every((n) => n.female), 'the female weaves').toBe(true);
-        expect(Math.hypot(built[0].x - 70, built[0].y - 17), 'at the tip of the drooping twig').toBeLessThan(1);
-        expect(built[0].grown, 'starts from nothing').toBeLessThan(0.1);
+        expect(Math.abs(built[0].tip - 70), 'at the tip of the drooping twig').toBeLessThan(0.5);
+        expect([built[0].grown, built[0].loops < 0.2], 'starts from nothing').toEqual([0, true]);
+        // Wound on turn by turn: for each, the bill goes over the twig and under it.
+        const first = built.filter((n) => n.grown === 0 && n.strand);
+        const twigY = (x: number) => 17 + (2.8 / 7) * (x - 70);
+        const above = first.filter((n) => n.loops < 4).map((n) => n.bill[1] > twigY(n.bill[0]));
+        expect(above.filter((v, i) => i && !v && above[i - 1]).length, 'times round the twig').toBeGreaterThanOrEqual(4);
+        expect(Math.max(...built.map((n, i) => (i ? n.loops - built[i - 1].loops : 0))), 'no ready-made coil').toBeLessThan(0.4);
+        expect(built.at(-1)!.loops).toBe(8);
+        // The fibers lie on the grass where she takes them.
+        expect(rows.map((r) => r.fibers.length).filter((n, i, a) => n !== a[i - 1] && n > 0), 'one fewer each trip').toEqual([3, 2, 1]);
         const done = built.at(-1)!;
         expect(done.grown).toBeCloseTo(1, 1);
         expect(done.h / size, 'a deep pouch').toBeGreaterThan(0.5);
         expect(done.h, 'deeper than wide').toBeGreaterThan(done.w);
         expect(built.filter((n, i) => n.carry === 'fiber' && built[i - 1]?.carry !== 'fiber').length, 'fibers after the first').toBe(2);
         // Jab and pull: the bill goes in toward the pouch and out again, several times a second.
-        const work = built.filter((n) => n.strand);
+        const work = built.filter((n) => n.strand && n.grown > 0);
         const out = work.map((n) => n.bill[0] - n.x);
-        expect(reversals(out) / 2 / (work.length / 30), 'jabs a second').toBeGreaterThan(2.5);
-        expect(Math.max(...work.map((n) => Math.hypot(n.strand![0] - n.bill[0], n.strand![1] - n.bill[1]))), 'the fiber in her bill').toBeLessThan(1);
+        expect(reversals(out) / 2 / (work.length / 30), 'jabs a second').toBeGreaterThan(2);
+        expect(Math.max(...work.map((n) => Math.hypot(n.strand![2] - n.bill[0], n.strand![3] - n.bill[1]))), 'the fiber in her bill').toBeLessThan(0.1);
+        const drawn = work.filter((n) => n.grown > 0.4).map((n) => Math.hypot(n.strand![0] - n.strand![2], n.strand![1] - n.strand![3]));
+        expect(Math.max(...drawn) - Math.min(...drawn), 'a pull draws the fiber out').toBeGreaterThan(size * 0.2);
         expect(Math.min(...out), 'reaches the pouch').toBeLessThan(done.w / 2);
-        const after = built.filter((n) => n.grown > 0.99 && !n.strand && n.swing > 0.05);
-        expect(after.length / 30, 'seconds swinging finished').toBeGreaterThan(2);
-        if (variant === 'adult') expect(Math.min(...built.flatMap((n) => n.others.map((o) => Math.hypot(o[0] - n.at[0], o[1] - n.at[1])))) / size, 'clear of the male').toBeGreaterThan(MIN_GAP);
+        const after = built.filter((n) => n.grown > 0.99 && !n.strand && n.swing > 0.1);
+        expect(after.length / 30, 'seconds swinging finished').toBeGreaterThan(5);
+        if (variant === 'adult') {
+          const apart = (list: typeof built) => Math.min(...list.flatMap((n) => n.others.map((o) => Math.hypot(o[0] - n.at[0], o[1] - n.at[1])))) / size;
+          expect(apart(built), 'clear of the male, flying past too').toBeGreaterThan(MIN_GAP);
+          expect(apart(after), 'room between them').toBeGreaterThan(1.3);
+        }
+        if (variant === 'adult') expect(new Set(rows.filter((r) => r.nests.length).map((r) => Math.round(r.x))).size, 'he shifts about').toBeGreaterThan(1);
       });
+
+  it('the finished nest stays a while after she is done', () => {
+    withRandom(seededRandom(1), () => {
+      const bird = new (SPECIES.find((c) => c.taxon.common === ORIOLE)!)(new World(HABITATS.yard), true, 'female');
+      bird.update(1 / 60);
+      bird.perform('weaveNest');
+      const step = () => (bird.world.step(1 / 60), bird.update(1 / 60));
+      for (let i = 0; i < 60 * 90 && bird.current; i++) step();
+      for (let i = 0; i < 60 * 20; i++) step();
+      expect(bird.world.nests.map((n) => [n.strand, Math.round(n.grown * 10)])).toEqual([[null, 10]]);
+      for (let i = 0; i < 60 * 30; i++) step();
+      expect(bird.world.nests.filter((n) => n.until < Infinity).length).toBe(0);
+    });
+  });
 
   it('no blackbird flock behaviors', () => {
     const keys = behaviorsOf(SPECIES.find((c) => c.taxon.common === ORIOLE)!).map((b) => b.key);
