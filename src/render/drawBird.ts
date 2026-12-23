@@ -533,7 +533,7 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
     if (p.carryTurn) ctx.rotate(p.carryTurn);
     if (p.carryGrip) ctx.translate(0, bird.size * 0.135 * p.carryGrip);
     if (k.bigInsects && p.carry === 'insect') drawBigInsect(ctx, bird.size);
-    else drawItem(ctx, p.carry, bird.size);
+    else drawItem(ctx, p.carry, bird.size * (k.itemScale ?? 1));
   }
 }
 
@@ -1041,7 +1041,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.translate(tip * Math.cos(p.head) * turned, tip * Math.sin(p.head));
     ctx.rotate(p.head);
     if (k.bigInsects && p.carry === 'insect') drawBigInsect(ctx, L);
-    else drawItem(ctx, p.carry, L);
+    else drawItem(ctx, p.carry, L * (k.itemScale ?? 1));
     ctx.restore();
   }
 

@@ -898,7 +898,8 @@ describe('food in the scene', () => {
   const NEEDS_OTHERS = new Set(['Cooper’s Hawk:forage', 'Merlin:forage', 'Merlin:lowChase', 'Cedar Waxwing:forage', 'American Coot:forage', 'Parasitic Jaeger:forage', 'Heermann’s Gull:pirate', 'Red-breasted Sapsucker:forage', 'House Sparrow:forage']);
 
   // Bald Eagles carry the first fish up to a high perch to eat, then come back for another (Haliaeetus.snatchFish).
-  const EATS_ON_PERCH = new Set(['Bald Eagle:forage']);
+  // A Northern Shrike wedges each vole in a fork before the next hunt (Laniidae.perchHunt; research/birds/laniidae.md).
+  const EATS_ON_PERCH = new Set(['Bald Eagle:forage', 'Northern Shrike:forage']);
 
   // Every feeding behavior ends with the bird eating: it takes its food at least once, always where that food is,
   // and holds the catch in its bill or feet unless there is nothing to show (nectar, sap, plankton, carrion).
@@ -949,7 +950,8 @@ describe('food in the scene', () => {
           bird.world.step(1 / 60);
           bird.update(1 / 60);
           others = Math.max(others, bird.party.length);
-          held ||= kinds.some((k) => bird.pose.carry === FOODS[k].item);
+          // A shrike's vole is only a bundle from the moment it is caught (Laniidae.hold).
+          held ||= kinds.some((k) => bird.pose.carry === FOODS[k].item || (k === 'voles' && bird.pose.carry === 'prey'));
           track.push(bird.billTip().x);
           // A diver swallows each catch before it goes under for the next.
           if (bird.submerged && !under) expect(bird.pose.carry, 'dives again still holding its last catch').toBeNull();

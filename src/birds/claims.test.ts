@@ -354,6 +354,80 @@ function dashes(rows: Row[]) {
 
 const CLAIMS: Claim[] = [
   {
+    species: 'Northern Shrike', scene: 'yard', behavior: 'forage',
+    claim: 'Sits in the open on the top of a tree or shrub, flies straight down onto a vole, and sometimes hovers over it first',
+    check({ rows, takes, size }) {
+      expect(takes.length, 'two hunts').toBe(2);
+      const hunts = takes.map((k) => {
+        const took = rows.findIndex((r) => r.t >= k.t);
+        const left = rows.slice(0, took).map((r) => r.state).lastIndexOf('perch');
+        return { perch: rows[left], flight: rows.slice(left + 1, took) };
+      });
+      expect(hunts[0].perch.alt, 'the first from a treetop').toBeGreaterThan(30);
+      expect(hunts[1].perch.alt, 'the second from the top of the shrub').toBeCloseTo(9.2, 1);
+      // Hanging over the spot, above the ground, moving slower than half a body length a second along it.
+      const hung = hunts.map(({ flight }, i) => flight.filter((r, k) => k && r.alt > size * 0.5 && Math.abs(r.x - takes[i].x) < size * 0.5 && Math.abs(r.x - flight[k - 1].x) * 30 < size * 0.5 && r.wings === 'open' && r.head < -0.9).length / 30);
+      expect(hung[0], 'no hover the first time').toBeLessThan(0.2);
+      expect(hung[1], 'a hover the second').toBeGreaterThan(0.7);
+      const { perch } = hunts[0];
+      expect(Math.atan2(perch.y, Math.abs(perch.x - takes[0].x)), 'down, not across').toBeGreaterThan(1);
+      const last = hunts[1].flight.slice(-8);
+      expect(Math.abs(last[0].x - last[7].x), 'drops straight down from the hover').toBeLessThan(size * 0.3);
+    },
+  },
+  {
+    species: 'Northern Shrike', scene: 'yard', behavior: 'forage',
+    claim: 'kills it with a bite to the neck and a shake of its head, and carries it off to wedge in a fork of twigs',
+    check({ rows, takes, size }) {
+      for (const k of takes) {
+        const held = rows.filter((r) => r.t >= k.t && r.t < k.t + 6 && r.carry);
+        const bite = held.find((r) => r.state === 'ground' && r.bill[1] < 0.3);
+        expect(bite, 'bites down on it on the ground').toBeDefined();
+        const shook = held.filter((r) => r.state === 'ground' && r.carry === 'prey');
+        // The head swings over from one side to the other, not up and down.
+        const side = shook.map((r) => Math.cos(r.headTurn) > 0);
+        expect(side.filter((v, i) => i && v !== side[i - 1]).length, 'shakes its head from side to side').toBeGreaterThanOrEqual(6);
+        const off = shook.findIndex((r) => r.headTurn > 0.1);
+        expect(shook[off].t - bite!.t, 'after a clear bite').toBeGreaterThan(0.4);
+        expect(held.every((r) => r.carry === 'prey'), 'only a dark bundle from the moment it is caught').toBe(true);
+        const n = takes.indexOf(k);
+        const fork = HABITATS.yard.forks![n];
+        const wedged = rows.findIndex((r) => r.stuck.length === n + 1);
+        const [x, y] = rows[wedged].stuck[n];
+        expect(Math.abs(x - fork.x), 'in the fork').toBeLessThan(0.1);
+        expect(y - fork.y, 'resting in its crotch').toBeLessThan(size * 0.2);
+        expect(Math.hypot(rows[wedged].bill[0] - x, rows[wedged].bill[1] - y), 'pushed in with the bill').toBeLessThan(0.4);
+        expect(rows[wedged].state, 'standing beside it').toBe('perch');
+        expect(rows[wedged].cover, 'in view').toBe(0);
+        expect(rows.slice(wedged, -2).every((r) => r.stuck.length > n), 'and left there').toBe(true);
+      }
+    },
+  },
+  {
+    species: 'Northern Shrike', scene: 'yard', behavior: 'impale',
+    claim: 'Sticks its catch on a thorn, tears off pieces with its hooked bill, leaves the rest there and comes back to it',
+    check({ rows, size }) {
+      const thorn = HABITATS.yard.thorn!;
+      const on = rows.findIndex((r) => r.stuck.length);
+      expect(rows[on - 1].carry).toBe('grasshopper');
+      const reach = (r: Row) => Math.hypot(r.bill[0] - thorn.x, r.bill[1] - thorn.y);
+      expect(reach(rows[on]), 'put on the thorn with the bill').toBeLessThan(0.3);
+      const before = rows.slice(on - 30, on);
+      expect(before.filter((r, i) => i && reach(r) < 0.3 && reach(before[i - 1]) >= 0.3).length, 'pushed down onto it').toBeGreaterThanOrEqual(2);
+      // Each piece: the catch is smaller, and the bill was at it as it came away.
+      const torn = rows.map((_, i) => i).filter((i) => i > on && rows[i - 1].stuck.length && (rows[i].stuck[0]?.[2] ?? 0) < rows[i - 1].stuck[0][2]);
+      expect(torn.length, 'pieces').toBe(4);
+      for (const i of torn) {
+        expect(reach(rows[i]), 'torn off with the bill').toBeLessThan(size * 0.15);
+        expect(rows[i].carry, 'a piece in the bill').toBe('meat');
+      }
+      const away = rows.filter((r) => r.t > rows[torn[1]].t && r.t < rows[torn[2]].t && reach(r) > size * 3);
+      expect(away.length / 30, 'away, the rest left hanging').toBeGreaterThan(2);
+      expect(away.every((r) => r.stuck.length), 'still there').toBe(true);
+      expect(away.some((r) => r.state === 'perch' && r.alt > 30), 'back at its lookout').toBe(true);
+    },
+  },
+  {
     species: 'Cooper’s Hawk', scene: 'yard', behavior: 'forage',
     claim: 'waits out of sight in the trees',
     check: ({ rows }) => {
