@@ -2552,13 +2552,19 @@ export abstract class Bird {
     }
   }
 
+  /** Where a flying bird began to go against the way it faces (see flightPose). Null while it goes the way it faces. */
+  private against: number | null = null;
+
   private flightPose(flapping: boolean) {
     const p = this.pose;
     const f = this.flight;
     const was = { ...p };
     // It turns to face the other way only once it is really going that way. Climbing or dropping steeply, a
-    // little drift to either side would flip it back and forth.
-    if (Math.abs(this.vel.x) > Math.max(1, 0.5 * Math.hypot(this.vel.x, this.vel.y))) p.facing = this.vel.x > 0 ? 1 : -1;
+    // little drift to either side would flip it back and forth. But going that way steadily, it turns however steep the path.
+    if (this.vel.x * p.facing >= 0) this.against = null;
+    else this.against ??= this.pos.x;
+    const steady = this.against !== null && (this.against - this.pos.x) * p.facing > 0.4 * this.size;
+    if (steady || Math.abs(this.vel.x) > Math.max(1, 0.5 * Math.hypot(this.vel.x, this.vel.y))) p.facing = this.vel.x > 0 ? 1 : -1;
     p.rotation = 0;
     p.pitch = clamp(Math.atan2(this.vel.y, Math.abs(this.vel.x)) * 0.7, -1.2, 1.2);
     p.neck = 0.25;
@@ -5208,10 +5214,18 @@ export abstract class Bird {
     const clock = this.flyOther(victim, path);
     // Up to meet it, then in behind it, matching every turn.
     yield* this.wait(0.6);
-    while (clock() < CHASE) {
+    const behind = () => ({ x: victim.pos.x - dir * 3, y: victim.pos.y - 0.5 });
+    const off = () => ({ x: this.pos.x - behind().x, y: this.pos.y - behind().y });
+    while (clock() < CHASE && Math.hypot(off().x, off().y) > 4) {
       const ahead = path(clock() + 0.4);
       yield* this.flyTo({ x: ahead.x - dir * 3, y: ahead.y - 0.5 }, { land: false, speed: 1.4 });
     }
+    const gap = off();
+    yield* this.flyAlong(CHASE - clock(), (k) => {
+      const left = Math.max(0, 1 - k * 3);
+      const to = behind();
+      return { x: to.x + gap.x * left, y: to.y + gap.y * left };
+    }, { facing: dir });
     // The victim lets go of its fish, and the robber drops after it.
     dropped = true;
     v.carry = null;

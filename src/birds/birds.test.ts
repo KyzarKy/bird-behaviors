@@ -16,6 +16,7 @@ import { Colaptes, NorthernFlicker, Picidae } from './taxonomy/piciformes';
 import { BaldEagle, BeltedKingfisher } from './taxonomy/waterside';
 import { BandTailedPigeon, RedBreastedSapsucker } from './taxonomy/yardbirds';
 import { KEEP, recorder } from './core/record';
+import { MotionWatch } from './core/motion';
 import { Playback } from '../ui/playback';
 import { GoldenCrownedKinglet } from './taxonomy/forestbirds';
 
@@ -43,6 +44,49 @@ const make = (cls: (typeof SPECIES)[number], scene?: HabitatId) => {
   const proto = Object.assign({}, ...lineage(cls).map((c) => (Object.hasOwn(c, 'ecology') ? c.ecology : {})));
   return new cls(new World(HABITATS[scene ?? (proto.habitat as HabitatId)]));
 };
+
+/**
+ * What no bird does (core/motion.ts): fly, walk or swim tail first for more than this many body lengths, jump from one
+ * place to another, or stop dead in midair. Every bird goes through this in each of its behaviors, alone and in a flock.
+ */
+const TAIL_FIRST = 1;
+/** Where the real bird does one of these. Only for that: a fault gets fixed, not listed. */
+const ODD_MOVES: Record<string, string> = {
+  'Red-tailed Hawk: stuck kite': 'the real bird: it hangs still on the wind',
+};
+const oddMoves = (watches: MotionWatch[], bird: Bird): string[] =>
+  watches.flatMap((w) => {
+    w.end();
+    const name = (bird.constructor as BirdClass).taxon.common;
+    return w.faults
+      .filter((f) => (f.kind !== 'backward' || f.far > TAIL_FIRST) && !((`${name}: ${f.kind} ${f.behavior}`) in ODD_MOVES))
+      .map((f) => `${f.kind} in ${f.behavior} at ${f.at.toFixed(1)} s, ${f.far.toFixed(1)} body lengths, ${f.seconds.toFixed(1)} s`);
+  });
+
+describe('the movement check (MotionWatch)', () => {
+  const watched = (step: (b: Bird, i: number) => void) => {
+    const b = make(BaldEagle);
+    b.airborne = true;
+    b.pos = { x: 40, y: 30 };
+    b.pose.facing = 1;
+    const w = new MotionWatch(b);
+    for (let i = 0; i < 60; i++) {
+      step(b, i);
+      w.step(1 / 30);
+    }
+    w.end();
+    return w.faults.map((f) => f.kind);
+  };
+  it('passes a bird flying the way it faces, and a turn', () => {
+    expect(watched((b) => (b.pos.x += 0.5))).toEqual([]);
+    expect(watched((b, i) => { b.pos.x += i < 30 ? 0.5 : -0.5; if (i === 36) b.pose.facing = -1; })).toEqual([]);
+  });
+  it('catches a bird going tail first, jumping, or stopped in midair', () => {
+    expect(watched((b) => (b.pos.x -= 0.5))).toEqual(['backward']);
+    expect(watched((b, i) => (b.pos.x += i === 20 ? 25 : 0.5))).toEqual(['jump']);
+    expect(watched(() => {})).toEqual(['stuck']);
+  });
+});
 
 describe('scene needs', () => {
   // A species that relabels a behavior drops the parent's `needs` (reflect.ts), so a relabel that keeps the parent's
@@ -165,9 +209,11 @@ describe('simulation', () => {
         bird.update(1 / 60);
         bird.perform(key);
         let frames = 0;
+        const watch = new MotionWatch(bird);
         while (bird.current !== null) {
           bird.world.step(1 / 60);
           bird.update(1 / 60);
+          watch.step(1 / 60);
           expect(Number.isFinite(bird.pos.x + bird.pos.y)).toBe(true);
           expect(bird.pos.x).toBeGreaterThanOrEqual(0);
           expect(bird.pos.x).toBeLessThanOrEqual(100);
@@ -182,6 +228,7 @@ describe('simulation', () => {
             expect(-bird.pos.y, `wading over its legs at ${t}s, x=${bird.pos.x.toFixed(1)}`).toBeLessThanOrEqual(bird.frame.legFull * 0.7 + 0.05);
           if (++frames > 60 * 90) throw new Error(`${key} did not finish within 90 simulated seconds`);
         }
+        expect(oddMoves([watch], bird), 'moves as no bird does').toEqual([]);
       });
     }
   }
@@ -278,9 +325,11 @@ describe('auto mode', () => {
       bird.auto = true;
       const seen = new Set<string>();
       const flips = flipCounter(60);
+      const watch = new MotionWatch(bird);
       for (let frames = 0; frames < 60 * 120; frames++) {
         bird.world.step(1 / 60);
         bird.update(1 / 60);
+        watch.step(1 / 60);
         if (bird.current) seen.add(bird.current);
         expect(flips(bird, frames), `${bird.current}: facing flips back and forth in the air`).toBeLessThan(3);
         expect(bird.pos.x >= 0 && bird.pos.x <= 100 && bird.pos.y > -DEEP - 1).toBe(true);
@@ -289,6 +338,7 @@ describe('auto mode', () => {
         expect(head.y + head.r, `${bird.current}: its head goes out the top of the scene`).toBeLessThan(STAGE.top);
       }
       expect(seen.size).toBeGreaterThan(1);
+      expect(oddMoves([watch], bird), 'moves as no bird does').toEqual([]);
     });
   }
 });
@@ -749,6 +799,7 @@ describe('flock auto mode', () => {
           const few = Math.max(2, Math.floor(n * 0.15));
           const cam = { ...frameFlock(f) };
           const flips = flipCounter(30);
+          const watches = f.birds.map((b) => new MotionWatch(b));
           // A wobble now and then (one bird, one moment in the two minutes) is fine; a behavior that wobbles every
           // time it runs shows up two or more times.
           const wobbling = new Set<unknown>();
@@ -758,6 +809,7 @@ describe('flock auto mode', () => {
           let wasOut = false;
           for (let i = 0; i < frames; i++) {
             f.update(1 / 30);
+            for (const w of watches) w.step(1 / 30);
             for (const [k, b] of f.birds.entries()) {
               const now = flips(b, i) >= 3;
               if (now && !wobbling.has(b)) wobbles.push(`${b.current}, bird ${k} at ${at(i)}`);
@@ -783,6 +835,7 @@ describe('flock auto mode', () => {
           }
           expect(over / frames, `share of the time more than ${few} birds are out of the camera's frame${moments(outs)}`).toBeLessThan(0.1);
           expect(wobbles.length, `facing flips back and forth in the air, times${moments(wobbles)}`).toBeLessThan(2);
+          expect(oddMoves(watches, f.lead), 'moves as no bird does').toEqual([]);
         }));
     }
   }
