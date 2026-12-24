@@ -131,7 +131,7 @@ export abstract class Charadrius extends Charadriidae {
   static override behaviors: BehaviorTable<Charadrius> = {
     brokenWing: {
       label: 'Broken-wing display',
-      cue: 'Crouches with its tail toward the intruder, spreads the rusty tail down against the ground, beats one wing on the ground and waves the other over its back, calling. It runs a few feet, crouches and does it again, always moving away from the nest. When the intruder has followed far enough the bird flies off, healthy.',
+      cue: 'Crouches with its tail toward the intruder, spreads its tail down against the ground, beats one wing on the ground and waves the other over its back, calling. It runs a few feet, crouches and does it again, always moving away from the nest. When the intruder has followed far enough the bird flies off, healthy.',
     },
   };
 

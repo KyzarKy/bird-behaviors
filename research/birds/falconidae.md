@@ -118,6 +118,9 @@ Note for the animation (from sources, not a fix): perch start is normal [SOD, AU
   how closely it tracks each jink, chase length in seconds.
 - BOW full account (paywalled), Behavior > Foraging: hunting methods, flight height, wingbeat rate.
 
+### Merlin in Washington
+- The Black Merlin is a very rare breeder on the outer coast, around Hood Canal and Puget Sound, and generally does not migrate. Merlins are found throughout western Washington in winter and on migration (BirdWeb, https://www.birdweb.org/birdweb/bird/merlin, accessed 2026-12-23). Nothing read for the Miller Peninsula itself.
+
 ## Sources
 - [BW] Seattle Audubon BirdWeb, Merlin, https://www.birdweb.org/birdweb/bird/merlin, accessed 2026-12-10
 - [AU] Audubon Guide to North American Birds, Merlin, https://www.audubon.org/field-guide/bird/merlin, accessed 2026-12-10

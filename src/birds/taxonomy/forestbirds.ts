@@ -656,7 +656,8 @@ export class BewicksWren extends Thryomanes {
     habitat: 'yard',
     call: 'jeeet (a harsh, buzzy note)',
     song: 'a loud, melodious, bubbly warble (a little like a Song Sparrow’s)',
-    presence: [1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1, 1],
+    // Common all year at low elevations in western Washington (BirdWeb).
+    presence: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
   };
 
   protected override songBursts = 2;

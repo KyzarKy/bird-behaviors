@@ -5167,7 +5167,7 @@ describe('House Finch (research/birds/fringillidae.md)', () => {
     });
 
   for (const seed of SEEDS)
-    it(`forage, seed ${seed}: on a seed head, then on the ground below; turns each seed, and the husk falls`, () => {
+    it(`forage, seed ${seed}: on a seed head, then on the ground below; works each seed in its bill, and the husk falls`, () => {
       const { rows } = traceBehavior('House Finch', 'yard', 'forage', seed);
       const seeds = husked(rows);
       expect(seeds.map((s) => s.state), 'where it eats them').toEqual(['perch', 'perch', 'ground', 'ground']);

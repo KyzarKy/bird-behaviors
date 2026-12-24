@@ -166,6 +166,25 @@ export function drawBackdrop(ctx: Ctx, world: World) {
     // Dry earth worn bare of grass, ragged at the edges.
     const [from, to] = h.bare;
     for (let i = 0, x = from; x <= to; x += 1.5, i++) oval(ctx, '#c2a57c', x, -0.75 - ((i * 3) % 4) * 0.12, 1.9, 0.75 + ((i * 5) % 3) * 0.12);
+    // Uneven ground: darker and paler patches, crumbs of earth and a few small stones, scattered by a fixed sequence.
+    const spread = (i: number, step: number) => (i * step) % 1;
+    for (let i = 1; i <= 16; i++) oval(ctx, i % 2 ? '#b6976c' : '#ccb18a', from + (to - from) * spread(i, 0.618), -0.45 - 0.9 * spread(i, 0.414), 0.6 + 0.5 * spread(i, 0.732), 0.1 + 0.08 * spread(i, 0.236));
+    for (let i = 1; i <= 70; i++) oval(ctx, ['#a08258', '#8f7350', '#d6bf9a'][i % 3], from - 0.6 + (to - from + 1.2) * spread(i, 0.618), -0.25 - 1.3 * spread(i, 0.414), 0.05 + 0.07 * spread(i, 0.732), 0.04 + 0.03 * spread(i, 0.236));
+    for (let i = 1; i <= 7; i++) oval(ctx, i % 2 ? '#9a948a' : '#85796a', from + (to - from) * spread(i, 0.382), -0.4 - 1.05 * spread(i, 0.732), 0.16 + 0.08 * spread(i, 0.236), 0.1);
+    // Grass creeping back in from the edges, and a few thin sprigs farther out.
+    ctx.lineWidth = 0.08;
+    ctx.lineCap = 'round';
+    for (let i = 1; i <= 26; i++) {
+      const x = from - 1 + (to - from + 2) * spread(i, 0.618);
+      const y = i % 5 === 0 ? -0.8 - 0.3 * spread(i, 0.414) : i % 2 ? -0.12 : -1.75;
+      ctx.strokeStyle = i % 3 ? '#5e8747' : '#7d9a58';
+      ctx.beginPath();
+      for (const lean of [-0.22, 0.02, 0.25]) {
+        ctx.moveTo(x + lean * 0.4, y);
+        ctx.quadraticCurveTo(x + lean * 0.5, y + 0.2, x + lean, y + 0.32 + 0.12 * spread(i, 0.732));
+      }
+      ctx.stroke();
+    }
   }
   // Hollows dug in the soil: a pale rim of loose earth round a dark dish.
   for (const s of world.scrapes) {

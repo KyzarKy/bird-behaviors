@@ -529,7 +529,7 @@ export abstract class Aechmophorus extends Podicipedidae {
     rush: {
       label: 'Rushing display',
       needs: 'water',
-      cue: 'Rises upright, neck curved and wings held back, and runs across the surface with its feet slapping, then tips forward and dives. Usually two birds or more rush side by side at the same speed.',
+      cue: 'Rises upright, neck curved and wings held back, and runs across the surface with its feet slapping, then tips forward and dives. Usually two birds or more rush side by side at the same speed. A display of the breeding season.',
     },
   };
 

@@ -544,7 +544,7 @@ export class HouseFinch extends Haemorhous {
     forage: {
       eats: ['seedHeads', 'lawnSeed'],
       label: 'Husk a seed',
-      cue: 'Perches on a weed’s seed head, or picks seeds from the ground below. It turns each seed in its bill, cracks it, and lets the husk fall.',
+      cue: 'Perches on a weed’s seed head, or picks seeds from the ground below. It cracks each seed in its bill and lets the husk fall.',
     },
     feedTogether: {
       eats: ['seedHeads', 'lawnSeed'],

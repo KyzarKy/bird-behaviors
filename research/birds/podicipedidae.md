@@ -22,6 +22,8 @@ Description now: "Rises upright, neck arched, and runs across the surface with t
 - Verdict: mostly right. "Perfect step" is unsupported (speed matched, side by side; not step phase) [JEB, AU]. "A pair" is the usual picture but 1-3 birds occur [JEB]. "Nothing else on the bay": Clark's Grebe does the same [BW, JEB].
 - Proposed wording: "Rises upright, neck curved and wings held back, and runs across the surface with its feet slapping, then tips forward and dives. Usually two birds or more rush side by side at the same speed."
 
+- Added 2026-12-23: "A display of the breeding season." [AAB]
+
 ### Raft together (`raftTogether`) (audit: matches)
 - Highly gregarious at all seasons; winters in flocks [AU, BW].
 - Forms large roosting flocks by day, resting; they disperse at dusk (wintering thesis off Vancouver Island, search summary only: https://yorkspace.library.yorku.ca/xmlui/handle/10315/14819; the PDF is a scan and was not readable).
