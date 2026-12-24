@@ -1675,7 +1675,7 @@ export abstract class Passeridae extends Passeriformes {
     p.wings = 'folded';
     yield* this.poseTo({ crouch: 0, pitch: rest.pitch, neck: rest.neck, head: 0, puff: 1, flap: 0, tailFan: 0.4 }, 0.25);
     let puff = 0;
-    yield* this.alongside(this.rouse(0.9), (dt) => {
+    yield* this.alongside(this.rouse({ loose: true, seconds: 0.9, hz: 7 }), (dt) => {
       if (!p.sweep || (puff -= dt) > 0) return;
       puff = 0.05;
       w.burst('dust', this.pos.x + rand(-0.35, 0.35) * this.size, this.size * rand(0.3, 0.6), 5, 0, { speed: 1.5, r: rand(0.15, 0.4) });

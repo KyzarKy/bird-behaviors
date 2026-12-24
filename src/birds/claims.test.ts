@@ -5253,16 +5253,28 @@ describe('Seed heads: the bill lands on one', () => {
 
 describe('Preen and stretch (Bird.preen)', () => {
   for (const [species, scene] of [['House Finch', 'yard'], ['Mallard', 'beach'], ['Killdeer', 'beach'], ['Bald Eagle', 'beach']] as const)
-    it(`${species}: ends in a full-body shake, feathers out, rolling fast from side to side`, () => {
+    it(`${species}: ends in a quick shake of the feathers`, () => {
       const { rows } = traceBehavior(species, scene, 'preen', 1);
-      const shake = rows.filter((r) => r.puff > 0.9);
-      expect(shake.length / 30, 'seconds with the feathers out').toBeGreaterThan(0.5);
-      expect(Math.max(...shake.map((r) => r.rotation)) - Math.min(...shake.map((r) => r.rotation)), 'radians from side to side').toBeGreaterThan(0.35);
-      expect(shake.filter((r, i) => i && Math.sign(r.rotation) !== Math.sign(shake[i - 1].rotation)).length, 'swings').toBeGreaterThanOrEqual(6);
-      expect(shake.some((r) => r.wings === 'open'), 'wings loosened').toBe(true);
+      const shake = rows.filter((r) => r.puff > 0);
+      const turned = shake.map((r) => r.rotation);
+      expect(shake.length / 30, 'seconds with the feathers out').toBeGreaterThan(0.25);
+      expect(shake.length / 30, 'quick').toBeLessThan(0.6);
+      expect(Math.max(...turned) - Math.min(...turned), 'it shivers').toBeGreaterThan(0.05);
+      expect(Math.max(...turned) - Math.min(...turned), 'and no more than that').toBeLessThan(0.2);
+      expect(shake.every((r) => r.wings === 'folded' && r.tailFan === 0), 'wings and tail closed').toBe(true);
       const end = rows[rows.length - 1];
       expect([end.puff, end.rotation, end.wings], 'then settles').toEqual([0, 0, 'folded']);
     });
+
+  it('a fluffed-out bird has a bigger body, not a bigger head', () => {
+    for (const C of SPECIES) {
+      const bird = new C(new World(HABITATS.yard));
+      const { b, hr } = bird.frame;
+      bird.pose.puff = 1;
+      expect(bird.frame.b, C.taxon.common).toBeGreaterThan(b);
+      expect(bird.frame.hr, C.taxon.common).toBe(hr);
+    }
+  });
 });
 
 // Long-tailed Duck (research/birds/anatidae.md: Audubon, All About Birds, Outdoor Alabama, Animal Diversity Web, Guide to Boreal Birds).
