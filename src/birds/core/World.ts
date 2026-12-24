@@ -39,7 +39,7 @@ export interface Habitat {
   litter?: [number, number];
   /** x range where birds dust-bathe, on the `soil`. */
   bare?: [number, number];
-  /** Bare earth round the foot of each tree, out to the edge of its crown (the dripline): x of the trunk, x range, and how far toward the viewer it reaches. */
+  /** Bare earth round the foot of a tree, out to the edge of its crown (the dripline): x of the trunk, x range, and how far toward the viewer it reaches. */
   soil?: { x: number; from: number; to: number; depth: number }[];
   /** Low brush under a shrub, x range and height: a tangle of stems drawn over the birds (drawForeground), so a bird under it shows only between the stems. */
   brush?: { x: [number, number]; h: number };
@@ -557,14 +557,9 @@ export const HABITATS: Record<HabitatId, Habitat> = {
     ground: 'grass',
     land: [4, 96],
     litter: [60, 73],
-    bare: [15, 30.5],
-    soil: [
-      // The fir, out to the end of its low bough.
-      { x: 12, from: 3.8, to: 28.5, depth: 5.5 },
-      // The snag: no crown to shade the grass out, so only round its foot.
-      { x: 32, from: 27, to: 36.5, depth: 3 },
-      { x: 86, from: 68.7, to: 103, depth: 5.5 },
-    ],
+    bare: [73, 86.5],
+    // Only under the oak: a patch at every tree leaves too little lawn.
+    soil: [{ x: 86, from: 68.7, to: 103, depth: 5.5 }],
     // Under the shrub (x 42-58), where a skulker scratches.
     brush: { x: [43, 57], h: 2.2 },
     trunks: [

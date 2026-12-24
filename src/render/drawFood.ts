@@ -76,15 +76,15 @@ const BACK: Record<FoodKind, Draw> = {
   // The flowers themselves are the nectar.
   nectar: nothing,
   grass(ctx, f, world) {
-    // Dune grass on the beach; in the yard short lawn, which also shows on the bare soil under the trees.
-    const dune = world.habitat.ground === 'sand';
-    if (dune) tufts(ctx, f.site.x[0], f.site.x[1], '#8fa65a', 3.2);
+    // Dune grass on the beach. The yard's lawn is already grass.
+    if (world.habitat.ground !== 'sand') return;
+    tufts(ctx, f.site.x[0], f.site.x[1], '#8fa65a', 3.2);
     // Short grass in rows on toward the viewer, as deep as a flock grazes, each row set over from the one behind.
     const rows = 5;
     for (let i = 1; i <= rows; i++) {
       ctx.save();
       ctx.translate((i % 2) * 0.35, (-GRASS_DEPTH * i) / rows);
-      tufts(ctx, f.site.x[0], f.site.x[1], dune ? '#8fa65a' : '#4f7d3c', dune ? 1.2 : 0.8, dune ? 0.7 : 0.45);
+      tufts(ctx, f.site.x[0], f.site.x[1], '#8fa65a', 1.2, 0.7);
       ctx.restore();
     }
   },
@@ -318,6 +318,7 @@ const BACK: Record<FoodKind, Draw> = {
   sandCritters: nothing,
   minnows: nothing,
   baitfish: nothing,
+  // Dune grass on the beach; the yard's lawn is already grass.
   voles: (ctx, f, world) => BACK.grass(ctx, f, world),
 };
 
