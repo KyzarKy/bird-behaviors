@@ -309,7 +309,7 @@ export abstract class Bird {
     },
     preen: {
       label: 'Preen and stretch',
-      cue: 'Nibbling the breast feathers, a one-wing stretch, then a quick shake of the feathers. A relaxed bird; a good moment to study plumage.',
+      cue: 'Nibbling the breast feathers, a one-wing stretch, then the feathers fluff up a little, shake and settle. A relaxed bird; a good moment to study plumage.',
       weight: 2,
     },
     call: {
@@ -1973,25 +1973,40 @@ export abstract class Bird {
   }
 
   /**
-   * Shakes its feathers into place: they lift, the body shivers for a moment, and they settle. It is kept small, since in
-   * a flock some bird is nearly always at it. `loose`: a real shake-out (dust), every feather standing, the whole bird
-   * rolling from side to side with its wings half open.
+   * Shakes its feathers into place: they lift softly, a slight tremor runs through the bird, and they settle. The feathers
+   * do the moving, the body hardly does. It is kept small, since in a flock some bird is nearly always at it.
    */
-  protected *rouse({ loose = false, seconds = 0.2, hz = 12 }: { loose?: boolean; seconds?: number; hz?: number } = {}): Script {
+  protected *rouse(): Script {
+    const p = this.pose;
+    const from = p.rotation;
+    const head = p.head;
+    yield* this.poseTo({ puff: 0.2 }, 0.3);
+    // The tremor swells and fades as the feathers start to sink; the head swings against it, which holds it still.
+    const seconds = 0.35;
+    for (let t = 0; t < seconds; ) {
+      t += yield;
+      const s = 0.008 * Math.sin(Math.PI * Math.min(1, t / seconds)) * Math.sin(t * TAU * 8);
+      p.rotation = from + s;
+      p.head = head - s;
+    }
+    p.rotation = from;
+    p.head = head;
+    yield* this.poseTo({ puff: 0 }, 0.45);
+  }
+
+  /** A real shake-out (dust): every feather standing, the whole bird rolling from side to side with its wings half open. */
+  protected *shakeOut(): Script {
     const p = this.pose;
     const rest = this.restingPose();
     const from = p.rotation;
-    const swing = loose ? 0.3 : 0.03;
-    yield* this.poseTo(loose ? { puff: 1, neckExt: rest.neckExt * 0.8, tailFan: 0.6 } : { puff: 0.2 }, loose ? 0.15 : 0.1);
-    if (loose) p.wings = 'open';
-    let t = 0;
-    while (t < seconds) {
+    const seconds = 0.9;
+    yield* this.poseTo({ puff: 1, neckExt: rest.neckExt * 0.8, tailFan: 0.6 }, 0.15);
+    p.wings = 'open';
+    for (let t = 0; t < seconds; ) {
       t += yield;
-      const s = Math.sin(Math.min(1, Math.max(0, seconds - t) / 0.15) * (Math.PI / 2)) * Math.sin(t * TAU * hz);
-      p.rotation = from + swing * s;
-      // The head swings the other way, which in a small shake holds it still.
-      p.head = rest.head - (loose ? 0.35 : swing) * s;
-      if (!loose) continue;
+      const s = Math.sin(Math.min(1, Math.max(0, seconds - t) / 0.15) * (Math.PI / 2)) * Math.sin(t * TAU * 7);
+      p.rotation = from + 0.3 * s;
+      p.head = rest.head - 0.35 * s;
       // The wings hang half open and flop.
       p.sweep = 0.8;
       p.flap = -0.35 + 0.25 * s;
@@ -2000,7 +2015,7 @@ export abstract class Bird {
     p.rotation = from;
     p.wings = 'folded';
     p.sweep = p.flap = p.wingTilt = 0;
-    yield* this.poseTo({ puff: 0, neckExt: rest.neckExt, tailFan: 0, head: rest.head }, loose ? 0.25 : 0.1);
+    yield* this.poseTo({ puff: 0, neckExt: rest.neckExt, tailFan: 0, head: rest.head }, 0.25);
   }
 
   /**
