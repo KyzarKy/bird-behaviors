@@ -19,7 +19,23 @@ A switch beside Auto and Close-up that fills the stage with a flock of the selec
 - `ecology.flockSize` and `flockSpacing`, merged down the lineage like the rest of `ecology`. A species usually seen alone has a size of 1 and no Flock setting.
 - First version (built, see [docs/behaviors.md](docs/behaviors.md#flocks)): each bird runs auto mode on its own in one shared world, and the flock moves off together now and then. That already gives a covey or a raft. Flock sizes are a first pass per family.
 - Then flock-level behaviors for coordinated shapes: starling wheeling, the goose V, a covey sentinel.
-- Mixed flocks, such as chickadees with nuthatches or gulls mobbing an eagle, come after.
+- Mixed flocks, such as chickadees with nuthatches or gulls mobbing an eagle, come after. Sources put these in them, often around a core of chickadees: Downy Woodpecker, Red-breasted Nuthatch, Brown Creeper, Golden-crowned and Ruby-crowned Kinglets, Hutton's Vireo, and Townsend's, Black-throated Gray, Wilson's and Orange-crowned Warblers. A Lincoln's Sparrow joins other sparrows.
+
+#### Birds that should have a flock and don't
+Drawn alone today, though sources describe flocks of their own kind ([research/birds/flocks-and-sexes.md](research/birds/flocks-and-sexes.md)).
+- [ ] **American Robin:** large flocks outside the breeding season, feeding in berry trees. First, as its own PR.
+- [ ] **Yellow-rumped Warbler:** flocks in winter and migration.
+- [ ] **Western Bluebird:** small winter flocks, flying over or eating berries.
+- [ ] **White-throated Sparrow:** loose flocks on the ground, kicking the leaf litter. Here it is usually one bird among other sparrows, so it may fit a mixed flock better.
+- [ ] **Ring-necked Pheasant:** winter flocks split by sex, so a flock must be able to be all hens or all cocks.
+- [ ] **Common Nighthawk:** migrating flocks of hundreds, passing over.
+- [ ] **To look up:** Varied Thrush (neither source says) and Song Sparrow (loose winter flocks, one source).
+
+#### Birds that need a female
+Male and female look different, but the app draws one plumage.
+- [ ] **Northern Flicker, Downy, Hairy and Pileated Woodpeckers:** the male's red mustache or red patch on the back of the head. Not drawn on either sex today.
+- [ ] **Osprey:** the necklace is usually the female's; the male's breast is plainer.
+- [ ] **Mourning Dove, Rough-legged Hawk, Short-eared Owl, Barn Owl, Red-necked Phalarope:** smaller differences, one source each so far.
 
 #### Future flock behaviors
 Flock behaviors that were taken out because no source described them, and what could take their place. Each needs a cited source before it goes in.
