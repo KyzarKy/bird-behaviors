@@ -13,4 +13,3 @@ Facts the app states or draws that rest on a weak source or none. The owner chos
 - **European Starling:** the flock size of 30 rests on a search snippet ([WG-snippet] in sturnidae.md).
 - **Osprey:** wings thrown back and talons forward at the last second rests on a search snippet ([POOLE-snippet] in pandionidae.md).
 - **Local places in the species notes:** no source read for where the Osprey fishes (Discovery Bay, Gardiner), where the Spotted Sandpiper nests and feeds (Miller Peninsula streams, Gardiner), or Bald Eagles nesting around Discovery Bay. Most other notes that name a local place are in the same position.
-- **Spotted Sandpiper:** its note says April to September. BirdWeb has it arriving in the first or second week of May, uncommon in the Puget Trough in April.
