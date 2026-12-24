@@ -5253,15 +5253,16 @@ describe('Seed heads: the bill lands on one', () => {
 
 describe('Preen and stretch (Bird.preen)', () => {
   for (const [species, scene] of [['House Finch', 'yard'], ['Mallard', 'beach'], ['Killdeer', 'beach'], ['Bald Eagle', 'beach']] as const)
-    it(`${species}: ends in a quick shake of the feathers`, () => {
+    it(`${species}: ends in a small fluff and shake of the feathers`, () => {
       const { rows } = traceBehavior(species, scene, 'preen', 1);
       const shake = rows.filter((r) => r.puff > 0);
       const turned = shake.map((r) => r.rotation);
-      expect(shake.length / 30, 'seconds with the feathers out').toBeGreaterThan(0.25);
-      expect(shake.length / 30, 'quick').toBeLessThan(0.5);
+      expect(shake.length / 30, 'seconds with the feathers out').toBeGreaterThan(0.8);
+      expect(shake.length / 30, 'soon over').toBeLessThan(1.4);
+      expect(Math.max(...shake.map((r, i) => (i ? Math.abs(r.puff - shake[i - 1].puff) : 0))), 'they lift and sink softly').toBeLessThan(0.05);
       expect(Math.max(...shake.map((r) => r.puff)), 'only a little fluffed').toBeLessThan(0.3);
-      expect(Math.max(...turned) - Math.min(...turned), 'it shivers').toBeGreaterThan(0.02);
-      expect(Math.max(...turned) - Math.min(...turned), 'and no more than that').toBeLessThan(0.08);
+      expect(Math.max(...turned) - Math.min(...turned), 'a tremor').toBeGreaterThan(0);
+      expect(Math.max(...turned) - Math.min(...turned), 'the body hardly moves').toBeLessThan(0.03);
       expect(shake.every((r) => r.wings === 'folded' && r.tailFan === 0), 'wings and tail closed').toBe(true);
       const end = rows[rows.length - 1];
       expect([end.puff, end.rotation, end.wings], 'then settles').toEqual([0, 0, 'folded']);
