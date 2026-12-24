@@ -551,13 +551,14 @@ export abstract class Laridae extends Charadriiformes {
     }
     yield* this.flyTo({ x: clamp(x0 + rand(-6, 6), water.from + 2, 97), y: rand(4, 11) }, { land: false });
     for (let i = 0; i < 4; i++) {
+      // It drops and climbs back toward the middle of the school, so the crowd stays over it.
+      const dir = Math.abs(x0 - this.pos.x) > 1.5 ? (Math.sign(x0 - this.pos.x) as 1 | -1) : this.pose.facing;
       // It hangs where it is before each drop (as long as it can hover), so the drop starts from there, not from a
       // fast pass that has to swing round to come back down, and it turns round, if it has to, while it hangs.
+      this.pose.facing = dir;
       yield* this.hoverFor(rand(0.3, 0.8));
-      // It drops and climbs back toward the middle of the school, so the crowd stays over it. The climb swings up
-      // out of the drop as wide as the bird turns; a climb point any closer it would overshoot and loop back to.
+      // The climb swings up out of the drop as wide as the bird turns; a climb point any closer it would overshoot and loop back to.
       const x = this.pos.x;
-      const dir = Math.abs(x0 - x) > 1.5 ? Math.sign(x0 - x) : this.pose.facing;
       const drop = x + dir * rand(0.5, 1.5);
       yield* this.flyTo({ x: clamp(drop, water.from + 2, 97), y: 0.5 }, { land: false, speed: 1.2 });
       // Up with a fish, swallowed out at the edge of the crowd.

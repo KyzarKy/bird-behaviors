@@ -5901,3 +5901,31 @@ describe('Ruddy Duck', () => {
       expect(under, 'under at once').toBeGreaterThan(5);
     }));
 });
+
+describe('over a school of fish, gulls and terns go the way they face', () => {
+  // They hung facing one way, dropped the other, and pulled out of the drop tail first: 10 to 13% of their time in the air.
+  for (const species of ['Glaucous-winged Gull', 'Short-billed (Mew) Gull', 'California Gull', 'Heermann’s Gull', 'Bonaparte’s Gull', 'Caspian Tern', 'Common Tern'])
+    for (const seed of SEEDS)
+      it(`${species}, seed ${seed}`, () => {
+        const { birds } = traceBehavior(species, 'beach', 'gatherOverFish', seed);
+        let [air, back, drops, wrong] = [0, 0, 0, 0];
+        for (const { rows } of birds)
+          rows.forEach((r, i) => {
+            const was = rows[i - 1];
+            if (r.state !== 'air' || was?.state !== 'air') return;
+            const [dx, dy] = [r.x - was.x, r.y - was.y];
+            // Faster than the wobble of a hover.
+            const tailFirst = -dx * r.facing > Math.max(0.08, 0.1 * Math.abs(dy));
+            air++;
+            if (tailFirst) back++;
+            if (dy < -0.1 && Math.abs(dy) > 2 * Math.abs(dx)) {
+              drops++;
+              if (tailFirst) wrong++;
+            }
+          });
+        expect(drops, 'steep drops seen').toBeGreaterThan(50);
+        expect(wrong / drops, 'share of the steep drops facing the wrong way').toBeLessThan(0.03);
+        // A turn at speed still shows the old side for a moment.
+        expect(back / air, 'share of the time in the air going tail first').toBeLessThan(0.05);
+      });
+});
