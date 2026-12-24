@@ -217,7 +217,7 @@ export abstract class Anatidae extends Anseriformes {
         // Into one row again as it runs, so none is right behind another in the air.
         this.depthTo = 0;
         yield* this.runOff(Math.max(wet[0], this.pos.x - this.runUp), secs, { pitch: 0.25 });
-      }
+      } else yield* this.wait(go + secs - this.world.time); // One ashore lifts off as the others do.
       // The course they fall in with is already moving at about the speed of the run as they lift.
       at = go - turn + secs - 0.3;
       from = { x: row.center - this.runUp, y: 0.5 };

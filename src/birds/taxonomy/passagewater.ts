@@ -96,15 +96,17 @@ export class NorthernShoveler extends Spatula {
     const water = this.world.habitat.water;
     if (!water) return;
     yield* this.toWater();
-    const cx = clamp(this.pos.x, water.from + 5, 93);
-    yield* this.moveOnGround(cx);
+    yield* this.moveOnGround(clamp(this.pos.x, water.from + 5, 93));
+    // Where it got to: beside a flockmate it stops short of the spot.
+    const cx = this.pos.x;
+    const [lo, hi] = this.world.swimRange()!;
     const p = this.pose;
     yield* this.poseTo({ neck: 0.1, neckExt: 1.1, head: -0.7, pitch: -0.05 }, 0.3);
     for (let t = 0, a = 0; t < 7; ) {
       const dt = yield;
       t += dt;
       a += dt * 3;
-      this.pos.x = cx + 2.5 * Math.sin(a);
+      this.pos.x = clamp(cx + 2.5 * Math.sin(a), Math.min(lo, cx), Math.max(hi, cx));
       p.facing = Math.cos(a) >= 0 ? 1 : -1;
       p.stride = Math.sin(t * 10) * 0.5;
     }

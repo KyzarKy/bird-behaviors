@@ -652,9 +652,8 @@ export abstract class Cathartidae extends Cathartiformes {
     const rise = room * 0.35;
     const y = (box ? box.y[0] : 18) + 1 + k * (room - rise - 1);
     yield* this.wait(this.stagger * 2);
-    yield* this.soarCircles(12, { x: 48, y }, 10 + rand(0, 6), { rise });
-    // One by one from the top, gliding out the way it faces.
-    yield* this.wait((1 - k) * 2);
+    // One by one from the top, gliding out the way it faces: the lower ones circle on until their turn.
+    yield* this.soarCircles(12 + (1 - k) * 2, { x: 48, y }, 10 + rand(0, 6), { rise });
     const edge = this.pose.facing > 0 ? (box?.x[1] ?? 95) : (box?.x[0] ?? 5);
     yield* this.flyTo({ x: edge, y: this.pos.y - 3 }, { land: false, glide: true });
   }
