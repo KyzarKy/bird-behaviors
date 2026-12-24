@@ -2061,11 +2061,11 @@ const CLAIMS: Claim[] = [
     species: 'House Sparrow', scene: 'yard', behavior: 'dustBath',
     claim: 'Scrapes a hollow in bare soil with its feet, settles in belly first, flicks dust over its back, then shakes hard',
     check({ rows, size }) {
-      const bare = HABITATS.yard.bare!;
+      const [soil] = HABITATS.yard.soil!;
       const dug = rows.findIndex((r) => r.scrapes.some((s) => s[2] === 1 && Math.abs(s[0] - r.x) < 1));
       const rakes = rows.slice(0, dug + 2).filter((r, i, all) => i && r.kick > 0.6 && all[i - 1].kick <= 0.6);
       expect(rakes.length, 'digs with its feet').toBeGreaterThanOrEqual(6);
-      expect(rows[dug].x > bare[0] && rows[dug].x < bare[1], 'on the bare soil').toBe(true);
+      expect(rows[dug].x > soil.from && rows[dug].x < soil.to, 'on the bare soil').toBe(true);
       const belly = rows.filter((r) => r.crouch > 0.98 && r.tailFan > 0.95);
       expect(belly[0].t, 'then down').toBeGreaterThan(rows[dug].t);
       expect(belly.length / 30, 'on its belly').toBeGreaterThan(3);
@@ -2770,6 +2770,17 @@ const CLAIMS: Claim[] = [
       // Until the trees fill: most end up perched off the ground.
       const up = birds.filter((b) => b.rows[b.rows.length - 1].state === 'perch' && b.rows[b.rows.length - 1].alt > 8);
       expect(up.length, 'the trees fill').toBeGreaterThanOrEqual(Math.ceil(birds.length * 0.75));
+    },
+  })),
+  // Landfowl bathe in dry, bare soil, never on the lawn.
+  ...['California Quail', 'Chicken', 'Ruffed Grouse', 'Sooty Grouse', 'Ring-necked Pheasant'].map((species): Claim => ({
+    species, scene: 'yard', behavior: 'dustBathe',
+    claim: 'Settles into a scrape on its belly and shuffles its wings to throw dust through the feathers',
+    check({ rows }) {
+      const [soil] = HABITATS.yard.soil!;
+      const down = rows.filter((r) => r.crouch > 0.95);
+      expect(down.length / 30, 'on its belly').toBeGreaterThan(2);
+      for (const r of down) expect(r.x > soil.from && r.x < soil.to, `on bare soil, x ${r.x}`).toBe(true);
     },
   })),
   // California Quail (research/birds/odontophoridae.md: Williams 1903, Grinnell & Storer 1924, Audubon, All About Birds).

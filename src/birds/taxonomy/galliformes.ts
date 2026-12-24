@@ -80,7 +80,11 @@ export abstract class Galliformes extends Bird {
   }
 
   *dustBathe(): Script {
-    yield* this.toGround();
+    const soil = this.bareEarth();
+    const there = soil && this.pos.x > soil[0] && this.pos.x < soil[1];
+    if (soil && !(there && this.onGround)) yield* this.travelTo({ x: there ? this.pos.x : rand(...soil), y: 0 });
+    // None in reach: the sand of the beach, or wherever its flock is.
+    else yield* this.toGround();
     yield* this.poseTo({ crouch: 1, pitch: -0.05 }, 0.5);
     this.pose.wings = 'open';
     for (let t = 0, puff = 0; t < 3; ) {

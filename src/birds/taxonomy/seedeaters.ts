@@ -1605,10 +1605,9 @@ export abstract class Passeridae extends Passeriformes {
   *dustBath(): Script {
     const w = this.world;
     const step = this.size * 1.35;
-    // The bare soil, or as much of it as the flock's room takes in; with none there, bare ground of their own making.
-    const [lo, hi] = this.world.habitat.bare ?? [0, 0];
-    const [a, b] = [Math.max(lo, this.box?.x[0] ?? lo) + this.size * 0.3, Math.min(hi, this.box?.x[1] ?? hi) - this.size * 0.3];
-    const mid = b - a > step ? clamp((a + b) / 2, a, b) : this.inBoxX(this.pos.x);
+    // With no bare earth in reach, or too little for them all, bare ground of their own making.
+    const [a, b] = this.bareEarth() ?? [0, 0];
+    const mid = b - a > step ? (a + b) / 2 : this.inBoxX(this.pos.x);
     let bathing = 0;
     this.joinedBy(2, function* (o, i): Script {
       bathing++;
