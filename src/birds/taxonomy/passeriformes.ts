@@ -316,6 +316,8 @@ export class CommonRaven extends Corvus {
   *barrelRoll(): Script {
     const dir = this.inward;
     yield* this.flyTo({ x: this.mid - dir * 14, y: 36 }, { land: false });
+    // If it comes out there flying away from the middle, it swings round first: it rolls the way it flies.
+    if (this.pose.facing !== dir) yield* this.swingRound(5);
     this.say('kraaak!', 1);
     const vx = dir * this.flight.cruiseSpeed * 2.2;
     this.pose.wings = 'open';

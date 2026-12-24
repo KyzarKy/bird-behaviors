@@ -5251,6 +5251,29 @@ describe('Seed heads: the bill lands on one', () => {
       });
 });
 
+describe('Common Raven: roll in flight', () => {
+  const Raven = SPECIES.find((s) => s.taxon.common === 'Common Raven')!;
+  // From all across the scene, both sides of the middle, where it has to come back on itself to roll.
+  for (const x of [5, 30, 40, 48, 52, 60, 70, 95])
+    it(`from x ${x}: rolls the way it flies, never tail first`, () =>
+      withRandom(seededRandom(x), () => {
+        const bird = new Raven(new World(HABITATS.yard));
+        bird.pos = { x, y: 20 };
+        bird.airborne = true;
+        bird.perform('barrelRoll');
+        let over = 0;
+        for (let i = 0; i < 60 * 20 && bird.current === 'barrelRoll'; i++) {
+          const from = bird.pos.x;
+          bird.world.step(1 / 60);
+          bird.update(1 / 60);
+          if (bird.pose.roll < 3) continue;
+          over++;
+          expect((bird.pos.x - from) * bird.pose.facing, `frame ${i}`).toBeGreaterThan(0);
+        }
+        expect(over / 60, 'seconds on its back').toBeGreaterThan(0.3);
+      }));
+});
+
 describe('Preen and stretch (Bird.preen)', () => {
   for (const [species, scene] of [['House Finch', 'yard'], ['Mallard', 'beach'], ['Killdeer', 'beach'], ['Bald Eagle', 'beach']] as const)
     it(`${species}: ends in a quick shake of the feathers`, () => {
