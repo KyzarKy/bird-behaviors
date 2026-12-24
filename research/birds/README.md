@@ -12,4 +12,5 @@ Facts the app states or draws that rest on a weak source or none. The owner chos
 - **American Pipit:** the flock size of 15 has no source. The takeoff call, the white flash in the tail, the return to the same spot and the tail wagging while it stands rest on search snippets ([GR-snippet], [KING-snippet] in motacillidae.md).
 - **European Starling:** the flock size of 30 rests on a search snippet ([WG-snippet] in sturnidae.md).
 - **Osprey:** wings thrown back and talons forward at the last second rests on a search snippet ([POOLE-snippet] in pandionidae.md).
-- **Local places in the species notes:** no source read for where the Osprey fishes (Discovery Bay, Gardiner), where the Spotted Sandpiper nests and feeds (Miller Peninsula streams, Gardiner), or Bald Eagles nesting around Discovery Bay. Most other notes that name a local place are in the same position.
+
+The local places in the notes of the Merlin, Osprey, Spotted Sandpiper and Bald Eagle have no source read for the places themselves. The owner knows the area and approved them (2026-12-23), so they need no check.
