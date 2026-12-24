@@ -1,4 +1,4 @@
-import { Bird, rand } from '../core/Bird';
+import { clamp, Bird, rand } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants } from '../core/traits';
 
 export abstract class Passeriformes extends Bird {
@@ -315,7 +315,8 @@ export class CommonRaven extends Corvus {
 
   *barrelRoll(): Script {
     const dir = this.inward;
-    yield* this.flyTo({ x: this.mid - dir * 14, y: 36 }, { land: false });
+    // Far enough in from the edge of the scene to turn there.
+    yield* this.flyTo({ x: clamp(this.mid - dir * 14, 8, 92), y: 36 }, { land: false });
     // If it comes out there flying away from the middle, it swings round first: it rolls the way it flies.
     if (this.pose.facing !== dir) yield* this.swingRound(5);
     this.say('kraaak!', 1);
