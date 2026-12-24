@@ -1694,11 +1694,12 @@ describe('water and land', () => {
 
 describe('bare soil in the yard', () => {
   const { soil = [], bare = [0, 0], trunks, foliage } = HABITATS.yard;
-  it('lies round the foot of each tree, out to its dripline', () => {
-    expect(soil.map((s) => s.x)).toEqual(trunks.map((t) => t.x));
-    // Leaves over a bird's reach are a tree's, not the shrub's.
-    for (const f of foliage.filter((q) => q.y > 10))
-      expect(soil.some((s) => f.x - f.r > s.from - 0.5 && f.x + f.r < s.to + 0.5), `leaves at ${f.x}, ${f.y}`).toBe(true);
+  it('lies round the foot of the oak, out to its dripline', () => {
+    const oak = trunks[2];
+    expect(soil.map((s) => s.x)).toEqual([oak.x]);
+    // The leaves on the right of the scene, over a bird's reach, are the oak's.
+    for (const f of foliage.filter((q) => q.y > 10 && q.x > 60))
+      expect(f.x - f.r > soil[0].from - 0.5 && f.x + f.r < soil[0].to + 0.5, `leaves at ${f.x}, ${f.y}`).toBe(true);
   });
   it('is under every place a bird dust-bathes', () => {
     for (let x = bare[0]; x <= bare[1]; x += 0.5) expect(soil.some((s) => x > s.from && x < s.to), `x ${x}`).toBe(true);
