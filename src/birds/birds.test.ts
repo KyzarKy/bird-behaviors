@@ -49,7 +49,7 @@ const make = (cls: (typeof SPECIES)[number], scene?: HabitatId) => {
  * What no bird does (core/motion.ts): fly, walk or swim tail first for more than this many body lengths, jump from one
  * place to another, or stop dead in midair. Every bird goes through this in each of its behaviors, alone and in a flock.
  */
-const TAIL_FIRST = 1;
+const TAIL_FIRST = 1.5; // A turn at speed can run to 1.3 (3 birds in 60 runs of every flock); the faults this was made for ran 1.6 to 3.3.
 /** Where the real bird does one of these. Only for that: a fault gets fixed, not listed. */
 const ODD_MOVES: Record<string, string> = {
   'Red-tailed Hawk: stuck kite': 'the real bird: it hangs still on the wind',
