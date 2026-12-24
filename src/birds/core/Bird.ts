@@ -1977,12 +1977,12 @@ export abstract class Bird {
    * a flock some bird is nearly always at it. `loose`: a real shake-out (dust), every feather standing, the whole bird
    * rolling from side to side with its wings half open.
    */
-  protected *rouse({ loose = false, seconds = 0.25, hz = 12 }: { loose?: boolean; seconds?: number; hz?: number } = {}): Script {
+  protected *rouse({ loose = false, seconds = 0.2, hz = 12 }: { loose?: boolean; seconds?: number; hz?: number } = {}): Script {
     const p = this.pose;
     const rest = this.restingPose();
     const from = p.rotation;
-    const swing = loose ? 0.3 : 0.07;
-    yield* this.poseTo(loose ? { puff: 1, neckExt: rest.neckExt * 0.8, tailFan: 0.6 } : { puff: 0.5 }, loose ? 0.15 : 0.1);
+    const swing = loose ? 0.3 : 0.03;
+    yield* this.poseTo(loose ? { puff: 1, neckExt: rest.neckExt * 0.8, tailFan: 0.6 } : { puff: 0.2 }, loose ? 0.15 : 0.1);
     if (loose) p.wings = 'open';
     let t = 0;
     while (t < seconds) {

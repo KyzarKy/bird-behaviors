@@ -1046,12 +1046,12 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.restore();
   }
 
-  // Fluffed out, the feather tips stand clear of the back and rump.
+  // Fluffed out, the feather tips stand clear of the back and rump, shorter if only a little.
   if (p.puff > 0)
     for (let i = 0; i < 9; i++) {
       const at = 0.75 + i * 0.27;
       const [x, y] = [Math.cos(at) * a, Math.sin(at) * b];
-      shape(ctx, k.body, () => ctx.ellipse(x, y, b * 0.24, b * 0.13 * p.puff, at + 0.9, 0, TAU));
+      shape(ctx, k.body, () => ctx.ellipse(x, y, b * 0.24 * Math.min(1, 2 * p.puff), b * 0.13 * p.puff, at + 0.9, 0, TAU));
     }
 
   // Body, with belly and markings clipped to its outline.

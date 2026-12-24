@@ -5,7 +5,7 @@
 - Wet Anna's Hummingbirds on a perch: 0.2 s, about 5 swings, body about 30 Hz through about 41 degrees [OJD]. Wet birds only.
 - Mammals: the rate falls with body mass, from about 30 Hz (mouse) to 4 Hz (bear) [DMH]. No birds measured.
 - No source found: length or rate of a dry shake in other birds, or whether the wings open.
-- In the app it is kept smaller than a wet shake (about 4 degrees each way), because a flock repeats it all over the screen (owner, 2026-12-23).
+- In the app it is kept smaller than a wet shake (under 2 degrees each way), because a flock repeats it all over the screen (owner, 2026-12-23).
 
 ## Sources (read 2026-12-23)
 - [CW] Center of the West, https://centerofthewest.org/2023/07/10/whats-that-bird-doing-preening-rousing/

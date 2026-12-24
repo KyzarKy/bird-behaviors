@@ -5258,9 +5258,10 @@ describe('Preen and stretch (Bird.preen)', () => {
       const shake = rows.filter((r) => r.puff > 0);
       const turned = shake.map((r) => r.rotation);
       expect(shake.length / 30, 'seconds with the feathers out').toBeGreaterThan(0.25);
-      expect(shake.length / 30, 'quick').toBeLessThan(0.6);
-      expect(Math.max(...turned) - Math.min(...turned), 'it shivers').toBeGreaterThan(0.05);
-      expect(Math.max(...turned) - Math.min(...turned), 'and no more than that').toBeLessThan(0.2);
+      expect(shake.length / 30, 'quick').toBeLessThan(0.5);
+      expect(Math.max(...shake.map((r) => r.puff)), 'only a little fluffed').toBeLessThan(0.3);
+      expect(Math.max(...turned) - Math.min(...turned), 'it shivers').toBeGreaterThan(0.02);
+      expect(Math.max(...turned) - Math.min(...turned), 'and no more than that').toBeLessThan(0.08);
       expect(shake.every((r) => r.wings === 'folded' && r.tailFan === 0), 'wings and tail closed').toBe(true);
       const end = rows[rows.length - 1];
       expect([end.puff, end.rotation, end.wings], 'then settles').toEqual([0, 0, 'folded']);
