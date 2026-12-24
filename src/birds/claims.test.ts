@@ -5257,9 +5257,9 @@ describe('Preen and stretch (Bird.preen)', () => {
       const { rows } = traceBehavior(species, scene, 'preen', 1);
       const shake = rows.filter((r) => r.puff > 0);
       const turned = shake.map((r) => r.rotation);
-      expect(shake.length / 30, 'seconds with the feathers out').toBeGreaterThan(0.8);
-      expect(shake.length / 30, 'soon over').toBeLessThan(1.4);
-      expect(Math.max(...shake.map((r, i) => (i ? Math.abs(r.puff - shake[i - 1].puff) : 0))), 'they lift and sink softly').toBeLessThan(0.05);
+      expect(shake.length / 30, 'seconds with the feathers out').toBeGreaterThan(0.5);
+      expect(shake.length / 30, 'soon over').toBeLessThan(0.9);
+      expect(Math.max(...shake.map((r, i) => (i ? Math.abs(r.puff - shake[i - 1].puff) : 0))), 'they lift and sink softly').toBeLessThan(0.07);
       expect(Math.max(...shake.map((r) => r.puff)), 'only a little fluffed').toBeLessThan(0.3);
       expect(Math.max(...turned) - Math.min(...turned), 'a tremor').toBeGreaterThan(0);
       expect(Math.max(...turned) - Math.min(...turned), 'the body hardly moves').toBeLessThan(0.03);

@@ -1980,9 +1980,9 @@ export abstract class Bird {
     const p = this.pose;
     const from = p.rotation;
     const head = p.head;
-    yield* this.poseTo({ puff: 0.2 }, 0.3);
+    yield* this.poseTo({ puff: 0.2 }, 0.2);
     // The tremor swells and fades as the feathers start to sink; the head swings against it, which holds it still.
-    const seconds = 0.35;
+    const seconds = 0.25;
     for (let t = 0; t < seconds; ) {
       t += yield;
       const s = 0.008 * Math.sin(Math.PI * Math.min(1, t / seconds)) * Math.sin(t * TAU * 8);
@@ -1991,7 +1991,7 @@ export abstract class Bird {
     }
     p.rotation = from;
     p.head = head;
-    yield* this.poseTo({ puff: 0 }, 0.45);
+    yield* this.poseTo({ puff: 0 }, 0.3);
   }
 
   /** A real shake-out (dust): every feather standing, the whole bird rolling from side to side with its wings half open. */
