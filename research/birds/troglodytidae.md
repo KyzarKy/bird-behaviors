@@ -40,6 +40,9 @@ Description now: "The long tail is swung from side to side and fanned, flashing 
 - Song reminiscent of a Song Sparrow [AU]. Neither page describes the posture or perch of a singing bird.
 - Cocked tail "by no means diagnostic of wrens" [BW].
 
+### Dust-bathing, not in the app (searched 2026-12-24)
+- Bewick's Wrens dust-bathe: a 1995 Journal of Field Ornithology paper watched Bewick's and House Wrens at a shared dusting site (https://sora.unm.edu/node/52006; title read, text not). Wrens are among the North American birds known to dust (https://web.stanford.edu/group/stanfordbirds/text/essays/Bathing_and_Dusting.html). Read the paper before drawing it.
+
 ### Still open
 - Song posture (head, tail), perch height: no source read. All About Birds /sounds and /id not read.
 - ML video: singing posture (head, tail quiver).

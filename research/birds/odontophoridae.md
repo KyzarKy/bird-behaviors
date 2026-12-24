@@ -55,6 +55,11 @@ Description now: "The whole covey bursts up at once on whirring wings and scatte
 - Verdict on the description: right. Bursts up, whirring wings right [AU, AAB, MROSD]; scatters right ("in all directions" [BP18]); to cover right [AAB, CWHR, GS24]. Ledger 🟡 3 (no scatter) and ❌ 4 (lands on bare lawn) stand: the covey must spread out and end at a shrub or under brush. Optional detail, sourced: some birds run on under the brush after landing [GS24].
 - Proposed wording: none needed. If wanted: "The whole covey bursts up at once on whirring wings, scatters in all directions and drops into brush or trees, some running on under cover."
 
+### Dust bathe (`Galliformes.dustBathe`), search snippets only, 2026-12-24
+- Ground: bare, loose, dry soil, not lawn. A covey hollows out soft ground, burrowing 1 to 2 inches in with their bellies, wriggling and flapping; sunny spots preferred (Wikipedia, California quail). Bobwhite: a bowl scratched and pecked free of vegetation, the soil finely ground, often at the edge of cover (https://dwr.virginia.gov/quail/get-to-know-bobwhite/dusting/).
+- Ruffed Grouse: a back road, a sandy spot of earth or the debris round a rotting stump (https://www.pa.gov/agencies/pgc/wildlife/discover-pa-wildlife/ruffed-grouse). Sooty Grouse and pheasant: no source found naming them; game birds as a group dust (Stanford, Bathing and Dusting).
+- Covey bathes together; the app has one bird at a time. Left for the game-bird batch.
+
 ### For the browser (All About Birds, BOW, Macaulay video)
 - AAB pages read in the browser this session (overview, life history); the ID page was not read. Check flight style there: https://www.allaboutbirds.org/guide/California_Quail/id
 - BOW full account, Behavior (locomotion, flight, sentinel, covey spacing, antipredator freeze): https://birdsoftheworld.org/bow/species/calqua/cur/behavior (paywalled)

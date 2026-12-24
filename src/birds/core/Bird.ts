@@ -626,6 +626,19 @@ export abstract class Bird {
     return { ...site, x: [lo, hi], units, stand };
   }
 
+  /** The x range of bare earth there is for this bird to dust-bathe in, in the scene or, in a flock, the room it keeps to; null if none. */
+  protected bareEarth(): [number, number] | null {
+    const [from, to] = this.world.habitat.land;
+    const edge = this.size * 0.3;
+    // ponytail: the first patch that will do; pick the nearest once a scene has several.
+    for (const s of this.world.habitat.soil ?? []) {
+      const lo = Math.max(s.from, from, this.box?.x[0] ?? from) + edge;
+      const hi = Math.min(s.to, to, this.box?.x[1] ?? to) - edge;
+      if (lo < hi) return [lo, hi];
+    }
+    return null;
+  }
+
   /** Whether there is some of `kind` where this bird can feed: in the scene, and in a flock in the room it keeps to. */
   protected canReach(kind: FoodKind): boolean {
     const site = this.world.site(kind);
