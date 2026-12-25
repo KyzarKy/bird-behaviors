@@ -15,6 +15,8 @@ A behavior is a public generator method on the class where the behavior arises. 
 
 Generators let a sequence that plays out over several seconds read top to bottom, with no state machine and no callbacks. Public generators are what a user can trigger. Protected ones on `Bird` (`flyTo`, `hoverFor`, `moveOnGround`, `peck`, `poseTo`) are the building blocks.
 
+`Bird` is one class built in layers, a file each in [core/bird/](../src/birds/core/bird), each adding to the one before: the body, its pose and the small steps of a script (`body.ts`), flight (`flight.ts`), walking and perching (`ground.ts`), feeding (`feeding.ts`), swimming and diving (`water.ts`), catching and handling prey (`hunting.ts`), and flocks and visiting birds (`flocking.ts`). [Bird.ts](../src/birds/core/Bird.ts) on top has the trait tables, what runs a behavior, and the behaviors every bird has. A new building block goes in the lowest layer that has what it needs. The numbers the layers share, `MIN_GAP` among them, are in `measures.ts`. The layers are not taxa and don't show in the hierarchy.
+
 ## Where each one lives
 
 | Behavior | Class | Why there |

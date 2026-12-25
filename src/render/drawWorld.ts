@@ -11,7 +11,7 @@ import { still } from './still';
 
 type Ctx = CanvasRenderingContext2D;
 
-/** Height the open water shows in front of the far shore: room for the lanes of a flock on it (LANE in Bird.ts). */
+/** Height the open water shows in front of the far shore: room for the lanes of a flock on it (LANE in core/bird/measures.ts). */
 const OPEN_WATER = 3;
 
 export function drawBackdrop(ctx: Ctx, world: World) {

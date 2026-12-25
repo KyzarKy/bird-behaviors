@@ -1,6 +1,6 @@
 # The flight model
 
-`Bird.flyTo()` in [Bird.ts](../src/birds/core/Bird.ts) is the only flight routine. It steers the bird toward a target each frame, and every quantity it uses comes from the bird's `FlightProfile`.
+`Bird.flyTo()` in [flight.ts](../src/birds/core/bird/flight.ts) is the only flight routine. It steers the bird toward a target each frame, and every quantity it uses comes from the bird's `FlightProfile`.
 
 | Parameter | What it controls |
 | --- | --- |

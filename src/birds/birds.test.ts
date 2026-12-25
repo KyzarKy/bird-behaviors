@@ -1708,7 +1708,7 @@ describe('bare soil in the yard', () => {
 // undone from outside (Bird.perform). A kingfisher cut off in mid gulp drew its next fish half swallowed, and a bird cut off
 // in a shake stood tilted, and could not walk.
 describe('a behavior cut short', () => {
-  /** Held smoothly into the next behavior, not reset (CARRIES_ON in Bird.ts), or not part of the resting pose. */
+  /** Held smoothly into the next behavior, not reset (CARRIES_ON in core/bird/measures.ts), or not part of the resting pose. */
   const CARRIED = ['pitch', 'neck', 'neckExt', 'head', 'tailAngle', 'tailFan', 'crouch', 'flap', 'cover', 'facing', 'rotation', 'wings', 'speech'];
   for (const cls of SPECIES)
     it(`${cls.taxon.common} is left with nothing of it in its pose`, () =>

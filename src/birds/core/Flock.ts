@@ -1,4 +1,5 @@
-import { clamp, MIN_GAP, rand, type Bird } from './Bird';
+import { clamp, MIN_GAP, rand } from './bird/measures';
+import type { Bird } from './Bird';
 import { FOODS, foodsIn } from './food';
 import { behaviorsOf, variantsOf, type SpeciesClass } from './reflect';
 import type { PerchKind, Variant, Vec } from './traits';

@@ -17,11 +17,11 @@ export type SpeciesClass = (new (world: World, stock?: boolean, variant?: Varian
 
 export type TraitKey = 'flight' | 'ecology' | 'diving' | 'look';
 
-/** Bird first, the class itself last. */
+/** Bird first, the class itself last. The layers Bird is built of (core/bird/) are not taxa, so they are left out. */
 export function lineage(cls: BirdClass): BirdClass[] {
   const chain: BirdClass[] = [];
   for (let c: unknown = cls; typeof c === 'function' && c !== Function.prototype; c = Object.getPrototypeOf(c)) {
-    chain.unshift(c as BirdClass);
+    if ('taxon' in (c as object)) chain.unshift(c as BirdClass);
   }
   return chain;
 }
