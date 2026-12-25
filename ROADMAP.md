@@ -90,6 +90,10 @@ Problems the review of PRs #67 to #108 found that were there before those PRs. E
 - [ ] **A pelican cut off in line flight keeps `unison` on,** so it has no room to keep to in its flock afterwards. A dropped generator never runs its `finally` (`Bird.lineFlight`).
   - Plan: reset `unison` in `Bird.perform` like the rest, and check in the "behavior cut short" test that every bird of a flock still has its room.
 - [ ] **A duck scaled after its tip-up depth was measured keeps the old depth.** `Bird.scale` clears `reachCache` but not `upendCache`. Plan: clear both, with a test on a juvenile Mallard.
+- [ ] **A flock spreading over a patch of seed is written four times:** House Finch, House Sparrow, the pigeons and `Anatidae.feedWithLookouts`. Each moves the room, takes places from left to right, sets a depth and goes there, with its own spacing.
+  - Wait for the seed litter branch, which adds `Bird.spreadOver` for the quail, chickens and crowned sparrows. Then move these four onto it one PR at a time, each keeping its spacing through a parameter, with sheets before and after.
+- [ ] **Two ways to fly a V, two ways to roll across a field.** `crossInV` (on main) does what `travelInFormation` does for the geese, and `rollAcross` (on main) leaps one bird at a time where `rollInRows` leaps several.
+  - They look different on purpose today, so merging them changes birds that are already approved. Do it when one of those birds is next worked on: move it to the newer one, compare the sheets, and delete the older when nothing uses it.
 - [ ] **`swallow` and `swallowCatch` do the same thing** a tenth of a second apart. Plan: one method with the wait as a parameter, and claims rerun for the birds that change.
 
 ## Deferred
