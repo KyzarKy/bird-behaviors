@@ -5,6 +5,7 @@
 import { STAGE, WAVE, type HangingNest, type World } from '../birds/core/World';
 import { reefTop } from '../birds/core/food';
 import { drawItem } from './drawBird';
+import { still } from './still';
 
 const TAU = Math.PI * 2;
 type Ctx = CanvasRenderingContext2D;
@@ -140,7 +141,7 @@ export function drawBackdrop(ctx: Ctx, world: World) {
   // The soil below the surface, on land only: under the water it would hide the seabed.
   ctx.fillRect(0, bottom, h.water ? h.water.from : width, -bottom - 3.5);
 
-  for (const o of h.soil ?? []) bareSoil(ctx, o);
+  for (const o of h.soil ?? []) still(ctx, `soil ${o.x}`, { x: [o.from - 0.5, o.to + 0.5], y: [-1.15 * o.depth, 0.6] }, (c) => bareSoil(c, o));
 
   // Holes pried open in the soil: dark, widest at the surface.
   ctx.fillStyle = '#21160f';

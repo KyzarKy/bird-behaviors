@@ -11,4 +11,4 @@ There is no drawing code per species. A heron and a chickadee go through the sam
 
 Behaviors never draw. They move the bird and write to its pose; the renderer reads it. That separation is why the tests can run every behavior to completion without a browser.
 
-[drawWorld.ts](../src/render/drawWorld.ts) draws a habitat from data in [World.ts](../src/birds/core/World.ts): trunks, limbs, foliage, perches, and water. [Stage.tsx](../src/ui/Stage.tsx) owns the animation loop and a camera that follows the bird.
+[drawWorld.ts](../src/render/drawWorld.ts) draws a habitat from data in [World.ts](../src/birds/core/World.ts): trunks, limbs, foliage, perches, and water. Scenery that never changes but takes hundreds of shapes (bare soil, the reef's stones) is drawn once into a picture by [still.ts](../src/render/still.ts), and only that picture is put on the stage each frame. [Stage.tsx](../src/ui/Stage.tsx) owns the animation loop and a camera that follows the bird.

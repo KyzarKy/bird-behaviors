@@ -185,7 +185,7 @@ function drawEpaulet(ctx: Ctx, k: Look, a: number, b: number, show: number) {
 function drawWing(ctx: Ctx, color: string, a: number, b: number, span: number, flap: number, sweep = 0, pointed = false, feathers?: string, stripe?: string, bend = 0) {
   // A pointed wing narrows all the way to its tip: the trailing edge runs close under the leading edge instead of
   // bowing out toward the tail.
-  let { lift, tipX } = wingReach(a, span, flap, sweep, pointed);
+  let { lift, tipX } = wingReach(a, span, flap, sweep, pointed ? 'pointed' : undefined);
   // Edge-on, a set wing still has some visible thickness.
   if (Math.abs(lift) < span * 0.1) lift = span * 0.1 * (lift < 0 ? -1 : 1);
   const outline = () => {
@@ -244,10 +244,9 @@ function drawWing(ctx: Ctx, color: string, a: number, b: number, span: number, f
  * with a pale bar across the outer part.
  */
 function drawAngledWing(ctx: Ctx, color: string, a: number, b: number, span: number, flap: number, sweep: number, bar?: string, blunt = false) {
-  let lift = span * Math.sin(flap * 1.2) * (1 - 0.4 * sweep);
+  let { lift, tipX } = wingReach(a, span, flap, sweep, 'angled');
   if (Math.abs(lift) < span * 0.1) lift = span * 0.1 * (lift < 0 ? -1 : 1);
   const y0 = b * 0.25;
-  const tipX = -a * 0.35 - span * (0.38 + 0.45 * sweep);
   const outline = () => {
     ctx.moveTo(a * 0.5, y0);
     ctx.quadraticCurveTo(a * 0.6, y0 + lift * 0.3, a * 0.4, y0 + lift * 0.55);
@@ -846,7 +845,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   }
   if (p.murk) ctx.globalAlpha *= 1 - 0.9 * p.murk;
   ctx.translate(bird.pos.x, bird.pos.y + lift - bird.depth);
-  ctx.rotate(p.rotation);
+  ctx.rotate(p.rotation + p.shake);
   const s = 1 + 0.2 * p.near;
   ctx.scale(p.facing * s, s);
   ctx.lineCap = ctx.lineJoin = 'round';

@@ -5,7 +5,8 @@
  */
 import { CONE_TWIG, FOODS, GALL_TOP, GRASS_DEPTH, REEF, reefTop, SEED_ROWS, STAND, STONES, WELL, type FoodKind } from '../birds/core/food';
 import { drawBigInsect } from './drawBird';
-import { flockSpots, peekSpot, type FoodPatch, type Peek, type World } from '../birds/core/World';
+import { still } from './still';
+import { flockSpots, peekSpot, STAGE, type FoodPatch, type Peek, type World } from '../birds/core/World';
 
 const TAU = Math.PI * 2;
 type Ctx = CanvasRenderingContext2D;
@@ -178,54 +179,11 @@ const BACK: Record<FoodKind, Draw> = {
       oval(ctx, '#3a4558', 0.3 * r, 0.14 * r, 0.6, 0.1);
     }),
   reef(ctx, f, world) {
-    // The ledge and in front of it the two boulders, their feet in the sand: dry and pale on top, dark with weed and wet up to the high waves,
-    // and under water a pile of stones with black gaps between them. The boulders are pale, so a head down among
-    // their weed shows against them.
-    for (const o of [...REEF.slice(2), ...REEF.slice(0, 2)]) {
-      const path = (top: number, bottom = -Infinity) => {
-        ctx.beginPath();
-        const y = (x: number) => Math.max(world.floorY(x), o.foot + (o.top - o.foot) * Math.sqrt(Math.max(0, 1 - ((x - o.x) / o.r) ** 2)));
-        for (let i = 0; i <= 40; i++) ctx.lineTo(o.x - o.r + (i * o.r) / 20, Math.min(top, y(o.x - o.r + (i * o.r) / 20)));
-        for (let i = 40; i >= 0; i--) ctx.lineTo(o.x - o.r + (i * o.r) / 20, Math.max(bottom, world.floorY(o.x - o.r + (i * o.r) / 20) - 0.2));
-      };
-      const fill = (color: string, top = Infinity) => {
-        ctx.fillStyle = color;
-        path(top);
-        ctx.fill();
-      };
-      if (o.top < 0) {
-        fill('#ddd6c4');
-        ctx.strokeStyle = '#3c3a35';
-        ctx.lineWidth = 0.16;
-        ctx.stroke();
-        continue;
-      }
-      fill('#8b8d8f');
-      fill('#565c55', 0.75);
-      fill('#14181a', -0.75);
-      ctx.save();
-      path(-0.5);
-      ctx.clip();
-      for (const [i, s] of STONES.entries()) {
-        ctx.fillStyle = ['#4a4e48', '#444842', '#525148'][i % 3];
-        ctx.beginPath();
-        ctx.ellipse(s.x, s.y, s.rx, s.ry, 0, 0, TAU);
-        ctx.fill();
-        ctx.fillStyle = ['#6c6f66', '#62665e', '#747164'][i % 3];
-        ctx.beginPath();
-        ctx.ellipse(s.x - 0.05, s.y + 0.14, s.rx * 0.78, s.ry * 0.6, 0, 0, TAU);
-        ctx.fill();
-      }
-      ctx.restore();
-    }
+    still(ctx, 'reef', { x: [REEF[0].x - REEF[0].r - 0.5, 96], y: [STAGE.bottom, 2.5] }, (c) => reefRock(c, world));
     ctx.lineCap = 'round';
     for (let x = REEF[0].x - 1.6, i = 0; x < 94; x += 0.45, i++) {
       const top = reefTop(x);
-      // Barnacles along the top of the wet band, weed hanging below them and standing on the low boulders.
-      if (top > 0.7) {
-        ctx.fillStyle = '#d5d3c8';
-        dot(ctx, x, 0.72 + ((i * 3) % 4) * 0.08, 0.09);
-      }
+      // Weed hanging below the barnacles and standing on the low boulders.
       if (top < -3) continue;
       const y = Math.min(top, 0.45);
       const low = x < 71.7 && top < -0.7;
@@ -321,6 +279,53 @@ const BACK: Record<FoodKind, Draw> = {
   // Dune grass on the beach; the yard's lawn is already grass.
   voles: (ctx, f, world) => BACK.grass(ctx, f, world),
 };
+
+/** The rock of the reef (REEF, STONES), without the weed that sways on it or what lives there. */
+function reefRock(ctx: Ctx, world: World) {
+  // The ledge and in front of it the two boulders, their feet in the sand: dry and pale on top, dark with weed and wet up to the high waves,
+  // and under water a pile of stones with black gaps between them. The boulders are pale, so a head down among
+  // their weed shows against them.
+  for (const o of [...REEF.slice(2), ...REEF.slice(0, 2)]) {
+    const path = (top: number, bottom = -Infinity) => {
+      ctx.beginPath();
+      const y = (x: number) => Math.max(world.floorY(x), o.foot + (o.top - o.foot) * Math.sqrt(Math.max(0, 1 - ((x - o.x) / o.r) ** 2)));
+      for (let i = 0; i <= 40; i++) ctx.lineTo(o.x - o.r + (i * o.r) / 20, Math.min(top, y(o.x - o.r + (i * o.r) / 20)));
+      for (let i = 40; i >= 0; i--) ctx.lineTo(o.x - o.r + (i * o.r) / 20, Math.max(bottom, world.floorY(o.x - o.r + (i * o.r) / 20) - 0.2));
+    };
+    const fill = (color: string, top = Infinity) => {
+      ctx.fillStyle = color;
+      path(top);
+      ctx.fill();
+    };
+    if (o.top < 0) {
+      fill('#ddd6c4');
+      ctx.strokeStyle = '#3c3a35';
+      ctx.lineWidth = 0.16;
+      ctx.stroke();
+      continue;
+    }
+    fill('#8b8d8f');
+    fill('#565c55', 0.75);
+    fill('#14181a', -0.75);
+    ctx.save();
+    path(-0.5);
+    ctx.clip();
+    for (const [i, s] of STONES.entries()) {
+      ctx.fillStyle = ['#4a4e48', '#444842', '#525148'][i % 3];
+      ctx.beginPath();
+      ctx.ellipse(s.x, s.y, s.rx, s.ry, 0, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = ['#6c6f66', '#62665e', '#747164'][i % 3];
+      ctx.beginPath();
+      ctx.ellipse(s.x - 0.05, s.y + 0.14, s.rx * 0.78, s.ry * 0.6, 0, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  // Barnacles along the top of the wet band.
+  ctx.fillStyle = '#d5d3c8';
+  for (let x = REEF[0].x - 1.6, i = 0; x < 94; x += 0.45, i++) if (reefTop(x) > 0.7) dot(ctx, x, 0.72 + ((i * 3) % 4) * 0.08, 0.09);
+}
 
 export function drawFoodBack(ctx: Ctx, world: World) {
   for (const f of world.food) BACK[f.kind](ctx, f, world);
@@ -594,6 +599,7 @@ export const PREY: Partial<Record<FoodKind, PreyDraw>> = {
     ctx.fillStyle = '#2b2724';
     dot(ctx, 0, 0, 0.18);
   },
+  skySwarm: (ctx, time, world) => PREY.swarm!(ctx, time, world),
   sandCritters(ctx, time) {
     ctx.translate(Math.sin(time * 1.5) * 0.4, 0);
     ctx.scale(2, 2);
