@@ -79,32 +79,16 @@ export abstract class Galliformes extends Bird {
     yield* this.relax();
   }
 
+  /** Wing flicks a second in the dust: slower than a sparrow's, as its wings are bigger. */
+  protected dustFlicks = 3.5;
+
   *dustBathe(): Script {
     const soil = this.bareEarth();
-    const there = soil && this.pos.x > soil[0] && this.pos.x < soil[1];
-    if (soil && !(there && this.onGround)) yield* this.travelTo({ x: there ? this.pos.x : rand(...soil), y: 0 });
+    const there = soil && this.onGround && this.pos.x > soil[0] && this.pos.x < soil[1];
     // None in reach: the sand of the beach, or wherever its flock is.
-    else yield* this.toGround();
-    yield* this.poseTo({ crouch: 1, pitch: -0.05 }, 0.5);
-    this.pose.wings = 'open';
-    for (let t = 0, puff = 0; t < 3; ) {
-      const dt = yield;
-      t += dt;
-      this.pose.flap = -0.15 + 0.3 * Math.sin(t * 22);
-      this.pose.pitch = 0.2 * Math.sin(t * 5);
-      this.pose.tailFan = 0.8;
-      if ((puff -= dt) < 0) {
-        puff = 0.25;
-        this.world.burst('dust', this.pos.x + rand(-1, 1) * this.size * 0.4, 0.3, 3);
-      }
-    }
-    this.pose.wings = 'folded';
-    yield* this.relax(0.4);
-    for (let i = 0; i < 5; i++) {
-      yield* this.poseTo({ pitch: 0.25, tailFan: 1 }, 0.05);
-      yield* this.poseTo({ pitch: 0, tailFan: 0.4 }, 0.05);
-    }
-    this.world.burst('dust', this.pos.x, this.size * 0.5, 6);
+    if (!soil) yield* this.toGround();
+    else if (!there) yield* this.travelTo({ x: rand(...soil), y: 0 });
+    yield* this.bathe(this.pos.x, { flicks: this.dustFlicks });
     yield* this.relax();
   }
 
@@ -427,7 +411,8 @@ export abstract class Callipepla extends Odontophoridae {
    */
   *sentinel(): Script {
     const post = this.findPerch(['post'], 'near');
-    if (!post) return;
+    // None free: it feeds with the others, not left standing by itself wherever it was.
+    if (!post) return yield* this.scratch();
     yield* this.flutterUpTo(post);
     for (let i = 0; i < 3; i++) {
       yield* this.lookAround(rand(1.2, 1.8));

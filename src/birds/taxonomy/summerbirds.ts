@@ -632,11 +632,7 @@ export abstract class Geothlypis extends Parulidae {
       yield* this.wait(0.08);
     }
     yield* this.poseTo({ pitch: this.restingPose().pitch + 0.25, neck: 1.2, head: 0.3 }, 0.2);
-    for (let phrase = 0; phrase < 2; phrase++) {
-      this.say(`♪ ${this.ecology.song ?? this.ecology.call}`, 2);
-      yield* this.singNotes(6);
-      yield* this.wait(0.6);
-    }
+    yield* this.phrases(2, 2, 0.6);
     // Back in on the side of the stand away from the middle, with room to swing over it in the flight song.
     const over = stalk.x < 25 ? 1 : -1;
     const back = stalk.x - over * 1.5;

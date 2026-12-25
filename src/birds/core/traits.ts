@@ -107,6 +107,34 @@ export interface FlightProfile {
 }
 
 /** How the bird lives when it is not flying. */
+/** How a bird that dives does it (Bird.diveUnder, Bird.chaseUnder). */
+export interface DiveProfile {
+  /** How deep it dives, in stage units. It works the water from half this down to this, so a deep diver is seen going deep. */
+  depth: number;
+  /** How it swims under water: paddling with its feet (grebes, loons), flying with its wings, or both (guillemots). */
+  stroke: 'feet' | 'wings' | 'both';
+  /** Wingbeats a second under water, for a bird that flies there. */
+  flapHz: number;
+  /** How far it keeps those wings folded back as it flies there: 0 spread (auks), about 0.6 half open (a Long-tailed Duck's), and then open from the moment it goes under. */
+  fold: number;
+  /** How much of the way down it makes at the start of a dive: 1 sinks steadily, above 1 is out of sight fast and levels off along the bottom, for a long dive. */
+  quickUnder: number;
+  /** Units it swims along on a dive before the food is at its bill, where there is food that far off: a long dive keeps going instead of hanging in one place. */
+  bottomRun: number;
+  /** How far past its catch it swims before it comes up, in units: far for a bird that surfaces well away. */
+  surfaceReach: number;
+  /** Bobs up out of the water as it surfaces and rocks to rest, like a float let go under water (a Harlequin Duck). */
+  buoyant: boolean;
+  /** In a flock, comes up from a dive (Bird.diveUnder) only where there is room among the birds on the water (Bird.clearWater). */
+  surfacesClear: boolean;
+  /** Times it wrenches (Bird.pryLoose) at what it takes under water before it comes loose: shellfish pried out of a crevice. */
+  pries: number;
+  /** Seconds it strains the mud on the bottom through its bill on a dive (Bird.strainMud), in place of picking one thing up. */
+  strains: number;
+  /** Kicks with both feet together under water, not in turn (a Ruddy Duck). */
+  kicksTogether: boolean;
+}
+
 export interface Ecology {
   habitat: HabitatId;
   /** Perch types it uses, most preferred first. Empty means it lives on the ground. */
@@ -308,6 +336,7 @@ export interface TaxonStatics {
   taxon: Taxon;
   flight: Partial<FlightProfile>;
   ecology: Partial<Ecology>;
+  diving: Partial<DiveProfile>;
   look: Partial<Look>;
   behaviors: object;
   /** Read from the species itself only (see variantsOf), since plumage colors are species-specific. */

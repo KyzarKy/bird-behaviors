@@ -53,12 +53,16 @@ export type FoodKind =
   | 'carrion';
 
 export interface FoodSpec {
+  /** Another food this one is drawn, peeks and moves like: the same thing in another place, so that the birds after the one stay where they are. */
+  looksLike?: FoodKind;
   /** What shows in the bill or feet after a bird takes some. Null when nothing would: a sip of nectar or sap, a mouthful of plankton, carrion. */
   item: Item | null;
   /** A small animal that keeps out of sight and shows itself now and then (a peek). Plants and the flock are always in view and never peek. */
   hidden?: boolean;
   /** Taken on the wing in long runs through it (see Bird.sweepTo), so a flock bird needs a run's width of it in its room. */
   onWing?: boolean;
+  /** Up on stalks that a bird perches on to feed, a head of many seeds on each (see Bird.seedHeadInReach). */
+  onStalks?: boolean;
 }
 
 export const FOODS: Record<FoodKind, FoodSpec> = {
@@ -66,7 +70,7 @@ export const FOODS: Record<FoodKind, FoodSpec> = {
   acorns: { item: 'acorn' },
   // The cone stays on the tree; the bird comes away with its seed.
   cones: { item: 'seed' },
-  seedHeads: { item: 'seed' },
+  seedHeads: { item: 'seed', onStalks: true },
   fallenSeed: { item: 'seed' },
   lawnSeed: { item: 'seed' },
   nectar: { item: null },
@@ -74,19 +78,19 @@ export const FOODS: Record<FoodKind, FoodSpec> = {
   grass: { item: 'grass' },
   eelgrass: { item: 'weed' },
   worms: { item: 'worm', hidden: true },
-  lawnWorms: { item: 'worm', hidden: true },
+  lawnWorms: { looksLike: 'worms', item: 'worm', hidden: true },
   ants: { item: 'insect', hidden: true },
   grassBugs: { item: 'grasshopper', hidden: true },
-  fieldBugs: { item: 'insect', hidden: true },
+  fieldBugs: { looksLike: 'litterBugs', item: 'insect', hidden: true },
   litterBugs: { item: 'insect', hidden: true },
   barkBugs: { item: 'insect', hidden: true },
   // The gall is drawn on its stem and stays there; the bird digs out the larva inside.
   galls: { item: 'insect' },
   leafBugs: { item: 'caterpillar', hidden: true },
-  treeBugs: { item: 'caterpillar', hidden: true },
-  stemBugs: { item: 'caterpillar', hidden: true },
+  treeBugs: { looksLike: 'leafBugs', item: 'caterpillar', hidden: true },
+  stemBugs: { looksLike: 'leafBugs', item: 'caterpillar', hidden: true },
   swarm: { item: 'insect', onWing: true },
-  skySwarm: { item: 'insect', onWing: true },
+  skySwarm: { looksLike: 'swarm', item: 'insect', onWing: true },
   sandCritters: { item: 'crab', hidden: true },
   clams: { item: 'clam' },
   mussels: { item: 'meat' },
@@ -101,6 +105,9 @@ export const FOODS: Record<FoodKind, FoodSpec> = {
   flock: { item: 'prey' },
   carrion: { item: null },
 };
+
+/** The food whose drawing, peek and movements `kind` has. */
+export const lookOf = (kind: FoodKind): FoodKind => FOODS[kind].looksLike ?? kind;
 
 /**
  * The twig each cone hangs from: how far above the cone's middle, and how far it runs to either side. Birds at the cone

@@ -8,9 +8,9 @@
  * Presence arrays are what separate them from the resident birds: most are
  * zero for several months, and the winter visitors are zero all summer.
  */
-import { clamp, rand, type Bird, type NumericPose } from '../core/Bird';
+import { clamp, rand, type Bird, type NumericPose, TAU } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Item, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
-import { STAGE, type HangingNest } from '../core/World';
+import { STAGE, topOf, type HangingNest } from '../core/World';
 import { ChestnutBackedChickadee } from './forestbirds';
 import { Phasianidae } from './galliformes';
 import { AmericanCrow, Passerellidae, Passeriformes, RedBreastedNuthatch, Tyrannidae, Turdidae } from './passeriformes';
@@ -18,7 +18,6 @@ import { Buteo, Strigidae } from './raptors';
 import { Icteridae, Melospiza, Zonotrichia } from './seedeaters';
 import { Cardinalidae } from './summerbirds';
 
-const TAU = Math.PI * 2;
 
 // ============================================================ Passerellidae
 
@@ -384,14 +383,12 @@ export abstract class Icterus extends Icteridae {
       if (spot.hang) yield* this.poseTo({ rotation: 0 }, 0.18);
       if (i === 4) {
         // On top of the limb, far enough in from its tip to have wood in front of the bill, facing up its slope.
-        const [x1, y1, x2, y2, w] = spot.limb;
-        const slope = (y2 - y1) / (x2 - x1);
-        const top = (x: number) => y1 + slope * (x - x1) + w / 2;
+        const [x1, y1, x2, y2] = spot.limb;
         const out = Math.sign(x2 - x1);
         const x = out > 0 ? Math.min(this.pos.x, x2 - this.size / 2) : Math.max(this.pos.x, x2 + this.size / 2);
-        yield* this.clamber({ x, y: top(x) });
-        this.pose.facing = slope > 0 ? 1 : -1;
-        yield* this.whackCatch(4, this.bentTo({ pitch: -0.45, neck: -0.9, head: -1.3, headTurn: 1 }, top));
+        yield* this.clamber({ x, y: topOf(spot.limb)(x) });
+        this.pose.facing = (y2 - y1) / (x2 - x1) > 0 ? 1 : -1;
+        yield* this.beatOnLimb(spot.limb);
       }
       yield* this.tossDown();
       yield* this.wait(rand(0.2, 0.5));
@@ -717,10 +714,8 @@ export abstract class Laniidae extends Passeriformes {
 
   /** The bare top of a tall tree: not one whose crown, drawn in front of the birds, would hide the drop from it. */
   private *toLookout(): Script {
-    const { perches, foliage } = this.world.habitat;
-    const tops = perches.filter((q) => q.kind === 'treetop' && this.inBox(q) && !foliage.some((c) => c.front && Math.abs(c.x - q.x) < c.r));
-    if (tops.length) yield* this.flyOver(tops[0]);
-    else yield* this.toPerch(['treetop', 'shrub', 'post'], 'any');
+    const open = (q: Vec) => !this.world.habitat.foliage.some((c) => c.front && Math.abs(c.x - q.x) < c.r);
+    yield* this.toPerchWhere(open, ['treetop'], () => this.toPerch(['treetop', 'shrub', 'post'], 'any'));
   }
 
   *impale(): Script {
@@ -1019,10 +1014,10 @@ export abstract class Anthus extends Motacillidae {
 
   *flushCalling(): Script {
     // From open ground, not from under a bush.
-    const brush = this.world.habitat.brush?.x;
-    const under = (x: number) => !!brush && x > brush[0] - this.size && x < brush[1] + this.size;
+    const under = (x: number) => this.besideBrush(x, 1) !== x;
     const spot = this.groundSpot(this.pos.x, 8);
-    if (brush && under(spot.x)) spot.x = this.inBoxX(brush[0] - this.size * 1.5);
+    // Out on the wide part of the lawn.
+    if (under(spot.x)) spot.x = this.inBoxX(this.clearOfBrush(this.world.habitat.land, 1.5, -Infinity)[1]);
     if (!this.onGround || under(this.pos.x)) yield* this.travelTo(spot);
     yield* this.lookAround(1);
     yield* this.flushAndReturn();

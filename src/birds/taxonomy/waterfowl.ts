@@ -7,7 +7,7 @@
 import { Bird, clamp, LANE, rand } from '../core/Bird';
 import type { Prey } from '../core/World';
 import { LEDGE, reefTop } from '../core/food';
-import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants, Vec } from '../core/traits';
+import type { BehaviorTable, DiveProfile, Ecology, FlightProfile, Look, Script, Taxon, Variants, Vec } from '../core/traits';
 
 type Feeding = 'dabble' | 'dive' | 'graze';
 
@@ -107,7 +107,7 @@ export abstract class Anatidae extends Anseriformes {
       const box = this.box?.x ?? [-Infinity, Infinity];
       const spot = this.rowSpot(Math.max(this.world.clampLand(ashore[0] - reach), box[0]), Math.min(this.world.clampLand(ashore[1] + reach), box[1]), 0.5, undefined, (ashore[0] + ashore[1]) / 2);
       // Three deep: the birds at one depth stand a body length and more apart, and a lookout shows over those in front.
-      this.depthTo = ([...this.group].sort((a, b) => a.pos.x - b.pos.x).indexOf(this) % 3) * this.size * 0.3;
+      this.depthTo = this.rowDepth(this.placeIn());
       yield* this.travelTo({ x: spot.x, y: 0 });
       yield* this.moveOnGround(spot.x, 1, true);
       this.pose.facing = spot.x > (ashore[0] + ashore[1]) / 2 ? -1 : 1;
@@ -159,6 +159,10 @@ export abstract class Anatidae extends Anseriformes {
 
   /** What forage() does. */
   protected feeding: Feeding = 'dabble';
+  /** Whether it has to run along the water to take off, and so flies from the water back to it: the heavy diving ducks. */
+  protected get pattersOff(): boolean {
+    return this.feeding === 'dive';
+  }
   protected diveTime = 2;
   protected diveSpan = 8;
   /** Forward jump into a dive, in stage units. */
@@ -184,11 +188,11 @@ export abstract class Anatidae extends Anseriformes {
   override *flyTogether(): Script {
     const f = this.flock;
     const wet = this.world.swimRange();
-    const runs = !this.springUp && this.feeding === 'dive';
+    const runs = !this.springUp && this.pattersOff;
     if (!f || !(this.springUp || runs) || !wet || f.birds.filter((b) => b.afloat).length * 2 < f.birds.length) return yield* super.flyTogether();
     let from = { x: f.center().x, y: 0.5 * this.springUp * f.lead.size };
     let at = this.world.time + 0.3;
-    const rank = [...f.birds].sort((a, b) => a.pos.x - b.pos.x).indexOf(this);
+    const rank = this.placeIn();
     // Where each comes down: a row, in the order they are in now. Diving ducks go where the flock's plan has them, always
     // on the water, so that their room moves about it and takes in food at either end.
     const planned = f.foodBound || runs;
@@ -213,7 +217,7 @@ export abstract class Anatidae extends Anseriformes {
         const dist = Math.hypot(row.x - this.pos.x, depth - this.depth);
         yield* this.swimAcross(row.x, depth, Math.max(0.6, dist / ((GATHER - 0.3) * this.ecology.groundSpeed)));
         this.pose.facing = -1;
-        yield* this.wait(Math.max(0, go - this.world.time));
+        yield* this.waitUntil(go);
         // Into one row again as it runs, so none is right behind another in the air.
         this.depthTo = 0;
         yield* this.runOff(Math.max(wet[0], this.pos.x - this.runUp), secs, { pitch: 0.25 });
@@ -235,7 +239,7 @@ export abstract class Anatidae extends Anseriformes {
 
   /** A diving duck flies from the water back to the water; the rest also come down ashore. */
   override *fly(): Script {
-    if (this.feeding !== 'dive' || !this.world.swimRange()) return yield* super.fly();
+    if (!this.pattersOff || !this.world.swimRange()) return yield* super.fly();
     yield* this.offAndBack(this.runUp, { pitch: 0.25 }, { height: 1.2, ease: true });
   }
 
@@ -291,7 +295,7 @@ export abstract class Anatidae extends Anseriformes {
     yield* this.toWater();
     const GATHER = 3.5;
     const cycle = Math.max(3.6, step * drakes.length);
-    const until = (t: number) => this.wait(Math.max(0, start + t - this.world.time));
+    const until = (t: number) => this.waitUntil(start + t);
     // Places outward from the hen: the drakes close in, by turns in the lane in front of hers and the one behind it. The
     // other hens are out at the ends, clear of them, in hers.
     const [d, h] = [Math.floor(drakes.length / 2), hens.indexOf(hen)];
@@ -464,7 +468,7 @@ export abstract class Anas extends Anatidae {
       yield* this.wait(Math.max(0, start + GATHER + i * (SHOW + SWIM) + STEP * (k % drakes) - this.world.time) + rand(0, 0.2));
       p.facing = this.towardHen();
       yield* (i + j) % 2 ? this.headUpTailUp() : this.gruntWhistle();
-      yield* this.wait(Math.max(0, start + GATHER + i * (SHOW + SWIM) + SHOW - this.world.time));
+      yield* this.waitUntil(start + GATHER + i * (SHOW + SWIM) + SHOW);
       if (i === 2) break;
       const a0 = at;
       at = stop((k += turn));
@@ -729,7 +733,7 @@ export class AmericanWigeon extends Mareca {
 // =============================================================== Sea ducks
 
 export abstract class Bucephala extends Anatidae {
-  protected override diveDepth = 6;
+  static override diving: Partial<DiveProfile> = { depth: 6 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Bucephala',
@@ -805,7 +809,7 @@ export abstract class Bucephala extends Anatidae {
 }
 
 export class Bufflehead extends Bucephala {
-  protected override diveDepth = 3.5;
+  static override diving: Partial<DiveProfile> = { depth: 3.5 };
   static override taxon: Taxon = {
     rank: 'species',
     name: 'Bucephala albeola',
@@ -897,7 +901,7 @@ export class CommonGoldeneye extends Bucephala {
 }
 
 export abstract class Melanitta extends Anatidae {
-  protected override diveDepth = 7.5;
+  static override diving: Partial<DiveProfile> = { depth: 7.5 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Melanitta',
@@ -1014,7 +1018,7 @@ export class WhiteWingedScoter extends Melanitta {
 }
 
 export abstract class Histrionicus extends Anatidae {
-  protected override diveDepth = 5;
+  static override diving: Partial<DiveProfile> = { depth: 5, buoyant: true, pries: 3, surfacesClear: true };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Histrionicus',
@@ -1043,9 +1047,6 @@ export abstract class Histrionicus extends Anatidae {
   protected override diveSpan = 5;
   protected override diveLeap = 0.4;
   protected override runUp = 5;
-  protected override buoyant = true;
-  protected override pries = 3;
-  protected override surfacesClear = true;
 
   // research/birds/anatidae.md: dives into the waves and pries prey from crevices [WCS, HWW], head-under feeding round weedy boulders [REG].
   override *forage(): Script {
@@ -1079,7 +1080,7 @@ export abstract class Histrionicus extends Anatidae {
     const edge = side < 0 ? LEDGE[0] - 0.4 : LEDGE[1] + 0.4;
     const gap = Math.min(0.32 * this.size, Math.abs((side < 0 ? lo : hi) - edge) / Math.max(1, n - 1));
     const spot = edge + side * k * gap;
-    const until = (t: number) => this.wait(Math.max(0, start + t - this.world.time));
+    const until = (t: number) => this.waitUntil(start + t);
     yield* this.toWater();
     yield* this.swimAcross(spot, 0, 1.8);
     this.pose.facing = -side as 1 | -1;
@@ -1154,7 +1155,7 @@ export class HarlequinDuck extends Histrionicus {
 }
 
 export abstract class Clangula extends Anatidae {
-  protected override diveDepth = 11;
+  static override diving: Partial<DiveProfile> = { depth: 11, stroke: 'both', fold: 0.6, quickUnder: 3, surfacesClear: true, bottomRun: 3.5 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Clangula',
@@ -1182,11 +1183,6 @@ export abstract class Clangula extends Anatidae {
   // 25 to 60 s under in the field, several times longer than on top (research/birds/anatidae.md), here shortened like every dive.
   protected override diveTime = 5.5;
   protected override diveSpan = 12;
-  protected override underwaterStroke = 'both' as const;
-  protected override underwaterFold = 0.6;
-  protected override quickUnder = 3;
-  protected override surfacesClear = true;
-  protected override bottomRun = 3.5;
   protected override runUp = 8;
 
   *yodel(): Script {
@@ -1254,7 +1250,7 @@ export class LongTailedDuck extends Clangula {
 const SNORKEL = { neck: -0.6, neckExt: 1.1, head: -0.5, pitch: -0.08 };
 
 export abstract class Mergus extends Anatidae {
-  protected override diveDepth = 5.5;
+  static override diving: Partial<DiveProfile> = { depth: 5.5 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Mergus',
@@ -1377,7 +1373,7 @@ export abstract class Mergus extends Anatidae {
       yield* this.swimAcross(x0, depth, clamp(dist / (Math.max(0.5, start - 0.4 - this.world.time) * this.ecology.groundSpeed), 1, 3));
       this.pose.facing = -1;
       yield* this.poseTo(SNORKEL, 0.3);
-      yield* this.wait(Math.max(0, start - this.world.time));
+      yield* this.waitUntil(start);
       const from = this.pos.x;
       while (this.world.time < start + DRIVE) {
         yield;
@@ -1462,7 +1458,7 @@ export class RedBreastedMerganser extends Mergus {
 }
 
 export class CommonMerganser extends Mergus {
-  protected override diveDepth = 7;
+  static override diving: Partial<DiveProfile> = { depth: 7 };
   static override taxon: Taxon = {
     rank: 'species',
     name: 'Mergus merganser',
@@ -1510,7 +1506,7 @@ export class CommonMerganser extends Mergus {
 }
 
 export abstract class Lophodytes extends Anatidae {
-  protected override diveDepth = 3;
+  static override diving: Partial<DiveProfile> = { depth: 3 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Lophodytes',

@@ -3,11 +3,12 @@
  * drawBackdrop goes under the bird, drawForeground over it.
  */
 import { STAGE, WAVE, type HangingNest, type World } from '../birds/core/World';
+import { TAU } from '../birds/core/Bird';
 import { reefTop } from '../birds/core/food';
 import { drawItem } from './drawBird';
+import { disc, oval } from './shapes';
 import { still } from './still';
 
-const TAU = Math.PI * 2;
 type Ctx = CanvasRenderingContext2D;
 
 /** Height the open water shows in front of the far shore: room for the lanes of a flock on it (LANE in Bird.ts). */
@@ -174,8 +175,8 @@ export function drawBackdrop(ctx: Ctx, world: World) {
   // Hollows dug in the soil: a pale rim of loose earth round a dark dish.
   for (const s of world.scrapes) {
     ctx.globalAlpha = Math.min(1, (s.until - world.time) / 3);
-    oval(ctx, '#d8c19a', s.x, -s.depth - 0.1, s.w * 0.62 * s.deep, s.w * 0.15 * s.deep);
-    oval(ctx, '#8a6c48', s.x, -s.depth - 0.1, s.w * 0.47 * s.deep, s.w * 0.095 * s.deep);
+    oval(ctx, '#d8c19a', s.w * 0.62 * s.deep, s.w * 0.15 * s.deep, s.x, -s.depth - 0.1);
+    oval(ctx, '#8a6c48', s.w * 0.47 * s.deep, s.w * 0.095 * s.deep, s.x, -s.depth - 0.1);
     ctx.globalAlpha = 1;
   }
 
@@ -214,9 +215,9 @@ function bareSoil(ctx: Ctx, { x, from, to, depth }: { x: number; from: number; t
       if (reach(at) > 0.8) draw(i, at, y);
     }
   };
-  scatter(1.6, 0.618, (i, at, y) => oval(ctx, i % 2 ? '#b6976c' : '#ccb18a', at, y, 0.6 + 0.5 * spread(i, 0.732), 0.1 + 0.08 * spread(i, 0.236)));
-  scatter(8, 0.7549, (i, at, y) => oval(ctx, ['#a08258', '#8f7350', '#d6bf9a'][i % 3], at, y, 0.05 + 0.07 * spread(i, 0.732), 0.04 + 0.03 * spread(i, 0.236)));
-  scatter(0.6, 0.382, (i, at, y) => oval(ctx, i % 2 ? '#9a948a' : '#85796a', at, y, 0.16 + 0.08 * spread(i, 0.236), 0.1));
+  scatter(1.6, 0.618, (i, at, y) => oval(ctx, i % 2 ? '#b6976c' : '#ccb18a', 0.6 + 0.5 * spread(i, 0.732), 0.1 + 0.08 * spread(i, 0.236), at, y));
+  scatter(8, 0.7549, (i, at, y) => oval(ctx, ['#a08258', '#8f7350', '#d6bf9a'][i % 3], 0.05 + 0.07 * spread(i, 0.732), 0.04 + 0.03 * spread(i, 0.236), at, y));
+  scatter(0.6, 0.382, (i, at, y) => oval(ctx, i % 2 ? '#9a948a' : '#85796a', 0.16 + 0.08 * spread(i, 0.236), 0.1, at, y));
   // Grass creeping back in along the edge.
   ctx.lineWidth = 0.08;
   ctx.lineCap = 'round';
@@ -270,8 +271,8 @@ function driftwood(ctx: Ctx, o: { x: number; y: number; w: number; h: number }) 
   }
   ctx.stroke();
   // The sawn end.
-  oval(ctx, pale, w - 0.4, h / 2, 0.5, h / 2);
-  oval(ctx, dark, w - 0.4, h / 2, 0.2, h / 5);
+  oval(ctx, pale, 0.5, h / 2, w - 0.4, h / 2);
+  oval(ctx, dark, 0.2, h / 5, w - 0.4, h / 2);
   ctx.restore();
 }
 
@@ -289,7 +290,7 @@ function drawEggs(ctx: Ctx, world: World) {
     ctx.beginPath();
     ctx.ellipse(p.x, p.y, 0.5, 0.38, 0, 0, TAU);
     ctx.fill();
-    for (const [x, y] of [[-0.25, 0.1], [0.05, -0.12], [0.22, 0.12], [-0.05, 0.2]]) dot(ctx, '#4a3524', 0.08, p.x + x, p.y + y);
+    for (const [x, y] of [[-0.25, 0.1], [0.05, -0.12], [0.22, 0.12], [-0.05, 0.2]]) disc(ctx, '#4a3524', 0.08, p.x + x, p.y + y);
   }
 }
 
@@ -344,13 +345,13 @@ export function drawForeground(ctx: Ctx, world: World) {
     ctx.fill();
     const high = world.swell(at + 0.01);
     const big = world.seas;
-    if (high > 0.1) for (let i = 0; i < 9; i++) dot(ctx, '#ffffff', (0.36 - i * 0.02) * big * Math.min(1, high), at - 1 + i * 0.35 * big, world.swell(at - 1 + i * 0.35 * big) + (i % 2) * 0.12);
+    if (high > 0.1) for (let i = 0; i < 9; i++) disc(ctx, '#ffffff', (0.36 - i * 0.02) * big * Math.min(1, high), at - 1 + i * 0.35 * big, world.swell(at - 1 + i * 0.35 * big) + (i % 2) * 0.12);
     // Up the rock as far as the wave is high, a band of foam from the waterline to there.
     for (let x = 70; x < 94; x += 0.6) {
       const rock = reefTop(x);
       const wash = world.swell(x) * 1.3;
       if (rock > -0.3 && wash > 0.25)
-        for (let y = Math.min(rock, wash) + 0.1; y > 0; y -= 0.55) dot(ctx, 'rgba(255,255,255,0.8)', (0.3 + 0.15 * Math.sin(x * 9 + y * 5)) * big, x, y);
+        for (let y = Math.min(rock, wash) + 0.1; y > 0; y -= 0.55) disc(ctx, 'rgba(255,255,255,0.8)', (0.3 + 0.15 * Math.sin(x * 9 + y * 5)) * big, x, y);
     }
   }
 
@@ -368,7 +369,7 @@ export function drawForeground(ctx: Ctx, world: World) {
       ctx.lineTo(water.from + 5, 0);
       ctx.lineTo(water.from, -0.35);
       ctx.fill();
-      for (let i = 0; i < 6; i++) dot(ctx, '#ffffff', 0.42 - i * 0.045, wash + i * 0.5, 0.2 + (i % 2) * 0.08);
+      for (let i = 0; i < 6; i++) disc(ctx, '#ffffff', 0.42 - i * 0.045, wash + i * 0.5, 0.2 + (i % 2) * 0.08);
     }
   }
 
@@ -378,16 +379,16 @@ export function drawForeground(ctx: Ctx, world: World) {
     ctx.globalAlpha = Math.min(1, p.life * 3);
     switch (p.kind) {
       case 'dust':
-        dot(ctx, '#b79f7a', p.r ?? 0.3);
+        disc(ctx, '#b79f7a', p.r ?? 0.3);
         break;
       case 'egg':
         // Behind the birds (drawEggs).
         break;
       case 'splash':
-        dot(ctx, '#eaf6fb', p.r ?? 0.25);
+        disc(ctx, '#eaf6fb', p.r ?? 0.25);
         break;
       case 'chip':
-        dot(ctx, '#a08060', p.r ?? 0.18);
+        disc(ctx, '#a08060', p.r ?? 0.18);
         break;
       case 'leaf':
         ctx.fillStyle = '#a8763e';
@@ -398,7 +399,7 @@ export function drawForeground(ctx: Ctx, world: World) {
       case 'insect':
         // Jitter in place so it reads as something alive.
         ctx.translate(Math.sin(p.life * 31) * 0.3, Math.cos(p.life * 23) * 0.3);
-        dot(ctx, '#222', 0.16);
+        disc(ctx, '#222', 0.16);
         break;
       default:
         ctx.rotate(p.turn ?? 0);
@@ -428,20 +429,6 @@ function blob(ctx: Ctx, f: { x: number; y: number; r: number; color: string }) {
   ctx.fillStyle = f.color;
   ctx.beginPath();
   ctx.arc(f.x, f.y, f.r, 0, TAU);
-  ctx.fill();
-}
-
-function oval(ctx: Ctx, color: string, x: number, y: number, rx: number, ry: number) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.ellipse(x, y, rx, ry, 0, 0, TAU);
-  ctx.fill();
-}
-
-function dot(ctx: Ctx, color: string, r: number, x = 0, y = 0) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, TAU);
   ctx.fill();
 }
 

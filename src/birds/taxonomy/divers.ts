@@ -4,7 +4,7 @@
  * Bird.diveUnder() and each family adds what happens around it.
  */
 import { Bird, clamp, rand } from '../core/Bird';
-import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
+import type { BehaviorTable, DiveProfile, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
 
 /**
  * The run across the surface before a heavy swimmer lifts off. It only touches
@@ -82,7 +82,7 @@ export abstract class Gaviiformes extends Bird {
 }
 
 export abstract class Gaviidae extends Gaviiformes {
-  protected override diveDepth = 11;
+  static override diving: Partial<DiveProfile> = { depth: 11 };
   static override taxon: Taxon = {
     rank: 'family',
     name: 'Gaviidae',
@@ -126,7 +126,7 @@ export abstract class Gaviidae extends Gaviiformes {
     const wet = this.world.swimRange();
     if (!m || !wet || !this.flock?.on) return yield* this.peerDive();
     const [lo, hi] = [Math.max(wet[0] + 4, this.box?.x[0] ?? 0), Math.min(wet[1], this.box?.x[1] ?? 100)];
-    const rank = [...this.group].sort((a, b) => a.pos.x - b.pos.x).indexOf(this);
+    const rank = this.placeIn();
     // In three waves, every third bird along the row: one wave is down while the others look round and dip their heads,
     // so the birds under water are few enough each to have their own stretch of it.
     yield* this.peerDive(this.rowSpot(lo, hi, 0.9).x, rank);
@@ -216,7 +216,7 @@ export class CommonLoon extends Gavia {
 }
 
 export class PacificLoon extends Gavia {
-  protected override diveDepth = 9.5;
+  static override diving: Partial<DiveProfile> = { depth: 9.5 };
   static override taxon: Taxon = {
     rank: 'species',
     name: 'Gavia pacifica',
@@ -260,7 +260,7 @@ export class PacificLoon extends Gavia {
 }
 
 export class RedThroatedLoon extends Gavia {
-  protected override diveDepth = 7;
+  static override diving: Partial<DiveProfile> = { depth: 7 };
   static override taxon: Taxon = {
     rank: 'species',
     name: 'Gavia stellata',
@@ -353,7 +353,7 @@ export abstract class Podicipediformes extends Bird {
 }
 
 export abstract class Podicipedidae extends Podicipediformes {
-  protected override diveDepth = 5.5;
+  static override diving: Partial<DiveProfile> = { depth: 5.5 };
   static override taxon: Taxon = {
     rank: 'family',
     name: 'Podicipedidae',
@@ -468,7 +468,7 @@ export class HornedGrebe extends Podiceps {
 }
 
 export class RedNeckedGrebe extends Podiceps {
-  protected override diveDepth = 7;
+  static override diving: Partial<DiveProfile> = { depth: 7 };
   static override taxon: Taxon = {
     rank: 'species',
     name: 'Podiceps grisegena',
@@ -517,7 +517,7 @@ export class RedNeckedGrebe extends Podiceps {
 interface Rush { ready: number; birds: number; from: number; to: number }
 
 export abstract class Aechmophorus extends Podicipedidae {
-  protected override diveDepth = 8;
+  static override diving: Partial<DiveProfile> = { depth: 8 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Aechmophorus',
@@ -654,7 +654,7 @@ export class WesternGrebe extends Aechmophorus {
 }
 
 export abstract class Podilymbus extends Podicipedidae {
-  protected override diveDepth = 4;
+  static override diving: Partial<DiveProfile> = { depth: 4 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Podilymbus',
@@ -780,7 +780,7 @@ export abstract class Suliformes extends Bird {
 }
 
 export abstract class Phalacrocoracidae extends Suliformes {
-  protected override diveDepth = 7.5;
+  static override diving: Partial<DiveProfile> = { depth: 7.5 };
   static override taxon: Taxon = {
     rank: 'family',
     name: 'Phalacrocoracidae',
@@ -972,7 +972,7 @@ export class DoubleCrestedCormorant extends Nannopterum {
 }
 
 export abstract class Urile extends Phalacrocoracidae {
-  protected override diveDepth = 10;
+  static override diving: Partial<DiveProfile> = { depth: 10 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Urile',
@@ -999,7 +999,7 @@ export abstract class Urile extends Phalacrocoracidae {
 }
 
 export class PelagicCormorant extends Urile {
-  protected override diveDepth = 11;
+  static override diving: Partial<DiveProfile> = { depth: 11 };
   static override taxon: Taxon = {
     rank: 'species',
     name: 'Urile pelagicus',

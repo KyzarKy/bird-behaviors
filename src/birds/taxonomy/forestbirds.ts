@@ -3,9 +3,9 @@
  * kinglets, thrushes, waxwing and vireos. All are Passeriformes, so they share
  * the order's `sing`; each family below adds the way it moves through cover.
  */
-import { clamp, rand } from '../core/Bird';
+import { clamp, ON_WOOD, rand } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants, Vec } from '../core/traits';
-import type { Trunk } from '../core/World';
+import { topOf, type Trunk } from '../core/World';
 import { Passeriformes, RedBreastedNuthatch, Turdidae } from './passeriformes';
 
 /** Open-and-close the bill n times, the same gesture `sing` uses. */
@@ -608,22 +608,20 @@ export abstract class Thryomanes extends Troglodytidae {
   private *workLimb({ trunk, side }: { trunk: Trunk; side: 1 | -1 }): Script {
     const limb = this.world.habitat.limbs.find(([x1, , x2]) => Math.abs(x1 - trunk.x) < 1 && Math.sign(x2 - x1) === side);
     if (!limb) return;
-    const [x1, y1, x2, y2, w] = limb;
-    const on = (d: number): Vec => ({ x: x1 + side * d, y: y1 + ((y2 - y1) * d) / Math.abs(x2 - x1) + w / 2 });
+    const top = topOf(limb);
+    const on = (d: number): Vec => ({ x: limb[0] + side * d, y: top(limb[0] + side * d) });
     const start = trunk.width / 2 + this.size * 0.4;
     yield* this.flyTo(on(start));
-    const down = { pitch: -0.45, neck: -0.9, head: -1.3 };
-    const top = (x: number) => on(Math.abs(x - x1)).y;
-    yield* this.whackCatch(4, this.bentTo({ ...down, headTurn: 1 }, top));
+    yield* this.beatOnLimb(limb);
     yield* this.tossDown();
     yield* this.relax();
-    yield* this.wipeBill(6, this.bentTo(down, top));
+    yield* this.wipeBill(6, this.bentTo(ON_WOOD, top));
     yield* this.cockTail();
     yield* this.wait(0.3);
     for (let i = 1; i <= 4; i++) {
       yield* this.clamber(on(start + i * this.size * 0.22));
       if (i % 2 === 0) {
-        yield* this.poseTo(this.bentTo({ ...down, tailAngle: this.look.tailCock }, top, 0.4), 0.12);
+        yield* this.poseTo(this.bentTo({ ...ON_WOOD, tailAngle: this.look.tailCock }, top, 0.4), 0.12);
         yield* this.wait(0.25);
         yield* this.relax(0.12);
         yield* this.cockTail();

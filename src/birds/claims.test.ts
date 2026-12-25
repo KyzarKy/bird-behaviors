@@ -2778,12 +2778,16 @@ const CLAIMS: Claim[] = [
   // Landfowl bathe in dry, bare soil, never on the lawn.
   ...['California Quail', 'Chicken', 'Ruffed Grouse', 'Sooty Grouse', 'Ring-necked Pheasant'].map((species): Claim => ({
     species, scene: 'yard', behavior: 'dustBathe',
-    claim: 'Settles into a scrape on its belly and shuffles its wings to throw dust through the feathers',
+    claim: 'Settles into a scrape on its belly and shuffles its wings to throw dust through the feathers, then stands and shakes',
     check({ rows }) {
       const [soil] = HABITATS.yard.soil!;
       const down = rows.filter((r) => r.crouch > 0.95);
       expect(down.length / 30, 'on its belly').toBeGreaterThan(2);
       for (const r of down) expect(r.x > soil.from && r.x < soil.to, `on bare soil, x ${r.x}`).toBe(true);
+      expect(down[0].scrapes.some(([x, , deep]) => deep === 1 && Math.abs(x - down[0].x) < 1), 'into a scrape it has dug').toBe(true);
+      expect(Math.max(...down.map((r) => r.dust[0])), 'the dust flies').toBeGreaterThan(10);
+      const after = rows.filter((r) => r.t > down[down.length - 1].t && r.crouch < 0.05);
+      expect(after.filter((r, i) => i && r.shake > 0.15 && after[i - 1].shake <= 0.15).length, 'shakes').toBeGreaterThanOrEqual(4);
     },
   })),
   // California Quail (research/birds/odontophoridae.md: Williams 1903, Grinnell & Storer 1924, Audubon, All About Birds).

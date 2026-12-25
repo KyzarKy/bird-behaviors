@@ -6,7 +6,7 @@
  */
 import { Bird, clamp, rand } from '../core/Bird';
 import { type FoodKind, SEED_ROWS } from '../core/food';
-import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
+import type { BehaviorTable, DiveProfile, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
 import { SHELVE } from '../core/World';
 import { Anatidae, Branta, SPRING_CUE, TIGHT } from './waterfowl';
 import { Alcidae, Charadrius, Scolopacidae } from './shorebirds';
@@ -119,7 +119,7 @@ export class NorthernShoveler extends Spatula {
 // ================================================================== Bay ducks
 
 export abstract class Aythya extends Anatidae {
-  protected override diveDepth = 5.5;
+  static override diving: Partial<DiveProfile> = { depth: 5.5 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Aythya',
@@ -152,7 +152,7 @@ export abstract class Aythya extends Anatidae {
 }
 
 export class GreaterScaup extends Aythya {
-  protected override diveDepth = 7.5;
+  static override diving: Partial<DiveProfile> = { depth: 7.5 };
   static override taxon: Taxon = {
     rank: 'species',
     name: 'Aythya marila',
@@ -237,7 +237,7 @@ export class LesserScaup extends Aythya {
 }
 
 export class RingNeckedDuck extends Aythya {
-  protected override diveDepth = 4;
+  static override diving: Partial<DiveProfile> = { depth: 4 };
   static override taxon: Taxon = {
     rank: 'species',
     name: 'Aythya collaris',
@@ -295,7 +295,7 @@ export class RingNeckedDuck extends Aythya {
 
 export abstract class Oxyura extends Anatidae {
   // Two to ten feet of water in the field [DU-D]; here as far out as gives a flock of 15 the bottom it needs.
-  protected override diveDepth = 8.5;
+  static override diving: Partial<DiveProfile> = { depth: 8.5, strains: 1.6, surfacesClear: true, kicksTogether: true };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Oxyura',
@@ -331,9 +331,6 @@ export abstract class Oxyura extends Anatidae {
   // About 20 s in the field [ODA-D], shortened like every dive.
   protected override diveTime = 2.6;
   protected override runUp = 10;
-  protected override strains = 1.6;
-  protected override surfacesClear = true;
-  override kicksTogether = true;
 
   /** Each dive starts well short of the mud it ends in, so it goes down at a slant [AOP]. */
   override *forage(): Script {
@@ -342,7 +339,7 @@ export abstract class Oxyura extends Anatidae {
     for (let i = 0; i < this.diveCount; i++) {
       const [lo, hi] = this.mealRange() ?? this.world.swimRange()!;
       // The mud it can reach: out to where the bottom is as deep as it dives.
-      const end = Math.min(hi, this.world.habitat.water!.from + this.diveDepth / SHELVE);
+      const end = Math.min(hi, this.world.habitat.water!.from + this.diving.depth / SHELVE);
       const dir = this.pos.x > (lo + end) / 2 ? -1 : 1;
       if (!this.flock?.on) yield* this.moveOnGround(dir < 0 ? clamp(this.pos.x, lo + 7.4, end + 7) : clamp(this.pos.x, lo - 7, end - 7.4), 2);
       yield* this.diveUnder(this.diveTime, dir * 7.4);
@@ -376,7 +373,7 @@ export abstract class Oxyura extends Anatidae {
   }
 
   private *goUnder(start: number): Script {
-    const until = (t: number) => this.wait(Math.max(0, start + t - this.world.time));
+    const until = (t: number) => this.waitUntil(start + t);
     yield* this.toWater();
     if (this.pos.x < this.deepEnough + 4) yield* this.moveOnGround(this.inBoxX(this.deepEnough + 5), 2);
     const rest = this.restingPose();
@@ -413,18 +410,14 @@ export abstract class Oxyura extends Anatidae {
       return yield* his ? this.drumTo(mate.pos.x) : this.watch(mate);
     }
     // Alone, the other swims in from the edge of the scene, and off again when it is over.
-    const [mate] = this.company(1, [-Infinity, Infinity], [his ? 'female' : 'adult']) as this[];
-    this.others = (dt) => mate.update(dt);
-    mate.pos.x = OFF;
     const hers = his ? clamp(this.pos.x + near, 88, range[1]) : Math.min(this.pos.x, range[1] - near);
-    this.enlist(mate, his ? mate.swimAcross(hers, 0, 3.6) : mate.drumTo(hers, 3.6));
+    const [mate] = this.joinedBy(1, (b) => (his ? b.swimAcross(hers, 0, 3.6) : b.drumTo(hers, 3.6)), { variants: [his ? 'female' : 'adult'], swim: true });
     if (his) yield* this.drumTo(hers, 2.4, () => Math.abs(mate.pos.x - hers) < 0.1);
     else {
       yield* this.moveOnGround(hers);
       yield* this.watch(mate);
     }
-    this.enlist(mate, mate.swimAcross(OFF, 0, 3.6));
-    while (mate.pos.x < OFF - 0.1) yield* this.lookAround(0.5);
+    yield* this.partyLeaves(undefined, { swim: true });
   }
 
   /** Keeps her place until `drake` is done. */
@@ -481,9 +474,6 @@ export abstract class Oxyura extends Anatidae {
     yield* this.relax(0.4);
   }
 }
-
-/** Just out of view past the end of the water, where a visitor swims in from (bubbleDisplay). */
-const OFF = 108;
 
 /**
  * The hawk's two passes (slipAway): in off the water from past the edge of the scene, over the ducks, about over the shore
@@ -785,7 +775,7 @@ export abstract class Gruiformes extends Bird {
 }
 
 export abstract class Rallidae extends Gruiformes {
-  protected override diveDepth = 2.5;
+  static override diving: Partial<DiveProfile> = { depth: 2.5 };
   // Tipping up it goes all the way, stern high, as a dabbler does [AU, NPS].
   protected override reach = 1.4;
   static override taxon: Taxon = {
@@ -1539,7 +1529,7 @@ export class ParasiticJaeger extends Stercorarius {
 // ================================================================== Murrelets
 
 export abstract class Synthliboramphus extends Alcidae {
-  protected override diveDepth = 7.5;
+  static override diving: Partial<DiveProfile> = { depth: 7.5 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Synthliboramphus',
@@ -1601,7 +1591,7 @@ export abstract class Synthliboramphus extends Alcidae {
     for (const [k, at] of [8, 15, 22].entries()) {
       if (k === skip) continue;
       const when = start + at + (k === 1 ? rand(0, 0.3) : rand(-2.5, 2.5));
-      yield* this.wait(Math.max(0, when - this.world.time));
+      yield* this.waitUntil(when);
       yield* this.diveUnder(this.diveTime, this.surfaceBeside(), this.diveLeap);
       yield* this.moveOnGround(home, 1, true);
     }

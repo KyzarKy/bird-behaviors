@@ -696,12 +696,12 @@ export abstract class Columbidae extends Columbiformes {
       f.moveTo((seed.x[0] + seed.x[1]) / 2);
     }
     const n = f.birds.length;
-    const place = [...f.birds].sort((a, b) => a.pos.x - b.pos.x).indexOf(this);
+    const place = this.placeIn();
     // Every bird's room has moved before any sets off, and with it the seed it can reach.
     yield* this.wait(0.05 + this.stagger);
     this.feedOn('fallenSeed');
     const home = seed.x[0] + ((seed.x[1] - seed.x[0]) * place) / (n - 1);
-    this.depthTo = (place % 3) * this.size * 0.3;
+    this.depthTo = this.rowDepth(place);
     // Its stretch either side of home, clear of the next bird in its own row.
     const walk = Math.min(2.2, ((1.5 * (seed.x[1] - seed.x[0])) / (n - 1)) - MIN_GAP * this.size * 0.6);
     if (!this.onGround || Math.abs(home - this.pos.x) > 4) yield* this.flyOver({ x: home, y: 0 }, { ease: true });
@@ -1032,8 +1032,8 @@ export abstract class Columba extends Columbidae {
     const box = this.box?.x ?? land;
     let [lo, hi] = [Math.max(land[0], box[0]) + 3, Math.min(land[1], box[1]) - 3];
     if (brush && brush.x[1] > lo && brush.x[0] < hi) {
-      if (this.pos.x < (brush.x[0] + brush.x[1]) / 2 && brush.x[0] - lo > 3 * S) hi = brush.x[0] - S / 2;
-      else if (hi - brush.x[1] > 3 * S) lo = brush.x[1] + S / 2;
+      const here = this.pos.x < (brush.x[0] + brush.x[1]) / 2 && brush.x[0] - lo > 3 * S;
+      if (here || hi - brush.x[1] > 3 * S) [lo, hi] = this.clearOfBrush([lo, hi], 0.5, here ? -Infinity : Infinity);
     }
     const side = hi - this.pos.x > this.pos.x - lo ? 1 : -1;
     const step = Math.min(1.4 * S, (hi - lo - 1.5 * S) / 2);
@@ -1278,9 +1278,7 @@ export abstract class Zenaida extends Columbidae {
     let mate = near;
     if (!mate) {
       // In the open, not in under the shrub.
-      const brush = this.world.habitat.brush?.x;
-      const at = this.pos.x + this.inward * 18;
-      const spot = { x: this.world.clampLand(brush && at > brush[0] - 3 && at < brush[1] + 3 ? (this.inward > 0 ? brush[0] - 3 : brush[1] + 3) : at), y: 0 };
+      const spot = { x: this.world.clampLand(this.besideBrush(this.pos.x + this.inward * 18, 3 / this.size)), y: 0 };
       let here = false;
       [mate] = this.joinedBy(1, function* (b): Script {
         yield* b.flyTo(spot);

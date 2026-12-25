@@ -42,12 +42,17 @@ export abstract class Passeriformes extends Bird {
     yield* this.toPerch(this.songPerches);
     const rest = this.restingPose();
     yield* this.poseTo({ pitch: rest.pitch + 0.25, neck: 1.2, head: 0.45 }, 0.25);
-    for (let phrase = 0; phrase < this.songs; phrase++) {
-      this.say(`♪ ${this.ecology.song ?? this.ecology.call}`, 2.6);
-      yield* this.singNotes(6);
-      yield* this.wait(1);
-    }
+    yield* this.phrases(this.songs, 2.6, 1);
     yield* this.relax();
+  }
+
+  /** `n` songs from where it is, the words up for `seconds`, with a pause after each. */
+  protected *phrases(n: number, seconds: number, pause: number): Script {
+    for (let i = 0; i < n; i++) {
+      this.say(`♪ ${this.ecology.song ?? this.ecology.call}`, seconds);
+      yield* this.singNotes(6);
+      yield* this.wait(pause);
+    }
   }
 
   /** `n` notes of a song from a perch: the bill opens on each, the tail dipping with it. */

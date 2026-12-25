@@ -36,6 +36,10 @@ Generators let a sequence that plays out over several seconds read top to bottom
 
 The smallest one that works is the right one. A changed number is easier to read and test than a rewritten method.
 
+Diving has a table of its own, `diving`, merged down the lineage like `flight`: how deep, with feet or wings, how it surfaces.
+
+A food that is the same thing in another place (`lawnWorms`, `treeBugs`) names the one it `looksLike` in [food.ts](../src/birds/core/food.ts), and is drawn, peeks and moves like it.
+
 ## Declaring a behavior
 
 Each class lists its behaviors in a static table with a label and a field note. The table's type is derived from the class's own methods:

@@ -3,22 +3,22 @@
  * Expects a y-up context in stage units.
  * drawFoodBack goes under the bird. drawFoodFront goes over it: the cover that hides carrion.
  */
-import { FOODS, GALL_TOP, GRASS_DEPTH, REEF, reefTop, SEED_ROWS, STAND, STONES, WELL, type FoodKind } from '../birds/core/food';
+import { FOODS, GALL_TOP, GRASS_DEPTH, lookOf, REEF, reefTop, SEED_ROWS, STAND, STONES, WELL, type FoodKind } from '../birds/core/food';
+import { TAU } from '../birds/core/Bird';
 import { drawBigInsect } from './drawBird';
+import { disc, dot, oval } from './shapes';
 import { still } from './still';
 import { flockSpots, peekSpot, STAGE, type FoodPatch, type Peek, type World } from '../birds/core/World';
 
-const TAU = Math.PI * 2;
 type Ctx = CanvasRenderingContext2D;
 
 type Draw = (ctx: Ctx, f: FoodPatch, world: World) => void;
-const nothing: Draw = () => {};
 
 /**
  * How each food looks while it is on show. Keyed by every food, so a new one can't be forgotten.
  * Small animals that keep out of sight draw nothing here; they show in a peek, or as PREY while a bird hunts them.
  */
-const BACK: Record<FoodKind, Draw> = {
+const BACK: Partial<Record<FoodKind, Draw>> = {
   berries: (ctx, f) => units(ctx, f, (r) => disc(ctx, '#b3263a', 0.36 * r)),
   acorns: (ctx, f) => units(ctx, f, (r) => acorn(ctx, r)),
   // One a bird has taken a seed out of stays on the tree, its scales spread.
@@ -74,7 +74,6 @@ const BACK: Record<FoodKind, Draw> = {
   fallenSeed: seedRows,
   lawnSeed: seedRows,
   // The flowers themselves are the nectar.
-  nectar: nothing,
   grass(ctx, f, world) {
     // Dune grass on the beach. The yard's lawn is already grass.
     if (world.habitat.ground !== 'sand') return;
@@ -108,7 +107,6 @@ const BACK: Record<FoodKind, Draw> = {
     ctx.ellipse((f.site.x[0] + f.site.x[1]) / 2, 0, 1.4, 0.8, 0, 0, Math.PI);
     ctx.fill();
   },
-  skySwarm: (ctx, f, world) => BACK.swarm(ctx, f, world),
   swarm(ctx, f, world) {
     // The cloud fills the site exactly, so a bird hawking anywhere in the site is in the swarm.
     const mid = (f.site.x[0] + f.site.x[1]) / 2;
@@ -241,14 +239,6 @@ const BACK: Record<FoodKind, Draw> = {
     ctx.ellipse((f.site.x[0] + f.site.x[1]) / 2, 0, 1.6, 0.7, 0, 0, Math.PI);
     ctx.fill();
   },
-  worms: nothing,
-  lawnWorms: nothing,
-  grassBugs: nothing,
-  fieldBugs: nothing,
-  litterBugs: nothing,
-  barkBugs: nothing,
-  leafBugs: nothing,
-  treeBugs: nothing,
   stemBugs(ctx, f) {
     // The shaded back of the stand, and the cattail stalks a bird comes up to the top of.
     const [lo, hi] = STAND.x;
@@ -272,11 +262,8 @@ const BACK: Record<FoodKind, Draw> = {
       ctx.restore();
     }
   },
-  sandCritters: nothing,
-  minnows: nothing,
-  baitfish: nothing,
   // Dune grass on the beach; the yard's lawn is already grass.
-  voles: (ctx, f, world) => BACK.grass(ctx, f, world),
+  voles: (ctx, f, world) => BACK.grass!(ctx, f, world),
 };
 
 /** The rock of the reef (REEF, STONES), without the weed that sways on it or what lives there. */
@@ -327,9 +314,9 @@ function reefRock(ctx: Ctx, world: World) {
 }
 
 export function drawFoodBack(ctx: Ctx, world: World) {
-  for (const f of world.food) BACK[f.kind](ctx, f, world);
+  for (const f of world.food) (BACK[f.kind] ?? BACK[lookOf(f.kind)])?.(ctx, f, world);
   for (const q of [world.prey, ...world.chased]) {
-    const prey = q && PREY[q.kind];
+    const prey = q && PREY[lookOf(q.kind)];
     if (!q || !prey) continue;
     ctx.save();
     ctx.translate(q.x, q.y - (q.depth ?? 0));
@@ -340,7 +327,7 @@ export function drawFoodBack(ctx: Ctx, world: World) {
     ctx.restore();
   }
   const p = world.peek;
-  const draw = p && PEEKS[p.kind];
+  const draw = p && PEEKS[lookOf(p.kind)];
   if (p && draw) {
     const t = p.t / p.seconds;
     ctx.save();
@@ -448,9 +435,6 @@ export const PEEKS: Partial<Record<FoodKind, PeekDraw>> = {
     ctx.quadraticCurveTo(0.25 * e, 0.5 * e, -0.1, 1.1 * e);
     ctx.stroke();
   },
-  lawnWorms(ctx, p, t, world) {
-    PEEKS.worms!(ctx, p, t, world);
-  },
   grassBugs(ctx, p, t, world) {
     // A grasshopper hops out of the grass and lands again.
     const s = peekSpot(p, world.habitat);
@@ -462,9 +446,6 @@ export const PEEKS: Partial<Record<FoodKind, PeekDraw>> = {
     big(ctx, peekSpot(p, world.habitat).x, 0.12);
     ctx.scale(t < 0.5 ? 1 : -1, 1);
     beetle(ctx, t);
-  },
-  fieldBugs(ctx, p, t, world) {
-    PEEKS.litterBugs!(ctx, p, t, world);
   },
   barkBugs(ctx, p, t, world) {
     // An ant climbs the trunk where the food is.
@@ -479,8 +460,6 @@ export const PEEKS: Partial<Record<FoodKind, PeekDraw>> = {
     big(ctx, s.x, s.y);
     caterpillar(ctx, t);
   },
-  treeBugs: (ctx, p, t, world) => PEEKS.leafBugs!(ctx, p, t, world),
-  stemBugs: (ctx, p, t, world) => PEEKS.leafBugs!(ctx, p, t, world),
   ants(ctx, p, t) {
     // A file of ants out of the hill, or along the log.
     for (let i = 0; i < 5; i++) {
@@ -553,9 +532,6 @@ export const PREY: Partial<Record<FoodKind, PreyDraw>> = {
     ctx.quadraticCurveTo(0.3 + sway, 0.4, sway, 0.8);
     ctx.stroke();
   },
-  lawnWorms(ctx, time, ...rest) {
-    PREY.worms!(ctx, time, ...rest);
-  },
   grassBugs(ctx, time) {
     ctx.translate(0, 0.15);
     ctx.scale(2, 2);
@@ -565,9 +541,6 @@ export const PREY: Partial<Record<FoodKind, PreyDraw>> = {
     ctx.translate(Math.sin(time * 2) * 0.3, 0.12);
     ctx.scale(2, 2);
     beetle(ctx, time);
-  },
-  fieldBugs(ctx, time, ...rest) {
-    PREY.litterBugs!(ctx, time, ...rest);
   },
   barkBugs(ctx, time) {
     ctx.translate(0, Math.sin(time) * 0.3);
@@ -579,8 +552,6 @@ export const PREY: Partial<Record<FoodKind, PreyDraw>> = {
     ctx.scale(2, 2);
     caterpillar(ctx, time * 0.2);
   },
-  treeBugs: (ctx, time, world) => PREY.leafBugs!(ctx, time, world),
-  stemBugs: (ctx, time, world) => PREY.leafBugs!(ctx, time, world),
   ants(ctx, time) {
     ctx.translate(Math.sin(time * 2) * 0.4, 0.12);
     ctx.scale(2, 2);
@@ -598,7 +569,6 @@ export const PREY: Partial<Record<FoodKind, PreyDraw>> = {
     ctx.fillStyle = '#2b2724';
     dot(ctx, 0, 0, 0.18);
   },
-  skySwarm: (ctx, time, world) => PREY.swarm!(ctx, time, world),
   sandCritters(ctx, time) {
     ctx.translate(Math.sin(time * 1.5) * 0.4, 0);
     ctx.scale(2, 2);
@@ -748,13 +718,6 @@ function acorn(ctx: Ctx, r: number) {
   ctx.fill();
 }
 
-function disc(ctx: Ctx, color: string, r: number, x = 0, y = 0) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, TAU);
-  ctx.fill();
-}
-
 /** A hanging cone: rows of scales, overlapping down it; with `open`, pried apart, the dark gaps showing. */
 function cone(ctx: Ctx, x: number, y: number, open = false) {
   oval(ctx, open ? '#3d2717' : '#7a5532', 0.42, 0.85, x, y);
@@ -771,19 +734,6 @@ function cone(ctx: Ctx, x: number, y: number, open = false) {
       ctx.fill();
     }
   }
-}
-
-function oval(ctx: Ctx, color: string, rx: number, ry: number, x = 0, y = 0) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.ellipse(x, y, rx, ry, 0, 0, TAU);
-  ctx.fill();
-}
-
-function dot(ctx: Ctx, x: number, y: number, r: number) {
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, TAU);
-  ctx.fill();
 }
 
 function line(ctx: Ctx, x1: number, y1: number, x2: number, y2: number) {

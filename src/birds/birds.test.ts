@@ -4,7 +4,7 @@ import { seededRandom } from './core/seed';
 import { behaviorsOf, buildTree, lineage, resolveTraits, traitSources, variantsOf, type BirdClass } from './core/reflect';
 import { DEEP, HABITATS, STAGE, World, peekSpot } from './core/World';
 import { FLOCK_CAP, FRAME, Flock, JUVENILE_SCALE } from './core/Flock';
-import { EXTRAS, FOOD_SITES, FOODS, eatsIn, foodsIn, type FoodKind } from './core/food';
+import { EXTRAS, FOOD_SITES, FOODS, eatsIn, foodsIn, lookOf, type FoodKind } from './core/food';
 import { drawFoodBack, PEEKS, PREY } from '../render/drawFood';
 import type { BehaviorSpec, BehaviorTable, Ecology, HabitatId, Script } from './core/traits';
 import { inScene } from '../ui/season';
@@ -963,14 +963,14 @@ describe('food in the scene', () => {
 
   it('draws a peek for each small animal that keeps out of sight, and for nothing else', () => {
     const hidden = (Object.keys(FOODS) as FoodKind[]).filter((k) => FOODS[k].hidden).sort();
-    expect(Object.keys(PEEKS).sort()).toEqual(hidden);
+    expect(Object.keys(PEEKS).sort()).toEqual([...new Set(hidden.map(lookOf))].sort());
   });
 
   it('draws the animal a bird hunts for every food that is not already in view', () => {
     const hidden = (Object.keys(FOODS) as FoodKind[]).filter((k) => FOODS[k].hidden);
     // And what is picked out of a flock or a swarm on the wing.
     const onWing = (Object.keys(FOODS) as FoodKind[]).filter((k) => FOODS[k].onWing);
-    expect(Object.keys(PREY).sort()).toEqual([...new Set([...hidden, ...onWing, 'flock'])].sort());
+    expect(Object.keys(PREY).sort()).toEqual([...new Set([...hidden, ...onWing, 'flock' as const].map(lookOf))].sort());
   });
 
   // A bird feeds alone unless the behavior cannot happen without another bird: a waxwing hands its berry to a
@@ -1205,7 +1205,7 @@ describe('food in the scene', () => {
         marks = 0;
         drawFoodBack(ctx, world);
         const shown = marks > 0 || (kind === 'nectar' && HABITATS[id].perches.some((q) => q.kind === 'flower')) || (kind === 'grass' && HABITATS[id].ground === 'grass');
-        expect(shown || (!!FOODS[kind].hidden && !!PEEKS[kind]), `${kind} in the ${id}`).toBe(true);
+        expect(shown || (!!FOODS[kind].hidden && !!PEEKS[lookOf(kind)]), `${kind} in the ${id}`).toBe(true);
       }
     }
   });
@@ -1411,7 +1411,7 @@ describe('food in the scene', () => {
         for (const b of feeding) {
           const bird = make(cls, 'beach');
           if (bird.missing(b.key)) continue;
-          const limit = (bird as unknown as { diveDepth: number }).diveDepth;
+          const limit = bird.diving.depth;
           bird.update(1 / 60);
           bird.perform(b.key);
           let deepest = 0;

@@ -1,4 +1,4 @@
-import { EXTRAS, firTufts, FOOD_SITES, FOODS, LEDGE, type FoodKind, type FoodSite, type Piece } from './food';
+import { EXTRAS, firTufts, FOOD_SITES, FOODS, LEDGE, lookOf, type FoodKind, type FoodSite, type Piece } from './food';
 import type { Bird } from './Bird';
 import { recorder } from './record';
 import type { HabitatId, Item, PerchKind, Vec } from './traits';
@@ -56,6 +56,10 @@ export interface Habitat {
   /** The crotches of the forks in the same twig, where it wedges prey: one up at its top, one low down. */
   forks?: Vec[];
 }
+
+export type Limb = Habitat['limbs'][number];
+/** Height of the top of a limb at x. */
+export const topOf = ([x1, y1, x2, y2, w]: Limb) => (x: number) => y1 + ((y2 - y1) * (x - x1)) / (x2 - x1) + w / 2;
 
 const DEBRIS = ['dust', 'splash', 'chip', 'leaf'] as const;
 const isDebris = (k: string): boolean => (DEBRIS as readonly string[]).includes(k);
@@ -126,18 +130,15 @@ export interface Peek extends Vec {
  */
 export function peekSpot(p: Peek, habitat: Habitat): Vec {
   const t = p.t / p.seconds;
-  switch (p.kind) {
+  switch (lookOf(p.kind)) {
     case 'grassBugs':
       return { x: p.x + 2.4 * t, y: p.y + 1.6 * Math.sin(Math.PI * Math.min(1, t * 1.5)) };
     case 'litterBugs':
-    case 'fieldBugs':
       return { x: p.x + 1.6 * Math.sin(Math.PI * t), y: p.y };
     case 'barkBugs':
       // From one of its places in the bark (see `World.place`), a little way up the trunk.
       return { x: p.x + 0.3, y: p.y + 1.5 * t };
     case 'leafBugs':
-    case 'treeBugs':
-    case 'stemBugs':
       return { x: p.x - 0.4 + 0.6 * t, y: p.y };
     case 'sandCritters':
       return { x: p.x + 2 * t, y: p.y };

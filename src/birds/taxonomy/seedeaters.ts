@@ -14,7 +14,6 @@ import { STAGE } from '../core/World';
 import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
 import { Passerellidae, Passeriformes } from './passeriformes';
 
-const TAU = Math.PI * 2;
 
 // ============================================================ Passerellidae
 
@@ -611,9 +610,8 @@ export class HouseFinch extends Haemorhous {
     const seats: Vec[] = [];
     for (const u of [...weeds.units].sort((a, b) => a.x - b.x)) if (!seats.length || u.x - seats[seats.length - 1].x > size * 0.65) seats.push(u);
     const near = [...f.birds].sort((a, b) => Math.hypot(a.pos.x - mid, a.pos.y - weeds.y) - Math.hypot(b.pos.x - mid, b.pos.y - weeds.y));
-    const byX = (birds: Bird[]) => birds.sort((a, b) => a.pos.x - b.pos.x).indexOf(this);
-    const up = byX(near.slice(0, seats.length));
-    const down = byX(near.slice(seats.length));
+    const up = this.placeIn(near.slice(0, seats.length));
+    const down = this.placeIn(near.slice(seats.length));
     // On the grass, short of the shrub.
     this.feedOn('lawnSeed');
     const [lo, end] = [weeds.x[0], weeds.x[1] - size * 0.3];
@@ -621,7 +619,7 @@ export class HouseFinch extends Haemorhous {
     const step = clamp((end - lo) / n, MIN_GAP * size, size * 0.7);
     const home = clamp(mid - (step * n) / 2, lo, Math.max(lo, end - step * n)) + down * step;
     this.claim = up >= 0 ? { ...seats[up] } : { x: home, y: 0 };
-    if (down >= 0) this.depthTo = (down % 3) * size * 0.3;
+    if (down >= 0) this.depthTo = this.rowDepth(down, size);
     yield* this.wait(this.stagger * 2.2);
     if (f.station(this).rank < 2) this.say(this.ecology.call, 1.2);
     if (up >= 0) {
@@ -912,7 +910,7 @@ export abstract class Loxia extends Fringillidae {
     const mine = this.roomAt(cone, feet, hang);
     const far = (a: Vec, b: Vec) => Math.hypot(a.x - b.x, a.y - b.y) / this.size;
     return this.group.every((b) => {
-      if (b === this || !(b instanceof Loxia) || !b.room) return true;
+      if (b === this || !b.room) return true;
       return far(mine.body, b.room.body) >= gap && far(mine.mid, b.room.mid) >= gap * 0.7;
     });
   }
@@ -1635,59 +1633,6 @@ export abstract class Passeridae extends Passeriformes {
     yield* this.lookAround(1.5);
     yield* this.partyLeaves();
     yield* this.relax();
-  }
-
-  /** One bird's dust bath at `x` (research/birds/passeridae.md: OMW-D, NWF, SPI, DUST). */
-  private *bathe(x: number): Script {
-    const p = this.pose;
-    const w = this.world;
-    const rest = this.restingPose();
-    if (this.onGround && Math.abs(x - this.pos.x) < 12) yield* this.moveOnGround(x, 1, true);
-    else yield* this.flyTo({ x, y: 0 });
-    // Digs with its feet, the earth flying out behind.
-    const hollow = w.scrape(this.pos.x, this.size * 0.9, this.depth);
-    for (let i = 0; i < 8; i++) {
-      const foot = i % 2 ? 'kickNear' : 'kickFar';
-      yield* this.poseTo({ [foot]: -0.4, pitch: -0.15, crouch: 0.25 }, 0.06);
-      yield* this.poseTo({ [foot]: 0.9 }, 0.08);
-      w.burst('dust', this.pos.x - p.facing * this.size * 0.25, 0.1, 3, -0.5 * p.facing, { speed: 0.8 });
-      hollow.deep = (i + 1) / 8;
-      yield* this.poseTo({ [foot]: 0 }, 0.06);
-    }
-    // Belly down, tail and flight feathers fanned.
-    yield* this.poseTo({ crouch: 1, pitch: -0.05, tailFan: 1, puff: 0.5 }, 0.25);
-    p.wings = 'open';
-    const x0 = this.pos.x;
-    for (let bout = 0; bout < 4; bout++) {
-      const flicks = 1 + rand(0, 0.3);
-      for (let t = 0, puff = 0; t < flicks; ) {
-        const dt = yield;
-        t += dt;
-        // Wings scoop low and flick up over the back, the body rolling and wriggling with them; the head goes down into the dust.
-        p.flap = -0.1 + 0.7 * Math.sin(t * TAU * 4.5);
-        p.roll = 0.45 * Math.sin(t * TAU * 2.2);
-        p.pitch = -0.05 + 0.2 * Math.sin(t * TAU * 1.5);
-        p.neck = bout % 2 ? 0.1 : 0.7;
-        p.head = bout % 2 ? -0.7 : 0;
-        this.pos.x = x0 + 0.06 * this.size * Math.sin(t * TAU * 2.2);
-        if ((puff -= dt) < 0) {
-          puff = 0.07;
-          w.burst('dust', this.pos.x - p.facing * rand(-0.1, 0.4) * this.size, 0.3, 3, -0.15 * p.facing, { speed: 1.25, r: rand(0.15, 0.4) });
-        }
-      }
-      yield* this.poseTo({ flap: -0.35, roll: 0, pitch: -0.05 }, 0.08);
-      yield* this.wait(rand(0.1, 0.35));
-    }
-    // Up on its feet, and shakes like a wet dog.
-    p.wings = 'folded';
-    yield* this.poseTo({ crouch: 0, pitch: rest.pitch, neck: rest.neck, head: 0, puff: 1, flap: 0, tailFan: 0.4 }, 0.25);
-    let puff = 0;
-    yield* this.alongside(this.shakeOut(), (dt) => {
-      if (!p.sweep || (puff -= dt) > 0) return;
-      puff = 0.05;
-      w.burst('dust', this.pos.x + rand(-0.35, 0.35) * this.size, this.size * rand(0.3, 0.6), 5, 0, { speed: 1.5, r: rand(0.15, 0.4) });
-    });
-    this.pos.x = x0;
   }
 
   /** Hops off to one side of its hollow, which stays behind it. */

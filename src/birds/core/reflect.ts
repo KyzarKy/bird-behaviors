@@ -15,7 +15,7 @@ export type BirdClass = (abstract new (world: World) => Bird) & TaxonStatics;
 /** A leaf class that can be instantiated. */
 export type SpeciesClass = (new (world: World, stock?: boolean, variant?: Variant) => Bird) & TaxonStatics;
 
-export type TraitKey = 'flight' | 'ecology' | 'look';
+export type TraitKey = 'flight' | 'ecology' | 'diving' | 'look';
 
 /** Bird first, the class itself last. */
 export function lineage(cls: BirdClass): BirdClass[] {

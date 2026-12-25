@@ -5,7 +5,7 @@
  */
 import { clamp, rand, type Bird } from '../core/Bird';
 import { WAVE } from '../core/World';
-import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
+import type { BehaviorTable, DiveProfile, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
 import { Charadriiformes, Laridae, Larus } from './waterside';
 
 /** x where the water begins, or the end of the sand on a beach with no water. */
@@ -146,10 +146,8 @@ export abstract class Charadrius extends Charadriidae {
   *brokenWing(): Script {
     const away = this.inward;
     // Open ground on this side of any brush, with room for the three runs ahead of the nest.
-    const { land, brush } = this.world.habitat;
-    let [lo, hi] = this.box?.x ?? land;
-    if (brush && this.pos.x < (brush.x[0] + brush.x[1]) / 2) hi = Math.min(hi, brush.x[0] - this.size * 0.6);
-    else if (brush) lo = Math.max(lo, brush.x[1] + this.size * 0.6);
+    const { land } = this.world.habitat;
+    let [lo, hi] = this.clearOfBrush(this.box?.x ?? land, 0.6);
     [lo, hi] = [Math.max(lo, land[0]), Math.min(hi, land[1])];
     const run = Math.min(this.size * 2, (hi - lo - 4) / 3);
     const nest = away > 0 ? clamp(this.pos.x, lo + 2, hi - 3 * run - 2) : clamp(this.pos.x, lo + 3 * run + 2, hi - 2);
@@ -1535,7 +1533,7 @@ export class CaspianTern extends Hydroprogne {
 // ================================================================== Alcidae
 
 export abstract class Alcidae extends Charadriiformes {
-  protected override diveDepth = 8;
+  static override diving: Partial<DiveProfile> = { depth: 8 };
   static override taxon: Taxon = {
     rank: 'family',
     name: 'Alcidae',
@@ -1613,7 +1611,7 @@ export abstract class Alcidae extends Charadriiformes {
 }
 
 export abstract class Cepphus extends Alcidae {
-  protected override diveDepth = 9;
+  static override diving: Partial<DiveProfile> = { depth: 9, stroke: 'both', surfaceReach: 10 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Cepphus',
@@ -1626,8 +1624,6 @@ export abstract class Cepphus extends Alcidae {
   protected override diveTime = 6;
   protected override diveReach = 12;
   protected override dives = 2;
-  protected override underwaterStroke = 'both' as const;
-  protected override surfaceReach = 10;
   protected override peerSwim = true;
 
   static override behaviors: BehaviorTable<Cepphus> = {
@@ -1762,7 +1758,7 @@ export class PigeonGuillemot extends Cepphus {
 }
 
 export abstract class Cerorhinca extends Alcidae {
-  protected override diveDepth = 10;
+  static override diving: Partial<DiveProfile> = { depth: 10 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Cerorhinca',
@@ -1829,7 +1825,7 @@ export class RhinocerosAuklet extends Cerorhinca {
 }
 
 export abstract class Brachyramphus extends Alcidae {
-  protected override diveDepth = 7;
+  static override diving: Partial<DiveProfile> = { depth: 7 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Brachyramphus',
@@ -1894,7 +1890,7 @@ export class MarbledMurrelet extends Brachyramphus {
 }
 
 export abstract class Uria extends Alcidae {
-  protected override diveDepth = 11;
+  static override diving: Partial<DiveProfile> = { depth: 11 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Uria',

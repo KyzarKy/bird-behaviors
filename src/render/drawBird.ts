@@ -4,10 +4,9 @@
  *
  * Expects a y-up context scaled to stage units.
  */
-import { clamp, type Bird, wingReach } from '../birds/core/Bird';
+import { clamp, TAU, type Bird, wingReach } from '../birds/core/Bird';
 import { HELD_FISH, type Item, type Look } from '../birds/core/traits';
 
-const TAU = Math.PI * 2;
 const OUTLINE = 'rgba(0,0,0,0.35)';
 
 type Ctx = CanvasRenderingContext2D;
@@ -564,13 +563,19 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
       ctx.translate(-down - len * 0.45 * p.swallow, 0);
       ctx.rotate(Math.PI / 2);
     }
-    // Held by the middle, a little in from the tip of the bill, instead of by the end.
-    if (p.carryGrip) ctx.translate(-len * 0.2 * p.carryGrip, 0);
-    if (p.carryTurn) ctx.rotate(p.carryTurn);
-    if (p.carryGrip) ctx.translate(0, bird.size * 0.135 * p.carryGrip);
-    if (k.bigInsects && p.carry === 'insect') drawBigInsect(ctx, bird.size);
-    else drawItem(ctx, p.carry, bird.size * (k.itemScale ?? 1) * (p.carry === 'fish' ? k.catchSize ?? 1 : 1));
+    drawHeld(ctx, bird, p.carry, len);
   }
+}
+
+/** What the bill, `len` long, holds: the context is at its tip and turned as the head is. */
+function drawHeld(ctx: Ctx, bird: Bird, item: Item, len: number) {
+  const { pose: p, look: k } = bird;
+  // Held by the middle, a little in from the tip of the bill, instead of by the end.
+  if (p.carryGrip) ctx.translate(-len * 0.2 * p.carryGrip, 0);
+  if (p.carryTurn) ctx.rotate(p.carryTurn);
+  if (p.carryGrip) ctx.translate(0, bird.size * 0.135 * p.carryGrip);
+  if (k.bigInsects && item === 'insect') drawBigInsect(ctx, bird.size);
+  else drawItem(ctx, item, bird.size * (k.itemScale ?? 1) * (item === 'fish' ? k.catchSize ?? 1 : 1));
 }
 
 /**
@@ -954,7 +959,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.lineCap = 'round';
     for (const side of [-1, 1]) {
       // Together, one foot just shows past the other.
-      const swing = (bird.kicksTogether ? 1 : side) * p.stride * 0.6 - 0.55 + (bird.kicksTogether ? 0.12 * side : 0);
+      const swing = (bird.diving.kicksTogether ? 1 : side) * p.stride * 0.6 - 0.55 + (bird.diving.kicksTogether ? 0.12 * side : 0);
       const hx0 = -a * 0.7;
       const hy0 = -b * 0.45;
       const fx = hx0 - Math.cos(swing) * L * 0.23;
@@ -1113,14 +1118,14 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   ctx.restore();
   if (p.headTurn && p.carry && !p.carryInFeet && !p.underfoot) {
     // Swung round with a turned head, the catch goes over with the bill but isn't foreshortened with it.
-    const [tip, turned] = [hr * 0.75 + k.beakLength * hr * 2 * 0.9, Math.cos(p.headTurn)];
+    const len = k.beakLength * hr * 2;
+    const [tip, turned] = [hr * 0.75 + len * 0.9, Math.cos(p.headTurn)];
     ctx.save();
     ctx.translate(hx, hy);
     ctx.rotate(-p.pitch);
     ctx.translate(tip * Math.cos(p.head) * turned, tip * Math.sin(p.head));
     ctx.rotate(p.head);
-    if (k.bigInsects && p.carry === 'insect') drawBigInsect(ctx, L);
-    else drawItem(ctx, p.carry, L * (k.itemScale ?? 1));
+    drawHeld(ctx, bird, p.carry, len);
     ctx.restore();
   }
 

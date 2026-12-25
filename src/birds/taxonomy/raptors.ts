@@ -326,7 +326,7 @@ export abstract class Accipiter extends Accipitridae {
       // They all go up as it comes over the shrub. Where the feet meet the one it is after, and where that one is by then.
       this.startlePrey();
       const strike = { feet: 2, pitch: 0.1, neck: 0.25 };
-      const tip = this.billWith({ ...strike, roll: 0, rotation: 0, facing: dir }, { x: 0, y: 0 }, false, true);
+      const tip = this.feetIn(strike, dir);
       const meet = { x: far + dir * 2.7, y: height + 1.5 };
       const mark = { x: meet.x - tip.x, y: meet.y - tip.y };
       const miss = i < misses;
@@ -1084,16 +1084,6 @@ export abstract class Strigiformes extends Bird {
 
   /** The perches it hunts from, if some serve better than the rest of those it uses. */
   protected huntsFrom: PerchKind[] = this.ecology.perches;
-
-  /** To the nearest free perch of `kinds` that is `ok`, or stays on one; any perch where none is. */
-  protected *toPerchWhere(ok: (q: Vec) => boolean, kinds = this.ecology.perches): Script {
-    const off = (q: Vec) => Math.hypot(q.x - this.pos.x, q.y - this.pos.y);
-    const good = this.world.habitat.perches.filter((q) => kinds.includes(q.kind) && this.inBox(q) && this.clearOf(q) && ok(q)).sort((a, b) => off(a) - off(b));
-    if (!good.length) return yield* this.toPerch();
-    if (!this.airborne && off(good[0]) < 0.5) return;
-    this.claim = good[0];
-    yield* this.flyOver(good[0]);
-  }
 
   *pounce(): Script {
     // A perch with voles far enough out for a slanting glide down to them.
