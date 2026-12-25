@@ -2,7 +2,7 @@
  * Draws a Habitat from its data. Expects a y-up context scaled to stage units.
  * drawBackdrop goes under the bird, drawForeground over it.
  */
-import { STAGE, WAVE, type HangingNest, type World } from '../birds/core/World';
+import { BOUGH_BEND, STAGE, WAVE, type Bough, type HangingNest, type World } from '../birds/core/World';
 import { reefTop } from '../birds/core/food';
 import { drawItem } from './drawBird';
 import { still } from './still';
@@ -77,13 +77,6 @@ export function drawBackdrop(ctx: Ctx, world: World) {
     ctx.stroke();
   }
   for (const n of world.nests) hangingNest(ctx, n, world.time);
-  for (const f of h.foliage) if (f.front) blob(ctx, f);
-  for (const { from, to, y, color } of h.tufts ?? []) {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.ellipse((from + to) / 2, y - 0.12, (to - from) / 2 + 1.2, 0.62, 0, 0, TAU);
-    ctx.fill();
-  }
   for (const [x1, y1, x2, y2, w] of h.twigs ?? []) {
     ctx.lineWidth = w;
     ctx.beginPath();
@@ -91,6 +84,8 @@ export function drawBackdrop(ctx: Ctx, world: World) {
     ctx.lineTo(x2, y2);
     ctx.stroke();
   }
+  for (const f of h.foliage) if (f.front && !h.boughs) blob(ctx, f);
+  for (const b of h.boughs ?? []) bough(ctx, b);
 
   if (h.thorn) {
     // A bare twig up out of the shrub, its longest thorn pointing back over the leaves.
@@ -428,6 +423,24 @@ function blob(ctx: Ctx, f: { x: number; y: number; r: number; color: string }) {
   ctx.fillStyle = f.color;
   ctx.beginPath();
   ctx.arc(f.x, f.y, f.r, 0, TAU);
+  ctx.fill();
+}
+
+/** One layer of a conifer's crown (Habitat.boughs): sides sweeping out to its tips, and a lower edge of tips hanging in a shallow curve. */
+function bough(ctx: Ctx, { x, top, shoulder, y, half, tips, color }: Bough) {
+  const tip = (k: number) => ({ x: x + half * k, y: y - 1.3 * (1 - k * k) });
+  const out = shoulder + (half - shoulder) * BOUGH_BEND.out, up = y + (top - y) * BOUGH_BEND.up;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x - shoulder, top);
+  ctx.quadraticCurveTo(x - out, up, x - half, y);
+  for (let i = 1; i < tips; i++) {
+    const a = tip(-1 + (2 * (i - 1)) / (tips - 1)), b = tip(-1 + (2 * i) / (tips - 1));
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + 1.1 };
+    ctx.quadraticCurveTo((a.x + mid.x) / 2, a.y + 0.2, mid.x, mid.y);
+    ctx.quadraticCurveTo((b.x + mid.x) / 2, b.y + 0.2, b.x, b.y);
+  }
+  ctx.quadraticCurveTo(x + out, up, x + shoulder, top);
   ctx.fill();
 }
 
