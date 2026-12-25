@@ -102,7 +102,10 @@ export const FOODS: Record<FoodKind, FoodSpec> = {
   carrion: { item: null },
 };
 
-/** The twig each cone hangs from: how far above the cone's middle, and how far it runs to either side. Birds at the cone stand on it or hang from it. */
+/**
+ * The twig each cone hangs from: how far above the cone's middle, and how far it runs to either side. Birds at the cone
+ * stand on it or hang from it. It is in among the leaves, and a tip that reaches out of the crown has a tuft of them (firTufts).
+ */
 export const CONE_TWIG = { up: 0.9, half: 3 };
 
 /** How far a goldenrod stalk rises above its gall (`galls`: drawn in drawFood, perched on by the Downy). */
@@ -218,6 +221,24 @@ export const WELL = { w: 0.24, h: 0.14 };
 const SHRUB: [number, number, number][] = [[46, 3.6, 4], [50.5, 4.6, 4.6], [54, 3.2, 3.4]];
 const OAK: [number, number, number][] = [[86, 31, 8], [78, 27, 6], [94, 29, 6], [86, 37, 6]];
 const FIR: [number, number, number][] = [[12, 32.5, 5.4], [11.5, 26, 7], [12.5, 18.5, 8.2]];
+const FIR_TOP: [number, number, number] = [12, 38, 3.6];
+
+/**
+ * The tufts of leaves at the ends of the cones' twigs (CONE_TWIG) that reach out past the round of the fir's crown, so a
+ * bird with its feet there is in the leaves: x range and height of each, and which part of the crown it grows from.
+ */
+export function firTufts(): { from: number; to: number; y: number; of: number }[] {
+  return FOOD_SITES.yard.cones!.units!.flatMap((cone) => {
+    const y = cone.y + CONE_TWIG.up;
+    // How far each part of the crown reaches to either side at that height.
+    const parts = [...FIR, FIR_TOP].map(([cx, cy, r], of) => ({ of, cx, wide: Math.sqrt(Math.max(0, r * r - (y - cy) ** 2)) })).filter((p) => p.wide);
+    return ([-1, 1] as const).flatMap((side) => {
+      const out = parts.reduce((a, b) => ((b.cx + side * b.wide) * side > (a.cx + side * a.wide) * side ? b : a));
+      const edge = out.cx + side * out.wide, tip = cone.x + side * CONE_TWIG.half;
+      return (tip - edge) * side > 0 ? [{ from: Math.min(edge, tip), to: Math.max(edge, tip), y, of: out.of }] : [];
+    });
+  });
+}
 
 const REEF_ITEMS: Item[] = ['mussel', 'snail', 'crab'];
 
@@ -240,7 +261,7 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     },
     // The spots after the first nine fill the crown to its top, a cone each and more for a crossbill flock (worked out
     // without the random numbers, so the layout of everything after is kept).
-    cones: { x: [5, 21], y: 22, units: fillCrown(inCrowns(9, FIR), [...FIR, [12, 38, 3.6]]) },
+    cones: { x: [5, 21], y: 22, units: fillCrown(inCrowns(9, FIR), [...FIR, FIR_TOP]) },
     // A sapsucker's wells on the oak: horizontal rows across the trunk, stacked tightly, row above row, in a patch about
     // the bird's body size (research/birds/picidae.md: BirdWeb, Audubon, ML 417418551).
     sap: { x: [85, 87], y: 8, units: [6.6, 7.2, 7.8, 8.4, 9, 9.6].flatMap((y) => SAP_ROW.map((x) => ({ x, y }))) },
@@ -276,7 +297,7 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
       units: [[70.6, 16.5], [71.9, 17], [74.4, 20.6], [75.8, 21.2], [96.6, 20.3], [97.8, 19.5], [79, 21.6], [92.5, 23.6], [45.2, 3.6], [46.5, 5.4], [50.5, 6.8], [54, 4.4]].map(([x, y]) => ({ x, y })),
     },
     // Through whole trees, for a flock working from one to the next (chickadees; research/birds/paridae.md): on the fir at
-    // the tips of its needles, mostly down its open side, where a bird hanging there shows; under the bark of the snag's
+    // the edge of its crown, mostly down its open side, where a bird hanging there shows; under the bark of the snag's
     // limb; and on the oak under its low limbs and through its crown. A food of its own, so the birds that take leafBugs
     // keep to the low limbs and the shrub.
     treeBugs: {

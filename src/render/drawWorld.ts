@@ -78,6 +78,12 @@ export function drawBackdrop(ctx: Ctx, world: World) {
   }
   for (const n of world.nests) hangingNest(ctx, n, world.time);
   for (const f of h.foliage) if (f.front) blob(ctx, f);
+  for (const { from, to, y, color } of h.tufts ?? []) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse((from + to) / 2, y - 0.12, (to - from) / 2 + 1.2, 0.62, 0, 0, TAU);
+    ctx.fill();
+  }
   for (const [x1, y1, x2, y2, w] of h.twigs ?? []) {
     ctx.lineWidth = w;
     ctx.beginPath();

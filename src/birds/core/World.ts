@@ -1,4 +1,4 @@
-import { EXTRAS, FOOD_SITES, FOODS, LEDGE, type FoodKind, type FoodSite, type Piece } from './food';
+import { EXTRAS, firTufts, FOOD_SITES, FOODS, LEDGE, type FoodKind, type FoodSite, type Piece } from './food';
 import type { Bird } from './Bird';
 import { recorder } from './record';
 import type { HabitatId, Item, PerchKind, Vec } from './traits';
@@ -47,6 +47,8 @@ export interface Habitat {
   /** Twigs that stand out in front of a crown, as limbs: small birds land on them (Bird.mobbedBy). */
   twigs?: [number, number, number, number, number][];
   foliage: { x: number; y: number; r: number; color: string; front?: boolean }[];
+  /** Ends of boughs, leafy, reaching out of a crown: x range, height and color. */
+  tufts?: { from: number; to: number; y: number; color: string }[];
   props: { kind: 'post' | 'rock' | 'log' | 'rail'; x: number; y: number; w: number; h: number }[];
   perches: Perch[];
   /** The tip of a long thorn on a bare twig at a shrub's edge, in front of a bird on its top: where a shrike sticks its prey. */
@@ -578,6 +580,7 @@ export const HABITATS: Record<HabitatId, Habitat> = {
       [85.5, 23, 76, 27, 0.4],
       [85, 25.5, 96, 29, 0.4],
     ],
+    tufts: firTufts().map(({ of, ...t }) => ({ ...t, color: ['#2a5535', '#2f5d3a'][of % 2] })),
     // Round the fir's low bough.
     twigs: [
       [10, 14, 5.6, 15.4, 0.22],
