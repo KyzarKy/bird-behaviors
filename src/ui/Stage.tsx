@@ -111,8 +111,12 @@ export function Stage({ flock, closeUp, onBehaviorChange, rand, playback }: Prop
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         const cssW = w / dpr;
         ctx.font = '600 14px system-ui, sans-serif';
+        const at = (w / 2 + (bird.pos.x - cam.x) * k) / dpr;
+        const wide = (bird.size * k) / dpr / 2;
+        // A bird out of the frame has no bubble: it would point at nothing.
+        if (at < -wide || at > cssW + wide) continue;
         const tw = ctx.measureText(bird.pose.speech).width + 16;
-        const sx = clamp((w / 2 + (bird.pos.x - cam.x) * k) / dpr - tw / 2, 4, cssW - tw - 4);
+        const sx = clamp(at - tw / 2, 4, cssW - tw - 4);
         const sy = Math.max(4, (h / 2 - (bird.pos.y + bird.size * 1.25 - cam.y) * k) / dpr - 26);
         if (bubbles.some(([x, y, wd]) => sx < x + wd && x < sx + tw && Math.abs(sy - y) < 24)) continue;
         bubbles.push([sx, sy, tw]);

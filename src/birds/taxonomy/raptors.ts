@@ -1247,22 +1247,28 @@ export class BarredOwl extends Strix {
     yield* this.toPerchWhere((q) => !!partner(q));
     const at = partner(this.pos);
     if (!at) return yield* super.hoot();
-    const mate = this.company(1, [-Infinity, Infinity])[0] as BarredOwl;
     // In from out of sight on the far side of its perch, so it lands facing this one.
     const side = at.x > this.pos.x ? 1 : -1;
-    mate.pos = { x: side > 0 ? 108 : -8, y: at.y + 4 };
-    mate.airborne = true;
-    mate.pose.facing = side > 0 ? -1 : 1;
-    const comes = mate.flyTo({ x: at.x, y: at.y });
-    let landed = false;
-    const fly = (dt: number) => { landed ||= !!comes.next(dt).done; };
-    yield* this.alongside(this.hootOnce(), fly);
-    while (!landed) fly(yield);
+    let landed = false, called = false, answered = false;
+    const [mate] = this.joinedBy(1, function* (b): Script {
+      yield* b.flyTo({ x: at.x, y: at.y });
+      landed = true;
+      while (!called) yield;
+      yield* b.hootOnce();
+      answered = true;
+      yield* b.wait(Infinity);
+    }, { variants: [], edge: () => side });
+    mate.pos.y = at.y + 4;
+    yield* this.hootOnce();
+    while (!landed) yield;
     // Turns its head to it if it is behind.
     if ((at.x - this.pos.x) * this.pose.facing < 0) yield* this.poseTo({ headTurn: 2.7 }, 0.6);
-    yield* mate.hootOnce();
+    called = true;
+    while (!answered) yield;
     yield* this.wait(0.6);
     yield* this.relax(0.6);
+    yield* this.partyLeaves();
+    yield* this.relax();
   }
 }
 

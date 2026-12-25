@@ -1275,12 +1275,19 @@ export abstract class Zenaida extends Columbidae {
     yield* this.toPerch(['branch', 'post']);
     const near = f?.birds.filter((b) => b !== this).sort((a, b) => Math.abs(a.pos.x - this.pos.x) - Math.abs(b.pos.x - this.pos.x))[0];
     const [lo, hi] = this.box?.x ?? [8, 92];
-    const mate = near ?? this.company(1)[0];
-    if (!near) {
+    let mate = near;
+    if (!mate) {
       // In the open, not in under the shrub.
       const brush = this.world.habitat.brush?.x;
       const at = this.pos.x + this.inward * 18;
-      mate.pos = { x: this.world.clampLand(brush && at > brush[0] - 3 && at < brush[1] + 3 ? (this.inward > 0 ? brush[0] - 3 : brush[1] + 3) : at), y: 0 };
+      const spot = { x: this.world.clampLand(brush && at > brush[0] - 3 && at < brush[1] + 3 ? (this.inward > 0 ? brush[0] - 3 : brush[1] + 3) : at), y: 0 };
+      let here = false;
+      [mate] = this.joinedBy(1, function* (b): Script {
+        yield* b.flyTo(spot);
+        here = true;
+        for (;;) yield* b.lookAround(1);
+      }, { variants: [], edge: () => (spot.x < STAGE.width / 2 ? -1 : 1) });
+      while (!here) yield* this.lookAround(0.3);
     }
     const x = clamp(mate.pos.x, Math.min(lo + 10, this.mid), Math.max(hi - 10, this.mid));
     const width = clamp(Math.min(x - lo, hi - x), 6, 16);
@@ -1293,6 +1300,7 @@ export abstract class Zenaida extends Columbidae {
     };
     for (let i = 0; i < 4; i++) yield* this.alongside(this.swingRound(width, true, 0.75, drop), bowed, { after: true });
     yield* this.toPerch();
+    yield* this.partyLeaves();
     yield* this.relax();
   }
 

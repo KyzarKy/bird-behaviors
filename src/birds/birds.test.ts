@@ -968,8 +968,9 @@ describe('food in the scene', () => {
 
   it('draws the animal a bird hunts for every food that is not already in view', () => {
     const hidden = (Object.keys(FOODS) as FoodKind[]).filter((k) => FOODS[k].hidden);
-    // And the bird picked out of a flock, and the one insect picked out of a swarm.
-    expect(Object.keys(PREY).sort()).toEqual([...hidden, 'flock', 'swarm'].sort());
+    // And what is picked out of a flock or a swarm on the wing.
+    const onWing = (Object.keys(FOODS) as FoodKind[]).filter((k) => FOODS[k].onWing);
+    expect(Object.keys(PREY).sort()).toEqual([...new Set([...hidden, ...onWing, 'flock'])].sort());
   });
 
   // A bird feeds alone unless the behavior cannot happen without another bird: a waxwing hands its berry to a
@@ -1701,4 +1702,41 @@ describe('bare soil in the yard', () => {
     for (const f of foliage.filter((q) => q.y > 10 && q.x > 60))
       expect(f.x - f.r > soil[0].from - 0.5 && f.x + f.r < soil[0].to + 0.5, `leaves at ${f.x}, ${f.y}`).toBe(true);
   });
+});
+
+// A behavior is a generator that is simply dropped when another is asked for, so whatever it was in the middle of has to be
+// undone from outside (Bird.perform). A kingfisher cut off in mid gulp drew its next fish half swallowed, and a bird cut off
+// in a shake stood tilted, and could not walk.
+describe('a behavior cut short', () => {
+  /** Held smoothly into the next behavior, not reset (CARRIES_ON in Bird.ts), or not part of the resting pose. */
+  const CARRIED = ['pitch', 'neck', 'neckExt', 'head', 'tailAngle', 'tailFan', 'crouch', 'flap', 'cover', 'facing', 'rotation', 'wings', 'speech'];
+  for (const cls of SPECIES)
+    it(`${cls.taxon.common} is left with nothing of it in its pose`, () =>
+      seeded(23, () => {
+        for (const scene of (Object.keys(HABITATS) as HabitatId[]).filter((h) => inScene(cls, h)))
+          for (const { key, spec } of behaviorsOf(cls)) {
+            const bird = make(cls, scene);
+            if (spec.flock || bird.missing(key)) continue;
+            const settled = Object.fromEntries(Object.entries(bird.pose).filter(([k]) => !CARRIED.includes(k)));
+            for (const share of [0.3, 0.6, 0.9]) {
+              bird.perform(key);
+              for (let left = share * 14 * (0.5 + Math.random()); left > 0 && bird.current; left -= 1 / 30) {
+                bird.world.step(1 / 30);
+                bird.update(1 / 30);
+              }
+              const before = bird.pose.rotation;
+              bird.perform('call');
+              const now = Object.fromEntries(Object.entries(bird.pose).filter(([k]) => !CARRIED.includes(k)));
+              expect(now, `${key} (${scene})`).toEqual(settled);
+              expect(bird.party, `${key} (${scene})`).toEqual([]);
+              for (let i = 0; i < 30 * 12; i++) {
+                bird.world.step(1 / 30);
+                bird.update(1 / 30);
+              }
+              // Upright, on bark or upside down; nothing in between.
+              const turn = Math.abs(bird.pose.rotation) / (Math.PI / 2);
+              expect(Math.abs(turn - Math.round(turn)), `${key} (${scene}): stands at an angle, from ${before}`).toBeLessThan(0.01);
+            }
+          }
+      }));
 });

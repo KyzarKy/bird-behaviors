@@ -487,7 +487,8 @@ export abstract class Fringillidae extends Passeriformes {
    */
   protected *huskSeeds(count: number, depth = 1): Script {
     for (let i = 0; i < count; i++) {
-      // One seed at a time is gone: a head holds many, so a flock at one patch doesn't strip it.
+      // An exception to the food rule that what a bird took is back only when the behavior ends: a head holds many seeds,
+      // so only the last one taken is gone, and a flock at one patch doesn't strip it.
       this.world.restore(this);
       yield* this.peck(1, depth);
       this.hold(this.pose.carry);
@@ -896,6 +897,12 @@ export abstract class Loxia extends Fringillidae {
   /** Where its body and its middle (between bill and feet) are, or will be at the cone it is going to; null on its way to neither. */
   private room: { body: Vec; mid: Vec } | null = null;
 
+  override perform(key: string) {
+    super.perform(key);
+    // Cut short at a cone, it no longer holds the place there.
+    this.room = null;
+  }
+
   private roomAt(cone: Vec, feet: Vec, hang: boolean) {
     return { body: { x: feet.x, y: feet.y + (hang ? -1 : 1) * this.size * 0.31 }, mid: { x: (cone.x + feet.x) / 2, y: (cone.y + feet.y) / 2 } };
   }
@@ -924,7 +931,8 @@ export abstract class Loxia extends Fringillidae {
     ]);
     if (!cone) return false;
     const trees = this.world.food.flatMap((f) => (f.kind === 'cones' ? f.units : []));
-    // The cone it was at last stays open as it goes; one before that is full again.
+    // An exception to the food rule that what a bird took is back only when the behavior ends: a cone holds many seeds, so
+    // it is never used up. The one it was at last stays open as it goes; one before that is full again.
     for (const u of trees) if (u.by === this && Math.hypot(u.x - this.pos.x, u.y - this.pos.y) > this.size) u.gone = false;
     this.room = this.roomAt(cone, this.claim ?? this.pos, hang);
     const climb = { twigs: trees.map((u) => ({ x: u.x, y: u.y + CONE_TWIG.up })), half: CONE_TWIG.half };
@@ -932,7 +940,7 @@ export abstract class Loxia extends Fringillidae {
     yield* this.eatSeed(reach);
     for (let n = 1; more(n); n++) {
       yield* this.prySeed(reach);
-      // The same cone again: it holds many seeds.
+      // The same cone again, for its next seed (the same exception).
       for (const u of trees) if (u.by === this && u.x === cone.x && u.y === cone.y) u.gone = false;
       this.take(Infinity, cone);
       yield* this.eatSeed(reach);

@@ -1,7 +1,7 @@
 import type { Bird } from '../birds/core/Bird';
 import { Flock } from '../birds/core/Flock';
 import type { Frame, Recording } from '../birds/core/record';
-import { HABITATS, World } from '../birds/core/World';
+import { HABITATS, World, type HangingNest } from '../birds/core/World';
 import { SPECIES } from '../birds/taxonomy';
 
 /**
@@ -63,6 +63,8 @@ export class Playback {
     bird.depth = b.depth ?? 0;
     bird.pos = { ...b.pos };
     bird.airborne = b.airborne;
+    bird.rowing = b.rowing ?? false;
+    bird.rim = b.rim ?? null;
     bird.current = b.current;
     Object.assign(bird.pose, b.pose);
     return bird;
@@ -88,6 +90,11 @@ export class Playback {
     w.prey = f.prey && { ...f.prey };
     w.chased = (f.chased ?? []).map((q) => ({ ...q }));
     w.particles = f.particles.map((p) => ({ ...p }));
+    w.holes = (f.holes ?? []).map((h) => ({ ...h }));
+    w.scrapes = (f.scrapes ?? []).map((s) => ({ ...s }));
+    // Nothing is stepped here, so a nest's weaver is not needed.
+    w.nests = (f.nests ?? []).map((n) => ({ ...n }) as HangingNest);
+    [w.surf, w.waveTime, w.seas] = f.waves ? [f.waves.surf, f.waves.time, f.waves.seas] : [0, 0, 1];
     const birds = f.birds.map((b) => this.bird(b));
     if (birds.length) this.flock.birds = birds;
   }

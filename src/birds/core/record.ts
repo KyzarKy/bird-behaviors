@@ -1,6 +1,6 @@
 import type { Bird, Pose } from './Bird';
 import type { FoodKind } from './food';
-import type { Particle, Peek, Prey, World } from './World';
+import type { HangingNest, Hole, Particle, Peek, Prey, Scrape, World } from './World';
 import type { HabitatId, Variant, Vec } from './traits';
 
 /**
@@ -21,6 +21,9 @@ export interface BirdFrame {
   depth?: number;
   pos: Vec;
   airborne: boolean;
+  /** Down on the water though it is no swimmer (Bird.rowing), and the rim it is drawn above (Bird.rim). Missing in older recordings. */
+  rowing?: boolean;
+  rim?: Vec | null;
   pose: Pose;
   current: string | null;
 }
@@ -34,6 +37,11 @@ export interface Frame {
   /** Missing in recordings made before flocks drew every bird's fish. */
   chased?: Omit<Prey, 'by'>[];
   particles: Omit<Particle, 'by'>[];
+  /** What birds have dug, cut and woven, and the waves. Missing in older recordings. */
+  holes?: Omit<Hole, 'by'>[];
+  scrapes?: Scrape[];
+  nests?: Omit<HangingNest, 'by' | 'weaver'>[];
+  waves?: { surf: number; time: number; seas: number };
   birds: BirdFrame[];
 }
 
@@ -47,6 +55,12 @@ export interface Recording {
 
 /** How much of the run before the failure is kept, in seconds of the world's clock. */
 export const KEEP = 20;
+
+/** JSON has no Infinity: something that lasts until its behavior ends lasts past the end of any recording instead. */
+const lasting = (seconds: number) => Math.min(seconds, 1e9);
+
+/** A copy without the birds it belongs to. */
+const own = <T extends { by?: Bird }>({ by: _, ...rest }: T): Omit<T, 'by'> => ({ ...rest });
 
 const ids = new WeakMap<Bird, number>();
 let next = 0;
@@ -86,13 +100,17 @@ export const recorder = {
       t: w.time,
       food: w.food.map((f) => ({ kind: f.kind, gone: f.units.map((u) => u.gone), flushed: f.flushed, away: f.away, side: f.side, moved: f.moved })),
       peek: w.peek && { ...w.peek },
-      prey: w.prey && { kind: w.prey.kind, x: w.prey.x, y: w.prey.y, facing: w.prey.facing },
-      chased: w.chased.map((q) => ({ kind: q.kind, x: q.x, y: q.y, facing: q.facing, depth: q.depth })),
-      particles: w.particles.map(({ by: _, ...p }) => ({ ...p })),
+      prey: w.prey && own(w.prey),
+      chased: w.chased.map(own),
+      particles: w.particles.map((p) => ({ ...own(p), life: lasting(p.life) })),
+      holes: w.holes.map(own),
+      scrapes: w.scrapes.map((s) => ({ ...s })),
+      nests: w.nests.map(({ by: _, weaver: __, ...n }) => ({ ...n, strand: n.strand && structuredClone(n.strand), until: lasting(n.until) })),
+      waves: { surf: w.surf, time: w.waveTime, seas: w.seas },
       birds: [...new Set(birds)].map((b) => {
         if (!ids.has(b)) ids.set(b, next++);
         const species = (b.constructor as unknown as { taxon: { name: string } }).taxon.name;
-        return { id: ids.get(b)!, species, variant: b.variant, size: b.size, depth: b.depth, pos: { ...b.pos }, airborne: b.airborne, pose: { ...b.pose }, current: b.current };
+        return { id: ids.get(b)!, species, variant: b.variant, size: b.size, depth: b.depth, pos: { ...b.pos }, airborne: b.airborne, rowing: b.rowing, rim: b.rim && { ...b.rim }, pose: { ...b.pose }, current: b.current };
       }),
     });
     // Trimmed now and then rather than every frame.

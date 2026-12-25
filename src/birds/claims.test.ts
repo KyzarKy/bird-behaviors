@@ -887,8 +887,11 @@ const CLAIMS: Claim[] = [
       expect(Math.hypot(others[0][0] - x, others[0][1] - y), 'comes in from out of sight').toBeGreaterThan(20);
       const last = rows.filter((r) => r.others.length).pop()!;
       const apart = Math.hypot(last.others[0][0] - last.x, last.others[0][1] - last.y);
-      expect(apart, 'to a perch of its own').toBeGreaterThan(10);
-      expect(apart, 'near by').toBeLessThan(19);
+      expect(apart, 'and leaves out of sight again').toBeGreaterThan(20);
+      expect(last.others[0][0] < 0 || last.others[0][0] > 100, 'past the edge').toBe(true);
+      const calling = rows.find((r) => r.t >= mates[0])!;
+      expect(Math.hypot(calling.others[0][0] - calling.x, calling.others[0][1] - calling.y), 'from a perch of its own').toBeGreaterThan(10);
+      expect(Math.hypot(calling.others[0][0] - calling.x, calling.others[0][1] - calling.y), 'near by').toBeLessThan(19);
       const said = (t: number) => rows.find((r) => r.t >= t + 0.1)!.speech;
       expect(own.map(said)).toEqual([...Array(4).fill('who-cooks-for-you'), ...Array(5).fill('who-cooks-for-you-all')]);
     },
@@ -1039,7 +1042,7 @@ const CLAIMS: Claim[] = [
     claim: 'Rises heavily: labors at the surface, then a climb on slow, deep beats that starts slow',
     check({ rows, size }) {
       const { hit } = ospreyDive(rows);
-      const shake = rows.findIndex((r, i) => i > hit && Math.abs(r.rotation) > 0.1);
+      const shake = rows.findIndex((r, i) => i > hit && Math.abs(r.shake) > 0.1);
       const out = rows.slice(hit + 10, shake);
       const at = out.filter((r) => Math.abs(r.y) < 0.15 * size);
       expect(at.length / 30, 'at the surface').toBeGreaterThan(0.5);
@@ -1073,12 +1076,12 @@ const CLAIMS: Claim[] = [
     check({ rows }) {
       const { hit } = ospreyDive(rows);
       const up = rows.findIndex((r, i) => i > hit + 5 && r.state === 'air');
-      const shake = rows.findIndex((r, i) => i > up && Math.abs(r.rotation) > 0.1);
+      const shake = rows.findIndex((r, i) => i > up && Math.abs(r.shake) > 0.1);
       const climb = rows.slice(up, shake);
       expect(climb.length / 30, 'takes a while to climb').toBeGreaterThan(0.8);
       expect(climb.reduce((n, r) => n + r.speed, 0) / climb.length, 'slowly').toBeLessThan(12);
-      const shaking = rows.slice(shake, shake + 30).filter((r) => r.rotation !== 0);
-      const swings = shaking.filter((r, i) => i > 0 && r.rotation * shaking[i - 1].rotation < 0).length;
+      const shaking = rows.slice(shake, shake + 30).filter((r) => r.shake !== 0);
+      const swings = shaking.filter((r, i) => i > 0 && r.shake * shaking[i - 1].shake < 0).length;
       expect(swings, 'to and fro several times').toBeGreaterThanOrEqual(5);
       expect(shaking.every((r) => r.state === 'air' && r.alt > 5), 'in midair').toBe(true);
       const perched = rows.findIndex((r, i) => i > shake && r.state === 'perch');
@@ -2073,7 +2076,7 @@ const CLAIMS: Claim[] = [
       expect(flicks.length, 'wing flicks').toBeGreaterThanOrEqual(12);
       expect(Math.max(...belly.map((r) => r.dust[1])) / size, 'dust above its back').toBeGreaterThan(0.4);
       const after = rows.filter((r) => r.t > belly[belly.length - 1].t && r.crouch < 0.05);
-      const shakes = after.filter((r, i) => i && r.rotation > 0.15 && after[i - 1].rotation <= 0.15);
+      const shakes = after.filter((r, i) => i && r.shake > 0.15 && after[i - 1].shake <= 0.15);
       expect(shakes.length, 'shakes').toBeGreaterThanOrEqual(4);
       expect(Math.max(...after.map((r) => r.dust[0])), 'the dust flies').toBeGreaterThan(20);
     },
@@ -5290,7 +5293,7 @@ describe('Preen and stretch (Bird.preen)', () => {
     it(`${species}: ends in a small fluff and shake of the feathers`, () => {
       const { rows } = traceBehavior(species, scene, 'preen', 1);
       const shake = rows.filter((r) => r.puff > 0);
-      const turned = shake.map((r) => r.rotation);
+      const turned = shake.map((r) => r.shake);
       expect(shake.length / 30, 'seconds with the feathers out').toBeGreaterThan(0.5);
       expect(shake.length / 30, 'soon over').toBeLessThan(0.9);
       expect(Math.max(...shake.map((r, i) => (i ? Math.abs(r.puff - shake[i - 1].puff) : 0))), 'they lift and sink softly').toBeLessThan(0.07);
@@ -5299,7 +5302,7 @@ describe('Preen and stretch (Bird.preen)', () => {
       expect(Math.max(...turned) - Math.min(...turned), 'the body hardly moves').toBeLessThan(0.03);
       expect(shake.every((r) => r.wings === 'folded' && r.tailFan === 0), 'wings and tail closed').toBe(true);
       const end = rows[rows.length - 1];
-      expect([end.puff, end.rotation, end.wings], 'then settles').toEqual([0, 0, 'folded']);
+      expect([end.puff, end.shake, end.wings], 'then settles').toEqual([0, 0, 'folded']);
     });
 
   it('a fluffed-out bird has a bigger body, not a bigger head', () => {

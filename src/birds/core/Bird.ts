@@ -68,12 +68,16 @@ const flockPlaces = (n: number, spread: Vec): Vec[] =>
 export const drawLength = (meters: number) => 3 + 7 * meters ** 0.6;
 
 /** Where an open wing's tip is drawn from its root, in the body's frame: `lift` up or down and `tipX` along the body. */
-export function wingReach(a: number, span: number, flap: number, sweep: number, pointed: boolean) {
+export function wingReach(a: number, span: number, flap: number, sweep: number, shape?: Look['wingShape']) {
   // Swept back (a plunge-diver's dive), the tip reaches toward the tail and the wing stands less far off the body.
   const lift = span * Math.sin(flap * 1.2) * (1 - 0.4 * sweep);
-  // A pointed wing reaches farther, its tip swept back.
-  return { lift, tipX: -a * 0.25 - span * ((pointed ? 0.32 : 0.14) + 0.55 * sweep) };
+  // A wing bent at the wrist reaches farthest, a pointed one farther than most, its tip swept back.
+  if (shape === 'angled' || shape === 'kinked') return { lift, tipX: -a * 0.35 - span * (0.38 + 0.45 * sweep) };
+  return { lift, tipX: -a * 0.25 - span * ((shape === 'pointed' ? 0.32 : 0.14) + 0.55 * sweep) };
 }
+
+/** The parts of the pose a new behavior moves on from smoothly (see Bird.perform): how the body, head, tail and wings are held. */
+const CARRIES_ON: ReadonlySet<keyof NumericPose> = new Set(['pitch', 'neck', 'neckExt', 'head', 'tailAngle', 'tailFan', 'crouch', 'flap', 'cover']);
 
 /** Pose.feet of a bird flying with a fish in its feet: the legs partly let down, the fish clear of the belly. */
 const HELD_FEET = 0.45;
@@ -83,6 +87,8 @@ export interface Pose {
   facing: 1 | -1;
   /** Whole-bird rotation about the feet: clinging to bark, hanging under a twig. */
   rotation: number;
+  /** Rocked this far about the feet by a shake or a tremor, on top of `rotation`, so one cut short leaves the bird upright. */
+  shake: number;
   /** Roll about the direction of travel. */
   roll: number;
   /** The whole bird turned about its feet, in radians, from the side `facing` gives: about 1.5 straight at us (or away), pi the other side, 2 pi all the way round (see turnRound). */
@@ -443,8 +449,8 @@ export abstract class Bird {
     const method = (this as unknown as Record<string, unknown>)[key];
     if (typeof method !== 'function') throw new Error(`${this.constructor.name} has no behavior "${key}"`);
     const p = this.pose;
-    p.kickNear = p.kickFar = p.stride = p.headThrust = p.headTilt = p.roll = p.yaw = p.near = p.beakOpen = p.jaw = p.crest = p.tongue = p.tongueSide = p.sweep = p.throat = p.wingTilt = p.patter = p.neckCurve = p.epaulet = p.puff = p.wingAcross = p.drape = p.hunch = p.eyeShut = p.legUp = p.bank = p.leaves = p.tailSway = p.murk = 0;
-    p.headTurn = 0;
+    // Whatever the last behavior was in the middle of is over: a new pose field is reset here without being listed.
+    for (const [key, rest] of Object.entries(this.restingPose()) as [keyof ReturnType<Bird['restingPose']>, number][]) if (!CARRIES_ON.has(key)) p[key] = rest;
     this.stroke = {};
     this.rowing = false;
     this.bobbing.size = 1;
@@ -1991,7 +1997,6 @@ export abstract class Bird {
    */
   protected *rouse(): Script {
     const p = this.pose;
-    const from = p.rotation;
     const head = p.head;
     yield* this.poseTo({ puff: 0.2 }, 0.2);
     // The tremor swells and fades as the feathers start to sink; the head swings against it, which holds it still.
@@ -1999,10 +2004,10 @@ export abstract class Bird {
     for (let t = 0; t < seconds; ) {
       t += yield;
       const s = 0.008 * Math.sin(Math.PI * Math.min(1, t / seconds)) * Math.sin(t * TAU * 8);
-      p.rotation = from + s;
+      p.shake = s;
       p.head = head - s;
     }
-    p.rotation = from;
+    p.shake = 0;
     p.head = head;
     yield* this.poseTo({ puff: 0 }, 0.3);
   }
@@ -2011,21 +2016,20 @@ export abstract class Bird {
   protected *shakeOut(): Script {
     const p = this.pose;
     const rest = this.restingPose();
-    const from = p.rotation;
     const seconds = 0.9;
     yield* this.poseTo({ puff: 1, neckExt: rest.neckExt * 0.8, tailFan: 0.6 }, 0.15);
     p.wings = 'open';
     for (let t = 0; t < seconds; ) {
       t += yield;
       const s = Math.sin(Math.min(1, Math.max(0, seconds - t) / 0.15) * (Math.PI / 2)) * Math.sin(t * TAU * 7);
-      p.rotation = from + 0.3 * s;
+      p.shake = 0.3 * s;
       p.head = rest.head - 0.35 * s;
       // The wings hang half open and flop.
       p.sweep = 0.8;
       p.flap = -0.35 + 0.25 * s;
       p.wingTilt = 0.2 * s;
     }
-    p.rotation = from;
+    p.shake = 0;
     p.wings = 'folded';
     p.sweep = p.flap = p.wingTilt = 0;
     yield* this.poseTo({ puff: 0, neckExt: rest.neckExt, tailFan: 0, head: rest.head }, 0.25);
@@ -2099,6 +2103,7 @@ export abstract class Bird {
   /** The pose the bird returns to between actions. */
   protected restingPose(): Omit<NumericPose, 'rotation' | 'carrySize'> {
     return {
+      shake: 0,
       roll: 0,
       yaw: 0,
       near: 0,
@@ -2665,7 +2670,7 @@ export abstract class Bird {
   }
 
   /** Down on the water, though it is no swimmer: an eagle rowing a heavy fish ashore (see haulAshore). */
-  private rowing = false;
+  rowing = false;
 
   /** A random place out on the water, for birds that swim. */
   protected waterSpot(): Vec | null {
@@ -3753,8 +3758,10 @@ export abstract class Bird {
     yield* this.poseTo({ pitch: spot.slope * this.pose.facing, crouch: 1 }, 0.4);
   }
 
-  /** If caught in the air with nothing to do, or told to `move`, land somewhere sensible. */
+  /** If caught in the air with nothing to do, or told to `move`, land somewhere sensible; if caught half way round to hang from a twig, or back up from it, go the rest of the way. */
   protected *settle(move = false): Script {
+    const turn = this.pose.rotation;
+    if (!this.airborne && ![0, Math.PI / 2, Math.PI].includes(Math.abs(turn))) yield* this.poseTo({ rotation: Math.abs(turn) > Math.PI / 2 ? Math.PI * Math.sign(turn) : 0 }, 0.15);
     if (!this.airborne && !move) return;
     const b = this.box;
     const near = b && !this.inBox(this.pos) ? (b.x[0] + b.x[1]) / 2 : this.pos.x;
@@ -3786,7 +3793,8 @@ export abstract class Bird {
    */
   private seedHeadInReach(): { facing: 1 | -1; pose: Partial<NumericPose> } | null {
     if (this.meal?.kind !== 'seedHeads' || this.airborne || this.onGround || this.clinging) return null;
-    // A head holds many seeds: the one it picked at last is full again, and a flockmate's will do if there is no other.
+    // An exception to the food rule that what a bird took is back only when the behavior ends: a head holds many seeds,
+    // so the one it picked at last is full again. A flockmate's will do if there is no other.
     this.world.restore(this);
     const near = this.world.food.find((f) => f.kind === 'seedHeads')!.units.filter((u) => Math.hypot(u.x - this.pos.x, u.y - this.pos.y) < this.size);
     const rest = this.restingPose();
@@ -4501,8 +4509,8 @@ export abstract class Bird {
     const sin = Math.sin(p.pitch);
     const bx = (x * cos - y * sin) * p.facing * Math.cos(p.yaw);
     const by = (x * sin + y * cos) * Math.cos(p.roll) + this.frame.cy;
-    const rc = Math.cos(p.rotation);
-    const rs = Math.sin(p.rotation);
+    const rc = Math.cos(p.rotation + p.shake);
+    const rs = Math.sin(p.rotation + p.shake);
     return { x: this.pos.x + bx * rc - by * rs, y: this.pos.y + bx * rs + by * rc };
   }
 
@@ -4515,11 +4523,11 @@ export abstract class Bird {
     return this.toStage(f.hx + u * Math.cos(pitch) + v * Math.sin(pitch), f.hy + v * Math.cos(pitch) - u * Math.sin(pitch));
   }
 
-  /** Where the tip of the open near wing is drawn (not for an 'angled' wing). */
+  /** Where the tip of the open near wing is drawn. */
   wingTip(): Vec {
     const p = this.pose;
     const { a, b } = this.frame;
-    const { lift, tipX } = wingReach(a, this.wingLength, p.flap - p.wingTilt, p.sweep, this.look.wingShape === 'pointed');
+    const { lift, tipX } = wingReach(a, this.wingLength, p.flap - p.wingTilt, p.sweep, this.look.wingShape);
     return this.toStage(tipX, lift + b * 0.25);
   }
 
@@ -5555,19 +5563,26 @@ export abstract class Bird {
     return fixed;
   }
 
-  /** The pose that brings the bill tip nearest `at` from where the bird stands, with the least bending. */
+  /** The pose that brings the bill tip nearest `at` from where the bird stands, with the least bending. Searched in wide steps, then in small ones round the best of those: trying every pose in small steps held up the frame. */
   protected bendTo(at: Vec): Partial<NumericPose> {
-    const rest = this.restingPose();
-    let best: Partial<NumericPose> = {}, least = Infinity;
-    for (let bend = -0.3; bend <= 1.6; bend += 0.1)
-      for (let neck = 1.1; neck >= -1.5; neck -= 0.2)
-        for (let head = 0.4; head >= -1.6; head -= 0.1) {
-          const pose = { pitch: rest.pitch - bend, neck, head };
-          const tip = this.billWith(pose);
-          const cost = Math.max(0, Math.hypot(tip.x - at.x, tip.y - at.y) - 0.15) * 20 + Math.abs(bend) * 2 + (1.1 - neck) * 0.4 + Math.abs(head) * 0.5;
-          if (cost < least) [best, least] = [pose, cost];
-        }
-    return best;
+    const { pitch } = this.restingPose();
+    let best = { bend: 0, neck: 1.1, head: 0 }, least = Infinity;
+    const search = (mid: typeof best, step: number, n: [number, number, number]) => {
+      for (let i = -n[0]; i <= n[0]; i++)
+        for (let j = -n[1]; j <= n[1]; j++)
+          for (let k = -n[2]; k <= n[2]; k++) {
+            const bend = clamp(mid.bend + i * step, -0.3, 1.6), neck = clamp(mid.neck + j * 2 * step, -1.5, 1.1), head = clamp(mid.head + k * step, -1.6, 0.4);
+            const bent = Math.abs(bend) * 2 + (1.1 - neck) * 0.4 + Math.abs(head) * 0.5;
+            if (bent >= least) continue;
+            const tip = this.billWith({ pitch: pitch - bend, neck, head });
+            const cost = Math.max(0, Math.hypot(tip.x - at.x, tip.y - at.y) - 0.15) * 20 + bent;
+            if (cost < least) [best, least] = [{ bend, neck, head }, cost];
+          }
+    };
+    search({ bend: 0.6, neck: -0.2, head: -0.6 }, 0.3, [3, 2, 3]);
+    search(best, 0.1, [2, 2, 2]);
+    search(best, 0.05, [1, 1, 1]);
+    return { pitch: pitch - best.bend, neck: best.neck, head: best.head };
   }
 
   /** Tears `bites` pieces off a catch fixed in front of it (on a thorn), pulling back on each and swallowing it; the catch shrinks to `left` of its full size, gone at 0. */
@@ -5924,14 +5939,14 @@ export abstract class Bird {
       t += dt;
       const on = t < seconds ? Math.sin(Math.PI * Math.min(1, (t / seconds) * 1.2)) : 0;
       const s = Math.max(0, on) * Math.sin(t * TAU * hz);
-      p.rotation = 0.35 * s;
+      p.shake = 0.35 * s;
       if (t < seconds && t > drops * 0.07) {
         drops++;
         const { x, y } = this.toStage(0, 0);
         this.world.burst('splash', x, y, 4, s > 0 ? 1 : -1);
       }
-    }, { after: true });
-    p.rotation = 0;
+    });
+    p.shake = 0;
   }
 
   /**
