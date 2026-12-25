@@ -1,4 +1,4 @@
-import { EXTRAS, firTufts, FOOD_SITES, FOODS, LEDGE, lookOf, type FoodKind, type FoodSite, type Piece } from './food';
+import { EXTRAS, FOOD_SITES, FOODS, LEDGE, lookOf, type FoodKind, type FoodSite, type Piece } from './food';
 import type { Bird } from './Bird';
 import { recorder } from './record';
 import type { HabitatId, Item, PerchKind, Vec } from './traits';
@@ -27,6 +27,19 @@ export interface Trunk {
   color: string;
 }
 
+export interface Bough {
+  x: number;
+  top: number;
+  shoulder: number;
+  y: number;
+  half: number;
+  tips: number;
+  color: string;
+}
+
+/** Where a bough's side bends between its shoulder and its outermost tip: how much of the way out, and of its height up. */
+export const BOUGH_BEND = { out: 0.5, up: 0.38 };
+
 export interface Habitat {
   id: HabitatId;
   name: string;
@@ -44,11 +57,15 @@ export interface Habitat {
   trunks: Trunk[];
   /** x1, y1, x2, y2, thickness */
   limbs: [number, number, number, number, number][];
-  /** Twigs that stand out in front of a crown, as limbs: small birds land on them (Bird.mobbedBy). */
+  /** Twigs in a crown's leaves, as limbs: small birds land on them (Bird.mobbedBy). The boughs hide them. */
   twigs?: [number, number, number, number, number][];
   foliage: { x: number; y: number; r: number; color: string; front?: boolean }[];
-  /** Ends of boughs, leafy, reaching out of a crown: x range, height and color. */
-  tufts?: { from: number; to: number; y: number; color: string }[];
+  /**
+   * A conifer's crown as layers of drooping boughs, each over the one before, drawn in place of the `front` foliage. A layer
+   * spreads from `top`, `shoulder` to either side of `x`, down to its outermost tips at `y`, `half` to either side, with
+   * `tips` along its lower edge.
+   */
+  boughs?: Bough[];
   props: { kind: 'post' | 'rock' | 'log' | 'rail'; x: number; y: number; w: number; h: number }[];
   perches: Perch[];
   /** The tip of a long thorn on a bare twig at a shrub's edge, in front of a bird on its top: where a shrike sticks its prey. */
@@ -570,8 +587,8 @@ export const HABITATS: Record<HabitatId, Habitat> = {
     ],
     limbs: [
       [12, 21, 21, 22.5, 0.6],
-      // A low bough of the fir, out past its crown.
-      [12, 11.6, 27, 14, 0.4],
+      // A low bough of the fir, under its leaves.
+      [12, 11.6, 21, 13.04, 0.4],
       [32, 24, 37, 27, 0.5],
       [86, 16, 74, 21, 0.8],
       [86, 18, 97, 24, 0.8],
@@ -581,28 +598,32 @@ export const HABITATS: Record<HabitatId, Habitat> = {
       [85.5, 23, 76, 27, 0.4],
       [85, 25.5, 96, 29, 0.4],
     ],
-    tufts: firTufts().map(({ of, ...t }) => ({ ...t, color: ['#2a5535', '#2f5d3a'][of % 2] })),
-    // Round the fir's low bough.
+    boughs: [
+      { x: 12, top: 20, shoulder: 8.4, y: 11, half: 11.8, tips: 8, color: '#25492f' },
+      { x: 12, top: 23.5, shoulder: 8.5, y: 18, half: 11.5, tips: 8, color: '#2f5d3a' },
+      { x: 12, top: 28.5, shoulder: 7.5, y: 21.8, half: 11.2, tips: 7, color: '#25492f' },
+      { x: 12, top: 35, shoulder: 6, y: 27.5, half: 10.3, tips: 7, color: '#2f5d3a' },
+      { x: 12, top: 39.5, shoulder: 3, y: 33.4, half: 8.9, tips: 6, color: '#25492f' },
+      { x: 12, top: 43.4, shoulder: 0.3, y: 38.3, half: 6.7, tips: 5, color: '#2f5d3a' },
+    ],
+    // In among the fir's leaves, round its low bough.
     twigs: [
-      [10, 14, 5.6, 15.4, 0.22],
-      [10.5, 18.6, 6, 20, 0.22],
-      [12.5, 22.4, 8, 24.2, 0.22],
-      [9.8, 12.2, 13.2, 11.3, 0.22],
-      [11.5, 16, 15.2, 17.4, 0.22],
-      [12.5, 20.4, 16, 22.4, 0.22],
-      [12, 26, 16, 27.4, 0.22],
-      [23.6, 14.4, 25, 18.4, 0.22],
-      [25.4, 14.4, 28.6, 17, 0.22],
-      [26.4, 13.8, 30.6, 13, 0.22],
+      [12, 11.4, 9.2, 12.2, 0.22],
+      [8, 12, 4.6, 13, 0.22],
+      [11.6, 16, 8.6, 17, 0.22],
+      [8, 15.8, 4, 17.4, 0.22],
+      [11.6, 20, 8.4, 21.2, 0.22],
+      [7.6, 20.2, 5, 21, 0.22],
+      [12, 24.2, 8.6, 25.2, 0.22],
+      [22, 15.6, 22.4, 14, 0.22],
+      [21.9, 19, 23, 18, 0.22],
+      [22, 23.6, 22.6, 22.4, 0.22],
     ],
     foliage: [
       { x: 12, y: 38, r: 3.6, color: '#2f5d3a', front: true },
-      { x: 12, y: 32.5, r: 5.4, color: '#2a5535', front: true },
-      { x: 11.5, y: 26, r: 7, color: '#2f5d3a', front: true },
-      { x: 12.5, y: 18.5, r: 8.2, color: '#2a5535', front: true },
-      { x: 22.4, y: 14.2, r: 1.4, color: '#2f5d3a', front: true },
-      { x: 24.6, y: 14.6, r: 1.7, color: '#2a5535', front: true },
-      { x: 26.9, y: 14.3, r: 1.5, color: '#2f5d3a', front: true },
+      { x: 12, y: 32.5, r: 5.4, color: '#2f5d3a', front: true },
+      { x: 11.5, y: 26, r: 7, color: '#25492f', front: true },
+      { x: 12.5, y: 18.5, r: 8.2, color: '#2f5d3a', front: true },
       { x: 86, y: 31, r: 8, color: '#7fae5a' },
       { x: 78, y: 27, r: 6, color: '#8ab864' },
       { x: 94, y: 29, r: 6, color: '#8ab864' },
@@ -630,7 +651,7 @@ export const HABITATS: Record<HabitatId, Habitat> = {
       // Low in the fir's crown, near the trunk.
       { kind: 'cover', x: 13, y: 12.6 },
       // Halfway out along its low bough, where a small owl roosts and hunts from.
-      { kind: 'bough', x: 19.4, y: 13 },
+      { kind: 'bough', x: 16.4, y: 12.5 },
       { kind: 'branch', x: 37, y: 27.3 },
       { kind: 'branch', x: 74, y: 21.4 },
       { kind: 'branch', x: 97, y: 24.4 },
