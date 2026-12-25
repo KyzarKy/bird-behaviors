@@ -954,9 +954,7 @@ export abstract class Bird {
       const own = u ? { x: place.x * mix('x'), y: place.y * mix('y') + place.x * mix('tilt') } : place;
       const x = clamp(cx + from.x + (own.x - from.x) * m, 1, 99);
       const y = Math.max(this.restY(x) + 0.4 * m, cy + from.y + (own.y - from.y) * m);
-      this.vel = { x: (x - this.pos.x) / dt, y: (y - this.pos.y) / dt };
-      this.pos = { x, y };
-      this.flightPose(true);
+      this.follow({ x, y }, dt);
       p.facing = right ? 1 : -1;
       // Edge-on at each turn, for a turn's length (see rollOver), and level again by the end.
       const near = Math.min(...rolls.map((e) => Math.abs(at - e))) / Bird.TURN_SECONDS;
@@ -1702,13 +1700,8 @@ export abstract class Bird {
       const slowest = togo < 0 ? -Infinity : Math.min(0.25 * this.cruise * dt, togo);
       const x = clamp(this.pos.x + dir * Math.max(slowest, ((from.x + (at.x - from.x) * joined) * (1 - landing) + home.x * landing - this.pos.x) * dir), 1, 99);
       const y = Math.max(this.restY(x) + 0.3 * joined * (1 - landing), (from.y + (at.y - from.y) * joined) * (1 - landing) + home.y * landing);
-      this.vel = { x: (x - this.pos.x) / dt, y: (y - this.pos.y) / dt };
-      this.pos = { x, y };
-      const was = p.pitch;
-      this.flightPose(landing > 0.3 || joined < 0.5 || phase < flapDuty);
       // Level or tipped up as it comes down, not nose first.
-      const aim = p.pitch * (1 - landing) + 0.35 * landing;
-      p.pitch = was + clamp(aim - was, -5 * dt, 5 * dt);
+      this.follow({ x, y }, dt, { flapping: landing > 0.3 || joined < 0.5 || phase < flapDuty, turn: 5, tilt: (pitch) => pitch * (1 - landing) + 0.35 * landing });
     }
     this.pos = home;
     const pitch = p.pitch;
@@ -1922,11 +1915,7 @@ export abstract class Bird {
         // Falling in, a bird ahead of its place waits for it at an easy pace; it never backs up.
         const x = first ? this.pos.x + dir * clamp((q.x + gap.x * w - this.pos.x) * dir, 0.3 * v * dt, 2.2 * v * dt) : q.x;
         const y = Math.max(this.restY(x) + 0.4, q.y + gap.y * w);
-        this.vel = { x: (x - this.pos.x) / dt, y: (y - this.pos.y) / dt };
-        this.pos = { x, y };
-        const was = this.pose.pitch;
-        this.flightPose(true);
-        this.pose.pitch = was + clamp(this.pose.pitch - was, -3 * dt, 3 * dt);
+        this.follow({ x, y }, dt, { turn: 3 });
         if (now >= next) {
           this.say(this.ecology.call, 1);
           open = now + 0.8;
@@ -5447,14 +5436,11 @@ export abstract class Bird {
       t = Math.min(end, clock());
       const g = goal(t), fade = Math.exp(-K * t);
       const pos = { x: g.x + (off.x + (dv.x + K * off.x) * t) * fade, y: Math.max(1, g.y + (off.y + (dv.y + K * off.y) * t) * fade) };
-      this.vel = { x: (pos.x - this.pos.x) / dt, y: (pos.y - this.pos.y) / dt };
-      this.pos = pos;
-      this.flightPose(end - t > 0.25);
+      this.follow(pos, dt, { flapping: end - t > 0.25 });
       bank(this, this.vel.x, this.vel.y);
     }
     this.pose.roll = 0;
-    this.party = [];
-    this.others = null;
+    this.dismiss();
     this.take(Infinity, { ...this.pos });
   }
 
@@ -5911,6 +5897,19 @@ export abstract class Bird {
   }
 
   /**
+   * One frame of `dt` seconds along a course worked out ahead (a flock's shared path, a curve, a chase): the bird is at
+   * `to`, moving as fast as that takes, its wings beating (or not `flapping`) and its body along the way it goes, or as
+   * `tilt` makes of that, turning no faster than `turn` radians a second.
+   */
+  protected follow(to: Vec, dt: number, { flapping = true, turn = Infinity, tilt }: { flapping?: boolean; turn?: number; tilt?: (pitch: number) => number } = {}) {
+    this.vel = { x: (to.x - this.pos.x) / dt, y: (to.y - this.pos.y) / dt };
+    this.pos = to;
+    const p = this.pose, was = p.pitch;
+    this.flightPose(flapping);
+    p.pitch = was + clamp((tilt ? tilt(p.pitch) : p.pitch) - was, -turn * dt, turn * dt);
+  }
+
+  /**
    * Fly a set curve in the air: `path(k)` from k = 0 to 1 over `seconds`, wings beating, the body turning along it at up
    * to 9 radians a second. `facing`: the side it faces all the way, for a curve that runs straight up or down (left out,
    * the way it is going). `each` runs after each frame's flying pose. For a display's dive in a J, which flyTo, steering
@@ -5922,13 +5921,8 @@ export abstract class Bird {
       t += dt;
       this.airTime += dt;
       const k = Math.min(1, t / seconds);
-      const to = path(k);
-      this.vel = { x: (to.x - this.pos.x) / dt, y: (to.y - this.pos.y) / dt };
-      this.pos = to;
-      const { pitch } = this.pose;
-      this.flightPose(true);
+      this.follow(path(k), dt, { turn: 9 });
       if (facing) this.pose.facing = facing;
-      this.pose.pitch = pitch + clamp(this.pose.pitch - pitch, -9 * dt, 9 * dt);
       each?.(k);
     }
   }
