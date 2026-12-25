@@ -5,7 +5,7 @@ import { behaviorsOf } from './core/reflect';
 import { seededRandom, withRandom } from './core/seed';
 import { runTraced, type BirdTrace } from './core/trace';
 import { HELD_FISH, type HabitatId, type Look, type Variant } from './core/traits';
-import { HABITATS, STAGE, World, type Trunk } from './core/World';
+import { BOUGH_BEND, HABITATS, STAGE, World, type Trunk } from './core/World';
 import { CONE_TWIG, FOOD_SITES, GALL_TOP, GRASS_DEPTH, REEF, reefTop, SEED_ROWS, STAND, WELL } from './core/food';
 import { SPECIES } from './taxonomy';
 import { drawBird } from '../render/drawBird';
@@ -931,13 +931,13 @@ const CLAIMS: Claim[] = [
     claim: 'Sits still on a low branch of a dense evergreen, partway out from the trunk; small songbirds gather round it',
     check({ rows, size }) {
       const sat = rows.slice(rows.map((r) => r.state).lastIndexOf('air') + 1);
-      const { trunks, perches } = HABITATS.yard;
+      const { trunks, perches, boughs } = HABITATS.yard;
       expect(new Set(sat.map((r) => `${r.x} ${r.y} ${r.facing}`)).size, 'never shifts, or flies from them').toBe(1);
       expect(sat[0].y, 'low').toBeLessThan(0.35 * Math.max(...perches.map((q) => q.y)));
       const out = sat[0].x - trunks[0].x;
-      const bough = HABITATS.yard.limbs.find(([x1, , x2]) => x1 === trunks[0].x && x2 === 27)!;
-      expect(out / (bough[2] - bough[0]), 'midway along it').toBeGreaterThan(0.3);
-      expect(out / (bough[2] - bough[0])).toBeLessThan(0.7);
+      // The lowest boughs, from the trunk to their tips.
+      expect(out / boughs![0].half, 'midway along it').toBeGreaterThan(0.3);
+      expect(out / boughs![0].half).toBeLessThan(0.7);
       const calm = sat.filter((r) => r.others.length === 0);
       expect(calm.length / 30, 'seconds undisturbed').toBeGreaterThan(1.5);
       const small = drawLength(0.12);
@@ -946,7 +946,7 @@ const CLAIMS: Claim[] = [
       const near = sat.map((r) => r.others.filter((o) => Math.hypot(o[0] - r.x, o[1] - r.y) < 2.7 * size));
       expect(near.filter((o) => o.length >= 5).length / 30, 'seconds with most of the seven round it').toBeGreaterThan(4);
       const x = sat[0].x;
-      expect(near.some((o) => o.some((q) => q[0] < x - size / 2) && o.some((q) => q[0] > x + size / 2)), 'on both sides').toBe(true);
+      expect(near.filter((o) => o.some((q) => q[0] < x - size / 2) && o.some((q) => q[0] > x + size / 2)).length / 30, 'seconds with some on both sides').toBeGreaterThan(2);
       const first = sat.find((r) => r.others.length)!;
       expect(Math.min(...first.others.map((o) => Math.hypot(o[0] - first.x, o[1] - first.y))), 'in from out of sight').toBeGreaterThan(20);
     },
@@ -4867,6 +4867,26 @@ describe('Red Crossbill (research/birds/fringillidae.md)', () => {
     }
     return n;
   };
+
+  it('every twig a bird stands on in the fir is in among the drawn boughs', () => {
+    const { boughs = [], twigs = [] } = HABITATS.yard;
+    /** How far a point is out past the side of the widest bough at its height. */
+    const outside = (x: number, y: number) =>
+      Math.min(...boughs.filter((b) => y >= b.y && y <= b.top).map((b) => {
+        let reach = 0;
+        for (let t = 0; t <= 1; t += 0.005) {
+          const [p, q, r] = [(1 - t) ** 2, 2 * t * (1 - t), t * t];
+          if (p * b.top + q * (b.y + (b.top - b.y) * BOUGH_BEND.up) + r * b.y >= y) reach = p * b.shoulder + q * (b.shoulder + (b.half - b.shoulder) * BOUGH_BEND.out) + r * b.half;
+        }
+        return Math.abs(x - b.x) - reach;
+      }));
+    const feet = [
+      ...CONES.flatMap((u) => [-1, 1].map((side) => [u.x + side * CONE_TWIG.half, u.y + CONE_TWIG.up])),
+      ...twigs.flatMap(([x1, y1, x2, y2]) => [[x1, y1], [x2, y2]]),
+    ];
+    const bare = feet.map(([x, y]) => [x, y, outside(x, y)].map((n) => +n.toFixed(1))).filter((f) => f[2] > 0.1);
+    expect(bare).toEqual([]);
+  });
 
   for (const seed of SEEDS) {
     it(`forage, seed ${seed}: clambers with bill and feet, often hanging; pushes the bill between the scales, the jaw sideways, and the tongue lifts the seed`, () => {

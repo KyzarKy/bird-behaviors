@@ -111,7 +111,7 @@ export const lookOf = (kind: FoodKind): FoodKind => FOODS[kind].looksLike ?? kin
 
 /**
  * The twig each cone hangs from: how far above the cone's middle, and how far it runs to either side. Birds at the cone
- * stand on it or hang from it. It is in among the leaves, and a tip that reaches out of the crown has a tuft of them (firTufts).
+ * stand on it or hang from it. It is hidden in the fir's leaves: the boughs (Habitat.boughs) reach past every one.
  */
 export const CONE_TWIG = { up: 0.9, half: 3 };
 
@@ -229,23 +229,6 @@ const SHRUB: [number, number, number][] = [[46, 3.6, 4], [50.5, 4.6, 4.6], [54, 
 const OAK: [number, number, number][] = [[86, 31, 8], [78, 27, 6], [94, 29, 6], [86, 37, 6]];
 const FIR: [number, number, number][] = [[12, 32.5, 5.4], [11.5, 26, 7], [12.5, 18.5, 8.2]];
 const FIR_TOP: [number, number, number] = [12, 38, 3.6];
-
-/**
- * The tufts of leaves at the ends of the cones' twigs (CONE_TWIG) that reach out past the round of the fir's crown, so a
- * bird with its feet there is in the leaves: x range and height of each, and which part of the crown it grows from.
- */
-export function firTufts(): { from: number; to: number; y: number; of: number }[] {
-  return FOOD_SITES.yard.cones!.units!.flatMap((cone) => {
-    const y = cone.y + CONE_TWIG.up;
-    // How far each part of the crown reaches to either side at that height.
-    const parts = [...FIR, FIR_TOP].map(([cx, cy, r], of) => ({ of, cx, wide: Math.sqrt(Math.max(0, r * r - (y - cy) ** 2)) })).filter((p) => p.wide);
-    return ([-1, 1] as const).flatMap((side) => {
-      const out = parts.reduce((a, b) => ((b.cx + side * b.wide) * side > (a.cx + side * a.wide) * side ? b : a));
-      const edge = out.cx + side * out.wide, tip = cone.x + side * CONE_TWIG.half;
-      return (tip - edge) * side > 0 ? [{ from: Math.min(edge, tip), to: Math.max(edge, tip), y, of: out.of }] : [];
-    });
-  });
-}
 
 const REEF_ITEMS: Item[] = ['mussel', 'snail', 'crab'];
 
