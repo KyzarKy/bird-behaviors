@@ -50,6 +50,8 @@ export const drawnFlapRate = (real: number) =>
 export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 export const rand = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
 export const ease = (t: number) => t * t * (3 - 2 * t);
+/** The roll of a bird turning round in the air, for every such turn: `off` is how far it is from heading straight at us or away (0, all but edge-on, `most`) to level again (1). */
+export const edgeOn = (off: number, most = 1.45) => most * (1 - ease(Math.min(1, off)));
 /**
  * How far a clinging bird is turned toward us (`roll`) at `k` of the way across the bark in front, from one edge of the
  * trunk (0) to the other (1): side-on to us half way, foreshortened to its narrowest.
@@ -94,8 +96,6 @@ export interface Pose {
   shake: number;
   /** Roll about the direction of travel. */
   roll: number;
-  /** The whole bird turned about its feet, in radians, from the side `facing` gives: about 1.5 straight at us (or away), pi the other side, 2 pi all the way round (see turnRound). */
-  yaw: number;
   /** -1 on the far side of a circle in the air .. 1 on the near side: drawn that much smaller or larger (see wheelThrough). */
   near: number;
   /** Body angle: 0 horizontal, positive head-up. */

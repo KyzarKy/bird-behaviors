@@ -5,7 +5,7 @@
 | Parameter | What it controls |
 | --- | --- |
 | `cruiseSpeed`, `power` | Top speed, acceleration, and how long the wind-up before takeoff lasts |
-| `agility` | Maximum turn rate. Low values fly wide arcs |
+| `agility` | Maximum turn rate. Low values fly wide arcs, and roll over more slowly as they turn back |
 | `braking` | Deceleration. At 1 the bird stops with no visible slowing; low values need a long approach |
 | `hover` | 0 cannot. Near 0.5 holds a few seconds, wobbling, body almost vertical. 1 holds indefinitely and can move backward |
 | `flapRate`, `flapDuty`, `cyclePeriod` | The rhythm: how fast the wings beat, and what fraction of each cycle is spent flapping |

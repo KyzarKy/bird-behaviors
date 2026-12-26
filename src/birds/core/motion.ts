@@ -20,7 +20,7 @@ export interface Fault {
   far: number;
 }
 
-/** A turn in the air still shows the old side for its first half (Bird.rollOver): under this many seconds it is a turn. */
+/** A turn without warning shows the old side for a moment (ROLL_IN in bird/flight.ts), and a steep path wavers: under this many seconds it is no fault, however slowly the bird turns. */
 const TURN = 0.4;
 const STUCK = 1;
 

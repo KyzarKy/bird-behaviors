@@ -256,6 +256,7 @@ Description before: "A male puffs his throat, fans his tail, bows low and spins 
 - The bill "stays shut the whole time" he coos; the air "builds up in that poofy expanding crop" [RP-PS].
 - Throat inflated, showing the iridescent neck [RP-PBS, RP-DD]; turns in circles before the female, tail spread a little as he runs after her in short spurts [RP-DD].
 - The female: almost identical to the male, neck sheen "less intense and more restricted" (Gibbs et al., in Wikipedia) [RP-WP]; slightly smaller and duller [RP-OB].
+- Description now: "A male puffs out his throat, spreads his tail, bows low and circles the female, cooing, and follows her around." He walks round her, behind and in front [RP-AU, RP-OB, RP-BOMW24]; only [RP-DD] has him turning before her.
 - Verdict: right for the male. "A dove does not do this on the ground" has no source.
 
 ### Flock size

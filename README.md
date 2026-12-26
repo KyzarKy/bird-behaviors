@@ -34,7 +34,7 @@ npm install
 npm run dev
 ```
 
-`npm run verify` runs the typecheck, the tests (every behavior of every species, run headless to completion), and a production build.
+`npm run verify` runs the typecheck, the tests side by side (`scripts/test.mjs`; every behavior of every species, run headless to completion), and a production build.
 
 `npm run e2e` builds the site and runs the browser tests against it on a phone-sized screen: scene and bird switching, every behavior, Auto and Close-up, an axe accessibility check, and no console errors. The first time, install the browser with `npx playwright install chromium`. CI runs it after `verify`.
 

@@ -252,7 +252,6 @@ export abstract class BirdBody {
     return {
       shake: 0,
       roll: 0,
-      yaw: 0,
       near: 0,
       pitch: this.ecology.posture,
       neck: 0.95,
@@ -409,17 +408,6 @@ export abstract class BirdBody {
     yield* this.tween(seconds, (t) => keys.forEach((k, i) => (p[k] = from[i] + (to[k]! - from[i]) * t)));
   }
 
-  /** Turns about on its feet, stepping round, in `halves` half turns of `seconds` in all: 1 to face the other way, 2 a full circle. */
-  protected *turnRound(halves: number, seconds: number): Script {
-    const p = this.pose;
-    yield* this.tween(seconds, (t) => {
-      p.yaw = Math.PI * halves * t;
-      p.stride = Math.sin(Math.PI * 4 * halves * t);
-    });
-    p.yaw = p.stride = 0;
-    if (halves % 2) p.facing = p.facing === 1 ? -1 : 1;
-  }
-
   protected *relax(seconds = 0.2): Script {
     if (!this.airborne) this.pose.wings = 'folded';
     yield* this.poseTo(this.restingPose(), seconds);
@@ -523,7 +511,7 @@ export abstract class BirdBody {
     const p = this.pose;
     const cos = Math.cos(p.pitch);
     const sin = Math.sin(p.pitch);
-    const bx = (x * cos - y * sin) * p.facing * Math.cos(p.yaw);
+    const bx = (x * cos - y * sin) * p.facing;
     const by = (x * sin + y * cos) * Math.cos(p.roll) + this.frame.cy;
     const rc = Math.cos(p.rotation + p.shake);
     const rs = Math.sin(p.rotation + p.shake);

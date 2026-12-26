@@ -162,6 +162,13 @@ export abstract class PerchingBird extends FlyingBird {
     return !!water && !this.ecology.swims && this.pos.x + this.size * 0.7 > water.from;
   }
 
+  /** The legs, and a head-bobber's head, `gone` units into a walk: the head stays fixed in space while the body walks under it, then snaps forward. */
+  protected strideAt(gone: number) {
+    const phase = (gone * Math.PI) / (this.size * 0.5);
+    this.pose.stride = Math.sin(phase);
+    if (this.ecology.headBob) this.pose.headThrust = (0.5 - ((phase / Math.PI) % 1)) * Number(this.ecology.headBob);
+  }
+
   /** Walk, run or hop to x, as the species' gait dictates, or by `gait` for one that also uses another. Birds that cannot walk fly. */
   protected *moveOnGround(x: number, speedMul = 1, exact = false, gait = this.ecology.gait): Script {
     x = Math.min(this.inBoxX(x), this.wadeMax());
@@ -195,15 +202,12 @@ export abstract class PerchingBird extends FlyingBird {
       }
     } else {
       const speed = this.ecology.groundSpeed * speedMul;
-      let phase = 0;
+      let gone = 0;
       while (Math.abs(x - this.pos.x) > 0.2) {
         const dt = yield;
         this.pos.x += dir * Math.min(speed * dt, Math.abs(x - this.pos.x));
         this.pos.y = this.restY(this.pos.x);
-        phase += (dt * speed * Math.PI) / (this.size * 0.5);
-        p.stride = Math.sin(phase);
-        // The head stays fixed in space while the body walks under it, then snaps forward.
-        if (this.ecology.headBob) p.headThrust = (0.5 - ((phase / Math.PI) % 1)) * Number(this.ecology.headBob);
+        this.strideAt((gone += dt * speed));
       }
       p.stride = p.headThrust = 0;
     }

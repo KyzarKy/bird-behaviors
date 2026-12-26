@@ -2,7 +2,7 @@ import { FOODS } from '../food';
 import { HELD_FISH, type Script, type Vec } from '../traits';
 import { type Particle, topOf, type Limb } from '../World';
 import type { Bird } from '../Bird';
-import { TAU, drawnFlapRate, clamp, rand, ease, ON_WOOD, type Pose, type NumericPose, type FlyOpts } from './measures';
+import { TAU, drawnFlapRate, clamp, rand, ease, edgeOn, ON_WOOD, type Pose, type NumericPose, type FlyOpts } from './measures';
 import { SwimmingBird } from './water';
 
 /** Prey that has to be caught, and what is done with it: strikes, plunges, chases, sallies, and a catch killed, beaten, fixed, torn or swallowed. */
@@ -388,7 +388,8 @@ export abstract class HuntingBird extends SwimmingBird {
     // Turning about, a bird rolls edge-on and keeps level, so its facing never flips from one frame to the next.
     const bank = (b: Bird, vx: number, vy: number) => {
       const k = Math.min(1, Math.abs(vx) / speed);
-      b.pose.roll = 1.3 * (1 - k ** 4);
+      b.pose.roll = edgeOn(k);
+      if (vx) b.pose.facing = vx > 0 ? 1 : -1;
       b.pose.pitch = clamp(Math.atan2(vy, Math.max(Math.abs(vx), speed * 0.8)) * 0.7, -0.6, 0.6);
     };
     this.startlePrey();

@@ -3,8 +3,7 @@ import type { PerchKind, Script, Variant, Vec } from '../traits';
 import { Flock, FRAME } from '../Flock';
 import { STAGE, type World } from '../World';
 import type { Bird } from '../Bird';
-import { SPEED, TAU, MIN_GAP, offStage, clamp, rand, ease, flockPlaces, alongLimb } from './measures';
-import { FlyingBird } from './flight';
+import { SPEED, TAU, MIN_GAP, offStage, clamp, rand, ease, edgeOn, flockPlaces, alongLimb } from './measures';
 import { HuntingBird } from './hunting';
 
 /** With others: how a flock flies, feeds, calls and rests together, and the birds that come in for another's behavior and leave again. */
@@ -115,6 +114,8 @@ export abstract class FlockingBird extends HuntingBird {
     const through = this.world.time - t0 + stop + ripple;
     // Edge-on at each turn, and where it cuts across the circle.
     const rolls = [...ends.slice(0, -1), ...(round?.across === undefined ? [] : [ends[round.across] - secs[round.across] / 2])];
+    // Half of one: the time a bird takes to turn round, and long enough in a quick one for the whole flock's turn to show.
+    const half = Math.max(0.6, this.halfTurn) / 2;
     const course = (at: number) => {
       const j = Math.max(0, ends.findIndex((e) => at < e));
       const [a, b] = [path[j], path[j + 1]];
@@ -146,9 +147,9 @@ export abstract class FlockingBird extends HuntingBird {
       const y = Math.max(this.restY(x) + 0.4 * m, cy + from.y + (own.y - from.y) * m);
       this.follow({ x, y }, dt);
       p.facing = right ? 1 : -1;
-      // Edge-on at each turn, for a turn's length (see rollOver), and level again by the end.
-      const near = Math.min(...rolls.map((e) => Math.abs(at - e))) / FlyingBird.TURN_SECONDS;
-      p.roll = near < 1 ? (arch ? 1.2 : 1.45) * (0.5 + 0.5 * Math.cos(Math.PI * near)) : 0;
+      // Edge-on at each turn, and level again by the end.
+      const near = Math.min(...rolls.map((e) => Math.abs(at - e))) / half;
+      p.roll = edgeOn(near, arch ? 1.2 : undefined);
       // With `levels`, side-on again while still partly rolled, so the change of side is lost in the turn.
       p.bank = j === 0 ? 0 : side * Math.min(1, (stop - at) / 0.2, levels ? Math.max(0, 1 - near / 0.6) : 1);
       p.near = closer * Math.min(1, (stop - at) / 0.5);

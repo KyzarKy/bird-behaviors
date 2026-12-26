@@ -7,7 +7,7 @@ import { DEEP, STAGE, type World } from './World';
 import { TAU, WAG_SECONDS, REAR_BOBS, offStage, clamp, rand, CARRIES_ON } from './bird/measures';
 import { FlockingBird } from './bird/flocking';
 
-export { TAU, MIN_GAP, LANE, drawnFlapRate, clamp, rand, drawLength, wingReach, ON_WOOD } from './bird/measures';
+export { TAU, MIN_GAP, LANE, drawnFlapRate, clamp, edgeOn, rand, drawLength, wingReach, ON_WOOD } from './bird/measures';
 export type { Pose, NumericPose, FlyOpts } from './bird/measures';
 
 /**

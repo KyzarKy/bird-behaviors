@@ -39,6 +39,11 @@ const seeded = <T>(seed: number, run: () => T): T => {
   }
 };
 
+/** A check made in every frame. `expect` costs more than the bird's own step, so it is called only for one that fails. */
+const holds = (ok: boolean, why: () => string) => {
+  if (!ok) expect.fail(why());
+};
+
 const names = (classes: BirdClass[]) => classes.map((c) => c.taxon.name);
 const make = (cls: (typeof SPECIES)[number], scene?: HabitatId) => {
   const proto = Object.assign({}, ...lineage(cls).map((c) => (Object.hasOwn(c, 'ecology') ? c.ecology : {})));
@@ -214,18 +219,15 @@ describe('simulation', () => {
           bird.world.step(1 / 60);
           bird.update(1 / 60);
           watch.step(1 / 60);
-          expect(Number.isFinite(bird.pos.x + bird.pos.y)).toBe(true);
-          expect(bird.pos.x).toBeGreaterThanOrEqual(0);
-          expect(bird.pos.x).toBeLessThanOrEqual(100);
-          expect(bird.pos.y).toBeGreaterThan(-DEEP - 1);
-          expect(bird.pos.y).toBeLessThan(54);
+          const { x, y } = bird.pos;
+          const t = () => (frames / 60).toFixed(1);
+          holds(Number.isFinite(x + y) && x >= 0 && x <= 100 && y > -DEEP - 1 && y < 54, () => `off stage at ${t()}s, x=${x}, y=${y}`);
           // Never head first into the ground or the seabed. A bill may probe in; the head stays out.
           const head = bird.headPoint();
-          const t = (frames / 60).toFixed(1);
-          expect(head.y - head.r * 0.5, `head in the ground at ${t}s, x=${head.x.toFixed(1)}`).toBeGreaterThanOrEqual(bird.world.floorY(head.x) - 0.05);
+          holds(head.y - head.r * 0.5 >= bird.world.floorY(head.x) - 0.05, () => `head in the ground at ${t()}s, x=${head.x.toFixed(1)}, y=${head.y.toFixed(2)}`);
           // A bird that doesn't swim wades no deeper than most of the way up its legs.
           if (!bird.ecology.swims && !bird.airborne && bird.pose.rotation === 0 && bird.pos.y < 0)
-            expect(-bird.pos.y, `wading over its legs at ${t}s, x=${bird.pos.x.toFixed(1)}`).toBeLessThanOrEqual(bird.frame.legFull * 0.7 + 0.05);
+            holds(-y <= bird.frame.legFull * 0.7 + 0.05, () => `wading over its legs at ${t()}s, x=${x.toFixed(1)}, ${(-y).toFixed(2)} deep`);
           if (++frames > 60 * 90) throw new Error(`${key} did not finish within 90 simulated seconds`);
         }
         expect(oddMoves([watch], bird), 'moves as no bird does').toEqual([]);
@@ -331,11 +333,11 @@ describe('auto mode', () => {
         bird.update(1 / 60);
         watch.step(1 / 60);
         if (bird.current) seen.add(bird.current);
-        expect(flips(bird, frames), `${bird.current}: facing flips back and forth in the air`).toBeLessThan(3);
-        expect(bird.pos.x >= 0 && bird.pos.x <= 100 && bird.pos.y > -DEEP - 1).toBe(true);
+        holds(flips(bird, frames) < 3, () => `${bird.current}: facing flips back and forth in the air, ${at(frames, 60)}`);
+        holds(bird.pos.x >= 0 && bird.pos.x <= 100 && bird.pos.y > -DEEP - 1, () => `${bird.current}: off stage at x=${bird.pos.x}, y=${bird.pos.y}, ${at(frames, 60)}`);
         // Its head stays under the top of the scene (wingtips at the top of a beat may go past).
         const head = bird.headPoint();
-        expect(head.y + head.r, `${bird.current}: its head goes out the top of the scene`).toBeLessThan(STAGE.top);
+        holds(head.y + head.r < STAGE.top, () => `${bird.current}: its head goes out the top of the scene, ${at(frames, 60)}`);
       }
       expect(seen.size).toBeGreaterThan(1);
       expect(oddMoves([watch], bird), 'moves as no bird does').toEqual([]);
@@ -378,9 +380,9 @@ describe('flocks', () => {
               if (!goes || away(b) || (b.pos.x >= 0 && b.pos.x <= 100)) since.delete(b);
               else if (!since.has(b)) since.set(b, frames);
             }
-            for (const b of f.birds) expect((away(b) || (b.pos.x >= 0 && b.pos.x <= 100) || frames - (since.get(b) ?? -Infinity) < 30 * 5) && b.pos.y > -DEEP - 1 && b.pos.y < STAGE.top, `${b.current}: off stage`).toBe(true);
+            for (const b of f.birds) holds((away(b) || (b.pos.x >= 0 && b.pos.x <= 100) || frames - (since.get(b) ?? -Infinity) < 30 * 5) && b.pos.y > -DEEP - 1 && b.pos.y < STAGE.top, () => `${b.current}: off stage, ${at(frames)}`);
             // The scene draws one hunted animal, so one bird at a time goes after one.
-            expect(f.birds.filter(hidden).length, 'two birds hunt hidden animals at once').toBeLessThanOrEqual(1);
+            holds(f.birds.filter(hidden).length <= 1, () => `two birds hunt hidden animals at once, ${at(frames)}`);
           }
           // Each flock behavior: everyone takes part, stays on stage, and is done within a minute.
           for (const { key, spec } of behaviorsOf(cls).filter((x) => x.spec.flock && !f.lead.missing(x.key))) {
@@ -395,7 +397,7 @@ describe('flocks', () => {
               for (const b of out) if (b.pos.x >= 0 && b.pos.x <= 100) out.delete(b);
               if (frames === 30 * 5) expect(out.size, `${key}: a bird left out past the edge`).toBe(0);
               // A behavior that leaves the scene goes past its edges, and is back on stage once it ends.
-              for (const b of f.birds) expect((leaves || out.has(b) || (b.pos.x >= 0 && b.pos.x <= 100)) && b.pos.y > -DEEP - 1 && b.pos.y < STAGE.top, `${key}: off stage`).toBe(true);
+              for (const b of f.birds) holds((leaves || out.has(b) || (b.pos.x >= 0 && b.pos.x <= 100)) && b.pos.y > -DEEP - 1 && b.pos.y < STAGE.top, () => `${key}: off stage, ${at(frames)}`);
             }
             expect(f.birds.filter((b) => b.current === key).length, `${key}: still going after a minute`).toBe(0);
             for (const b of f.birds) expect(b.pos.x >= 0 && b.pos.x <= 100, `${key}: ${spec.leaves === 'gone' ? 'still in' : 'not back on'} stage`).toBe(spec.leaves !== 'gone');
@@ -427,7 +429,7 @@ describe('flocks', () => {
             for (const b of f.birds) {
               if (b.airborne || b.pos.y > 0) continue;
               // A little over the legs' reach for a gull paddling its feet in the shallows.
-              expect(-b.world.floorY(b.pos.x), `${b.current ?? 'idle'} at x=${b.pos.x.toFixed(1)}: too deep`).toBeLessThan((b.look.legLength * 0.6 + 0.2) * b.size);
+              holds(-b.world.floorY(b.pos.x) < (b.look.legLength * 0.6 + 0.2) * b.size, () => `${b.current ?? 'idle'} at x=${b.pos.x.toFixed(1)}: too deep`);
             }
           }
         }
@@ -543,7 +545,7 @@ describe('flock auto mode', () => {
             turns++;
             expect(f.birds.every((b) => b.current === was), `${was}: not everyone joins in, at ${at(frames)}`).toBe(true);
           }
-          if (f.current) expect(f.birds.every((b) => b.current === null || b.current === f.current), `a bird on its own during a flock behavior, at ${at(frames)}`).toBe(true);
+          holds(!f.current || f.birds.every((b) => b.current === null || b.current === f.current), () => `a bird on its own during a flock behavior, at ${at(frames)}`);
         }
         expect(turns, 'no flock behavior in 150 s').toBeGreaterThan(0);
       }));
@@ -817,7 +819,7 @@ describe('flock auto mode', () => {
               else wobbling.delete(b);
             }
             for (const b of f.birds) {
-              if (b.current !== null && b.current === began.get(b)?.key) expect(i - began.get(b)!.at, `${b.current} never ends: bird ${f.birds.indexOf(b)} began it at ${at(began.get(b)!.at)}`).toBeLessThan(30 * 45);
+              if (b.current !== null && b.current === began.get(b)?.key) holds(i - began.get(b)!.at < 30 * 45, () => `${b.current} never ends: bird ${f.birds.indexOf(b)} began it at ${at(began.get(b)!.at)}`);
               else began.set(b, { key: b.current, at: i });
             }
             // The camera as Stage moves it: after the flock's aim, never past the edge of the stage.
