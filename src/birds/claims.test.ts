@@ -509,6 +509,7 @@ function owlStrike(rows: Row[], strokes = 0.65) {
   return { off, swoop: rows.slice(off, out).filter((r) => r.t > rows[off].t + strokes), out, took };
 }
 
+// CLAIM_SEEDS=1,2,... runs others, to measure how often a check fails.
 const SEEDS = process.env.CLAIM_SEEDS ? process.env.CLAIM_SEEDS.split(',').map(Number) : [1, 2, 3];
 
 /** A Merlin's chase (Bird.runDown): the rows from the sparrow breaking cover to the catch, which it holds afterwards. */

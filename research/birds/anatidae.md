@@ -322,6 +322,9 @@ Refused or unreadable, 2026-12-22: allaboutbirds.org/news, birdforum.net, mass.g
 - `fly` text ("Watch the wingbeat rhythm...") is generic; the species facts are under each Flight.
 - Mark [key-snippet] = seen only in a search excerpt: a lead, not a source.
 
+### In the app since 2026-12-26 (the five birds below)
+The proposed wordings are used, with these differences. Brant "Feed on eelgrass" is unchanged (its motion matches; the proposed text adds wading and drifting leaves, which it doesn't show). The swan is not offered in the yard, so it has no "Graze" there. Snow Goose and swan dig in the bottom of the beach's shallows, standing in them; what comes up is drawn as weed. Our choices, not sourced: heights (Canada 20, Cackling 24, Snow 30, Brant 8, swan 12 stage units), 0.35 s from one goose lifting off to the next, 3 s of treading, one circle before the Snow Geese form up.
+
 ## Canada Goose (Branta canadensis)
 ### Flight
 - V-formation overhead in migration [AU-C]; the V is seldom perfect and "shifts, stretches, and contracts" [AU-V]. Flocks filmed on a refuge in October flew in Vs and Js (one leg longer), with sharper angles than expected, about the same wingbeat rate in all birds, and variable, generally large gaps between neighbors [URI]. [key-snippet: V angles 27.5 to 44 degrees, Gould & Heppner 1974, cited in Auk 102:195.]

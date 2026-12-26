@@ -877,9 +877,9 @@ export abstract class FlockingBird extends HuntingBird {
     const lift = clamp(front + dir * this.runUp, runway.lo, runway.hi);
     const run = (x: number) => Math.max(0.3, Math.abs(lift - x) / v);
     let begins = this.world.time + (signal ? run(front) : 0);
-    // A V that would drop out to land as soon as it is all in sight crosses once more first.
+    // Birds that lift off one by one are hardly in their V before they are out of sight: if they would drop out of it to land as soon as they are all back, they cross once more first.
     const inward = Math.abs((landing > STAGE.width / 2 ? spots[n - 1] : spots[0]) - (landing > STAGE.width / 2 ? -edge : STAGE.width + edge));
-    if (shapes[1] === 'V' && inward - this.fallsOut(height) - edge - Math.ceil((n - 1) / 2) * step.v < 3 * v) trips = trips.flatMap((t) => (t === 'back' ? ['pass', t] : [t]));
+    if (signal && shapes[1] === 'V' && inward - this.fallsOut(height) - edge - Math.ceil((n - 1) / 2) * step.v < 3 * v) trips = trips.flatMap((t) => (t === 'back' ? ['pass', t] : [t]));
     for (const trip of trips) {
       const first = trip === trips[0];
       const home = trip === 'back' ? (dir = landing > STAGE.width / 2 ? 1 : -1) && (dir > 0 ? spots[n - 1 - k] : spots[k]) : null;

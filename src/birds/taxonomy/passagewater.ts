@@ -536,7 +536,7 @@ export class CacklingGoose extends Branta {
 
   static override ecology: Partial<Ecology> = {
     flockSize: 25,
-    call: 'a high, yelping bark: ik-ik-ik',
+    call: 'ik-ik-ik (high and yelping)',
     presence: [1, 1, 1, 2, 1, 0, 0, 0, 1, 2, 2, 1],
   };
 
