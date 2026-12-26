@@ -1,6 +1,6 @@
 # Ducks, Geese and Swans (Anatidae)
 Sources used: BirdWeb [BW]; Audubon Guide [AU]; Birds of the World free intro [BOW]; Johnsgard, Madson collection catalog, UNL [JMC]; BirdNote via Audubon magazine [BN]; Caduto 2017, Northern Woodlands [NW]; Animal Diversity Web (Roof 1999, citing Dugger et al. 1994 BNA) [ADW]; Missouri Dept. of Conservation field guide [MDC]; Ducks Unlimited waterfowl ID [DU]; Stanford Birds (Ehrlich, Dobkin & Wheye 1988) [EDW]. Full list at the end.
-Last researched: 2026-12-10 (Hooded Merganser; the sources above are its) and 2026-12-22 (Mallard, Harlequin, Long-tailed Duck, Red-breasted Merganser, White-fronted Goose, Ruddy Duck), for roadmap item 2 (animations match descriptions).
+Last researched: 2026-12-10 (Hooded Merganser; the sources above are its) and 2026-12-22 (Mallard, Harlequin, Long-tailed Duck, Red-breasted Merganser, White-fronted Goose, Ruddy Duck), for roadmap item 2 (animations match descriptions). 2026-12-25: Canada, Cackling and Snow Goose, Brant, Trumpeter Swan, American Wigeon, Northern Pintail, Green-winged Teal, Northern Shoveler.
 
 How to read the source marks:
 - Quotes from web pages came through the fetch tool, which cuts long quotes. Check the wording on the page before quoting it in the app or a PR.
@@ -316,6 +316,289 @@ All About Birds, Macaulay and every page marked LEAD:
 
 Refused or unreadable, 2026-12-22: allaboutbirds.org/news, birdforum.net, mass.gov, pubs.usgs.gov, tethys.pnnl.gov, J. Exp. Biol. PDFs (403); startribune.com (429); wildfowl.wwt.org.uk (expired certificate); SORA (redirects to a landing page); Springer (login redirect); PMC and Blue Jay (bot check); archive.org biostor-199833 (over 10 MB); Bent 1923 at repository.si.edu, Ducks Unlimited white-fronted goose page (404). Pages that returned no article text: bioone.org, hakai.org, onthewingphotography.com.
 
+## Geese, swan and dabblers added 2026-12-25: what they share
+- Takeoff from water: geese and swans run, dabblers spring [DU-W, MDC-D, above]. Verdict on `Anatidae.takeoffRun`: right for all nine birds below.
+- "One bird lifts off and the rest follow within a second or two" (`Anatidae.flyTogether`): not supported as a general rule. Canada Geese leave in turn from one line [RC3]; a Trumpeter family follows its first bird [TSS], a larger flock leaves in loose groups [BKO]; Snow Geese can all rise at once [BN-S]. Cackling Goose and Brant: no source found. "Landing again as a group": no source found.
+- `fly` text ("Watch the wingbeat rhythm...") is generic; the species facts are under each Flight.
+- Mark [key-snippet] = seen only in a search excerpt: a lead, not a source.
+
+## Canada Goose (Branta canadensis)
+### Flight
+- V-formation overhead in migration [AU-C]; the V is seldom perfect and "shifts, stretches, and contracts" [AU-V]. Flocks filmed on a refuge in October flew in Vs and Js (one leg longer), with sharper angles than expected, about the same wingbeat rate in all birds, and variable, generally large gaps between neighbors [URI]. [key-snippet: V angles 27.5 to 44 degrees, Gould & Heppner 1974, cited in Auk 102:195.]
+- Very vocal in flight [BW-C, DU-C]. Height, wingbeat rate, glide: no source found.
+- Takeoff on land (Raveling 1969, as told in [RC3]): neck stretched, quick head-tosses with the bill pointing up, showing the white cheek; some spread and flap the wings and walk a few steps the way they will go; grunts and honks build up. Birds then run to the spot where the one before them took off, so they leave in sequence and string out. Families keep together, and the voice changes from grunting to trumpet-like honking.
+
+### Feed (`Anatidae.forage`)
+Description now: "Mostly grazes ashore, walking and cropping grass with the head down. On the water it dips its head and neck under for water plants, and sometimes upends like a dabbling duck."
+- Mostly grazes while walking on land; in water submerges head and neck, "sometimes up-ending" [AU-C]; same in [BW-C]; also grubs for roots and picks up seeds and waste grain [DU-C]. Some Washington birds eat eelgrass [BW-C].
+- Verdict: right, every claim. Label: "Feed" says nothing; use "Graze or tip up".
+
+### Graze with lookouts (`Anatidae.feedWithLookouts`, `Branta`)
+Description now: "The flock grazes together, heads down, while a few birds stand with necks stretched up, watching. They take turns, and an alarm call puts every head up at once."
+- "Sentinels constantly guard foraging flocks" [EDW-C]. Flocks at most seasons [AU-C].
+- "They take turns" and the alarm putting every head up: no source found for this species. The studies under White-fronted Goose [ZHAO, FRA] describe each bird watching for itself, more at the edge of the group.
+- Verdict: right on the watching birds; turns and alarm open.
+- Proposed wording: "The flock grazes together, heads down, while at any moment a few birds stand with necks stretched up, watching."
+
+### Take off in a V (`Anatidae.flyInFormation`, `Branta`)
+Description now: "The low grunting turns to loud honking as they lift off, and in the air the flock falls into a V or a slanting line."
+- Grunting to honking: right [RC3]. V: right [AU-C, URI]; a slanting line: Js in [URI], no source calls it a line for this species.
+- Verdict: right, incomplete: the head-tossing and the leaving in turn are what a watcher sees first. The V forms in the air, not at the takeoff, so "Take off, then form a V" is the truer label.
+- Proposed wording: "Necks go up, bills toss and the grunting swells. Then the geese run and lift off one behind another, honking, and in the air they string out into a V, often with one arm longer."
+
+### Setting, flock, plumage
+- Pastures, lawns, golf courses, fields, bays and estuaries [BW-C]: fits yard lawn and beach grass. Short grass is the food; eelgrass in the shallows is sourced.
+- Flocks of families; may hold over 1,000 birds, mixed with Cackling Geese [BW-C]. Spacing on the ground: no source found. Sexes alike, male slightly larger [AU-C].
+
+### For the browser
+https://www.allaboutbirds.org/guide/Canada_Goose/lifehistory : alarm, turns on watch, spacing. Raveling 1969, Auk 86:671-681 (SORA): takeoff timing.
+
+## Cackling Goose (Branta hutchinsii)
+### Flight
+- Migrating flocks "usually fly in a V formation", at 300 to 1,000 m, often over 50 km/h for long periods [BW-CK]. Faster wingbeat than the Canada Goose, wings look longer for the body, neck shorter in flight [BW-CK]. The app's faster flap rate (4.5 against 3) agrees in direction; rate in numbers: no source found.
+- How a flock takes off: no source found for this species. Raveling's account is of Canada Geese.
+
+### Feed (`Anatidae.forage`)
+Description now: same as Canada Goose.
+- Mostly grazes while walking; in water submerges head and neck, "sometimes up-ending" [AU-CK]; tips up for submerged plants [BW-CK]; also grubs roots, picks up seeds and grain [DU-CK].
+- Verdict: right. Label: "Graze or tip up".
+
+### Graze with lookouts, Take off in a V (`Branta`)
+Descriptions now: same as Canada Goose.
+- Feeds in large flocks in winter [BW-CK]; V right [BW-CK]; very vocal in flight, higher-pitched than Canada [DU-CK, BW-CK]. Lookouts, turns, alarm, grunting before takeoff: no source found for this species.
+- Verdict: V and calling in flight right; the rest open. "Loud honking" should be higher-pitched here.
+- Proposed wording (V): "The flock lifts off with high, squeaky honking and falls into a V in the air, the wings beating faster than a Canada Goose's." ("squeaky" is our word for "higher-pitched".)
+
+### Setting, flock, plumage
+- Fields, pastures, city parks near water, salt marshes, tidal flats [BW-CK]. Often in Canada Goose flocks, single birds or families [BW-CK]. Rests on one or both legs; sleeps in rafts on the water [BW-CK]. Sexes alike, male slightly larger [BW-CK].
+
+### For the browser
+https://www.allaboutbirds.org/guide/Cackling_Goose/lifehistory : lookouts, takeoff.
+
+## Snow Goose (Anser caerulescens)
+### Flight
+- Long diagonal lines and Vs, up to 7,500 ft [PGC]; a V "or simply" a large "snowstorm" of birds [NG]; often very high in migration [BW-S, AU-S]. [key-snippet: an undulating, modified V, small flocks at different heights, hence "wavies", eastidahonews.com.]
+- Losing height to land, birds may tumble, called a "maple-leaf" maneuver [PGC]; flocks spiral down [MDC-S].
+- Takeoff from an alarm (eagle): the whole flock at once, whirling up as one body, calls building [BN-S]. Same order in [BOW-S]: the chatter stops, a few seconds of silence, all go up, circle higher, then split into strings.
+
+### Feed (`Anser` forage cue)
+Description now: "Grazes ashore in a tight flock, walking and cropping with the head down, a few birds always standing watch."
+- Forages "mostly by walking in shallow water or on land" [AU-S, BW-S]. Main method is grubbing for rhizomes, tubers and roots; also grazes new shoots and picks up waste grain [BOW-S]. Rips plants out of the ground [BW-S], digging with the bill [NZ]; stout wedge-shaped bill and strong neck for it [DU-F]. White heads get rust-stained from muddy ground [PGC].
+- On the Fraser and Skagit marshes (our birds) it grubs rhizomes of three-square bulrush [BOYD]. Feeds where water is about 20 cm deep on tidal flats and deltas [FEIS].
+- **Tips up or only grubs?** Found no source that this species tips up. [DU-F] says geese in general also tip up, but names the Snow Goose as a grubber. It wades and digs, on foot.
+- Verdict: wrong on what stands out (cropping only; the bird mainly digs) and "always standing watch" has no source.
+- Label: "Graze or dig for roots" (not "Graze or tip up").
+- Proposed wording: "Walks over wet ground or wades in the shallows with the head down, digging with its stout bill and pulling up roots and stems. It also crops short new grass and picks up fallen grain."
+
+### Graze with lookouts (`Anser`)
+Description now: "The flock grazes shoulder to shoulder while a few birds stand tall on watch. When one gives the alarm, every head comes up, and the flock often lifts off together."
+- "Tightly packed" feeding flocks, sudden silence and then the mass liftoff at an eagle [BOW-S]; all take off at once [BN-S]. Birds standing watch, one bird's alarm, every head up: no source found.
+- Verdict: packed flock and lifting off together right; the lookouts and the alarm bird open. What sources give is noise, silence, liftoff.
+- Proposed wording: "A packed flock feeds in a constant clamor, some birds with their heads up. If an eagle comes near, the noise stops, and a moment later the whole flock goes up at once." ("some with heads up" rests on the vigilance studies under White-fronted Goose.)
+
+### Fly over, calling (`Anser.flyover`)
+Description now: "Crosses the bay high up, calling the whole way, and swings round to drop onto the water. Migrating flocks pass over Discovery Bay in spring and fall without stopping, so the voice often comes first."
+- Migrating flocks call almost constantly in flight, day and night [NZ]; very high [BW-S, AU-S]. Passing Discovery Bay: no source found.
+- Verdict: high and calling right; dropping onto the water contradicts passing without stopping, as for the White-fronted.
+- Proposed wording: "Long slanting lines and loose Vs cross high overhead, calling almost without a break, and keep going."
+
+### Take off in a V, calling (`Anser`)
+Description now: "The whole flock calls as it lifts off and climbs into lines and Vs."
+- Whole flock up at once, loud, circling, then strings [BOW-S, BN-S]; lines and Vs [PGC].
+- Verdict: right, incomplete (rises as one mass and circles before the lines form).
+- Proposed wording: "The whole flock goes up at once in a roar of wings and voices, circles as it climbs, and then pulls apart into long lines and Vs."
+
+### Setting, flock, plumage
+- Wet ground, marsh edge, shallows, fields [AU-S, BW-S, PGC]: use the beach's mud and shallows, or grass; no dry sand source.
+- Usually large flocks; up to 55,000 winter in western Washington [BW-S]. Families stay together through winter [PGC]. Sexes alike, male slightly larger [AU-S].
+- Leg color: "orange" [BW-S], "pink-orange" [AU-S], "dark pink" [PGC]. The app's pink fits.
+
+### For the browser
+https://www.allaboutbirds.org/guide/Snow_Goose/lifehistory (does it ever tip up? lookouts).
+
+## Brant (Branta bernicla)
+### Flight
+- Fast, swept-back wings [BW-B]; rapid wingbeats compared with other geese [DU-B]; "swift, in irregular and changing flock patterns" [DAD]. Mean air speed 16.4 m/s (s.d. 1.77, n = 53) [PEN]: the app's 14 is a little slow.
+- Formation: not a V. A long undulating line, birds spread side by side, or a curving line (Mackay 1893); a single rank, side by side, barely room for a wing stroke between them (Nelson 1881); both quoted in [DK]. Fast and low in single file, a "string" [CO]. Tight, swarm-like, less linear than Canada Geese [CBP]. So both a line and a bunch are sourced.
+- Height: low over the water along the coast [DK, CO]; several thousand feet in migration [AU-B, BW-B].
+- How a flock takes off: no source found.
+
+### Feed on eelgrass (`Branta bernicla` forage cue)
+Description now: "Tips up like a dabbling duck in the shallows to pull eelgrass, with the tail in the air. Canada Geese graze on land; Brant stay on the water and the tideline."
+- Wades or tips up in shallow water, or walks on tidal flats or shore [AU-B, BW-B, CBP]; upends on intertidal eelgrass beds [WF19].
+- By the tide: on the beds at low tide; above about 0.9 m of tide it picks up drifting leaves from the surface instead. 48% of a flock feeding at low tide, 24% on drift at higher tide [WF13].
+- "Brant stay on the water and the tideline": mostly; it now also feeds on grasslands [BW-B].
+- Verdict: right, incomplete (walks the flats; picks floating leaves).
+- Proposed wording: "At low tide it wades or tips up in the shallows, tail in the air, to pull eelgrass. When the tide covers the beds it picks loose leaves off the surface."
+
+### Feed with lookouts (`Branta` cue)
+Description now: "The flock feeds together in the shallows, tipping up for eelgrass, while a few birds float with heads up, watching."
+- Flock scans in Alaska, winter and spring, all tides: watching 41%, feeding 33%, preening and rest 16%, moving 8% [WF19]. So at any time as many watch as feed.
+- Verdict: right; "a few" is too few.
+- Proposed wording: "The flock feeds in the shallows, tipping up for eelgrass. At any moment about as many birds float with heads up, watching, as are feeding."
+
+### Fly off in a long line (`Branta` cue)
+Description now: "Flocks fly in long, wavering lines and loose bunches, calling a low ruk-ruk."
+- Lines: right [DK, CO]. Bunches: right, but "tight" [CBP], not loose. Call: a guttural cronk [DU-B]; "ruk-ruk": no source read.
+- Verdict: right on the lines; height missing.
+- Proposed wording: "The flock flies fast and low over the water in a long, wavering line, side by side or in single file, or bunched close, with throaty calls."
+
+### Setting, flock, plumage
+- Shallow bays, eelgrass, mudflats, shore [BW-B]: the beach's eelgrass and mud fit. Dungeness and West Sequim Bay, November into May, most widespread February to April [BW-B].
+- Feeds in flocks at most times [AU-B]; families stay units in the flock [CBP]. Sexes alike, male slightly larger [AU-B].
+
+### For the browser
+https://www.allaboutbirds.org/guide/Brant/lifehistory ; [key-snippet: AAB, often densely packed flocks rather than lines or Vs]. Takeoff from Macaulay video.
+
+## Trumpeter Swan (Cygnus buccinator)
+### Flight
+- Migrates mostly by day, flying low, flocks in V-formation [BW-T], "often" [AU-TS]. Banko, years at Red Rock Lakes: formation varies, an offset line, nearly abreast, or irregular and staggered; he never saw a true V himself and expects it on long flights by larger flocks. Usually flies low, in small groups, mostly families [BKO].
+- Takeoff: runs along water or ground, feet slapping faster and faster [TSS]. About 100 ft of clear water needed [RWN, citing Iowa DNR]. The neck is pulled into a shallow S around the lift-off, then straightens; feet fold back under the tail [TSS, BKO]. Local flights are low, wingtips nearly touching the water or sedge; higher on long flights, a climb that takes considerable effort. More often silent than calling, and the flight feathers clatter [BKO].
+- Before takeoff: deep head-bobbing, bill nearly to the base of the neck, and calling, both faster until they go; then one bird starts and the family follows [TSS]. A large roused flock leaves in loose groups, not at once [BKO].
+- Landing: feet thrown forward to ski to a stop [BKO]. Wingbeat rate: no source found.
+
+### Upend (`Cygnus` forage cue)
+Description now: "The neck goes straight down to the bottom, pulling roots and eelgrass. In the shallows the neck alone reaches; in deeper water the whole front of the body tips after it, tail high. It reaches farther than any duck and stays under longer."
+- Mostly feeds in shallows with the neck alone; tips up in deeper water [BKO]; upends "tail up and neck extending straight down", finding food by touch [AU-TS]. Reach up to 30 in, against a few inches for a teal [DU-F].
+- On our coast (Comox Harbour, winter): in shallow water it pumps its legs in turn to wash silt off the roots for several seconds, settles, puts the head under and digs, and paddles again if nothing comes loose; at low tide it stands or sits at the edge of the crater it has dug [MCK]. Holes can be over a foot deep [BKO].
+- Eelgrass: probably grazed as leaves, little or no root digging; drifting leaves are picked up near shore on the rising tide [MCK]. So "pulling roots and eelgrass" is two foods, two ways.
+- Rhythm: a pair on a small lake went under 15 and 13 times in 30 minutes, sometimes together, sometimes in turn [BKO]. Seconds per upend: no source found. Tundra Swans feed 1.3 to 2.1 times longer per upend than per head-dip, reach 59 cm with the neck and 84 cm upended, and also tread first [NOL]: another species.
+- Verdict: right on the neck, the tipping and the reach; "stays under longer" (than any duck) has no source; treading is missing.
+- Proposed wording: "In the shallows the long neck alone reaches the bottom; in deeper water the body tips up after it, tail high and neck straight down. It pulls eelgrass leaves and digs out roots, treading with its big feet to wash the mud away. It reaches deeper than any dabbling duck." ("any": [DU-F] compares it with a goose, Mallard and teal.)
+- In the yard (grass): grazes on fields in winter [BW-T, MCK]; there it does not upend. Label "Upend" is wrong ashore: "Graze".
+
+### Take off together in a line (`Cygnus`, `Anatidae.flyInFormation`)
+Description now: "A family takes off together, the gray cygnets with their white parents, and flies low in a line or a shallow V on slow, heavy wingbeats."
+- Family, low, line: right [BKO, BW-T, TSS]. V: migrating flocks [BW-T, AU-TS]. Gray young with parents through winter [RWN, BW-T]. "Slow, heavy wingbeats": no source found.
+- Verdict: right; the wingbeats open; the bobbing, calling and run are missing.
+- Proposed wording: "The family bobs heads and calls, faster and faster, until one bird starts to run, feet slapping the water, and the rest follow. They fly low in a loose, slanting line, the gray young with their white parents."
+
+### Setting, flock, plumage
+- Estuaries, bays, farm fields, November to April [BW-T]. Families and small groups [BKO]. Sexes alike, male slightly larger [AU-TS].
+
+### For the browser
+https://www.allaboutbirds.org/guide/Trumpeter_Swan/lifehistory ; Macaulay video for seconds per upend and wingbeats.
+
+## American Wigeon (Mareca americana)
+### Flight
+- Fast and irregular, "many twists and turns", in a bunched flock compared to pigeons; quick to take alarm [DAD]; "quick to flush", fast and erratic [BOW-A]. White belly and forewing show [DAD]. The same source says Mallard, pintail and wigeon "form loose groups" [DAD], so loose or bunched, never lines.
+- Speed: Eurasian Wigeon 18.5 m/s [PEN]; American: no source found.
+
+### Spring up together (`Anatidae.flyTogether`)
+Description now: "The flock springs almost straight up off the water with no run, wings smacking the surface, and climbs away in a loose group."
+- Dabbler takeoff and loose group as under Mallard [MDC-D, DAD]. Verdict: right; add the twisting.
+- Proposed addition: "...in a loose group, twisting and turning."
+
+### Pluck at the surface (`Mareca` forage cue)
+Description now: "Mostly stays level, dipping the bill to pull weed off the surface or off the bottom of the shallows, with little tipping up. Compare the Mallard's full upend."
+- Takes items from the surface or submerges head and neck [AU-A]; picks from the surface [BW-A]. But "feed by grazing or tipping up" [DU-A]. How often: no source found.
+- Verdict: right on the surface and head-dip; "little tipping up" is unsupported and one source goes against it.
+- Proposed wording: "Swims level in the shallows, picking weed off the surface or putting its head and neck under for it. Sometimes it tips up."
+
+### Graze ashore (`Mareca.graze`)
+Description now: "Comes up the beach and crops short grass like a small goose, walking steadily with the head low. Mallards and Pintails seldom do this."
+- Spends much of its time in flocks grazing on land [AU-A], in winter often on lawns, golf courses and parks [BOW-A]; short, narrow goose-like bill [BOW-A, BW-A, DU-F]. "Walking steadily with the head low": no source found.
+- "Mallards and Pintails seldom do this": wrong. Mallards graze [AU-M] and pintails forage walking on land [AU-P].
+- Verdict: right on grazing; last sentence wrong.
+- Proposed wording: "Walks over short grass, cropping new shoots like a small goose. Its short bill is shaped for it, and flocks spend much of the winter this way, even on lawns." Fits the yard lawn as well as the beach grass.
+
+### Rob a coot or a diving duck (not in the app)
+- On deeper water it stays with coots and diving ducks (Canvasback, Redhead, scaup) and takes their plants as they come up [AU-A, BW-A, IM]. Named "poacher" for it [BOW-A].
+- Order of steps (Toronto, fall): the coot dives and surfaces with a bill full of weed; the wigeons swim over at once and pull some from its bill or eat the loose bits floating beside it; the coot does not fight, keeps some, and dives again [IM]. Coots left food from the first dive and dived again while the wigeons ate; coots that swam off were caught up with (Ryan 1981, in [IM]).
+- One case: 50 wigeons among 150 coots [IM]. Rate for wigeon: no source found.
+- If built: a robbery with a drawn victim (coot or scaup, both plant divers), no chase in the air, no fight. Shared with other robbers' movement: wait beside, swim in at the surfacing, take from the bill.
+
+### Setting, flock, plumage
+- Eelgrass is in the diet [AU-A]. Rafts offshore by day, moves in to feed late in the afternoon where there is open water [DAD]; feeds day or night [AU-A, BW-A].
+- Drake: white crown, green band behind the eye; hen plain gray head [BW-A, AU-A].
+- Display: neck forward, head low, bill open, folded wingtips raised to show the white patches; several drakes to one hen [AU-A]. Not in the app.
+
+### For the browser
+https://www.allaboutbirds.org/guide/American_Wigeon/lifehistory (tipping up; pace of grazing). Ryan 1981, Wilson Bull. 93:274; Knapton & Knudsen 1978.
+
+## Northern Pintail (Anas acuta)
+### Flight
+- Fast and graceful, "zig-zagging from great heights before leveling off to land" [DAD]; same in [MDC-P]. Loose groups [DAD]. Can leap straight off the water [MDC-P]. Speed: nearly 50 mph in migration [MDC-P]. Height, wingbeats: no source found.
+- Spring up together ("...climbs away in a loose group"): right [MDC-P, DAD].
+
+### Dabble and tip up (`Anas` cue)
+Description now: "Stern in the air, head and neck under, feet paddling to hold position while it pulls up seeds, weed and small snails from the bottom. It reaches only as far as its neck allows: a short-necked teal feeds in a few inches of water. Most diving ducks go right under instead."
+- Upends "tail up and head down", or submerges head and neck while swimming; finds most food in the mud on the bottom [AU-P]. The long neck lets it reach the bottom of pools [MDC-P]. [key-snippet: deeper than other dabblers, NZ Birds Online; mainly in deep water of six dabblers in Norway, J. Ornithol. 2014; up to 30 cm, Wikipedia.]
+- Winter food mostly seeds [AU-P]; esophagi 72% seeds, 28% animal, more animal in January and February [EH].
+- Verdict: right, incomplete: it tells of the teal's neck, not this bird's long one.
+- Proposed wording: "Tail up, head and long neck straight down, it feels for seeds in the mud on the bottom, feet paddling to hold its place. The long neck reaches down to food a short-necked teal can't."
+- Also walks on land for food [AU-P, BW-P], often in grain fields [DAD].
+
+### Court in a group (`Anas.courtGroup`)
+Description now: "From fall into winter, several drakes gather round the hens and display together: a sudden rear-up that flicks a spray of water off the bill with a sharp whistle, and a pose with head and tail raised high."
+- Several drakes court one hen, "leading to pursuit flights" [AU-P]; pairs form on the wintering grounds and on through spring migration [AU-P, BW-P]. Drakes whistle [DAD]. Rear-up and head-up-tail-up for the pintail: no source found (sourced for Mallard).
+- Verdict: group and season right, but one hen, and into spring; the flight is missing.
+- Proposed wording: "From winter into spring, several drakes crowd round one hen, whistling and displaying. When she flies, they go after her."
+
+### Setting, flock, plumage
+- Shallow muddy water, flooded fields [BW-P, BOW-P]; large roosting and feeding flocks in fall and winter [BOW-P]. Drake: brown head, white neck stripe, long tail; hen mottled, shorter pointed tail, gray bill [AU-P, BW-P].
+
+### For the browser
+https://www.allaboutbirds.org/guide/Northern_Pintail/lifehistory (displays, reach).
+
+## Green-winged Teal (Anas crecca)
+### Flight
+- Often low and erratic, "the entire flock twisting and turning as one unit" [DAD]; twisting and turning in unison [AU-T]; small compact bunches [DAD]. Looks faster than it is; Mallards are faster [DAD]. Mean air speed 17.4 m/s (s.d. 1.60, n = 55; European birds) [PEN]. Rapid wingbeats [BW-GT].
+- Spring up together ("...climbs away in a tight bunch"): right [DAD, MDC-D]; add "twisting and turning as one".
+
+### Dabble and tip up (`Anas` cue)
+Description now: same text as Northern Pintail.
+- Wades or swims in very shallow water, filtering mud with the bill; also upends or picks from the surface [AU-T]. Forages in wet, shallow, muddy places, "mainly by dabbling their bills at the water's surface" [BW-GT]. Sifts mud through the bill for insects; 500 feeding on shallowly flooded mudflats [MDC-T].
+- [key-snippet: Johnson & Rohwer 2000, Wetlands 20:184, winter, tidal mudflats: dabbling about 70% of feeding, head-dipping about 28%, tipping up rare; under 5 cm of water; most at the edge of the mud as the tide came and went; fed 68% of the day. The best match for our beach: worth reading.]
+- Verdict: wrong as this bird's main behavior. Upending is something it does, not mostly; the main one is filtering mud.
+- Label: "Sift the mud".
+- Proposed wording: "Wades or swims at the muddy edge in an inch or two of water, bill down, sifting the mud for seeds and tiny animals. It can tip up too, but its short neck reaches only a few inches down." ("inch or two": from the lead's 5 cm; [AU-T] has "very shallow".)
+- How the bill moves (side to side, rate, steps): no source found.
+
+### Court in a group (`Anas.courtGroup`)
+Description now: same text as Northern Pintail.
+- The drake rears up, arches the head forward and down, shakes the bill very fast in the water and gives a sharp whistle [AU-T]. Many displays in quick succession [BOW-G]. Courting not seen before late December in Louisiana, first pairs in January [JR].
+- Verdict: whistle and rear-up right; the bill stays in the water, no flicked spray sourced; "from fall" is early for this species.
+- Proposed wording: "From midwinter, drakes gather round the hens and run through one display after another. In one, a drake rears up, bends his head down and shakes his bill in the water with a sharp whistle."
+
+### Setting, flock, plumage
+- Mud at the water's edge: the beach's mud fits. Often rests out of the water, even on low snags or branches [AU-T]. Small flocks, thousands at times [AU-T, BW-GT]. Feeds night or day [AU-T].
+- Drake: chestnut head, green patch, white bar on the side of the chest; hen mottled brown, strong eyeline [AU-T].
+
+### For the browser
+Johnson & Rohwer 2000 (page opened with no article text); https://www.allaboutbirds.org/guide/Green-winged_Teal/lifehistory.
+
+## Northern Shoveler (Spatula clypeata)
+### Flight
+- Usually steady and direct; startled, the small flock twists and turns like teal [DAD]. Tight bunches weaving like shorebirds [BW-NS]. At large gatherings groups often take off, circle the area several times and land again [AU-NS].
+- Spring up together ("...climbs away in a tight bunch"): right [DAD, BW-NS]; add the weaving.
+
+### Sieve the surface (`NorthernShoveler` forage cue)
+Description now: "Swims in tight circles with the big bill laid flat on the water, sweeping it from side to side to strain out plankton. A Mallard upends; a shoveler rarely does."
+- Mainly: swims slowly forward, bill skimming the surface or head partly under, often swinging the bill from side to side [AU-NS]; head stretched out [BW-NS]; bill barely submerged [AU-NS, UCI]; dabbling all the time [BOW-N].
+- Alone it may swim a straight line, or a tight circle, which is thought to lift food to the surface [BODE].
+- "Rarely tip up" [BW-NS]; "seldom" upends, rarely dives [AU-NS].
+- Verdict: bill, sweep, plankton and rare upending right; circling as the usual way for one bird is wrong: forward is.
+- Proposed wording: "Swims slowly forward, neck stretched out and the big bill skimming the water, swinging it from side to side to strain out tiny animals and seeds. Now and then it turns in a tight circle, which may bring food up. It seldom tips up."
+
+### Circle together (not in the app as a behavior; in the species note)
+- Three ways, filmed: birds spread out on nearly straight paths; single birds and small groups in tight circles; a large group head to tail in one compact whirl, most bills in the water the whole time. Dozens can take part [BODE].
+- The circling makes a vortex that brings food to the surface [FWS] from the bottom [UCI]. Turns either way, clockwise or counterclockwise, in a tight group, with the sound of the bills [OTW] (one photographer, winter, Great Salt Lake). [BODE] calls the lift of food suggested, not shown.
+- Speed, turns, how long, how it starts and ends: no source found. Which bird leads: none; every bird follows the tail ahead.
+- Proposed, `flock: true`, "Circle together": "The flock swims round and round, head to tail in a tight whirl, bills in the water. The turning water seems to bring food up from below, and every bird strains it as it goes."
+- For the shared engine: one ring in either direction, bill at the surface throughout; packed "compact", so `MIN_GAP` sets the spacing.
+
+### Setting, flock, plumage
+- Shallow water with muddy edges [BW-NS]; also feeds along mudflat margins [EDW-N]. Seldom feeds on land [AU-NS], so nothing for the yard. Winter diet 65% invertebrates, 35% seeds [DU-N].
+- Drake: green head, white breast, chestnut sides, yellow eye; hen mottled brown, orange legs, large gray and orange bill [BW-NS, AU-NS]. The female's bill is not the drake's black.
+- Wilson's Phalaropes follow swimming shovelers for what they stir up [EDW-CF].
+
+### For the browser
+https://www.allaboutbirds.org/guide/Northern_Shoveler/lifehistory ; Macaulay 120999511 and https://vimeo.com/2799243 (pinwheel: speed, how it starts).
+
+## Refused or unreadable, 2026-12-25
+richmond-news.com, eastidahonews.com, core.ac.uk (403); openpolar.no (bot check); Springer (503); wildfowl.wwt.org.uk (expired certificate); SORA (landing page); BioOne and Scilit (no article text); Animal Diversity Web (nothing useful returned for these birds); birdzilla.com and nzbirdsonline.org.nz (404).
+
 ## Sources
 - [BW] Seattle Audubon BirdWeb, Hooded Merganser, https://www.birdweb.org/birdweb/bird/hooded_merganser, accessed 2026-12-10
 - [AU] Audubon Guide to North American Birds, Hooded Merganser, https://www.audubon.org/field-guide/bird/hooded-merganser, accessed 2026-12-10
@@ -370,3 +653,38 @@ All below accessed 2026-12-22.
 - [AAB-RB] All About Birds, Red-breasted Merganser, Life History, https://www.allaboutbirds.org/guide/Red-breasted_Merganser/lifehistory
 - [DU-W] Ducks Unlimited, Wings in Action, https://www.ducks.org/conservation/waterfowl-research-science/wings-in-action
 - [AU-T] [AU-P] Audubon, https://www.audubon.org/field-guide/bird/ + green-winged-teal, northern-pintail
+
+All below accessed 2026-12-25.
+- [AU-C] [AU-CK] [AU-S] [AU-B] [AU-TS] [AU-A] [AU-NS] Audubon Guide: https://www.audubon.org/field-guide/bird/ + canada-goose, cackling-goose, snow-goose, brant, trumpeter-swan, american-wigeon, northern-shoveler ([AU-T] and [AU-P], above, read again)
+- [BW-C] [BW-CK] [BW-S] [BW-B] [BW-T] [BW-A] [BW-P] [BW-GT] [BW-NS] BirdWeb: https://www.birdweb.org/birdweb/bird/ + canada_goose, cackling_goose, snow_goose, brant, trumpeter_swan, american_wigeon, northern_pintail, green-winged_teal, northern_shoveler
+- [DU-C] [DU-CK] [DU-B] [DU-A] [DU-N] Ducks Unlimited waterfowl ID: https://www.ducks.org/hunting/waterfowl-id/ + canada-goose, cackling-goose, brant, american-wigeon, northern-shoveler
+- [BOW-S] [BOW-A] [BOW-P] [BOW-G] [BOW-N] Birds of the World introductions: https://birdsoftheworld.org/bow/species/ + snogoo, amewig, norpin, gnwtea, norsho + /cur/introduction
+- [AU-V] Audubon magazine, Why Do Birds Fly in a V Formation?, https://www.audubon.org/magazine/why-birds-fly-v-formation-migration-science
+- [URI] Univ. of Rhode Island thesis 739 on formation flight in Canada Geese, abstract, https://digitalcommons.uri.edu/theses/739
+- [RC3] The Rattling Crow (blog), Canada Geese taking off decisions, retelling Raveling 1969, Auk 86:671-681, https://therattlingcrow.blogspot.com/2013/10/canada-geese-taking-off-decisions.html
+- [EDW-C] [EDW-N] Stanford Birds (The Birder's Handbook): https://web.stanford.edu/group/stanfordbirds/text/species/ + Canada_Goose.html, Northern_Shoveler.html
+- [EDW-CF] Stanford Birds, Commensal Feeding, https://web.stanford.edu/group/stanfordbirds/text/essays/Commensal_Feeding.html
+- [PGC] Pennsylvania Game Commission, Snow Goose, https://www.pa.gov/agencies/pgc/wildlife/discover-pa-wildlife/snow-goose
+- [NG] National Geographic, Snow Goose, https://www.nationalgeographic.com/animals/birds/s/snow-goose/
+- [NZ] Smithsonian's National Zoo, Snow Goose, https://nationalzoo.si.edu/node/17521
+- [BN-S] BirdNote, The Sound of a Thousand Geese Taking Off at Once, https://birdnote.org/node/17879
+- [MDC-S] [MDC-T] [MDC-P] Missouri Dept. of Conservation: https://mdc.mo.gov/node/240861 , https://mdc.mo.gov/discover-nature/field-guide/green-winged-teal , https://mdc.mo.gov/node/219693
+- [BOYD] Boyd 1995, PhD thesis, Simon Fraser Univ., Snow Geese and bulrush on the Fraser and Skagit deltas, https://summit.sfu.ca/_flysystem/fedora/sfu_migrate/6835/b17727315.pdf (searched, not read through)
+- [FEIS] US Forest Service, Fire Effects Information System, Snow Goose, https://research.fs.usda.gov/feis/species-reviews/ance
+- [DK] Daily Kos, The Daily Bucket, 2024-02-20 (blog; quotes Mackay 1893 from Bent, and Nelson 1881 from Kortright 1942), https://www.dailykos.com/stories/2024/2/20/2224502/-The-Daily-Bucket-Black-and-White-and-Beautiful-All-Over-Black-Brant-Geese-Fly-in-for-a-Visit
+- [CO] Chinook Observer, birding column on Willapa Bay, https://chinookobserver.com/?p=184027
+- [CBP] Chesapeake Bay Program, Brant, https://www.chesapeakebay.net/discover/field-guide/entry/brant
+- [WF13] Elkinton, Lo & Black 2013, Wildfowl, Black Brant at both tides, abstract, https://tidsskrift.dk/Wildfowl/article/view/153607
+- [WF19] Black Brant activity budgets, Lower Alaska Peninsula, Wildfowl 2019, abstract, https://tidsskrift.dk/Wildfowl/article/view/154475
+- [BKO] Banko, The Trumpeter Swan, North American Fauna 63, US Fish & Wildlife Service, pp. 75-79, 124-125, https://www.archive.org/download/trumpeterswanits00bank/trumpeterswanits00bank.pdf (these pages read)
+- [TSS] Trumpeter Swan Society, https://trumpeterswansociety.org/swan-information/identification/swan-behavior/ + flight-profiles-and-take-off.html, common-swan-behaviors.html
+- [MCK] McKelvey 1981, MSc thesis, Simon Fraser Univ., winter feeding of Trumpeter Swans at Port Alberni and Comox Harbour, pp. 44-45, https://summit.sfu.ca/_flysystem/fedora/sfu_migrate/3945/b12516673.pdf
+- [NOL] Nolet et al. 2001, Tundra Swans on pondweed tubers, https://www.gwern.net/doc/psychology/cognitive-bias/sunk-cost/2001-nolet.pdf
+- [RWN] Forest Preserve District of Will County, trumpeter swan facts, https://www.reconnectwithnature.org/headlines/news/trumpeter-swan-five-things-know-about
+- [IM] Iron & Murr 1999, Thieving Wigeons, OFO News, February 1999, p. 9, https://www.jeaniron.ca/2015/Thieving_Wigeons2.pdf
+- [EH] Euliss & Harris 1987, abstract, https://www.usgs.gov/publications/feeding-ecology-northern-pintails-and-green-winged-teal-wintering-california
+- [JR] Johnson & Rohwer 1998, Wilson Bull. 110:311-315, https://archive.org/download/biostor-233737/biostor-233737.pdf
+- [BODE] Bode & Delcourt 2013, PLOS ONE, individual-to-resource landscape interactions, https://orbi.uliege.be/bitstream/2268/157200/1/Bode%20%26%20Delcourt%20PLos%20One%202013.pdf
+- [FWS] US Fish & Wildlife Service, Northern Shoveler, https://fws.gov/species/northern-shoveler-anas-clypeata
+- [UCI] UC Irvine, Northern Shoveler, https://avise-birds.bio.uci.edu/anseriformes/anatidae/anas_clypeata/index.html
+- [OTW] On the Wing Photography, 2016-02-02, https://www.onthewingphotography.com/wings/2016/02/02/whirlpool-of-feeding-northern-shovelers-on-the-great-salt-lake/
