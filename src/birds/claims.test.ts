@@ -1625,9 +1625,10 @@ const CLAIMS: Claim[] = [
         // Every fish it comes up with was drawn, at its bill as it took it.
         b.rows.forEach((r, i) => {
           if (!i || r.carry !== 'fish' || b.rows[i - 1].carry === 'fish') return;
-          const q = b.rows[i - 1].prey;
+          // Both from the row before: with the fish in its bill it may turn round at once, to where it comes up.
+          const { prey: q, bill } = b.rows[i - 1];
           expect(q, `a fish drawn at ${r.t} s`).not.toBeNull();
-          expect(Math.hypot(q![0] - r.bill[0], q![1] - r.bill[1]), 'at the bill').toBeLessThan(1);
+          expect(Math.hypot(q![0] - bill[0], q![1] - bill[1]), 'at the bill').toBeLessThan(1);
         });
       }
       // Under water no two on top of each other for more than a moment (a third of a second) as they pass.

@@ -89,6 +89,7 @@ Description now: "Dabbling ducks spring almost straight up. Diving ducks, geese 
 - Divers: right. "most of this group patter along the water before becoming airborne" [DAD]; feet moving across the water until fast enough [MDC-D]; they "must run along the water surface" [EDW-D].
 - Geese and swans: their high wing loading means they "must make extended runs across the water"; most dabblers "can spring into flight" [DU-W]. So the run goes with weight for the wing area, not weight alone.
 - Verdict: right, with the weight rule put as weight for the wings [DU-W].
+- Since 2026-12-26 each bird's text says only what it does itself: dabblers (`SPRINGS_UP`) spring almost straight up, the others patter along the surface.
 
 ### Court in a group (`Anas.courtGroup`)
 Description now: "From fall into winter, several drakes gather round the hens and display together: a sudden rear-up that flicks a spray of water off the bill with a sharp whistle, and a pose with head and tail raised high."
