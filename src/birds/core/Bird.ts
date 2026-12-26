@@ -321,8 +321,8 @@ export abstract class Bird extends FlockingBird {
     const high = !!this.box && this.box.y[0] > 0.05;
     let dest = this.findPerch(undefined, 'far') ?? (high ? null : this.groundSpot(this.mid + this.inward * 35, 8));
     // A flock out on the water has no ground in its room either: a place on the water, clear of the others (they all came down on one spot).
-    // The same for one that swims when its room is mostly water: they would crowd the strip of shore in it.
-    if (dest && this.flock?.on && (!this.inBox(dest) || (this.ecology.swims && this.mid > (this.world.habitat.water?.from ?? Infinity)))) {
+    // The same for one that swims when its room is mostly water: they would crowd the strip of shore in it. Not one that has found a perch.
+    if (dest && this.flock?.on && (!this.inBox(dest) || (this.ecology.swims && dest.y <= 0.05 && this.mid > (this.world.habitat.water?.from ?? Infinity)))) {
       // In either lane, for a flock that keeps in two.
       let lane: number | undefined;
       for (let k = 0; k < 30 && (dest = this.waterSpot() ?? dest) && !this.clearOf(dest, 0.4 - k * 0.005, (lane = this.twoLanes ? -2 * LANE * this.size * (k % 2) : undefined)); k++);
