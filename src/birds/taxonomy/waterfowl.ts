@@ -81,7 +81,8 @@ export abstract class Anatidae extends Anseriformes {
   /** Off in formation, calling, and back across the whole scene. Listed by the geese and swans. */
   *flyInFormation(): Script {
     const f = this.flock;
-    const { signal } = this.formation;
+    // Sent off again while some are still in the air, they have no need to get ready.
+    const signal = f?.birds.some((b) => b.airborne) ? undefined : this.formation.signal;
     if (f && signal) {
       // In a row, room for the front bird to run ahead of it.
       const go = this.world.time + 5;
@@ -93,7 +94,12 @@ export abstract class Anatidae extends Anseriformes {
       this.pose.facing = dir;
       yield* this.signalLeaving(signal, go);
     }
-    yield* this.travelInFormation(['up', 'back'], this.formation);
+    yield* this.travelInFormation(['up', 'back'], { ...this.formation, signal });
+  }
+
+  /** Its number among the flock's lookouts: they look round by turns, those with one number, then the next. */
+  protected lookoutTurn(): number {
+    return this.flock?.station(this).rank ?? 0;
   }
 
   /** One in this many of a flock feeding with lookouts looks round at any time. */
@@ -109,7 +115,7 @@ export abstract class Anatidae extends Anseriformes {
     const TURN = 3;
     const TURNS = 5;
     const start = this.world.time + 2;
-    const group = (this.flock?.station(this).rank ?? 0) % this.lookouts;
+    const group = this.lookoutTurn() % this.lookouts;
     const end = start + TURNS * TURN;
     const rest = this.restingPose();
     const ashore = this.mealRange(true);
@@ -1695,6 +1701,11 @@ export abstract class Branta extends Anatidae {
   protected override feeding: Feeding = 'graze';
   protected override runUp = 7;
 
+  /** In the order they stand in, so that most turns have a bird at an end or in the back row, whose neck shows; birds at the edge of a group watch more [FRA]. */
+  protected override lookoutTurn(): number {
+    return this.placeIn();
+  }
+
   /** Geese hold the neck upright. */
   protected override restingPose() {
     return { ...super.restingPose(), neck: 1.15, neckExt: 1.1 };
@@ -1819,7 +1830,7 @@ export abstract class Cygnus extends Anatidae {
 
   // Families of two adults and their cygnets, often with a few other families.
   static override ecology: Partial<Ecology> = { groundSpeed: 2.5, posture: 0.2, flockSize: 6, flockSpacing: 1.2, flockJuveniles: 0.4 };
-  static override look: Partial<Look> = { build: 0.7, neckLength: 0.85, legLength: 0.12, headSize: 0.4, beakLength: 2.4, wingSpan: 2.2 };
+  static override look: Partial<Look> = { build: 0.7, neckLength: 0.85, legLength: 0.12, headSize: 0.4, beakLength: 1.1, wingSpan: 2.2 };
 
   static override behaviors: BehaviorTable<Cygnus> = {
     forage: {
@@ -1847,10 +1858,15 @@ export abstract class Cygnus extends Anatidae {
   protected override runUp = 16;
   // "For several seconds" [MCK].
   protected override treads = 3;
+  protected override digs = true;
+
+  protected override outOfBox(key: string): boolean {
+    return super.outOfBox(key) && !(key === 'forage' && this.freeDigSpot());
+  }
 
   /** In the shallows first, with the neck alone, then out where it has to upend. */
   override *forage(): Script {
-    if (this.world.habitat.water && this.inBox({ x: this.world.habitat.water.from + 1, y: 0 })) {
+    if (this.freeDigSpot()) {
       yield* this.digInShallows(1);
       yield* this.moveOnGround(this.inBoxX(85), 2);
     }

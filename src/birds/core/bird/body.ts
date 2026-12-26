@@ -348,11 +348,15 @@ export abstract class BirdBody {
     return !this.airborne && this.pose.rotation === 0 && Math.abs(this.pos.y - this.restY(this.pos.x)) < 0.05;
   }
 
-  /** How far out a bird that doesn't swim can wade: until the water is most of the way up its legs. */
+  /** How far out it can go on foot or afloat: where it doesn't float, as far as it can stand (see standMax). */
   wadeMax(): number {
+    return this.floats ? 100 : this.standMax;
+  }
+
+  /** How far out it can stand on the bottom: until the water is most of the way up its legs. */
+  protected get standMax(): number {
     const water = this.world.habitat.water;
-    if (!water || this.floats) return 100;
-    return water.from + (this.look.legLength * this.size * 0.6) / SHELVE;
+    return water ? water.from + (this.look.legLength * this.size * 0.6) / SHELVE : 100;
   }
 
   /** Somewhere along the food at x range m: where the animal it saw is, if it is there. */

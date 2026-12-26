@@ -654,7 +654,7 @@ export class SnowGoose extends Anser {
     head: '#f8f8f6',
     wing: '#eeeeec',
     tail: '#f4f4f2',
-    underwing: '#1c1c1e',
+    wingTip: '#1c1c1e',
     beak: '#e87a8a',
     legs: '#d86a7a',
     eye: '#2a2420',
@@ -684,10 +684,16 @@ export class SnowGoose extends Anser {
   // The highest flocks of any goose here.
   protected override formation: Formation = { height: 30 };
   protected override clamors = true;
+  protected override digs = true;
+
+  /** It never tips up: on deep water there is nothing for it. */
+  protected override outOfBox(key: string): boolean {
+    return key === 'forage' ? !this.canReach('grass') && !this.freeDigSpot() : super.outOfBox(key);
+  }
 
   /** Digs in the shallows, first cropping the grass if that is where it is; in a flock, whichever its room has. */
   override *forage(): Script {
-    const wet = this.canReach('eelgrass');
+    const wet = !!this.freeDigSpot();
     if (this.canReach('grass') && !(wet && this.afloat)) {
       this.feedOn('grass');
       yield* this.travelTo(this.foodSpot(4));
@@ -712,7 +718,7 @@ export class SnowGoose extends Anser {
     const turns = [[1, 14], [-1, 22], [1.6, 30]].map(([side, y]) => ({ x: mid + side * dir * 14, y }));
     this.say(this.ecology.call, 3);
     if (!this.airborne) yield* this.takeOff(turns[0]);
-    yield* this.wheelThrough(turns, { spread: { x: 11, y: 5 }, arch: 3, joins });
+    yield* this.wheelThrough(turns, { speed: 0.5, spread: { x: 14, y: 5 }, arch: 2, joins });
     yield* super.flyInFormation();
   }
 }

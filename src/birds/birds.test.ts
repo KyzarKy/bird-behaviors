@@ -204,6 +204,9 @@ describe('behavior tables', () => {
   }
 });
 
+/** One that stands in the water (it doesn't swim, or has put its feet down: Bird.floats) stands no deeper than most of the way up its legs. */
+const wadesInDepth = (b: Bird) => b.floats || b.airborne || b.pose.rotation !== 0 || -b.pos.y <= b.frame.legFull * 0.7 + 0.05;
+
 describe('simulation', () => {
   // Every behavior of every species must run to completion and keep the bird on stage.
   for (const cls of SPECIES) {
@@ -225,9 +228,7 @@ describe('simulation', () => {
           // Never head first into the ground or the seabed. A bill may probe in; the head stays out.
           const head = bird.headPoint();
           holds(head.y - head.r * 0.5 >= bird.world.floorY(head.x) - 0.05, () => `head in the ground at ${t()}s, x=${head.x.toFixed(1)}, y=${head.y.toFixed(2)}`);
-          // A bird that doesn't swim wades no deeper than most of the way up its legs.
-          if (!bird.ecology.swims && !bird.airborne && bird.pose.rotation === 0 && bird.pos.y < 0)
-            holds(-y <= bird.frame.legFull * 0.7 + 0.05, () => `wading over its legs at ${t()}s, x=${x.toFixed(1)}, ${(-y).toFixed(2)} deep`);
+          holds(wadesInDepth(bird), () => `wading over its legs at ${t()}s, x=${x.toFixed(1)}, ${(-y).toFixed(2)} deep`);
           if (++frames > 60 * 90) throw new Error(`${key} did not finish within 90 simulated seconds`);
         }
         expect(oddMoves([watch], bird), 'moves as no bird does').toEqual([]);
@@ -1594,6 +1595,27 @@ describe('flock mode reaches every behavior', () => {
     'Heermann’s Gull (beach): pirate',
     'Short-billed (Mew) Gull (beach): dipFeed',
   ];
+
+  // Snow Geese dug standing on the bottom of deep water: the place to dig was moved into the flock's room, wherever that was.
+  it('a flock digs in the shallows only as deep as its birds can stand, no more at once than there is room for', () => {
+    for (const cls of SPECIES.filter((c) => make(c, 'beach').digSite)) {
+      let digging = 0;
+      for (let seed = 1; seed <= 10; seed++)
+        seeded(seed, () => {
+          const f = new Flock(make(cls, 'beach'));
+          f.grow();
+          for (let i = 0; i < 30 * 60 * 10; i++) {
+            f.update(1 / 30);
+            const standing = f.birds.filter((b) => !b.floats && !b.airborne);
+            for (const b of standing) holds(wadesInDepth(b), () => `${cls.taxon.common}, seed ${seed}: ${(-b.pos.y).toFixed(1)} deep at x ${b.pos.x.toFixed(1)}`);
+            const [lo, hi] = f.lead.digSite!.x;
+            holds(standing.length <= 1 + (hi - lo) / (MIN_GAP * f.lead.size), () => `${cls.taxon.common}, seed ${seed}: ${standing.length} at once`);
+            if (standing.length) digging++;
+          }
+        });
+      expect(digging / 30, `${cls.taxon.common}: seconds with one digging`).toBeGreaterThan(30);
+    }
+  });
 
   // Only just out of reach: on some seeds a flock gets to it, on others not, so it may be on the list or off it.
   const BORDERLINE = 'Greater Yellowlegs (beach): forage';

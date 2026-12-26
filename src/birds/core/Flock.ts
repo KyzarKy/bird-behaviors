@@ -19,8 +19,8 @@ export const JUVENILE_SCALE = 0.82;
 
 /** The camera's zoom on a flock. It holds this zoom and only pans, so the whole flock has to fit in one frame of this size. */
 export const FLOCK_ZOOM = 2;
-/** A place a flock may move to (see Flock.stops), over food or a named place: the middle of its site, the x range it covers, and whether a room needs all of it (see needsAll). */
-export type Stop = Vec & { span: [number, number]; whole: boolean };
+/** A place a flock may move to (see Flock.stops), over food or a named place: the middle of its site, the x range it covers, whether a room needs all of it (see needsAll), and whether the flock comes down beside it, its room over both. */
+export type Stop = Vec & { span: [number, number]; whole: boolean; beside?: boolean };
 /** How far past the land or water a flock is on a stop may be (see stops): food in the shallows, for a bird on the shore. */
 const STOP_SLACK = 5;
 export const FRAME = { width: STAGE.width / FLOCK_ZOOM, height: (STAGE.top - STAGE.bottom) / FLOCK_ZOOM };
@@ -475,6 +475,7 @@ export class Flock {
     // The half of the range away from where the flock is now, and at least half a frame from it where there is room.
     const between = (a: number, b: number) => clamp(rand(Math.min(a, b), Math.max(a, b)), lo + half, hi - half);
     const to = stop ? clamp(stop.x, lo + half, hi - half) : c > mid ? between(lo + half, Math.min(mid, c - FRAME.width / 2)) : between(Math.max(mid, c + FRAME.width / 2), hi - half);
+    if (stop?.beside) stop.x = to;
     this.heading = to >= c ? 1 : -1;
     this.course = { from: c, to };
     this.area = this.anchor();
@@ -505,7 +506,7 @@ export class Flock {
    * The middle of each food and place (BehaviorSpec.at) the birds' own behaviors go to (not the flock's) on the ground or the water (anywhere for
    * birds that never perch: food up in the trees a perched flock finds by itself), on the land or water it is on, or
    * the other (see stopRanges): places it may move to (see planMove), so in a flock every behavior of
-   * its own comes up now and then. A bird's own behavior only starts with its food or place in the room (see Bird.choose).
+   * its own comes up now and then. And the shallows it digs in (Bird.digSite). A bird's own behavior only starts with its food or place in the room (see Bird.choose).
    */
   stops(): Stop[] {
     const lead = this.lead;
@@ -513,6 +514,8 @@ export class Flock {
     const ranges = this.stopRanges();
     const table = behaviorsOf(lead.constructor as SpeciesClass);
     const out: Stop[] = [];
+    const shallows = lead.digSite;
+    if (shallows) out.push({ x: (shallows.x[0] + shallows.x[1]) / 2, y: 0, span: shallows.x, whole: true, beside: true });
     for (const { key } of lead.autoOptions()) {
       const { spec } = table.find((b) => b.key === key)!;
       const sites = foodsIn(spec, id).map((kind) => ({ site: lead.world.site(kind), food: FOODS[kind] as FoodSpec | undefined }));

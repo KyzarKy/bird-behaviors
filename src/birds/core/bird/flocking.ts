@@ -143,9 +143,10 @@ export abstract class FlockingBird extends HuntingBird {
       const [u, v] = shape ? [shape(j - 1), shape(j)] : [];
       const mix = (k: 'x' | 'y' | 'tilt') => u![k] + (v![k] - u![k]) * s;
       const own = u ? { x: place.x * mix('x'), y: place.y * mix('y') + place.x * mix('tilt') } : place;
-      const x = clamp(cx + from.x + (own.x - from.x) * m, 1, 99);
+      const x = cx + from.x + (own.x - from.x) * m;
       const y = Math.max(this.restY(x) + 0.4 * m, cy + from.y + (own.y - from.y) * m);
-      this.follow({ x, y }, dt);
+      // A flock away from the scene may come in from past the edge, or go out over it.
+      this.follow({ x: this.flock?.away ? x : clamp(x, 1, 99), y }, dt);
       p.facing = right ? 1 : -1;
       // Edge-on at each turn, and level again by the end.
       const near = Math.min(...rolls.map((e) => Math.abs(at - e))) / half;
@@ -864,10 +865,16 @@ export abstract class FlockingBird extends HuntingBird {
     const bunch = flockPlaces(n, { x: size * 1.9, y: Math.min(size * 0.7, height - size * 0.4) });
     // Just out of sight past the edge, wings and all: no farther, so the sky isn't left empty between trips.
     const edge = size * 0.8;
-    // Where each lands, before the plan's room moves; a flock with no plan for the ground comes down round where it was.
-    const spots = f.birds.map((b) => f.destination(b)?.x ?? c).sort((a, b) => a - b);
+    // Where each lands, before the plan's room moves; a flock with no plan for the ground (sent off again while in the
+    // air) comes down in a row under where it was.
+    const planned = f.birds.every((b) => f.destination(b));
+    const wet = this.world.swimRange();
+    const [lo, hi] = wet && this.ecology.swims && c > this.world.habitat.land[1] ? wet : this.world.habitat.land;
+    const row = this.rowSpot(lo, hi, f.gap / this.size, undefined, c);
+    const spots = f.birds.map((b, i) => (planned ? f.destination(b)!.x : row.center + (n > 1 ? (2 * i) / (n - 1) - 1 : 0) * row.half)).sort((a, b) => a - b);
     const landing = spots.reduce((a, b) => a + b, 0) / n;
     f.depart();
+    if (!planned) f.moveTo(landing);
     const runway = this.runway(f);
     let dir: 1 | -1 = trips[0] !== 'up' ? (c < STAGE.width / 2 ? -1 : 1) : f.lead.airborne ? f.lead.pose.facing : runway.dir;
     // In the order they stand in, front first, and it stays that way, so none crosses the rest.
@@ -877,6 +884,8 @@ export abstract class FlockingBird extends HuntingBird {
     const lift = clamp(front + dir * this.runUp, runway.lo, runway.hi);
     const run = (x: number) => Math.max(0.3, Math.abs(lift - x) / v);
     let begins = this.world.time + (signal ? run(front) : 0);
+    // Already up (they circled first): on at the same pace, and into the formation as slowly as the farthest has to drop back.
+    const aloft = f.birds.every((b) => b.airborne);
     // Birds that lift off one by one are hardly in their V before they are out of sight: if they would drop out of it to land as soon as they are all back, they cross once more first.
     const inward = Math.abs((landing > STAGE.width / 2 ? spots[n - 1] : spots[0]) - (landing > STAGE.width / 2 ? -edge : STAGE.width + edge));
     if (signal && shapes[1] === 'V' && inward - this.fallsOut(height) - edge - Math.ceil((n - 1) / 2) * step.v < 3 * v) trips = trips.flatMap((t) => (t === 'back' ? ['pass', t] : [t]));
@@ -885,7 +894,7 @@ export abstract class FlockingBird extends HuntingBird {
       const home = trip === 'back' ? (dir = landing > STAGE.width / 2 ? 1 : -1) && (dir > 0 ? spots[n - 1 - k] : spots[k]) : null;
       const out = STAGE.width / 2 + dir * (STAGE.width / 2 + edge);
       const x0 = !first ? STAGE.width - out : signal ? lift : front + dir * 2;
-      const RAMP = first && !signal ? 1.5 : 0;
+      const RAMP = first && !signal && !aloft ? 1.5 : 0;
       // Until the last bird of the longest shape is out of sight.
       const ends = begins + (Math.abs(out - x0) + room) / v + RAMP / 2;
       // The front of the flock is over the middle of the scene halfway through a pass: by then the line has begun to open out.
@@ -902,7 +911,7 @@ export abstract class FlockingBird extends HuntingBird {
         const [from, to] = trip === 'pass' ? [places[shapes[1]], places[shapes[0]]] : [places[shapes[first ? 0 : 1]], places[shapes[first ? 0 : 1]]];
         const open = ease(clamp((now - opens) / 2, 0, 1));
         const lead = t < RAMP ? (t * t) / (2 * RAMP) : t - RAMP / 2;
-        const climb = first ? ease(clamp(t / 3.2, 0, 1)) : 1;
+        const climb = first && !aloft ? ease(clamp(t / 3.2, 0, 1)) : 1;
         return { x: x0 + dir * (v * lead - from.back - (to.back - from.back) * open), y: height * climb + from.up + (to.up - from.up) * open };
       };
       if (first && signal && !this.airborne) {
@@ -921,6 +930,7 @@ export abstract class FlockingBird extends HuntingBird {
       const t0 = this.world.time;
       const p0 = at(t0);
       const gap = first ? { x: this.pos.x - p0.x, y: this.pos.y - p0.y } : { x: 0, y: 0 };
+      const falling = aloft ? Math.max(2.4, (3.5 * Math.abs(gap.x)) / v) : 2.4;
       // Back and forth: every third second each, one after another from up and down the line, so some are always calling.
       let next = begins + ((k * 4) % n) * (3 / n);
       let open = 0;
@@ -929,7 +939,7 @@ export abstract class FlockingBird extends HuntingBird {
         const dt = yield;
         this.airTime += dt;
         const now = this.world.time;
-        const w = 1 - ease(clamp((now - t0) / 2.4, 0, 1));
+        const w = 1 - ease(clamp((now - t0) / falling, 0, 1));
         const q = at(now);
         // Falling in, a bird ahead of its place waits for it at an easy pace; it never backs up.
         const x = first ? this.pos.x + dir * clamp((q.x + gap.x * w - this.pos.x) * dir, 0.3 * v * dt, 2.2 * v * dt) : q.x;

@@ -1,4 +1,4 @@
-import type { Piece } from '../food';
+import type { FoodSite, Piece } from '../food';
 import type { Item, Script, Vec } from '../traits';
 import { DEEP, SHELVE, STAGE, WAVE } from '../World';
 import type { Bird } from '../Bird';
@@ -720,38 +720,78 @@ export abstract class SwimmingBird extends FeedingBird {
     p.stride = 0;
   }
 
-  /** Into the shallows on foot, to stand on the bottom at x (no deeper than wadeMax): a bird swimming there puts its feet down. */
+  /** Into the shallows on foot, to stand on the bottom at x, or as far out as it can stand (standMax): a bird swimming there puts its feet down. */
   protected *wadeTo(x: number): Script {
+    x = Math.min(x, this.standMax);
     if (this.afloat) {
-      yield* this.moveOnGround(x, 1.5);
+      yield* this.moveOnGround(x, 1.5, true);
       this.floats = false;
       this.pos.y = this.restY(this.pos.x);
       this.pose.crouch = 1;
       yield* this.relax(0.4);
     } else {
       this.floats = false;
-      yield* this.travelTo({ x, y: this.restY(x) });
+      yield* this.travelTo({ x, y: this.restY(x) }, true);
     }
   }
 
   /** Seconds it treads with its feet before it digs, to wash the mud off the roots (a swan); 0 doesn't. */
   protected treads = 0;
 
+  /** Whether it digs in the shallows (see digInShallows), so that its flock moves there now and then (see Flock.stops). */
+  protected digs = false;
+  /** Its stretch of the shallows while it digs there, one of digSpots. */
+  protected digSpot: [number, number] | null = null;
+
+  /** Where it stands to dig: as far out as it can, and in to where its bill still reaches the water; one that treads has its feet in it. */
+  get digSite(): FoodSite | null {
+    const water = this.world.habitat.water;
+    return water && this.digs ? { x: [this.treads ? water.from + 0.3 : water.from - this.groundReach / 2, this.standMax], y: 0, whole: true } : null;
+  }
+
   /**
-   * Standing in the shallows, `times` over: the bill down to the bottom and into it, digging, then a pull or two until
+   * The stretches of it for one bird each, over MIN_GAP apart: all of it for a bird on its own, two for a goose in a flock.
+   * ponytail: one row. More could dig at once in rows one behind another (see LANE), once a bird standing out there is drawn with its legs under the water.
+   */
+  private get digSpots(): [number, number][] {
+    const [lo, hi] = this.digSite!.x;
+    const gap = (MIN_GAP + 0.02) * this.size;
+    const n = this.flock?.on ? 1 + Math.floor((hi - lo) / gap) : 1;
+    const wide = (hi - lo - gap * (n - 1)) / n;
+    return Array.from({ length: n }, (_, i) => [lo + i * (wide + gap), lo + i * (wide + gap) + wide]);
+  }
+
+  /** A place in stretch `spot` with nobody standing by, as far from (or with `near`, near to) where it is as it can be; null if there is none. */
+  private digPlace([lo, hi]: [number, number], near = false): number | null {
+    const xs = Array.from({ length: 6 }, (_, i) => lo + ((hi - lo) * (i + Math.random())) / 6).filter((x) => this.clearOf({ x, y: this.world.floorY(x) }, MIN_GAP));
+    return xs.length ? xs.reduce((a, b) => (Math.abs(b - this.pos.x) < Math.abs(a - this.pos.x) === near ? b : a)) : null;
+  }
+
+  /** A stretch to dig in: in its flock's room, not another's, and with a place in it clear of the rest. Null: no room to dig. */
+  protected freeDigSpot(): [number, number] | null {
+    const site = this.digSite;
+    const box = this.box;
+    if (!site || (box && (box.x[0] > site.x[0] + 0.5 || box.x[1] < site.x[1] - 0.5 || box.y[0] > 0))) return null;
+    const mates = (this.flock?.birds ?? []).filter((b) => b !== this.me) as unknown as SwimmingBird[];
+    const gap = MIN_GAP * this.size;
+    const free = this.digSpots.filter((s) => !mates.some((b) => b.digSpot && b.digSpot[0] < s[1] + gap && b.digSpot[1] > s[0] - gap) && this.digPlace(s) !== null);
+    return free[Math.floor(Math.random() * free.length)] ?? null;
+  }
+
+  /**
+   * Standing in the shallows, if there is room there, `times` over: the bill down to the bottom and into it, digging, then a pull or two until
    * what it has hold of comes loose, and it lifts its head and swallows it.
    */
   protected *digInShallows(times: number): Script {
+    const spot = (this.digSpot = this.freeDigSpot());
+    if (!spot) return;
     const { from } = this.world.habitat.water!;
     const p = this.pose;
-    // As far out as it can stand, and in to where its bill still reaches the water; one that treads has its feet in it.
-    const deepest = from + (this.look.legLength * this.size * 0.6) / SHELVE;
-    const inshore = this.treads ? from + 0.3 : from - this.groundReach / 2;
     for (let i = 0; i < times; i++) {
-      // A step or two on each time, clear of the others.
-      const spots = Array.from({ length: 8 }, () => this.inBoxX(rand(inshore, deepest)));
-      const clear = spots.filter((x) => this.clearOf({ x, y: this.world.floorY(x) }, MIN_GAP + 0.05));
-      yield* this.wadeTo((clear.length ? clear : spots).reduce((a, b) => (Math.abs(b - this.pos.x) > Math.abs(a - this.pos.x) === i > 0 ? b : a)));
+      // A step or two on each time, until another bird has come to stand there.
+      const x = this.digPlace(spot, !i);
+      if (x === null) break;
+      yield* this.wadeTo(x);
       // Out from the shore, where the plants grow.
       p.facing = 1;
       if (this.treads) yield* this.tread(this.treads, 1.6);
@@ -786,6 +826,9 @@ export abstract class SwimmingBird extends FeedingBird {
       this.pose.crouch = 0;
     }
     this.floats = this.ecology.swims;
+    // Out of the way of the next one.
+    if (this.flock?.on) yield* this.moveOnGround(this.afloat ? from + this.size * rand(0.6, 1.2) : this.world.clampLand(from - this.size * rand(0.6, 1.2)), 1.5);
+    this.digSpot = null;
   }
 
   /** Under water, on along the bottom for `secs` with the bill in the mud, opening and shutting it to strain out what is in it, kicking. */

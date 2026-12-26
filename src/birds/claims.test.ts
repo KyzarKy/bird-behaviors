@@ -150,7 +150,22 @@ function checkFormationFlight(birds: BirdTrace[], size: number, seconds: { V?: n
   const places = order(now(n - 1));
   last.forEach((p, i) => last.forEach((q, j) => (p.x - q.x) * dir > 0.3 * size && expect(places.indexOf(i), 'lands ahead of the ones behind it').toBeLessThan(places.indexOf(j))));
   checkSmooth(birds);
+  checkPace(birds, formed);
   return shapes;
+}
+
+/**
+ * Nobody stalls: from a second after it lifts off to a second before it lands, each keeps up about half the pace of the
+ * formation at least, but within 0.7 s of turning round, when it flies toward us or away.
+ */
+function checkPace(birds: BirdTrace[], formed: Row[][]) {
+  const inSight = (r: Row) => r.x > 0 && r.x < 100;
+  const pace = formed.flat().map((r) => r.speed).sort((a, b) => a - b)[formed.flat().length >> 1];
+  for (const b of birds) {
+    const up = b.rows.filter((r) => r.state === 'air');
+    const turns = up.filter((r, i) => i && r.facing !== up[i - 1].facing);
+    for (const r of up) if (inSight(r) && !turns.some((q) => Math.abs(q.t - r.t) < 0.7) && r.t > up[0].t + 1 && r.t < up.at(-1)!.t - 1) expect(r.speed, `${r.t}: as slow as this`).toBeGreaterThan(0.45 * pace);
+  }
 }
 
 /** Before it lifts off, each bird of a flock moves its head from under `low` to over `high` and back again, over and over, faster at the end than at the start. */
@@ -3516,6 +3531,7 @@ const CLAIMS: Claim[] = [
       // Until the first drops out of the line to land.
       checkCalling(birds, line[0][0].t, line.filter((now) => now.every((r) => r.alt > 12)).at(-1)![0].t);
       checkSmooth(birds);
+      checkPace(birds, [...V, ...line]);
       expect(birds.every((b) => b.rows.at(-1)!.state !== 'air'), 'down again').toBe(true);
     },
   },
