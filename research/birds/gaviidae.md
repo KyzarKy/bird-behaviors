@@ -115,6 +115,7 @@ Description now: "Rides low, looking for fish with the head partly under the wat
 - Gregarious in winter, "feeding in small groups" [BW-RTLO]. Verdict: right as written. `flockSize` 4 fits "small groups".
 
 ### Setting, flock, plumage
+- Winter plumage: back gray speckled with white, dark crown, face and throat white to above the eye, white underparts; thin bill pointing slightly up [BW-RTLO] (added 2026-12-26). The specks were drawn on the belly before.
 - Shallower, more sheltered water than other loons; submerged mudflats; within a mile of the coast [BW-RTLO]. The scene's shallows suit it. Sexes similar [AU-RTLO].
 
 ### For the browser

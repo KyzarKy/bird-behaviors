@@ -4,6 +4,8 @@ Last researched: 2026-12-22, for roadmap item 2 (animations match descriptions).
 
 ## Western Grebe (Aechmophorus occidentalis)
 ### Flight
+- Hard to put to flight, and considerable difficulty in rising from the water; then strong and rapid, the long neck and slender body in one straight line, big feet dragging behind, small wings vibrating at high speed [BENT, Behavior]. Lands without slowing, and slides 20 to 40 ft on the surface [GOSS in BENT]. A white wing stripe shows in flight [ADW-WEGR]. "Hunched": no source. (added 2026-12-26)
+- Dive: springs forward with a stroke of the feet, almost clearing the water, and is gone about 3 ft from where it started; or sinks quietly without a motion [GOSS in BENT]; wings tightly closed [BENT]. Time under: no source found (added 2026-12-26).
 - Direct flight, rapid wingbeats; long, tapered wings [AU]. Migrates at night, probably in flocks [AU]. No rate or takeoff detail found.
 
 ### Rushing display (`rush`)
@@ -86,6 +88,7 @@ Description now: "Squeezes the air out of its feathers and settles until the bac
 - Verdict: right.
 
 ### Setting, flock, plumage
+- Winter plumage: gray-black, white on the lower half of the face and the neck [BW-HOGR]; white cheeks, throat and breast, dark crown, nape and back, dull dark bill [ADW-HOGR]. White tip to the bill [WP-HOGR, no citation there] (added 2026-12-26). Drawn before with a black face and neck.
 - Winter: singly or in small flocks just outside the breakers, sometimes 150-200 on inland lakes; an alarmed flock dives in unison [BENT p. 25]. Usually feeds alone, flocks rarely fish together [AU-HOGR]. Migrates singly or in small scattered flocks [BENT]. `flockSize` 1 fits.
 - Sexes similar [AU-HOGR].
 - The note's "a few to a dozen": "small flocks" is supported, the number has no source.
@@ -109,6 +112,7 @@ Description now: "Squeezes the air out of its feathers and settles until the bac
 - Verdict: right, and closest to the drawing. Could add: "often when something worries it".
 
 ### Setting, flock, plumage
+- Bill mostly black, the base of the upper half and most of the lower orange-yellow; dark brown eye; in winter a black crown, gray sides of the head, a white crescent up from the throat, front of the neck white or light gray [ADW-RNGR]. The yellow is less obvious in winter; gray wings with white secondaries [WP-RNGR, citing Mullarney et al. 1999] (added 2026-12-26). Drawn before with an all-yellow bill.
 - Washington's wintering birds are solitary [BW-RNGR]; "solitary bird of offshore waters" [AU-RNGR]. `flockSize` 1 right. Protected bays, also miles offshore [BW-RNGR].
 - Sexes similar, male slightly larger [AU-RNGR].
 
@@ -118,7 +122,7 @@ Description now: "Squeezes the air out of its feathers and settles until the bac
 - No white in the wing, unlike the other grebes [BENT p. 45].
 - Verdict: same fixes; drop the white secondaries for this bird.
 
-### Sink out of sight (`forage`)
+### Sink out of sight (`forage`, since 2026-12-26 its own behavior, `sinkAway`; `forage` is an ordinary dive)
 Description now: "No leap. The body settles lower and lower as it squeezes air out of its plumage, until only the head is above water, then it goes straight down after a small fish and comes up close by, often near cover. Most other grebes jump."
 - Sinking is real: air let out of the air sacs and feathers pressed flat; the front rides low, the tail lifts slightly, then head and tail are the last to go, leaving a small well in the water. One quick sink took 0.4 s from first to last frame; it can also be very slow, or stop with only the eye and top of the bill out for several seconds. The feet may push it down. "This method is only used occasionally"; at least six ways of diving have been named [FP]. Sinks backward "like a disappearing frog", without a ripple [BENT p. 44].
 - When: disturbed or suspicious [AU-PBGR, BW-PBGR]. No source ties it to catching food.
@@ -137,6 +141,7 @@ Description now: "In winter the flock rests together on open water."
 - Verdict: wrong for this bird. Better not offered.
 
 ### Setting, flock, plumage
+- Bill and throat: breeding adults have a whitish bill with a black band and a black throat [BW-PBGR]; bluish white with a black vertical bar, a white ring round the eye and whitish under-tail coverts, breeding from about April or May to October; in winter the bill is flesh-colored with no black and the throat pale [ADW-PBGR] (added 2026-12-26). The app draws the winter bird (pale throat, plain bill), so it has no band. A breeding look would need both the band (`Look.beakBands`) and the black throat.
 - `flockSize` 1 right. Salt bays in winter, but prefers fresh water [AU-PBGR, BW-PBGR]. Sexes similar [AU-PBGR]; males larger [BOW-PBGR].
 
 ### For the browser (all three)
@@ -149,3 +154,5 @@ Description now: "In winter the flock rests together on open water."
 - [ADW-HOGR], [ADW-RNGR], [ADW-PBGR] Animal Diversity Web, https://animaldiversity.org/accounts/Podiceps_auritus/ , .../Podiceps_grisegena/ , .../Podilymbus_podiceps/
 - [BOW-RNGR], [BOW-PBGR] Birds of the World free introductions, https://birdsoftheworld.org/bow/species/rengre/cur/introduction , .../pibgre/cur/introduction
 - [FP] in the list above.
+- [ADW-WEGR] https://animaldiversity.org/accounts/Aechmophorus_occidentalis/ , 2026-12-26
+- [WP-HOGR], [WP-RNGR] https://en.wikipedia.org/wiki/Horned_grebe , .../Red-necked_grebe , 2026-12-26

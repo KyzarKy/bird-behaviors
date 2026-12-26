@@ -1524,7 +1524,7 @@ const CLAIMS: Claim[] = [
     },
   },
   // Loons (research/birds/gaviidae.md: All About Birds, Audubon, BirdWeb, Minnesota DNR, Missouri DOC, Kenow et al. 2023).
-  ...['Common Loon', 'Pacific Loon'].map((species): Claim => ({
+  ...['Common Loon', 'Pacific Loon', 'Horned Grebe', 'Pied-billed Grebe'].map((species): Claim => ({
     species, scene: 'beach', behavior: 'fly',
     claim: 'A long flapping, pattering run across the water before it lifts, then fast, straight flight with the neck stretched out',
     check({ rows, size }) {
@@ -1613,9 +1613,9 @@ const CLAIMS: Claim[] = [
       }
     },
   },
-  {
-    species: 'Pacific Loon', scene: 'beach', behavior: 'feedTogether',
-    claim: 'Small groups feed together, dipping the head to look underwater before diving after small fish',
+  ...['Pacific Loon', 'Red-throated Loon'].map((species): Claim => ({
+    species, scene: 'beach', behavior: 'feedTogether',
+    claim: 'Birds feed together, each dipping its head to look underwater before it dives after small fish',
     check({ birds, size }) {
       for (const b of birds) {
         expect(b.rows.some((r) => r.state === 'air'), 'swims to its place').toBe(false);
@@ -1625,9 +1625,10 @@ const CLAIMS: Claim[] = [
         // Every fish it comes up with was drawn, at its bill as it took it.
         b.rows.forEach((r, i) => {
           if (!i || r.carry !== 'fish' || b.rows[i - 1].carry === 'fish') return;
-          const q = b.rows[i - 1].prey;
+          // Both from the row before: with the fish in its bill it may turn round at once, to where it comes up.
+          const { prey: q, bill } = b.rows[i - 1];
           expect(q, `a fish drawn at ${r.t} s`).not.toBeNull();
-          expect(Math.hypot(q![0] - r.bill[0], q![1] - r.bill[1]), 'at the bill').toBeLessThan(1);
+          expect(Math.hypot(q![0] - bill[0], q![1] - bill[1]), 'at the bill').toBeLessThan(1);
         });
       }
       // Under water no two on top of each other for more than a moment (a third of a second) as they pass.
@@ -1645,6 +1646,134 @@ const CLAIMS: Claim[] = [
         const xs = birds.map((b) => b.rows[i]).filter((r) => r?.state === 'afloat').map((r) => r.x).sort((a, b) => a - b);
         for (let k = 1; k < xs.length; k++) expect(xs[k] - xs[k - 1], `apart at ${(i / 30).toFixed(1)} s`).toBeGreaterThanOrEqual(size * MIN_GAP - 0.02);
       }
+    },
+  })),
+  // Red-throated Loon and the grebes (research/birds/gaviidae.md, podicipedidae.md: Bent, Audubon, BirdWeb, Animal Diversity Web).
+  {
+    species: 'Red-throated Loon', scene: 'beach', behavior: 'fly',
+    claim: 'Lifts off with hardly a run; lands with a heavy splash and slides to a stop',
+    check({ rows, size }) {
+      const up = rows.findIndex((r) => r.state === 'air');
+      expect(span(rows.slice(0, up).filter((r) => r.patter > 0).map((r) => r.x)) / size, 'run, body lengths').toBeLessThan(0.6);
+      const down = rows.findIndex((r, i) => i > up && r.state !== 'air');
+      const slide = rows.slice(down);
+      expect(slide.at(-1)!.x - slide[0].x, 'slides on, body lengths').toBeGreaterThan(0.6 * size);
+      expect(Math.max(...slide.map((r) => r.splash)), 'a heavy splash').toBeGreaterThan(0.8);
+      const pace = (from: number) => slide[from + 4].x - slide[from].x;
+      expect(pace(8), 'slowing').toBeLessThan(0.7 * pace(1));
+    },
+  },
+  {
+    species: 'Red-necked Grebe', scene: 'beach', behavior: 'fly',
+    claim: 'Runs a long way over the surface, then flies low over the water, neck stretched out',
+    check({ rows, size }) {
+      const up = rows.findIndex((r) => r.state === 'air');
+      const run = rows.slice(0, up).filter((r) => r.patter > 0.9);
+      expect(span(run.map((r) => r.x)) / size, 'a long run, body lengths').toBeGreaterThan(1.5);
+      const air = rows.slice(up).filter((r) => r.state === 'air');
+      expect(air.length / 30, 'seconds in the air').toBeGreaterThan(3);
+      expect(Math.min(...air.map((r) => r.x)), 'over the water all the way').toBeGreaterThan(HABITATS.beach.water!.from);
+      expect(Math.max(...air.map((r) => r.y)) / size, 'low, body lengths').toBeLessThan(0.8);
+      expect(Math.min(...air.slice(2, -2).map((r) => r.neckExt)), 'neck stretched out').toBeGreaterThan(1.3);
+      expect(rows.at(-1)!.state, 'down on the water').toBe('afloat');
+    },
+  },
+  // Western Grebe (research/birds/podicipedidae.md: Bent). It flew a one-second hop back the other way, and leapt straight up.
+  {
+    species: 'Western Grebe', scene: 'beach', behavior: 'fly',
+    claim: 'Runs over the surface first; once up it flies with the long neck and body stretched out in one line',
+    check({ rows, size }) {
+      const up = rows.findIndex((r) => r.state === 'air');
+      expect(span(rows.slice(0, up).filter((r) => r.patter > 0.9).map((r) => r.x)) / size, 'a run, body lengths').toBeGreaterThan(1);
+      const air = rows.slice(up).filter((r) => r.state === 'air');
+      expect(air.length / 30, 'seconds in the air').toBeGreaterThan(2);
+      expect(Math.min(...air.slice(2, -2).map((r) => r.neckExt)), 'neck stretched out').toBeGreaterThan(1.2);
+      expect(rows.at(-1)!.state, 'down on the water').toBe('afloat');
+    },
+  },
+  {
+    species: 'Western Grebe', scene: 'beach', behavior: 'forage',
+    claim: 'Springs forward and goes in head first with its wings tightly closed',
+    check({ rows, events }) {
+      const downs = events.filter((e) => e.to === 'under');
+      expect(downs.length, 'dives').toBeGreaterThan(0);
+      for (const d of downs) {
+        const leap = rows.filter((r) => r.t > d.t - 0.4 && r.t < d.t + 0.05);
+        const top = leap.reduce((a, b) => (b.y > a.y ? b : a));
+        // Against the edge of the scene there is no water left to spring into (3 dives in 100).
+        if (leap[0].x < 95) expect((top.x - leap[0].x) * top.facing, 'forward as it rises').toBeGreaterThan(0.3);
+        expect(leap.every((r) => r.wings === 'folded'), 'wings shut').toBe(true);
+      }
+    },
+  },
+  {
+    species: 'Red-throated Loon', scene: 'beach', behavior: 'forage',
+    claim: 'Slips under, or for a deep dive arches its neck and plunges',
+    check({ rows, events }) {
+      const downs = events.filter((e) => e.to === 'under');
+      expect(downs.length, 'dives').toBe(2);
+      const [slips, plunges] = downs.map((d) => rows.filter((r) => r.t > d.t - 0.5 && r.t < d.t + 1));
+      const deepest = downs.map((d, i) => Math.min(...rows.filter((r) => r.t > d.t && r.t < (downs[i + 1]?.t ?? Infinity)).map((r) => r.y)));
+      expect(Math.max(...slips.map((r) => r.neckCurve)), 'no arch').toBe(0);
+      expect(Math.min(...slips.map((r) => r.pitch)), 'slips under near level').toBeGreaterThan(-0.5);
+      expect(Math.max(...plunges.map((r) => r.neckCurve)), 'neck arched').toBeGreaterThan(0.9);
+      expect(Math.min(...plunges.map((r) => r.pitch)), 'plunges').toBeLessThan(-0.9);
+      expect(deepest[1], 'the plunge goes deeper').toBeLessThan(deepest[0]);
+    },
+  },
+  ...(['Horned Grebe', 'Red-necked Grebe', 'Pied-billed Grebe'] as const).map((species): Claim => ({
+    species, scene: 'beach', behavior: 'forage',
+    claim: 'Goes in bill first with the wings shut, after a small fish, and stays under (Horned: some dives have half a jump, or none; Red-necked: leaps clear of the water; Pied-billed: does not sink first)',
+    check({ rows, events, size }) {
+      const downs = events.filter((e) => e.to === 'under');
+      const ups = events.filter((e) => e.from === 'under');
+      expect(downs.length, 'dives').toBeGreaterThanOrEqual(3);
+      const jumps = downs.map((d, i) => {
+        // 30 to 55 s in the field, drawn as 4 to 6 s.
+        expect(ups[i].t - d.t, 'seconds under').toBeGreaterThan(3.8);
+        expect(ups[i].t - d.t, 'seconds under').toBeLessThan(6);
+        const under = rows.filter((r) => r.t > d.t && r.t < ups[i].t);
+        expect(under.every((r) => r.wings === 'folded'), 'wings shut').toBe(true);
+        expect(under.some((r) => r.carry === 'fish'), 'a fish').toBe(true);
+        const going = rows.filter((r) => r.t > d.t - 0.4 && r.t < d.t + 0.2);
+        expect(Math.min(...going.map((r) => r.pitch)), 'head first').toBeLessThan(-0.8);
+        const before = rows.filter((r) => r.t > d.t - 1.5 && r.t <= d.t && r.state === 'afloat');
+        expect(Math.min(...before.map((r) => r.keel)) / size, 'rides as usual until it goes').toBeGreaterThan(-0.2);
+        return Math.max(...going.map((r) => r.y));
+      });
+      if (species !== 'Pied-billed Grebe') {
+        const leap = rows.filter((r) => r.t > downs[0].t - 0.4 && r.t < downs[0].t + 0.05);
+        const top = leap.reduce((a, b) => (b.y > a.y ? b : a));
+        expect((top.x - leap[0].x) * top.facing, 'forward as it rises').toBeGreaterThan(0.3);
+        expect((leap.at(-1)!.x - top.x) * top.facing, 'and as it comes down: a curve').toBeGreaterThan(0.3);
+      }
+      if (species === 'Horned Grebe') {
+        expect(jumps[1] / jumps[0], 'half a jump').toBeLessThan(0.6);
+        expect(jumps[3], 'no jump').toBeLessThan(0.05);
+      }
+      if (species === 'Red-necked Grebe') for (const d of downs) expect(Math.max(...rows.filter((r) => r.t > d.t - 0.4 && r.t < d.t + 0.2).map((r) => r.keel)), 'clear of the water').toBeGreaterThan(0);
+    },
+  })),
+  {
+    species: 'Pied-billed Grebe', scene: 'beach', behavior: 'sinkAway',
+    claim: 'Sinks where it sits until only the head shows and then nothing, with hardly a ripple, and comes up with little more than its head out',
+    check({ rows, size }) {
+      const deep = new (SPECIES.find((c) => c.taxon.common === 'Pied-billed Grebe')!)(new World(HABITATS.beach)).frame.b * 2;
+      const back = (r: Row) => (r.keel + deep) / size;
+      const gone = rows.findIndex((r) => r.crown < 0);
+      const up = rows.findIndex((r, i) => i > gone && r.crown > 0);
+      expect(gone, 'goes under').toBeGreaterThan(0);
+      expect((up - gone) / 30, 'seconds out of sight').toBeGreaterThan(2);
+      const headOnly = (rs: Row[]) => rs.filter((r) => back(r) < 0 && r.crown > 0.02 * size).length / 30;
+      expect(headOnly(rows.slice(0, gone)), 'seconds with only the head out, going').toBeGreaterThan(1);
+      expect(headOnly(rows.slice(up)), 'seconds with only the head out, coming').toBeGreaterThan(1);
+      const sinking = rows.slice(gone - 45, up + 30);
+      expect(Math.max(...sinking.map((r) => Math.abs(r.pitch))), 'level all the way').toBeLessThan(0.2);
+      expect(Math.max(...sinking.map((r) => r.splash)), 'no splash').toBeLessThan(0.05);
+      expect(span(rows.slice(gone - 45, gone).map((r) => r.x)), 'where it sits').toBeLessThan(0.1);
+      // Down and up without a jump.
+      sinking.slice(1).forEach((r, i) => expect(Math.abs(r.crown - sinking[i].crown) / size, `a jump at ${r.t} s`).toBeLessThan(0.05));
+      expect(back(rows.at(-1)!), 'and rides high again').toBeGreaterThan(0.1);
     },
   },
   // American Coot (research/birds/rallidae.md).
@@ -6588,20 +6717,81 @@ describe('grebes ride low in the water', () => {
         expect(down / 30, 'seconds settling').toBeGreaterThan(0.8);
         expect(back(rows[rows.length - 1]) / size, 'and rides high again').toBeGreaterThan(0.1);
       });
-  for (const seed of SEEDS)
-    it(`Pied-billed Grebe forage, seed ${seed}: settles lower and lower until only the head is above water, then goes straight down`, () => {
-      const { rows, size } = traceBehavior('Pied-billed Grebe', 'beach', 'forage', seed);
-      const downs = rows.flatMap((r, i) => (i && r.state === 'under' && rows[i - 1].state === 'afloat' ? [i] : []));
-      expect(downs.length, 'dives').toBeGreaterThanOrEqual(3);
-      const deep = new (SPECIES.find((c) => c.taxon.common === 'Pied-billed Grebe')!)(new World(HABITATS.beach)).frame.b * 2;
-      for (const i of downs) {
-        const last = rows[i - 1];
-        expect((last.keel + deep) / size, 'the back under').toBeLessThan(0);
-        expect(last.crown / size, 'the head still out').toBeGreaterThan(0.02);
-        // On down from there, with no bob up as it starts.
-        expect(Math.max(...rows.slice(i, i + 5).map((r) => r.keel)) - last.keel, 'never up').toBeLessThan(0.1 * size);
-      }
-    });
+});
+
+describe('marks on wing and bill', () => {
+  const look = (name: string) => new (SPECIES.find((c) => c.taxon.common === name)!)(new World(HABITATS.beach)).look;
+  it('white shows in the wings of the Horned and Red-necked Grebe, not of the Pied-billed', () => {
+    for (const name of ['Horned Grebe', 'Red-necked Grebe']) {
+      expect(look(name).flightFeathers, name).toBeTruthy();
+      // Without the dark tip the whole rear half of the wing turns white, not only the secondaries.
+      expect(look(name).wingTip, name).toBe(look(name).wing);
+    }
+    expect(look('Western Grebe').wingStripe).toBeTruthy();
+    expect(look('Pied-billed Grebe').flightFeathers).toBeUndefined();
+  });
+  it('a Ring-necked Duck drake has a white ring near the tip of his bill and white at its base; the Pied-billed Grebe, drawn in winter plumage, has no black band', () => {
+    const [base, ring, tip] = look('Ring-necked Duck').beakBands!;
+    expect([base.from, ring.color === base.color, ring.to === tip.from, tip.to]).toEqual([0, true, true, 1]);
+    expect(look('Pied-billed Grebe').beakBands).toBeUndefined();
+  });
+});
+
+describe('Red-throated Loons in a flock slide in', () => {
+  it('head first, on the way they fly, and hardly ever through one another', () => {
+    const cls = SPECIES.find((c) => c.taxon.common === 'Red-throated Loon')!;
+    let [slides, through, frames] = [0, 0, 0];
+    // 7, 13 and 36: seeds on which it slid tail first when it could land behind where it turned.
+    for (const seed of [...SEEDS, 7, 13, 36])
+      withRandom(seededRandom(seed), () => {
+        const f = new Flock(new cls(new World(HABITATS.beach)));
+        f.grow();
+        const was = f.birds.map((b) => ({ x: b.pos.x, air: false, sliding: false }));
+        for (let i = 0; i < 120 * 30; i++) {
+          for (const b of f.birds) if (!b.current) b.perform('fly');
+          f.update(1 / 30);
+          f.birds.forEach((b, j) => {
+            const q = was[j];
+            if (q.air && !b.airborne) (q.sliding = true), slides++;
+            const went = (b.pos.x - q.x) * b.pose.facing;
+            // Paddling out for its next run turns it round: the slide is over once it stops.
+            if (q.sliding && Math.abs(went) < 0.02) q.sliding = false;
+            if (q.sliding) {
+              frames++;
+              expect(went, `tail first at ${(i / 30).toFixed(1)} s, seed ${seed}`).toBeGreaterThan(0);
+              if (f.birds.some((o) => o !== b && o.afloat && Math.hypot(o.pos.x - b.pos.x, o.depth - b.depth) < MIN_GAP * b.size)) through++;
+            }
+            Object.assign(q, { x: b.pos.x, air: b.airborne });
+          });
+        }
+      });
+    expect(slides, 'landings').toBeGreaterThan(30);
+    // All four at it without a rest, over 102 seeds, three at a time: 0.09 to 0.15 of the slide; 0.17 to 0.21 when it took no notice of them.
+    expect(through / frames, 'share of the slide on another bird').toBeLessThan(0.16);
+  });
+});
+
+describe('a loon turns round under water edge-on', () => {
+  for (const [species, key] of [['Red-throated Loon', 'feedTogether'], ['Pacific Loon', 'feedTogether'], ['Common Loon', 'forage']] as const)
+    // 6, 8 and 10: seeds on which it turned in one frame, with its fish.
+    for (const seed of [...SEEDS, 6, 8, 10])
+      it(`${species} ${key}, seed ${seed}`, () => {
+        for (const { rows } of traceBehavior(species, 'beach', key, seed).birds)
+          rows.forEach((r, i) => {
+            const p = rows[i - 1];
+            if (p?.state === 'under' && r.state === 'under' && p.facing !== r.facing) expect(Math.max(Math.abs(p.roll), Math.abs(r.roll)), `turned in one frame at ${r.t} s`).toBeGreaterThan(1);
+          });
+      });
+});
+
+describe('how a duck, goose or swan says it leaves the water', () => {
+  it('says it springs up where it springs, and patters where it runs', () => {
+    for (const c of SPECIES) {
+      const cue = behaviorsOf(c).find((b) => b.key === 'takeoffRun')?.spec.cue;
+      const springs = (new c(new World(HABITATS.beach)) as unknown as { springUp: number }).springUp > 0;
+      if (cue) expect(/^Springs/.test(cue), c.taxon.common).toBe(springs);
+    }
+  });
 });
 
 describe('over a school of fish, gulls and terns go the way they face', () => {

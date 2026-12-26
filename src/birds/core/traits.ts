@@ -244,6 +244,8 @@ export interface Look {
   /** Insects it holds in the bill are drawn as a sizable beetle or spider, legs and all, not a speck (a bird whose cue shows what it does with one). */
   bigInsects?: boolean;
   beak: string;
+  /** Bands of another color across the bill, `from` and `to` as shares of its length from the base: a ring, a pale tip, a base of its own color. */
+  beakBands?: { color: string; from: number; to: number }[];
   legs: string;
   eye: string;
   neck?: string;
@@ -286,7 +288,7 @@ export interface Look {
   rump?: string;
   /**
    * Flight feathers paler than the rest of the wing: drawn as the open wing's trailing half (a two-toned underwing), or with
-   * `wingTip` in the wing's own color only its inner part (the white patch of a White-winged Scoter or a merganser).
+   * `wingTip` in the wing's own color only its inner part (the white patch of a White-winged Scoter, a merganser or a grebe).
    */
   flightFeathers?: string;
 }

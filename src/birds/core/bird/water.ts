@@ -224,6 +224,9 @@ export abstract class SwimmingBird extends FeedingBird {
   /** Stage units it runs before it leaves the water. */
   protected runUp = 8;
 
+  /** How far it slides on along the water as it lands, in units, throwing up spray (offAndBack); 0 settles where it comes down. */
+  protected skid = 0;
+
   /** runOnWater, and off the water (or the ground) at its end at running speed, with no stop to wind up. */
   protected *runOff(to: number, secs: number, pose: Partial<NumericPose>): Script {
     const speed = (to - this.pos.x) / secs / (1 - RUN_EASE / 2);
@@ -256,9 +259,57 @@ export abstract class SwimmingBird extends FeedingBird {
     else yield* this.takeOff({ x: turn, y: this.size * height });
     yield* this.flyTo({ x: turn, y: this.size * height }, { land: false });
     yield* this.swingRound(Math.min(width, Math.max(1, turn - (this.box?.x[0] ?? 0))));
+    if (this.skid) return yield* this.plowIn(lo, hi);
     const down = rand(lo + (hi - lo) * 0.4, ease ? hi - 6 : hi);
     this.claim = { x: this.flock?.on ? this.clearWater(down) : down, y: 0 };
     yield* this.flyTo(this.claim, { ease });
+    yield* this.relax();
+  }
+
+  /**
+   * On to the right, the way it comes back from the beach, and down heavily between `lo` and `hi`, then plows on along the
+   * surface for `skid` units, slowing to a stop: in the longest stretch of water ahead with no flockmate on it, less far
+   * if that is shorter.
+   */
+  private *plowIn(lo: number, hi: number): Script {
+    const gap = MIN_GAP * this.size + 0.2;
+    // The water from a short glide ahead of it on, and the flockmates in it.
+    const near = Math.max(this.pos.x + 10, lo);
+    const marks = [near - gap, ...this.matesOnWater().filter((x) => x > near - gap && x < hi + gap).sort((a, b) => a - b), hi + gap];
+    const [a, b] = marks.slice(1).map((x, i) => [marks[i] + gap, x - gap]).reduce((p, q) => (q[1] - q[0] > p[1] - p[0] ? q : p));
+    const far = Math.min(this.skid, b - a);
+    if (far < 1) {
+      // No room to slide: it just settles.
+      this.claim = { x: this.clearWater(near), y: 0 };
+      yield* this.flyTo(this.claim);
+      return yield* this.relax();
+    }
+    const down = rand(a, b - far);
+    this.claim = { x: down + far, y: 0 };
+    // Low over the water, then straight down onto it at the speed it flies.
+    yield* this.flyTo({ x: down - 4, y: 2 }, { land: false });
+    const speed = Math.max(8, this.vel.x);
+    const slope = this.pos.y / Math.max(1, down - this.pos.x);
+    while (this.pos.y > 0) {
+      const dt: number = yield;
+      this.airTime += dt;
+      this.follow({ x: this.pos.x + speed * dt, y: Math.max(0, this.pos.y - slope * speed * dt) }, dt);
+    }
+    const from = this.pos.x;
+    // Short of one that has swum into its way since.
+    const x = Math.max(from, Math.min(this.claim.x, ...this.matesOnWater().filter((m) => m > from).map((m) => m - gap)));
+    this.touchDown();
+    this.world.burst('splash', from, 0, 12, 1);
+    // At that speed at first, slowing evenly.
+    const secs = (2 * (x - from)) / speed;
+    for (let t = 0, wet = 0; t < secs; ) {
+      t = Math.min(secs, t + (yield));
+      const u = t / secs;
+      this.pos.x = from + (x - from) * (2 * u - u * u);
+      if (t < wet) continue;
+      wet = t + 0.05;
+      this.world.burst('splash', this.pos.x + this.size * 0.3, 0, 3, 1);
+    }
     yield* this.relax();
   }
 
@@ -413,8 +464,9 @@ export abstract class SwimmingBird extends FeedingBird {
     const pitch = leap ? 0 : p.pitch;
     const head = leap ? 0 : p.head;
     // One already riding low (rideLow) goes on from the depth it is at.
-    const low = p.heave < 0 ? this.frame.cy - this.frame.b * 0.85 : 0;
-    if (low) (p.heave = 0), (this.pos.y = low);
+    const low = this.lowInWater();
+    // A leap goes forward as it rises and falls, no farther than where the dive takes the body anyway.
+    const forward = p.facing * Math.min(1.5 * leap, Math.abs(bodyX - from.x));
     yield* this.tween(0.3, (t) => {
       p.pitch = pitch + (-0.9 - pitch) * t;
       p.neck = neck + (0.15 - neck) * t;
@@ -422,10 +474,11 @@ export abstract class SwimmingBird extends FeedingBird {
       if (wings && this.diving.fold) Object.assign(p, { wings: 'open', sweep: this.diving.fold, flap: (1 - this.diving.fold) * Math.sin(Math.PI * t) });
       this.pos.y = low + leap * Math.sin(Math.PI * t) - 0.3 * t;
       // Already sliding on, at the speed it keeps on the way down.
-      if (on && !food) this.pos.x = from.x + ((bodyX - from.x) * 0.3 * t) / (0.3 + seconds * 0.6);
+      if (leap) this.pos.x = from.x + forward * t;
+      else if (on && !food) this.pos.x = from.x + ((bodyX - from.x) * 0.3 * t) / (0.3 + seconds * 0.6);
     });
     // A bird that slips under without a leap hardly leaves a ripple.
-    this.world.burst('splash', from.x, 0, leap ? 4 : 1);
+    this.world.burst('splash', this.pos.x, 0, leap ? 4 : 1);
     const start = { ...this.pos };
     // Out of its lane on the water (depth) as it goes under: farther off, it would be drawn over the water.
     const lane = Math.min(0, this.depth);
@@ -506,9 +559,11 @@ export abstract class SwimmingBird extends FeedingBird {
    * Slip under and chase a fish, for `seconds`, up again at `up` (unset: a little on from the catch). It sinks forward
    * without tipping up; the fish flees ahead of the bill, doubles back past the bird, and the bird turns after it and
    * catches it on the way back. `reach` is how far out the chase goes. In a flock every bird has its own fish, and with
-   * `lane` its own water: `at` (0..1) along the stretch the chases turn in, near the surface or `deep`.
+   * `lane` its own water: `at` (0..1) along the stretch the chases turn in, near the surface or `deep`. `plunge` is for
+   * a bird that does both: true arches the neck, throws itself forward and steeply down and goes to the bottom of its
+   * range; false slips under and stays near the top of it.
    */
-  protected *chaseUnder(seconds: number, reach: number, up?: number, lane?: { at: number; deep: boolean }): Script {
+  protected *chaseUnder(seconds: number, reach: number, up?: number, lane?: { at: number; deep: boolean }, plunge?: boolean): Script {
     const m = this.mealRange();
     if (!this.afloat || !m) return yield* this.diveUnder(seconds, this.diveDx(reach));
     const p = this.pose;
@@ -527,8 +582,9 @@ export abstract class SwimmingBird extends FeedingBird {
     const swim = (x: number, facing: number) => {
       const bed = floorY.call(this.world, Math.min(x, x + facing * bill)) + 0.6;
       if (lane) return Math.max(bed, lane.deep ? -this.diving.depth : under);
-      const top = -this.diving.depth * 0.5 - billUp;
-      return Math.max(bed, rand(Math.min(top, Math.max(bed, -this.diving.depth * 0.9 - billUp)), top));
+      const top = Math.max(bed, -this.diving.depth * 0.5 - billUp);
+      const bottom = Math.max(bed, -this.diving.depth * 0.9 - billUp);
+      return plunge === undefined ? rand(Math.min(top, bottom), top) : plunge ? bottom : top;
     };
     // Out as far as leaves the fish water ahead and the catch in the school.
     const turns = dir > 0 ? [near + 1, 95 - bill] : [near, m[1] - bill - 1];
@@ -551,16 +607,20 @@ export abstract class SwimmingBird extends FeedingBird {
       if (Math.abs(x - fish.x) > 0.01) fish.facing = x > fish.x ? 1 : -1;
       Object.assign(fish, { x, y: wet(x, y) });
     };
+    if (plunge) yield* this.poseTo({ neck: 1, neckExt: 1.2, neckCurve: 1, head: -0.7, pitch: 0.1 }, 0.35);
     // Sinks forward, head first but near level.
-    const was = { pitch: p.pitch, neck: p.neck, neckExt: p.neckExt, head: p.head };
+    const was = { pitch: p.pitch, neck: p.neck, neckExt: p.neckExt, head: p.head, neckCurve: p.neckCurve };
+    const tip = plunge ? -1 : -0.35;
     const x1 = x0 + dir * 2.5;
     const y1 = Math.max(under, floorY.call(this.world, x1) + 0.3);
-    this.world.burst('splash', x0, 0, 1);
+    this.world.burst('splash', x0, 0, plunge ? 4 : 1);
     let clock = 0;
     const kick = (t: number) => (p.stride = Math.sin((clock + t) * 12));
     yield* this.tween(0.9, (t) => {
       this.pos = { x: x0 + (x1 - x0) * t, y: y1 * t * (0.4 + 0.6 * t) };
-      p.pitch = was.pitch + (-0.35 - was.pitch) * t;
+      // A plunge tips over at once, the rump up as the head goes in.
+      p.pitch = was.pitch + (tip - was.pitch) * (plunge ? Math.min(1, 2 * t) : t);
+      p.neckCurve = was.neckCurve * Math.max(0, 1 - 3 * t);
       p.neck = was.neck + (-0.1 - was.neck) * t;
       p.neckExt = was.neckExt + (1.2 - was.neckExt) * t;
       p.head = was.head + (-0.3 - was.head) * t;
@@ -590,16 +650,22 @@ export abstract class SwimmingBird extends FeedingBird {
     const left = seconds - 0.9 - 0.8 - 1.1;
     yield* pursue(left * 0.6, { x: out, y: yOut }, [5, 1.5], { x: fish.x, y: fish.y });
     clock += left * 0.6;
-    // The fish doubles back past it, and it wheels round after it, edge-on as it turns.
+    // Round to the other side, edge-on as it turns, swinging out by `wide`.
+    const wheel = (secs: number, wide: number, each?: (t: number) => void) => {
+      const { x } = this.pos;
+      const side = p.facing;
+      return this.tween(secs, (t) => {
+        this.pos.x = x + side * wide * Math.sin(Math.PI * t);
+        p.roll = edgeOn(Math.abs(2 * t - 1));
+        p.facing = (t < 0.5 ? side : -side) as 1 | -1;
+        kick(t * secs);
+        each?.(t);
+      });
+    };
+    // The fish doubles back past it, and it wheels round after it.
     const f0 = { x: fish.x, y: fish.y };
     const f1 = { x: out - dir * (bill + 2.5), y: this.billTip().y };
-    yield* this.tween(0.8, (t) => {
-      this.pos.x = out + dir * 1.2 * Math.sin(Math.PI * t);
-      p.roll = edgeOn(Math.abs(2 * t - 1));
-      p.facing = (t < 0.5 ? dir : -dir) as 1 | -1;
-      kick(t * 0.8);
-      put(f0.x + (f1.x - f0.x) * t, f0.y + (f1.y - f0.y) * t - 1.5 * Math.sin(Math.PI * t));
-    });
+    yield* wheel(0.8, 1.2, (t) => put(f0.x + (f1.x - f0.x) * t, f0.y + (f1.y - f0.y) * t - 1.5 * Math.sin(Math.PI * t)));
     p.roll = 0;
     clock += 0.8;
     yield* pursue(left * 0.4, { x: back, y: yBack }, [2.5, 0]);
@@ -610,9 +676,13 @@ export abstract class SwimmingBird extends FeedingBird {
     // The others have moved since it went under.
     const top = up !== undefined && this.flock?.on && !lane ? this.clearWater(up) : clamp(up ?? back - dir * 7, lo, hi);
     this.claim = { x: top, y: 0 };
+    if ((top - this.pos.x) * p.facing < -0.3 * this.size) {
+      yield* wheel(0.5, 0.6);
+      p.roll = 0;
+      clock += 0.5;
+    }
     const { x, y } = this.pos;
     const [pitch, neck, head] = [p.pitch, p.neck, p.head];
-    if (Math.abs(top - x) > 0.3 * this.size) p.facing = top > x ? 1 : -1;
     const rise = Math.max(1.1, Math.abs(top - x) / 7);
     yield* this.tween(rise, (t) => {
       this.pos = { x: x + (top - x) * t, y: y * (1 - t) };
@@ -1018,15 +1088,35 @@ export abstract class SwimmingBird extends FeedingBird {
     yield* this.poseTo({ ...up, heave: -cy - (headOnly ? Math.max(b * 1.1, hy - hr * 0.3) : b) }, secs);
   }
 
-  /** Sinks level where it floats, over `secs`, without a ripple, stays under for `stay` and comes up again as quietly. */
-  protected *sinkUnder(secs = 2, stay = 1.5): Script {
+  /** The depth of a bird riding low (rideLow), as a height of its own under the water, for a dive to go on down from; 0 if it rides as usual. */
+  private lowInWater(): number {
+    if (this.pose.heave >= 0) return 0;
+    const low = this.frame.cy - this.frame.b * 0.85;
+    this.pose.heave = 0;
+    return (this.pos.y = low);
+  }
+
+  /**
+   * Sinks level where it floats, over `secs`, without a ripple, stays under for `stay`, swimming `dx` along, and comes up
+   * again as quietly. One riding low (rideLow) sinks from there and comes up as low.
+   */
+  protected *sinkUnder(secs = 2, stay = 1.5, dx = 0): Script {
     if (!this.afloat) return;
+    const { heave } = this.pose;
+    const low = this.lowInWater();
     // Down until its head and tail are well under too.
     const under = Math.max(this.world.floorY(this.pos.x) + 0.1, -(this.frame.b * 1.85 + 0.35 * this.size));
-    yield* this.tween(secs, (t) => (this.pos.y = under * t));
-    yield* this.wait(stay);
-    yield* this.tween(secs, (t) => (this.pos.y = under * (1 - t)));
+    yield* this.tween(secs, (t) => (this.pos.y = low + (under - low) * t));
+    const from = this.pos.x;
+    if (dx) this.pose.facing = dx > 0 ? 1 : -1;
+    yield* this.tween(stay, (t) => {
+      this.pos.x = from + dx * t;
+      if (dx) this.pose.stride = Math.sin(t * stay * 12);
+    });
+    this.pose.stride = 0;
+    yield* this.tween(secs, (t) => (this.pos.y = under + (low - under) * t));
     this.pos.y = 0;
+    this.pose.heave = low && heave;
   }
 
   /** Where the water gets deep enough to swim all the way under. */
@@ -1042,13 +1132,19 @@ export abstract class SwimmingBird extends FeedingBird {
     return 95 - x >= x - this.deepEnough ? 1 : -1;
   }
 
+  /** Where each flockmate is on the water, or will come up or down. */
+  private matesOnWater(): number[] {
+    const mates = (this.flock?.birds ?? []).filter((b) => b !== this.me && (!b.airborne || b.claim?.y === 0));
+    return mates.map((b) => ((b.submerged || b.airborne) && b.claim ? b.claim.x : b.pos.x));
+  }
+
   /** x, or the nearest place beside it with no flockmate on the water, or coming up or down there, within MIN_GAP (a bird surfacing or settling). */
   protected clearWater(x: number): number {
     const [lo, hi] = this.world.swimRange()!;
     const gap = MIN_GAP * this.size + 0.2;
-    const mates = (this.flock?.birds ?? []).filter((b) => b !== this.me && (!b.airborne || b.claim?.y === 0));
+    const mates = this.matesOnWater();
     for (let d = 0; d < 30; d += 0.3) {
-      for (const at of [x + d, x - d]) if (at >= lo && at <= hi && this.inBoxX(at) === at && mates.every((b) => Math.abs(((b.submerged || b.airborne) && b.claim ? b.claim.x : b.pos.x) - at) >= gap)) return at;
+      for (const at of [x + d, x - d]) if (at >= lo && at <= hi && this.inBoxX(at) === at && mates.every((m) => Math.abs(m - at) >= gap)) return at;
     }
     return x;
   }
