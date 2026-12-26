@@ -212,9 +212,9 @@ export abstract class Aythya extends Anatidae {
   *holdPlace(): Script {
     const f = this.flock;
     const wet = this.world.swimRange();
-    if (!f || !wet) return;
+    if (!wet) return;
     const EVERY = 1.8; // seconds from one bird leaving the back to the next
-    const birds = [...f.birds].sort((p, q) => p.pos.x - q.pos.x);
+    const birds = [...this.group].sort((p, q) => p.pos.x - q.pos.x);
     const n = birds.length;
     const size = Math.max(...birds.map((b) => b.size));
     const gap = Math.min(0.32 * size, (wet[1] - wet[0]) / (n + 1));
@@ -225,7 +225,7 @@ export abstract class Aythya extends Anatidae {
     const start = this.world.time + 3;
     const now = () => clamp(this.world.time - start, 0, trips * EVERY);
     const spot = (t = now()) => back + gap * (place - t / EVERY);
-    if (f.lead === this) f.moveTo((wet[0] + wet[1]) / 2);
+    if (f?.lead === this) f.moveTo((wet[0] + wet[1]) / 2);
     yield* this.toWater();
     yield* this.swimAcross(spot(0), lane(), Math.max(1, Math.hypot(spot(0) - this.pos.x, lane() - this.depth) / 2.6 / this.ecology.groundSpeed));
     this.pose.facing = 1;

@@ -306,6 +306,9 @@ export abstract class SwimmingBird extends FeedingBird {
     this.pose.stride = 0;
   }
 
+  /** The last thing it does before a dive for food (see diveUnder), right where it goes under. */
+  protected *poise(): Script {}
+
   /**
    * Go under, swim to the food and take it there, and come up again. Loons, grebes, cormorants,
    * sea ducks and auks are unrelated and all hunt this way, so the routine lives here. Without food
@@ -392,6 +395,7 @@ export abstract class SwimmingBird extends FeedingBird {
         p.flap = (1 - this.diving.fold) * Math.sin(s * TAU * this.diving.flapHz);
       }
     };
+    if (food) yield* this.poise();
     // Over and under in a forward roll: with a leap the head comes up first, without one it goes on down from where
     // the bird was looking.
     const neck = leap ? 0.95 : p.neck;

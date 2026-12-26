@@ -5425,7 +5425,7 @@ describe('Dabbling ducks', () => {
     expect(angle, 'degrees up').toBeGreaterThan(70);
   };
 
-  for (const species of ['Mallard', 'Northern Pintail', 'Green-winged Teal', 'American Wigeon', 'Northern Shoveler'])
+  for (const species of ['Mallard', 'Northern Pintail', 'Green-winged Teal', 'American Wigeon', 'Northern Shoveler', 'Ring-necked Duck'])
     for (const seed of SEEDS) {
       it(`${species} flyTogether, seed ${seed}: springs almost straight up off the water with no run, wings smacking the surface, and climbs away`, () => {
         const { birds, size } = traceBehavior(species, 'beach', 'flyTogether', seed);
@@ -6638,4 +6638,179 @@ describe('over a school of fish, gulls and terns go the way they face', () => {
         // A turn at speed still shows the old side for a moment.
         expect(back / air, 'share of the time in the air going tail first').toBeLessThan(0.05);
       });
+});
+
+// Bay ducks, Bufflehead and Common Goldeneye (research/birds/anatidae-2.md).
+describe('Bay ducks, Bufflehead and Common Goldeneye', () => {
+  /** Each dive of a run: its rows, the last row before it and the ones after it up to the next. */
+  const divesOf = (rows: Row[]) => {
+    const downs = rows.flatMap((r, i) => (i && r.state === 'under' && rows[i - 1].state !== 'under' ? [i] : []));
+    return downs.map((from, k) => {
+      const up = rows.findIndex((r, i) => i > from && r.state !== 'under');
+      return { from, up, under: rows.slice(from, up), after: rows.slice(up, downs[k + 1] ?? rows.length) };
+    });
+  };
+  const DIVERS = ['Greater Scaup', 'Lesser Scaup', 'Ring-necked Duck', 'Bufflehead', 'Common Goldeneye'];
+  for (const species of DIVERS)
+    for (const seed of SEEDS)
+      it(`${species} forage, seed ${seed}: goes under for seconds on end, takes food off the bottom with its bill, and comes up`, () => {
+        const { rows, takes, size } = traceBehavior(species, 'beach', 'forage', seed);
+        const dives = divesOf(rows);
+        expect(dives.length, 'dives').toBe(species === 'Ring-necked Duck' ? 2 : species === 'Bufflehead' ? 4 : 3);
+        for (const { from, up, under, after } of dives) {
+          expect((up - from) / 30, 'seconds under').toBeGreaterThan(3.5);
+          expect((up - from) / 30, 'seconds under').toBeLessThan(6.5);
+          expect(under.some((r) => r.crown < -0.3), 'out of sight').toBe(true);
+          expect(takes.filter((q) => q.t >= under[0].t && q.t <= under.at(-1)!.t && q.y < -1).length, 'one bite below').toBe(1);
+          expect(under.some((r) => r.carry), 'seen in its bill').toBe(true);
+          expect(Math.max(...rows.slice(Math.max(0, from - 12), from).map((r) => r.y)), 'a jump').toBeGreaterThan(species === 'Common Goldeneye' ? -1 : 0.1);
+          const far = Math.abs(rows[up].x - rows[from].x) / size;
+          if (species === 'Greater Scaup') expect(far, 'comes up close by').toBeLessThan(1.2);
+          if (species === 'Lesser Scaup') expect(far, 'goes on at a slant').toBeGreaterThan(0.4);
+          if (/Bufflehead|Goldeneye/.test(species)) expect(after.every((r) => !r.carry), 'nothing in its bill').toBe(true);
+        }
+        if (species === 'Common Goldeneye')
+          for (const [k, d] of dives.entries()) {
+            const before = rows.slice(Math.max(0, d.from - 30), d.from);
+            expect(Math.max(...before.map((r) => r.head)), 'jerks its head').toBeGreaterThan(0.2);
+            expect(Math.min(...before.map((r) => r.puff)), 'sleek').toBeLessThan(-0.4);
+            if (k) expect((d.from - dives[k - 1].up) / (d.up - d.from), 'rests about as long').toBeGreaterThan(0.7);
+          }
+        if (species === 'Ring-necked Duck') {
+          const tips = rows.slice(dives[1].up).filter((r) => r.state === 'afloat' && r.pitch < -0.9);
+          expect(tips.length / 30, 'seconds tipped up in the shallows').toBeGreaterThan(0.5);
+          expect(takes.some((q) => q.t >= tips[0].t), 'and feeds there').toBe(true);
+        }
+      });
+
+  for (const species of ['Greater Scaup', 'Lesser Scaup', 'Ring-necked Duck'])
+    it(`${species}: some catches are swallowed below, some brought up`, () => {
+      const up = Array.from({ length: 12 }, (_, i) => divesOf(traceBehavior(species, 'beach', 'forage', i + 1).rows)).flat().map((d) => d.after.some((r) => r.carry && r.t < d.after[0].t + 0.5));
+      expect(up.some((v) => v) && up.some((v) => !v)).toBe(true);
+    });
+
+  it('Bufflehead diveTogether: a small flock goes under within a few seconds, and often one stays up to watch until the rest are done', () => {
+    let watched = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const { birds } = traceBehavior('Bufflehead', 'beach', 'diveTogether', seed);
+      const first = birds.map((b) => b.rows.findIndex((r) => r.state === 'under'));
+      const divers = first.filter((i) => i >= 0);
+      expect(birds.length - divers.length, 'up').toBeLessThanOrEqual(1);
+      expect((Math.max(...divers) - Math.min(...divers)) / 30, 'seconds from the first under to the last').toBeLessThan(6);
+      watched += birds.length - divers.length;
+    }
+    expect(watched, 'flocks of 12 with a lookout').toBeGreaterThanOrEqual(5);
+    expect(watched, 'not all').toBeLessThan(12);
+  });
+
+  for (const seed of SEEDS) {
+    it(`Bufflehead skiDisplay, seed ${seed}: bobs his puffed head very fast before a hen, flies low over her, skis in on his feet, crest raised, and jerks up his wings`, () => {
+      const { rows, size } = traceBehavior('Bufflehead', 'beach', 'skiDisplay', seed);
+      const off = rows.findIndex((r) => r.state === 'air');
+      const bobs = rows.slice(0, off).filter((r) => r.crest > 0.95);
+      expect(rock(bobs.map((r) => r.neckExt - 1.08), 0.2), 'swings of the head').toBeGreaterThanOrEqual(12);
+      expect(bobs.length / 30, 'in seconds').toBeLessThan(2.5);
+      expect(bobs.every((r) => (r.others[0][0] - r.x) * r.facing > 0), 'facing her').toBe(true);
+      const flight = rows.filter((r) => r.state === 'air');
+      const over = flight.reduce((a, r) => (Math.abs(r.x - r.others[0][0]) < Math.abs(a.x - a.others[0][0]) ? r : a));
+      expect(Math.abs(over.x - over.others[0][0]) / size, 'over her').toBeLessThan(0.15);
+      expect(over.y / size, 'above her back').toBeGreaterThan(0.5);
+      expect(Math.max(...flight.map((r) => r.y)) / size, 'low').toBeLessThan(1.5);
+      const ski = rows.filter((r) => r.feet > 1.9 && r.y < 0.2 * size);
+      expect(Math.abs(ski.at(-1)!.x - ski[0].x) / size, 'skis along').toBeGreaterThan(0.4);
+      expect(ski.every((r) => r.crest > 0.9 && r.pitch > 0.4), 'crest and breast high').toBe(true);
+      expect(Math.max(...ski.map((r) => r.splash)), 'a spray').toBeGreaterThan(0.2);
+      const down = rows.slice(rows.indexOf(ski.at(-1)!));
+      const jerk = down.findIndex((r) => r.state === 'afloat' && r.wings === 'open' && r.flap > 0.95);
+      expect(jerk, 'wings up').toBeGreaterThan(0);
+      expect(jerk / 30, 'at once').toBeLessThan(0.6);
+      expect(rock(down.filter((r) => r.wings === 'folded' && r.crest > 0.95).map((r) => r.neckExt - 1.08), 0.2), 'and bobs again').toBeGreaterThanOrEqual(8);
+    });
+
+    it(`Common Goldeneye headThrow, seed ${seed}: head whipped back to the rump, bill to the sky, slung forward with a call as the feet kick water up behind him, in little more than a second`, () =>
+      withRandom(seededRandom(seed), () => {
+        const drake = new (SPECIES.find((c) => c.taxon.common === 'Common Goldeneye')!)(new World(HABITATS.beach));
+        drake.update(1 / 60);
+        drake.perform('headThrow');
+        const rest = drake.pose.neck;
+        let throws = 0, moving = 0, back = false;
+        for (let i = 0; i < 60 * 30 && drake.current; i++) {
+          drake.world.step(1 / 60);
+          drake.update(1 / 60);
+          const p = drake.pose;
+          if (Math.abs(p.neck - rest) > 0.005 || Math.abs(p.neckExt - 1) > 0.005) moving++;
+          else if (moving) {
+            expect(back, 'head back').toBe(true);
+            expect(moving / 60, 'seconds').toBeGreaterThan(1.1);
+            expect(moving / 60, 'seconds').toBeLessThan(1.45);
+            [moving, back] = [0, false];
+            throws++;
+          }
+          const head = drake.headPoint();
+          const [aft, up] = [(drake.pos.x - head.x) * p.facing, drake.billTip().y - head.y];
+          if (aft > 0.05 * drake.size && up > 0.1 * drake.size) back = true;
+          for (const q of drake.world.particles.filter((q) => q.kind === 'splash')) {
+            expect((q.x - drake.pos.x) * p.facing, 'behind him').toBeLessThan(0);
+            expect(back || !moving || p.speech !== null, 'once the head has been back').toBe(true);
+          }
+        }
+        expect(throws).toBe(3);
+      }));
+
+    it(`Common Goldeneye courtGroup, seed ${seed}: drakes throw their heads round one hen; she swims off and dives, and they all go after her`, () => {
+      const { birds, size } = traceBehavior('Common Goldeneye', 'beach', 'courtGroup', seed);
+      const thrown = (b: BirdTrace) => b.rows.filter((r, i) => i && r.neck > 2.5 && b.rows[i - 1].neck <= 2.5).length;
+      const drakes = birds.filter((b) => thrown(b));
+      const hens = birds.filter((b) => !drakes.includes(b) && b.rows.some((r) => r.state === 'under'));
+      expect(drakes.length, 'drakes').toBeGreaterThanOrEqual(5);
+      expect(hens.length, 'one hen dives').toBe(1);
+      const hen = hens[0].rows;
+      const down = hen.findIndex((r) => r.state === 'under');
+      expect(Math.abs(hen[down - 1].x - hen[down - 90].x) / size, 'swims off').toBeGreaterThan(0.6);
+      const up = hen.findIndex((r, i) => i > down && r.state !== 'under');
+      for (const { rows } of drakes) {
+        const after = rows.findIndex((r, i) => i >= down && r.state === 'under');
+        expect(after, 'dives too').toBeGreaterThan(down);
+        expect((after - down) / 30, 'at once').toBeLessThan(1.5);
+        const last = rows.slice(up).findIndex((r) => r.neck > 2.5) + up;
+        expect(last, 'displays there').toBeGreaterThan(up);
+        expect(Math.abs(rows[last].x - hen[last].x) / size, 'comes up round her').toBeLessThan(1.4);
+      }
+    });
+
+    for (const species of ['Greater Scaup', 'Lesser Scaup'])
+      it(`${species} holdPlace, seed ${seed}: the raft faces the current and is carried back, and the birds at the back fly up to the front, so it stays where it is`, () => {
+        const { birds, size } = traceBehavior(species, 'beach', 'holdPlace', seed);
+        const n = Math.min(...birds.map((b) => b.rows.length));
+        const at = (k: number) => birds.map((b) => b.rows[k]).filter((r) => r.state === 'afloat' && r.patter < 0.1);
+        const flown = birds.map((b) => b.rows.findIndex((r) => r.state === 'air'));
+        const trips = flown.filter((i) => i > 0);
+        expect(trips.length, 'birds flying up').toBeGreaterThanOrEqual(6);
+        for (const [j, i] of flown.entries()) {
+          if (i < 0) continue;
+          const rows = birds[j].rows;
+          expect(rows.slice(i - 30, i).filter((r) => r.patter > 0.5).length, 'patters off').toBeGreaterThan(8);
+          expect(rows[i - 40].x, 'from the back').toBeLessThanOrEqual(Math.min(...at(i - 40).map((r) => r.x)) + 0.05);
+          const down = rows.findIndex((r, k) => k > i && r.state !== 'air');
+          expect(rows[down].x, 'to the front').toBeGreaterThan(Math.max(...at(down).filter((r) => r !== rows[down]).map((r) => r.x)));
+        }
+        const [t0, t1] = [Math.min(...trips) - 30, n - 1];
+        for (let k = t0; k < t1; k++) expect(at(k).every((r) => r.facing === 1), 'all facing the current').toBe(true);
+        const still = birds[flown.indexOf(Math.max(...trips))].rows;
+        expect(still[t0].x - still[Math.max(...trips) - 40].x, 'carried back').toBeGreaterThan(size);
+        const mid = (k: number) => { const xs = at(k).map((r) => r.x); return (Math.max(...xs) + Math.min(...xs)) / 2; };
+        expect(Math.abs(mid(t1) - mid(t0)) / size, 'the raft stays').toBeLessThan(0.5);
+      });
+
+    it(`takeoffRun, seed ${seed}: a Bufflehead and a goldeneye run less far than a scaup`, () => {
+      const run = (species: string) => {
+        const { rows } = traceBehavior(species, 'beach', 'takeoffRun', seed);
+        const steps = rows.filter((r) => r.patter > 0);
+        return Math.abs(steps.at(-1)!.x - steps[0].x);
+      };
+      const [bufflehead, goldeneye, scaup] = ['Bufflehead', 'Common Goldeneye', 'Greater Scaup'].map(run);
+      expect(bufflehead).toBeLessThan(0.7 * scaup);
+      expect(goldeneye).toBeLessThan(0.85 * scaup);
+    });
+  }
 });

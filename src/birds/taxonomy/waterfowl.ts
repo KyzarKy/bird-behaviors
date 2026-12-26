@@ -171,7 +171,8 @@ export abstract class Anatidae extends Anseriformes {
     const first = f.birds.find((b) => f.station(b).rank === 0) ?? f.lead;
     yield* this.wait(Math.max(0, start - this.world.time) + Math.abs(this.pos.x - first.pos.x) * 0.06);
     if (this.sentry) {
-      if (f.station(this).rank === f.birds.length - 1 && Math.random() < this.sentry) {
+      // The clock picks the bird, another each time.
+      if (f.birds[Math.floor(start * 10) % f.birds.length] === this && Math.random() < this.sentry) {
         const rest = this.restingPose();
         yield* this.poseTo({ neck: rest.neck + 0.15, neckExt: rest.neckExt + 0.3 }, 0.3);
         while (f.birds.some((b) => b !== this && b.current === this.current)) yield* this.lookAround(1);
@@ -1224,7 +1225,7 @@ export class CommonGoldeneye extends Bucephala {
   protected override runUp = 6;
 
   /** Feathers pressed flat, and the head jerked a little up and back [LIND]. */
-  protected override *beforeDive(): Script {
+  protected override *poise(): Script {
     const rest = this.restingPose();
     yield* this.poseTo({ puff: -0.5, neck: rest.neck - 0.1 }, 0.3);
     yield* this.poseTo({ neck: rest.neck + 0.35, head: 0.3 }, 0.08);
