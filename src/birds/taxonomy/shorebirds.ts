@@ -6,7 +6,7 @@
 import { clamp, rand, type Bird } from '../core/Bird';
 import { WAVE } from '../core/World';
 import type { BehaviorTable, DiveProfile, Ecology, FlightProfile, Formation, Item, Look, Script, Taxon, Variants, Vec } from '../core/traits';
-import { Charadriiformes, Laridae, Larus } from './waterside';
+import { Charadriiformes, Laridae, Larus, PADDLE } from './waterside';
 
 /** x where the water begins, or the end of the sand on a beach with no water. */
 const edgeOf = (water?: { from: number }) => water?.from ?? 55;
@@ -1203,7 +1203,7 @@ export class ShortBilledGull extends Larus {
     rank: 'species',
     name: 'Larus brachyrhynchus',
     common: 'Short-billed (Mew) Gull',
-    note: 'A small, round-headed gull with a short, unmarked greenish-yellow bill and a dark eye; the back is medium gray. The common winter gull at Gardiner and Discovery Bay, October to April, with a few through summer. Winter flocks can be large, resting together on beaches and fields.',
+    note: 'A small, round-headed gull with a short, unmarked greenish-yellow bill and a dark eye; the back is medium gray and the black wingtips have large white spots. In winter the white head is flecked with brown. The common winter gull at Gardiner and Discovery Bay, October to April, with a few through summer. Winter flocks can be large, resting together on beaches and fields.',
   };
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 10, flapRate: 3.6 };
@@ -1213,12 +1213,17 @@ export class ShortBilledGull extends Larus {
     presence: [3, 3, 3, 2, 1, 1, 1, 2, 2, 3, 3, 3],
   };
 
+  // research/birds/laridae-2.md (Audubon, BirdWeb, Bent 1921, Williams 1933).
   static override behaviors: BehaviorTable<ShortBilledGull> = {
+    forage: {
+      label: 'Pick along the tideline',
+      cue: 'Walks and wades along the tideline, picking up small crustaceans, insects and shellfish. In wet fields it walks and picks up worms.',
+    },
     dipFeed: {
       eats: 'plankton',
       label: 'Dip-feed',
       feeding: true,
-      cue: 'Hovers on fast wingbeats a metre above the water and dips to take plankton and tiny shrimp from the surface without landing. Larger gulls land or plunge.',
+      cue: 'Flies low over the water and dips to the surface to pick up small fish and tiny shrimp without landing.',
     },
   };
 
@@ -1250,10 +1255,14 @@ export class ShortBilledGull extends Larus {
     beak: '#d8cf5a',
     legs: '#d8cf6a',
     eye: '#2a2018',
+    wingTip: '#1c1c1e',
+    wingTipSpots: '#ffffff',
+    // Drawn as it looks in winter, when it is here.
+    headStreaks: '#a08e78',
   };
   static override variants: Variants = {
     // First year: brownish gray, mottled, with a dark-tipped pinkish bill.
-    juvenile: { body: '#b8b0a6', belly: '#c8c2b8', head: '#c4beb4', wing: '#9a9288', tail: '#6a645c', spots: '#8a8278', beak: '#a88a7a', legs: '#c8a8a0' },
+    juvenile: { body: '#b8b0a6', belly: '#c8c2b8', head: '#c4beb4', wing: '#9a9288', wingTip: '#4a423a', wingTipSpots: undefined, headStreaks: undefined, tail: '#6a645c', spots: '#8a8278', beak: '#a88a7a', beakBands: [{ color: '#2a2624', from: 0.65, to: 1 }], legs: '#c8a8a0' },
   };
 }
 
@@ -1262,7 +1271,7 @@ export class CaliforniaGull extends Larus {
     rank: 'species',
     name: 'Larus californicus',
     common: 'California Gull',
-    note: 'Medium-large, with a darker gray back than a Glaucous-winged Gull, black wingtips, a dark eye and greenish legs; the bill has both a red and a black spot. Mostly late summer through winter on Gardiner Beach and the Discovery Bay bluffs, with some moving through in spring. Young birds are mottled brown for their first year.',
+    note: 'Medium-large, with a darker gray back than a Glaucous-winged Gull, black wingtips with white spots, a dark eye and greenish legs; the bill has both a red and a black spot. Mostly late summer through winter on Gardiner Beach and the Discovery Bay bluffs, with some moving through in spring. Young birds are mottled brown for their first year.',
   };
 
   static override flight: Partial<FlightProfile> = { flapRate: 3 };
@@ -1273,12 +1282,34 @@ export class CaliforniaGull extends Larus {
   };
 
   static override behaviors: BehaviorTable<CaliforniaGull> = {
+    soar: {
+      label: 'Soar',
+      cue: 'Hangs in the wind on long, pointed wings, moving slowly forward into it with hardly a flap, wings and tail always trimming a little.',
+    },
     forage: {
       eats: 'wrack',
       label: 'Work the wrack line',
-      cue: 'Walks the line of seaweed at the high-tide mark, turning over debris and snapping up the kelp flies and sand hoppers that swarm out. Gulls like this one are more often scavenging than hunting.',
+      cue: 'Walks and wades along the beach, picking through what the tide left for insects, small marine animals and scraps. On the coast in winter it lives largely by scavenging.',
     },
   };
+
+  // "Hangs in the wind on outstretched wings and moves forward into it without a flap; wings and tail constantly adjusted" (Bent 1921).
+  override *soar(): Script {
+    const dir = this.pos.x < this.mid ? 1 : -1;
+    const y = rand(20, 26);
+    yield* this.flyTo({ x: this.within(this.mid - dir * 14), y }, { land: false });
+    let t = 0;
+    const trim = { after: true };
+    for (const leg of [0, 1])
+      yield* this.alongside(this.flyTo({ x: this.within(this.mid + dir * 16 * leg), y: y - 1.5 * leg }, { land: false, glide: true, speed: 0.13 }), (dt) => {
+        t += dt;
+        this.pose.wingTilt = 0.07 * Math.sin(t * 2.3) + 0.04 * Math.sin(t * 5.1 + 1);
+        this.pose.tailFan = 0.35 + 0.3 * Math.sin(t * 1.7);
+        this.pose.tailAngle = 0.12 * Math.sin(t * 2.9);
+      }, trim);
+    Object.assign(this.pose, { tailFan: 0, tailAngle: this.look.tailCock });
+    yield* this.fly();
+  }
 
   override forage(): Script {
     return this.wrackLine();
@@ -1305,70 +1336,20 @@ export class CaliforniaGull extends Larus {
     body: '#f5f5f2',
     belly: '#fbfbf9',
     head: '#f5f5f2',
-    spots: '#c8301f',
+    headStreaks: '#a08e78',
     wing: '#6f7a86',
+    wingTip: '#1c1c1e',
+    wingTipSpots: '#ffffff',
     tail: '#f5f5f2',
     beak: '#e6c93a',
+    beakBands: [{ color: '#c8301f', from: 0.6, to: 0.74 }, { color: '#1c1c1e', from: 0.74, to: 0.86 }],
     legs: '#a7b58a',
     eye: '#1a1410',
     eyeRing: '#d9402b',
   };
   static override variants: Variants = {
     // First year: mottled brown with a dark-tipped pink bill.
-    juvenile: { body: '#9a8c7c', belly: '#a89c8c', head: '#a8a090', wing: '#7e7062', tail: '#4e463e', spots: '#5e5246', eyeRing: undefined, beak: '#c49a98', legs: '#c8a0a0' },
-  };
-}
-
-export class HeermannsGull extends Larus {
-  static override taxon: Taxon = {
-    rank: 'species',
-    name: 'Larus heermanni',
-    common: 'Heermann’s Gull',
-    note: 'Slate-gray body, white head, bright red bill with a black tip, black legs and a black tail. A summer-to-fall visitor from Mexico: look for it from July to November off Gardiner Beach and along the Miller Peninsula shore. Young birds are all dark chocolate brown.',
-  };
-
-  static override flight: Partial<FlightProfile> = { flapRate: 3.4, glide: 0.8 };
-
-  static override ecology: Partial<Ecology> = { flockSize: 12,
-    call: 'whee-ow (whining), nasal ow-ow-ow',
-    presence: [0, 0, 0, 0, 0, 1, 2, 3, 3, 2, 1, 0],
-  };
-
-  static override behaviors: BehaviorTable<HeermannsGull> = {
-    pirate: {
-      eats: 'baitfish',
-      label: 'Steal a fish',
-      feeding: true,
-      cue: 'Chases another seabird, here a Caspian Tern, low over the water, matching every twist, until the victim drops its catch. It lands with the stolen fish and swallows it fast.',
-    },
-  };
-
-  *pirate(): Script {
-    const water = this.world.habitat.water;
-    if (!water) return;
-    // After a Caspian Tern that has just caught a fish over the school.
-    yield* this.robInFlight(new CaspianTern(this.world, false));
-    yield* this.flyTo(this.groundSpot(water.from - 6, 6));
-    yield* this.peck(2, 1.2);
-    yield* this.relax();
-  }
-
-  static override look: Partial<Look> = {
-    length: 0.48,
-    wingSpan: 2.5,
-    beakLength: 0.9,
-    body: '#6c6f74',
-    belly: '#5f6368',
-    head: '#f4f3f0',
-    wing: '#3f4348',
-    tail: '#1b1b1b',
-    beak: '#d8402a',
-    legs: '#1a1a1a',
-    eye: '#1a1410',
-  };
-  static override variants: Variants = {
-    // First year: dark chocolate brown all over, the bill pinkish with a dark tip.
-    juvenile: { body: '#4e4640', belly: '#4a423c', head: '#4e4640', wing: '#3a3430', tail: '#2a2622', beak: '#c08a80' },
+    juvenile: { body: '#9a8c7c', belly: '#a89c8c', head: '#a8a090', wing: '#7e7062', wingTip: '#3a322c', wingTipSpots: undefined, headStreaks: undefined, tail: '#4e463e', spots: '#5e5246', eyeRing: undefined, beak: '#c49a98', beakBands: [{ color: '#2a2624', from: 0.65, to: 1 }], legs: '#c8a0a0' },
   };
 }
 
@@ -1382,14 +1363,19 @@ export abstract class Chroicocephalus extends Laridae {
 
   // Lighter than a Larus: quick, buoyant wingbeats and good hovering.
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 10, agility: 0.8, hover: 0.45, glide: 0.5, flapRate: 4.5, flapDuty: 0.9 };
-  static override look: Partial<Look> = { build: 0.45, headSize: 0.65, beakShape: 'thin', beakLength: 0.55 };
+  static override look: Partial<Look> = { build: 0.45, headSize: 0.65, beakShape: 'thin', beakLength: 0.55, wingShape: 'pointed' };
 
   static override behaviors: BehaviorTable<Chroicocephalus> = {
+    forage: {
+      label: 'Pick along the tideline',
+      cue: 'Walks and wades along the tideline, picking flies and their larvae from the drift of seaweed and shrimp from the shallows.',
+    },
+    footPaddle: PADDLE,
     skimDips: {
       eats: 'plankton',
       label: 'Skim and dip',
       feeding: true,
-      cue: 'Flutters low over the water and dips down three or four times in a row to pick plankton and tiny shrimp from the surface, climbing between dips. Tern-like, and nothing a Larus gull does.',
+      cue: 'Flies light and buoyant low over the water, like a tern, and drops again and again to pick small fish, krill and other crustaceans from the surface, its feet sometimes touching the water.',
     },
   };
 
@@ -1419,7 +1405,7 @@ export class BonapartesGull extends Chroicocephalus {
     rank: 'species',
     name: 'Chroicocephalus philadelphia',
     common: 'Bonaparte’s Gull',
-    note: 'A small, pale gull with a thin black bill, orange-red legs, a dark ear spot in winter and a white wedge on the outer wing. Passes through Discovery Bay in flocks in April and May and from October to November, often over tide rips. Flocks often gather over tide rips, dipping to the surface to pick up small prey.',
+    note: 'A small, pale gull with a thin black bill, pink legs, a dark ear spot in winter and a white wedge on the outer wing, edged with black behind. Passes through Discovery Bay in flocks in April and May and from October to November, often over tide rips. Flocks often gather over tide rips, dipping to the surface to pick up small prey.',
   };
 
   static override ecology: Partial<Ecology> = { flockSize: 30,
@@ -1433,12 +1419,13 @@ export class BonapartesGull extends Chroicocephalus {
     body: '#f7f7f5',
     belly: '#fcfcfa',
     head: '#f4f4f2',
-    eyeLine: '#3a3a3a',
+    cheek: '#3a3a3a',
     wing: '#a4adb5',
-    wingBar: '#fdfdfd',
+    wingTip: '#fdfdfd',
+    wingEdge: '#1c1c1e',
     tail: '#f7f7f5',
     beak: '#1c1c1c',
-    legs: '#e0604a',
+    legs: '#e58a90',
     eye: '#1a1410',
   };
   static override variants: Variants = {
@@ -1463,6 +1450,7 @@ export abstract class Hydroprogne extends Laridae {
       eats: 'baitfish',
       label: 'Hover and plunge',
       needs: 'water',
+      roams: true,
       cue: 'Patrols high over the water with its bill angled down, stops to hover for a moment over a fish, then flexes its wings and drops headfirst, usually going right under. It swallows most fish in flight, soon after the catch.',
     },
   };
@@ -1493,7 +1481,8 @@ export abstract class Hydroprogne extends Laridae {
     yield* this.plungeAt(x, { fold: { sweep: 0.6, raise: 0.5, pitch: -1.3, twist: 0, bend: 1 }, under: true });
     yield* this.swallowInFlight(this.flyTo({ x: water.from + 6, y: 14 }, { land: false, speed: 0.45 }));
     // On to the beach ahead of it to rest.
-    yield* this.flareDown(this.groundSpot(water.from - 13, 4));
+    this.roaming = false;
+    yield* this.flareDown(this.clearSpot(water.from - 13, 4));
     yield* this.relax();
   }
 }

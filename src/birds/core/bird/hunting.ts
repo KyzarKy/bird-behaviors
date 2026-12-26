@@ -1,4 +1,3 @@
-import { FOODS } from '../food';
 import { HELD_FISH, type Script, type Vec } from '../traits';
 import { type Particle, topOf, type Limb } from '../World';
 import type { Bird } from '../Bird';
@@ -72,14 +71,14 @@ export abstract class HuntingBird extends SwimmingBird {
    * With `shut`, the wings close right against the body once they have swung back. `under` goes right under
    * bill first (ENGINE.md M1), not with `strike`: it moves out to where the water is deep enough, goes on down below the
    * surface, levelling, takes the fish there (pick it with pickFish, so that it is there), and swims up before it
-   * bursts out, turning on the way to face `exit`, the x it leaves toward.
+   * bursts out, turning on the way to face `exit`, the x it leaves toward. `stay` keeps it down that many seconds longer.
    */
   protected *plungeAt(
     x: number,
-    { speed = 1.6, depth = 1.2, miss = false, fold, splash = 0, surface = false, strike, under = false, exit = null }: {
+    { speed = 1.6, depth = 1.2, miss = false, fold, splash = 0, surface = false, strike, under = false, stay = 0, exit = null }: {
       speed?: number; depth?: number; miss?: boolean;
       fold?: { sweep: number; raise: number; pitch: number; twist: number; shut?: boolean; bend?: number };
-      splash?: number; surface?: boolean; strike?: Partial<NumericPose>; under?: boolean; exit?: number | null;
+      splash?: number; surface?: boolean; strike?: Partial<NumericPose>; under?: boolean; stay?: number; exit?: number | null;
     } = {},
   ): Script {
     // The body drops at x, head down, the bill going in a little ahead of it; in shallows too thin for the bill to
@@ -226,6 +225,7 @@ export abstract class HuntingBird extends SwimmingBird {
     }
     if (under) {
       // Turns up and swims for the surface.
+      yield* this.wait(stay);
       const from = this.pos.y, p0 = this.pose.pitch, h0 = this.pose.head;
       this.pose.sweep = 0;
       if (exit !== null && Math.abs(exit - this.pos.x) > 0.5) this.pose.facing = exit > this.pos.x ? 1 : -1;
@@ -270,59 +270,6 @@ export abstract class HuntingBird extends SwimmingBird {
       fish.x += (bill.x - fish.x) * k;
       fish.y += (bill.y - fish.y) * k;
     });
-  }
-
-  /**
-   * Rob `victim`, another bird carrying a fish: chase it through every twist and turn until it drops
-   * the fish, and catch the fish before it hits the water. Jaegers and Heermann's Gulls are unrelated
-   * and both do this. The victim is drawn for the rest of the behavior, flying off empty.
-   */
-  protected *robInFlight(victim: Bird): Script {
-    const water = this.world.habitat.water;
-    if (!water) return;
-    const item = (this.meal && FOODS[this.meal.kind].item) || 'fish';
-    // The victim comes in over the water with its catch, from the far end of the bay.
-    const dir: 1 | -1 = this.pos.x < 77 ? -1 : 1;
-    const x0 = dir === -1 ? 97 : water.from + 2;
-    const CHASE = 5;
-    const v = victim.pose;
-    v.carry = item;
-    let dropped = false;
-    // Weaving and climbing to shake off the chaser, then off and away once it has let go of the fish.
-    const path = (t: number): Vec =>
-      dropped ? { x: clamp(x0 + dir * (CHASE * 4.5 + (t - CHASE) * 9), 1, 99), y: 9 + (t - CHASE) * 4 } : { x: x0 + dir * t * 4.5, y: 9 + 3 * Math.sin(t * 2.4) };
-    const clock = this.flyOther(victim, path);
-    // Up to meet it, then in behind it, matching every turn.
-    yield* this.wait(0.6);
-    const behind = () => ({ x: victim.pos.x - dir * 3, y: victim.pos.y - 0.5 });
-    const off = () => ({ x: this.pos.x - behind().x, y: this.pos.y - behind().y });
-    while (clock() < CHASE && Math.hypot(off().x, off().y) > 4) {
-      const ahead = path(clock() + 0.4);
-      yield* this.flyTo({ x: ahead.x - dir * 3, y: ahead.y - 0.5 }, { land: false, speed: 1.4 });
-    }
-    const gap = off();
-    yield* this.flyAlong(CHASE - clock(), (k) => {
-      const left = Math.max(0, 1 - k * 3);
-      const to = behind();
-      return { x: to.x + gap.x * left, y: to.y + gap.y * left };
-    }, { facing: dir });
-    // The victim lets go of its fish, and the robber drops after it.
-    dropped = true;
-    v.carry = null;
-    const from = { ...victim.billTip() };
-    const fish = this.world.emit(item, from.x, from.y, { vx: dir * 2, gravity: 6, floor: 0, life: 4, by: this.me });
-    const at = { x: from.x + dir * 2.4, y: Math.max(1.2, from.y - 3) };
-    this.startlePrey();
-    yield* this.alongside(this.flyTo(at, { land: false, speed: 1.9 }), () => {
-      // The fish falls to meet it.
-      const k = clamp(1 - Math.hypot(at.x - this.pos.x, at.y - this.pos.y) / 10, 0, 1);
-      fish.x += (at.x - fish.x) * k * 0.2;
-      fish.y += (at.y - fish.y) * k * 0.2;
-    });
-    fish.life = 0;
-    // The dropped fish, caught where it falls.
-    this.aimAt(at);
-    this.take(Infinity, at);
   }
 
   /**
@@ -385,17 +332,10 @@ export abstract class HuntingBird extends SwimmingBird {
     const end = (line.length - 1) * STEP;
     // Before it broke cover: the hunter's own run in toward it, along the same line.
     const at = (t: number): Vec => (t < 0 ? { x: from.x + lead * speed * t, y: from.y } : line[Math.min(line.length - 1, Math.round(t / STEP))]);
-    // Turning about, a bird rolls edge-on and keeps level, so its facing never flips from one frame to the next.
-    const bank = (b: Bird, vx: number, vy: number) => {
-      const k = Math.min(1, Math.abs(vx) / speed);
-      b.pose.roll = edgeOn(k);
-      if (vx) b.pose.facing = vx > 0 ? 1 : -1;
-      b.pose.pitch = clamp(Math.atan2(vy, Math.max(Math.abs(vx), speed * 0.8)) * 0.7, -0.6, 0.6);
-    };
     this.startlePrey();
     const clock = this.flyOther(quarry, at, drawnFlapRate(quarry.flight.flapRate), (t) => {
       const [p, q] = [at(t - 0.02), at(t + 0.02)];
-      bank(quarry, (q.x - p.x) / 0.04, (q.y - p.y) / 0.04);
+      this.bankTurn(quarry, (q.x - p.x) / 0.04, (q.y - p.y) / 0.04, speed);
     });
     const goal = (t: number): Vec => {
       const q = at(t - lag * (1 - ease(clamp(1 - (end - t) / 0.5, 0, 1))));
@@ -405,22 +345,38 @@ export abstract class HuntingBird extends SwimmingBird {
       // It keeps its height over the bird itself, not over where the bird was.
       return { x: q.x, y: at(t).y + over };
     };
-    // It comes onto that line smoothly from wherever, and however fast, it was flying (a critically damped spring).
-    const g0 = goal(0), g1 = goal(0.02), K = 6;
-    const off = { x: this.pos.x - g0.x, y: this.pos.y - g0.y };
-    const dv = { x: this.vel.x - (g1.x - g0.x) / 0.02, y: this.vel.y - (g1.y - g0.y) / 0.02 };
-    for (let t = 0; t < end; ) {
-      const dt = yield;
-      this.airTime += dt;
-      t = Math.min(end, clock());
-      const g = goal(t), fade = Math.exp(-K * t);
-      const pos = { x: g.x + (off.x + (dv.x + K * off.x) * t) * fade, y: Math.max(1, g.y + (off.y + (dv.y + K * off.y) * t) * fade) };
-      this.follow(pos, dt, { flapping: end - t > 0.25 });
-      bank(this.me, this.vel.x, this.vel.y);
-    }
+    yield* this.flyLine(goal, end, clock, speed);
     this.pose.roll = 0;
     this.dismiss();
     this.take(Infinity, { ...this.pos });
+  }
+
+  /** The pose of `b`, chasing or chased at up to `speed`: turning about, it rolls edge-on and keeps level, so its facing never flips from one frame to the next. */
+  protected bankTurn(b: Bird, vx: number, vy: number, speed: number) {
+    b.pose.roll = edgeOn(Math.min(1, Math.abs(vx) / speed));
+    if (vx) b.pose.facing = vx > 0 ? 1 : -1;
+    b.pose.pitch = clamp(Math.atan2(vy, Math.max(Math.abs(vx), speed * 0.8)) * 0.7, -0.6, 0.6);
+  }
+
+  /**
+   * Fly the line `goal(t)` (seconds on `clock`, which starts at `from`) of a chase until `end`, banking through its turns,
+   * on set wings for the last quarter second. It comes onto that line smoothly from wherever, and however fast, it was
+   * flying (a critically damped spring, `K` how stiff).
+   */
+  protected *flyLine(goal: (t: number) => Vec, end: number, clock: () => number, speed: number, { from = 0, K = 6 } = {}): Script {
+    const g0 = goal(from), g1 = goal(from + 0.02);
+    const off = { x: this.pos.x - g0.x, y: this.pos.y - g0.y };
+    const dv = { x: this.vel.x - (g1.x - g0.x) / 0.02, y: this.vel.y - (g1.y - g0.y) / 0.02 };
+    for (let t = from; t < end; ) {
+      const dt = yield;
+      this.airTime += dt;
+      t = Math.min(end, clock());
+      const s = t - from;
+      const g = goal(t), fade = Math.exp(-K * s);
+      const pos = { x: g.x + (off.x + (dv.x + K * off.x) * s) * fade, y: Math.max(1, g.y + (off.y + (dv.y + K * off.y) * s) * fade) };
+      this.follow(pos, dt, { flapping: end - t > 0.25 });
+      this.bankTurn(this.me, this.vel.x, this.vel.y, speed);
+    }
   }
 
   /**

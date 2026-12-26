@@ -4,7 +4,7 @@
  */
 import { Bird, clamp, rand } from '../core/Bird';
 import { STAGE } from '../core/World';
-import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
+import type { BehaviorSpec, BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
 
 // ========================================================= Accipitriformes
 
@@ -502,7 +502,7 @@ export abstract class Laridae extends Charadriiformes {
     },
     roostTogether: {
       label: 'Loaf together',
-      cue: 'Between tides and in rough weather the flock stands together on the beach or a spit, resting, preening and bickering over space.',
+      cue: 'The flock stands together on the beach or a spit, resting and preening.',
       flock: true,
     },
     gatherOverFish: {
@@ -572,7 +572,34 @@ export abstract class Laridae extends Charadriiformes {
     yield* this.relax();
   }
 
+  /** Foot-paddling: stamps per foot a second, seconds a bout, bouts, and whether it stands in the shallows, not on wet sand. */
+  protected paddle = { hz: 14 / (2 * Math.PI), seconds: 1.6, bouts: 3, wet: true };
+
+  /** Treads fast in one spot, stops, and strikes at what came up in front of it. Listed by the gulls (PADDLE), not the terns. */
+  *footPaddle(): Script {
+    const water = this.world.habitat.water;
+    const { hz, seconds, bouts, wet } = this.paddle;
+    const x = wet && water ? rand(water.from + 0.8, this.standMax) : this.mealRange(true) ? this.foodSpot(4).x : water ? water.from - 2 : this.pos.x;
+    yield* this.travelTo({ x, y: this.restY(x) });
+    for (let bout = 0; bout < bouts; bout++) {
+      // Facing the food (or the animal it saw), so what comes up is where it will strike.
+      this.turnToFood(() => this.pos.x + this.pose.facing * this.groundReach);
+      yield* this.tread(seconds, hz);
+      yield* this.wait(0.2);
+      yield* this.peck(Math.ceil(rand(1, 3)));
+    }
+    yield* this.relax();
+  }
+
 }
+
+/** Foot-paddling, for the gulls that do it (Laridae.footPaddle). */
+export const PADDLE: BehaviorSpec = {
+  eats: { yard: 'worms', beach: 'sandCritters' },
+  label: 'Foot-paddle',
+  feeding: true,
+  cue: 'Stands in an inch of water at the tide\'s edge and treads fast, one foot then the other. This stirs small crustaceans and other animals up from the sand, and it stops to peck them from the surface.',
+};
 
 export abstract class Larus extends Laridae {
   static override taxon: Taxon = {
@@ -582,20 +609,18 @@ export abstract class Larus extends Laridae {
     note: 'The big four-year gulls. All of them give the long call, the display everyone thinks of as “the seagull sound.”',
   };
 
+  // Long and tapering in all of them (Audubon and BirdWeb for the Glaucous-winged; the others fly and look alike, Bent 1921).
+  static override look: Partial<Look> = { wingShape: 'pointed' };
+
   static override behaviors: BehaviorTable<Larus> = {
     dropShellfish: {
       eats: 'clams',
       label: 'Drop a clam on the rocks',
       feeding: true,
       needs: 'rocks',
-      cue: 'The same trick the crows use, learned independently: carry the clam up, drop it on something hard, follow it down.',
+      cue: 'Carries a clam into the air, drops it on the rocks and follows it down. If the shell holds, it picks the clam up and drops it again.',
     },
-    footPaddle: {
-      eats: { yard: 'worms', beach: 'sandCritters' },
-      label: 'Foot-paddle',
-      feeding: true,
-      cue: 'Stands on wet sand at the tideline, or a soaked lawn, and marches rapidly in place. The vibration brings worms, small crabs and sand hoppers to the surface; it steps back and picks them off.',
-    },
+    footPaddle: PADDLE,
     longCall: {
       label: 'Long call',
       cue: 'Head goes down to the feet, then is thrown up and back as the bird trumpets a long series of notes. A territorial announcement, given standing.',
@@ -604,40 +629,6 @@ export abstract class Larus extends Laridae {
 
   dropShellfish(): Script {
     return this.dropOnRocks();
-  }
-
-  /** Foot-paddling: stamps per foot a second, seconds a bout, bouts, and whether it steps back before it picks. */
-  protected paddle = { hz: 14 / (2 * Math.PI), seconds: 1.6, bouts: 3, stepBack: true };
-
-  *footPaddle(): Script {
-    const water = this.world.habitat.water;
-    const { hz, seconds, bouts, stepBack } = this.paddle;
-    yield* this.travelTo(this.mealRange(true) ? this.foodSpot(4) : { x: water ? water.from - 2 : this.pos.x, y: 0 });
-    for (let bout = 0; bout < bouts; bout++) {
-      // Marches in place, feet stamping hard enough to spatter the wet sand.
-      // Facing the food (or the animal it saw), so what comes up is where it will strike.
-      this.turnToFood(() => this.pos.x + this.pose.facing * this.groundReach);
-      const front = { x: this.pos.x + this.pose.facing * this.groundReach, y: 0 };
-      let shown = stepBack;
-      yield* this.tread(seconds, hz, (t) => {
-        // Halfway through, what the stamping stirred up shows in front of its feet.
-        if (!shown && t > seconds / 2) {
-          shown = true;
-          this.reveal(front);
-        }
-      });
-      if (!stepBack) {
-        // A pause, then it strikes at what came up in front of it.
-        yield* this.wait(0.2);
-        yield* this.peck(Math.ceil(rand(1, 3)));
-        continue;
-      }
-      const x0 = this.pos.x;
-      yield* this.tween(0.25, (t) => (this.pos.x = x0 - this.pose.facing * this.size * 0.2 * t));
-      yield* this.peck(Math.ceil(rand(1, 3)));
-      this.pos.x = x0;
-    }
-    yield* this.relax();
   }
 
   *longCall(): Script {
@@ -685,8 +676,8 @@ export class GlaucousWingedGull extends Larus {
     },
   };
 
-  // About 3.2 stamps per foot a second, in bouts of 4 s or more, no step back (O'Donnell 2008).
-  protected override paddle = { hz: 3.2, seconds: 4, bouts: 2, stepBack: false };
+  // About 3.2 stamps per foot a second, in bouts of 4 s or more, on a lawn or wet sand (O'Donnell 2008).
+  protected override paddle = { hz: 3.2, seconds: 4, bouts: 2, wet: false };
 
   override *roostTogether(): Script {
     yield* super.roostTogether({ spacing: 1, loaf: true });
@@ -708,8 +699,6 @@ export class GlaucousWingedGull extends Larus {
     beak: '#e8c020',
     legs: '#e59aa0',
     eye: '#222222',
-    // Long, pointed, tapering wings (Audubon "Pointed, Tapered").
-    wingShape: 'pointed',
   };
   static override variants: Variants = {
     // First year: plain gray-brown all over with a black bill.

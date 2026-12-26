@@ -148,9 +148,12 @@ export abstract class BirdBody {
   /** The rear bob (see bobRear): its clock, how much of it shows now (`ease`, moving to `size`: 1, or less for a bird keeping low), and what it added to the pose last frame. */
   protected bobbing = { t: 0, ease: 0, size: 1, pitch: 0, crouch: 0, tailAngle: 0 };
 
+  /** Out of the flock's room on its own, for a behavior that `roams`: its script sets this back to false when it turns for home. */
+  roaming = false;
+
   /** The room this bird keeps to in a flock (see Flock.area), else null. */
   protected get box(): Box | null {
-    return this.flock && !this.flock.away && !this.unison ? this.flock.area : null;
+    return this.flock && !this.flock.away && !this.unison && !this.roaming ? this.flock.area : null;
   }
 
   /** The middle of the box across, or of the scene. */

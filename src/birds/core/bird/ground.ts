@@ -191,7 +191,17 @@ export abstract class PerchingBird extends FlyingBird {
     // One swimming to a place on the water steps aside on the water, never up onto the shore.
     const shore = this.world.habitat.water?.from ?? Infinity;
     const back = this.afloat && x > shore && x - 2 * this.size <= shore ? 1 : x > this.pos.x ? -1 : x < this.pos.x ? 1 : this.inward;
-    for (let k = 0; k < 4 && mates.some((b) => Math.abs(b.pos.x - x) < this.size * 0.2); k++) x = Math.min(this.inBoxX(x + back * rand(0.25, 0.5) * this.size), this.wadeMax());
+    const aside = (way: number) => {
+      let q = x;
+      for (let k = 0; k < 4 && mates.some((b) => Math.abs(b.pos.x - q) < this.size * 0.2); k++) q = Math.min(this.inBoxX(q + way * rand(0.25, 0.5) * this.size), this.wadeMax());
+      return q;
+    };
+    // On its food, not so far aside that the bill is off it, if the other way it stays on it.
+    const site = this.meal?.site;
+    const fed = (q: number) => !!site && q + this.groundReach >= site.x[0] && q - this.groundReach <= site.x[1];
+    const at = aside(back);
+    const other = fed(x) && !fed(at) ? aside(-back) : at;
+    x = fed(other) ? other : at;
     if (!this.onGround || gait === 'none') {
       yield* this.flyOver({ x, y: this.restY(x) });
       return;
@@ -366,6 +376,13 @@ export abstract class PerchingBird extends FlyingBird {
     for (let k = 1; k <= 30 && !this.clearOf(spot, 0.25 - k * 0.004); k++) spot = down(6 + k);
     this.claim = spot;
     yield* this.flyTo(spot);
+  }
+
+  /** A place to come down on the ground about `near`, clear of the flock, farther off and closer to the others where it is crowded. */
+  protected clearSpot(near: number, range: number): Vec {
+    let spot = this.groundSpot(near, range);
+    for (let k = 1; k <= 30 && !this.clearOf(spot, 0.4 - k * 0.009); k++) spot = this.groundSpot(near, range + k);
+    return (this.claim = spot);
   }
 
   /** Drawn at `factor` times the species' length: a flock shows the larger sex larger and juveniles smaller. */

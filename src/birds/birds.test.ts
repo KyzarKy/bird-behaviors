@@ -936,7 +936,8 @@ describe('flock auto mode', () => {
             cam.x = Math.max(FRAME.width / 2, Math.min(STAGE.width - FRAME.width / 2, cam.x + (aim.x - cam.x) * follow));
             cam.y = Math.max(STAGE.bottom + FRAME.height / 2, Math.min(STAGE.top - FRAME.height / 2, cam.y + (aim.y - cam.y) * follow));
             // Out: its middle is off the screen. A bird partly cut off at the edge still shows.
-            const out = f.birds.filter((b) => Math.abs(b.pos.x - cam.x) > FRAME.width / 2 || Math.abs(b.pos.y + b.size * 0.35 - cam.y) > FRAME.height / 2);
+            // One gone out for fish by itself (Bird.roaming) is out of it on purpose; the camera stays with the rest.
+            const out = f.birds.filter((b) => !b.roaming && Math.abs(b.pos.x - cam.x) > FRAME.width / 2 || Math.abs(b.pos.y + b.size * 0.35 - cam.y) > FRAME.height / 2);
             // A behavior that leaves the scene (Flock.away) takes the birds off screen on purpose.
             const isOut = out.length > few && !f.away;
             if (isOut) over++;
@@ -1112,6 +1113,8 @@ describe('food in the scene', () => {
         const track: number[] = [];
         const takes: number[] = [];
         bird.world.eat = (k, where, by) => {
+          // Another bird of the story catches its own (the pelican a gull then robs).
+          if (by && by !== bird) return eat(k, where, by);
           const bill = bird.billTip(), talons = bird.footTip();
           // Taken at the bill or the feet, not somewhere the bird isn't.
           const gap = Math.min(Math.hypot(where.x - bill.x, where.y - bill.y), Math.hypot(where.x - bird.pos.x, where.y - bird.pos.y), Math.hypot(where.x - talons.x, where.y - talons.y));
@@ -1694,13 +1697,8 @@ describe('flock mode reaches every behavior', () => {
   // stops among other places, see Flock.stops), gets each of them started by some bird within 20 minutes. One still
   // out of reach is listed here, `species (scene): key`, until its bird's PR fixes it; the list must match exactly,
   // so a fix takes its line off. A species that feeds only alone would go here too, with its source.
-  // Two kinds left (2026-12-21): fish out on the water for a flock that never moves off the shore, and
-  // a gull's piracy, which needs a tern with a fish.
-  const EXPECTED_OUT_OF_REACH: string[] = [
-    'Caspian Tern (beach): forage',
-    'Common Tern (beach): forage',
-    'Heermann’s Gull (beach): pirate',
-  ];
+  // None left (2026-12-26): the terns and a Heermann's Gull go out of the flock's room for fish and come back (BehaviorSpec.roams).
+  const EXPECTED_OUT_OF_REACH: string[] = [];
 
   // Snow Geese dug standing on the bottom of deep water: the place to dig was moved into the flock's room, wherever that was.
   it('a flock digs in the shallows only as deep as its birds can stand, no more at once than there is room for', () => {

@@ -285,6 +285,12 @@ export interface Look {
   underwing?: string;
   /** The outer third of the wing, both sides, when it differs from the rest: a white goose's or a gull's black primaries. Not drawn on an 'angled' or 'kinked' wing. */
   wingTip?: string;
+  /** White spots in the dark `wingTip` (the "mirrors" of many gulls). */
+  wingTipSpots?: string;
+  /** A thin border along the rear edge of the open wing (a Heermann's Gull's white, a Bonaparte's black); not drawn on an 'angled' or 'kinked' wing, or one bent at the wrist. */
+  wingEdge?: string;
+  /** Dark flecks over the crown, the nape and behind the eye (many gulls outside the breeding season). */
+  headStreaks?: string;
   /** A patch above the base of the tail that contrasts with the back (a harrier's white rump). */
   rump?: string;
   /**
@@ -347,6 +353,8 @@ export interface BehaviorSpec {
    * `'either'`: one bird does it alone, and in a flock the whole flock does.
    */
   flock?: boolean | 'either';
+  /** In a flock, the one bird doing it goes out of the flock's room, and of the camera's frame, for food that is out there, and comes back (see Bird.roaming). */
+  roams?: boolean;
   /**
    * It takes the flock, or the one bird that does it, off past the edge of the scene for a while before it comes back
    * (see Bird.flyTogether). `'gone'`: it ends out there, the flock passing on, and the next turn brings birds in from the other edge.

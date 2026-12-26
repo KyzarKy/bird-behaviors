@@ -45,6 +45,7 @@ export abstract class FeedingBird extends PerchingBird {
    */
   siteOutOfBox(key: string): FoodSite | null {
     const spec = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec;
+    if (spec?.roams) return null;
     const place = spec?.at && this.world.place(spec.at);
     if (place && !this.boxSite(place)) return place;
     const sites = (spec ? foodsIn(spec, this.world.habitat.id) : []).map((kind) => [kind, this.world.site(kind)] as const);
@@ -529,6 +530,11 @@ export abstract class FeedingBird extends PerchingBird {
           this.pos.y = y0 - dip * t;
           this.pose.pitch = pitch * (1 - t);
         });
+      }
+      // It hangs there a moment, turning to the side it comes down facing: from the end of the climb it would swing round and drop tail first.
+      else {
+        this.pose.facing = 1;
+        yield* this.hoverFor(0.3);
       }
       this.hold(null);
       shell = this.world.emit(item, at.x, this.pos.y, { gravity: 30, floor: at.y, life: 30, by: this.me });
