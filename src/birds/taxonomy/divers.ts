@@ -884,7 +884,7 @@ export abstract class Phalacrocoracidae extends Suliformes {
     feedTogether: {
       eats: 'baitfish',
       label: 'Fish together',
-      cue: 'Often fishes in flocks. Where a school gathers, many birds crowd the water, long necks up, and dive again and again.',
+      cue: 'Birds sometimes forage together in groups, diving for fish.',
       feeding: true,
       flock: true,
     },
@@ -1140,8 +1140,12 @@ export class BrandtsCormorant extends Urile {
     note: 'The stocky black cormorant of the open coast, with a buff band across the throat and short tail. Not resident at Discovery Bay; seen on the Strait from late summer through winter on rocks and over the water, often in long, low lines.',
   };
 
-  // Its best mark: "long lines low over the water" (AU, BW in research/birds/phalacrocoracidae.md).
   static override behaviors: BehaviorTable<BrandtsCormorant> = {
+    feedTogether: {
+      label: 'Fish together',
+      cue: 'Often fishes in flocks. Where a school gathers, many birds crowd the water, long necks up, and dive again and again.',
+    },
+    // Its best mark: "long lines low over the water" (AU, BW in research/birds/phalacrocoracidae.md).
     skimLow: {
       label: 'Skim the waves',
       cue: 'Flies straight and low over the water, neck stretched out, wings beating steadily. Flocks string out in long lines.',
