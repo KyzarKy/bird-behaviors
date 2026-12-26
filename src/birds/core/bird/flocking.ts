@@ -910,7 +910,7 @@ export abstract class FlockingBird extends HuntingBird {
         };
         const [from, to] = trip === 'pass' ? [places[shapes[1]], places[shapes[0]]] : [places[shapes[first ? 0 : 1]], places[shapes[first ? 0 : 1]]];
         const open = ease(clamp((now - opens) / 2, 0, 1));
-        const lead = t < RAMP ? (t * t) / (2 * RAMP) : t - RAMP / 2;
+        const lead = RAMP && t < RAMP ? (t * t) / (2 * RAMP) : t - RAMP / 2;
         const climb = first && !aloft ? ease(clamp(t / 3.2, 0, 1)) : 1;
         return { x: x0 + dir * (v * lead - from.back - (to.back - from.back) * open), y: height * climb + from.up + (to.up - from.up) * open };
       };

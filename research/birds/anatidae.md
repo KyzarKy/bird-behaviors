@@ -414,6 +414,7 @@ Description now: "The whole flock calls as it lifts off and climbs into lines an
 ### Setting, flock, plumage
 - Wet ground, marsh edge, shallows, fields [AU-S, BW-S, PGC]: use the beach's mud and shallows, or grass; no dry sand source.
 - Usually large flocks; up to 55,000 winter in western Washington [BW-S]. Families stay together through winter [PGC]. Sexes alike, male slightly larger [AU-S].
+- White with black primaries [BW-S]: only the outer part of the open wing is black, not the whole underwing.
 - Leg color: "orange" [BW-S], "pink-orange" [AU-S], "dark pink" [PGC]. The app's pink fits.
 
 ### For the browser
@@ -477,6 +478,7 @@ Description now: "A family takes off together, the gray cygnets with their white
 - Proposed wording: "The family bobs heads and calls, faster and faster, until one bird starts to run, feet slapping the water, and the rest follow. They fly low in a loose, slanting line, the gray young with their white parents."
 
 ### Setting, flock, plumage
+- Bill massive and all black [AU-TS], straight [TSS-ID]. Drawn 1.1 heads long since 2026-12-26 (it was 2.4, thin as an egret's); no measured ratio of bill to head found.
 - Estuaries, bays, farm fields, November to April [BW-T]. Families and small groups [BKO]. Sexes alike, male slightly larger [AU-TS].
 
 ### For the browser
@@ -681,6 +683,7 @@ All below accessed 2026-12-25.
 - [WF19] Black Brant activity budgets, Lower Alaska Peninsula, Wildfowl 2019, abstract, https://tidsskrift.dk/Wildfowl/article/view/154475
 - [BKO] Banko, The Trumpeter Swan, North American Fauna 63, US Fish & Wildlife Service, pp. 75-79, 124-125, https://www.archive.org/download/trumpeterswanits00bank/trumpeterswanits00bank.pdf (these pages read)
 - [TSS] Trumpeter Swan Society, https://trumpeterswansociety.org/swan-information/identification/swan-behavior/ + flight-profiles-and-take-off.html, common-swan-behaviors.html
+- [TSS-ID] https://www.trumpeterswansociety.org/swan-information/identification/
 - [MCK] McKelvey 1981, MSc thesis, Simon Fraser Univ., winter feeding of Trumpeter Swans at Port Alberni and Comox Harbour, pp. 44-45, https://summit.sfu.ca/_flysystem/fedora/sfu_migrate/3945/b12516673.pdf
 - [NOL] Nolet et al. 2001, Tundra Swans on pondweed tubers, https://www.gwern.net/doc/psychology/cognitive-bias/sunk-cost/2001-nolet.pdf
 - [RWN] Forest Preserve District of Will County, trumpeter swan facts, https://www.reconnectwithnature.org/headlines/news/trumpeter-swan-five-things-know-about

@@ -625,6 +625,26 @@ describe('flock auto mode', () => {
     });
   }
 
+  // Picking the flight again while the flock is up left it without a landing plan, and every bird came down on one spot.
+  for (const name of ['Canada Goose', 'Snow Goose', 'Brant', 'Trumpeter Swan']) {
+    const cls = SPECIES.find((c) => c.taxon.common === name)!;
+    it(`${name}: a flock sent off again in the air lands with every bird MIN_GAP from the next`, () => {
+      for (const seed of [1, 2, 3])
+        seeded(seed, () => {
+          const f = new Flock(make(cls, 'beach'));
+          f.grow();
+          f.perform('flyInFormation');
+          for (let i = 0; i < 12 * 30 || (!f.lead.airborne && i < 30 * 30); i++) f.update(1 / 30);
+          expect(f.lead.airborne, 'up when it is sent off again').toBe(true);
+          f.perform('flyInFormation');
+          for (let i = 0; i < 60 * 30 && f.birds.some((b) => b.current === 'flyInFormation'); i++) f.update(1 / 30);
+          const xs = f.birds.map((b) => b.pos.x).sort((a, b) => a - b);
+          const least = Math.min(...xs.slice(1).map((x, i) => x - xs[i])) / f.lead.size;
+          expect(least, 'closest two, body lengths').toBeGreaterThan(MIN_GAP - 0.01);
+        });
+    });
+  }
+
   // A flock with fewer perches in its room than birds shares them, side by side, so every bird feeds: kinglets used
   // to get one twig each and most gave up at once. Sharing must not draw one hovering kinglet on top of another.
   it('Golden-crowned Kinglet: the whole flock feeds together, never one on top of another', () =>
@@ -814,6 +834,8 @@ describe('flock auto mode', () => {
             f.update(1 / 30);
             for (const w of watches) w.step(1 / 30);
             for (const [k, b] of f.birds.entries()) {
+              // A place that is not a number is nowhere: the bird is gone from the scene for good.
+              holds(Number.isFinite(b.pos.x + b.pos.y), () => `bird ${k} is nowhere, in ${b.current} at ${at(i)}`);
               const now = flips(b, i) >= 3;
               if (now && !wobbling.has(b)) wobbles.push(`${b.current}, bird ${k} at ${at(i)}`);
               if (now) wobbling.add(b);
