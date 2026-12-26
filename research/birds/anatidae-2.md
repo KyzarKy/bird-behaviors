@@ -197,7 +197,8 @@ Description now: "One scoter dives for mussels, the birds beside it follow, and 
 ### Setting, flock, plumage
 - **Spacing measured:** nearest neighbor 1.45 body lengths (s.d. 0.25), swimming 2 body lengths a second; birds line up behind and ahead of each other, and turn aside if closer than about 1.3 [LUK p. 2]. App's 1.5: right. Groups up to about 200 filmed. Alignment is lost between feeding bouts [LUK p. 5].
 - Shallow bays, rocky bottoms [BW-SS]; the scene's mussels, reef and pilings fit: takes mussels from man-made structures [BW-SS].
-- Female dark brown, two pale patches on the face [AU-SS].
+- Male black, white patches on the forehead and the nape [BW-SS, DU-SS]; no white below: the app drew white dots on the belly.
+- Female dark brown, two pale patches on the face [AU-SS]: at the base of the bill and at the ear, whitish on the nape too [BW-SS]; the nape patch in adults [DU-SS]. Adult's eye white, both sexes [BW-SS].
 - Courtship, not in the app: several males round one hen; swims rapidly back and forth, neck stretched up; exaggerated bows; short display flights; chases her under water [AU-SS]. Paired males guard a moving space round the hen [BOW-SS]. Upright "sentinel" posture, bill dipped, hen lifts her chin with a raspy call, he raises his tail, shakes his head and turns the white nape to her [AAB-SS-snippet]. Usually silent [AU-SS].
 
 ## White-winged Scoter (Melanitta deglandi)
@@ -212,6 +213,7 @@ Description now: same text as Surf Scoter.
 - No source found for this species; the studies are of Surf Scoters. "Scoters" in general is supported by [LUK] only for the Surf. Keep, but do not add claims.
 ### Setting, flock, plumage
 - Farther out and deeper than other scoters, sandy shores and shellfish beds [BW-WS]. Large winter flocks [BW-WS]; migrates in small ones [AU-WS]. Spacing: no source found.
+- Male: a white comma [BW-WS] below and behind the white eye [DU-WS]. Both sexes: a white patch on the upper wing, the greater coverts and secondaries, plain in flight [DU-WS], sometimes visible on the water [BW-WS].
 - Female dark brown, pale patches before and behind the eye, no white by the eye [DU-WS, BW-WS].
 - Courtship, not in the app: several males round one hen; head lowered, back arched, a short rush forward; short chases under water [AU-WS].
 
@@ -237,7 +239,8 @@ Description now: "Cruises along with the head down and its eyes just under the s
 - Enough for a flock behavior once Condor 76:472 is read. The scene's baitfish and shallows fit.
 ### Setting, flock, plumage
 - Mainly fresh water, occasionally coastal bays [AU-CM]. Flocks usually small, sometimes big [AU-CM]; up to 75 [ADW-CM]; often large winter rafts [BW-CM]. 10 is fine. Spread unevenly on the water, pairs close [ADW-CM].
-- Female gray, rusty head, sharp white throat [AU-CM]; short crest [BW-CM].
+- Male: head all dark green, no white on the throat mentioned, lower neck, breast and sides white, back black [BW-CM, DU-CM]. Wing dark with a large white patch on the coverts and secondaries, plain in flight; female's gray wing has white inner secondaries [DU-CM].
+- Female gray, rusty head, sharp white throat [AU-CM]; short crest, often not obvious [BW-CM].
 - Courtship, not in the app: five or six males with three or four hens; drakes rush back and forth in a pack or file for 6-7 yards, then turn sharply; one spurts ahead with breast swollen; head and bill pointed up at 45 degrees or straight up; rises almost onto the tail to show the salmon breast; a foot kick sends water 3-4 ft backward; purring call [TOWN pp. 11-12]. Fast circles round the female, neck suddenly stretched up, soft call [AU-CM].
 
 ## For the browser
@@ -256,7 +259,7 @@ Read 2026-12-25.
 - [BW-GS] [BW-LS] [BW-RN] [BW-BU] [BW-CG] [BW-SS] [BW-WS] [BW-CM] BirdWeb: https://www.birdweb.org/birdweb/bird/ + greater_scaup, lesser_scaup, ring-necked_duck, bufflehead, common_goldeneye, surf_scoter, white-winged_scoter, common_merganser
 - [ADW-LS] [ADW-RN] [ADW-BU] [ADW-CG] [ADW-CM] Animal Diversity Web: https://animaldiversity.org/accounts/ + Aythya_affinis, Aythya_collaris, Bucephala_albeola, Bucephala_clangula, Mergus_merganser
 - [MDC-LS] [MDC-RN] [MDC-BU] [MDC-CG] Missouri Dept. of Conservation: https://mdc.mo.gov/discover-nature/field-guide/ + lesser-scaup, ring-necked-duck, bufflehead, common-goldeneye
-- [DU-GS] [DU-LS] [DU-RN] [DU-BU] [DU-CG] [DU-SS] [DU-WS] Ducks Unlimited: https://www.ducks.org/hunting/waterfowl-id/ + greater-scaup, lesser-scaup, ring-necked-duck, bufflehead, common-goldeneye, surf-scoter, white-winged-scoter
+- [DU-GS] [DU-LS] [DU-RN] [DU-BU] [DU-CG] [DU-SS] [DU-WS] [DU-CM] Ducks Unlimited (plumage of the last three read 2026-12-26): https://www.ducks.org/hunting/waterfowl-id/ + greater-scaup, lesser-scaup, ring-necked-duck, bufflehead, common-goldeneye, surf-scoter, white-winged-scoter, common-merganser
 - [DU-DIVE] Ducks Unlimited, Diving Ducks: Into the Deep, https://ducks.org/conservation/waterfowl-research-science/diving-ducks-into-the-deep
 - [SB-GS] [SB-BU] Stanford Birds (Ehrlich, Dobkin & Wheye 1988): https://web.stanford.edu/group/stanfordbirds/text/species/ + Greater_Scaup.html, Bufflehead.html
 - [SB-DISP] [SB-SWIM] same authors, essays: https://web.stanford.edu/group/stanfordbirds/text/essays/ + Duck_Displays.html (reports Dane's film study), Swimming.html

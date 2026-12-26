@@ -3712,15 +3712,15 @@ const CLAIMS: Claim[] = [
       expect(Math.min(...line.flatMap((now) => now.flatMap((p, i) => now.slice(i + 1).map((q) => Math.hypot(p.x - q.x, p.alt - q.alt))))) / size, 'each bird shows').toBeGreaterThan(0.5);
     },
   },
-  // Red-breasted Merganser (research/birds/anatidae.md).
-  {
-    species: 'Red-breasted Merganser', scene: 'beach', behavior: 'forage',
+  // Red-breasted and Common Merganser (research/birds/anatidae.md, anatidae-2.md).
+  ...['Red-breasted Merganser', 'Common Merganser'].map((species): Claim => ({
+    species, scene: 'beach', behavior: 'forage',
     claim: 'Swims along with its face in the water, then dives and chases small fish, wings shut, kicking with its feet',
     check({ rows, events, size }) {
       const downs = events.filter((e) => e.to === 'under');
       const ups = events.filter((e) => e.from === 'under');
       expect(downs.length, 'dives').toBeGreaterThanOrEqual(2);
-      const looking = snorkeling('Red-breasted Merganser', rows);
+      const looking = snorkeling(species, rows);
       downs.forEach((d, i) => {
         const look = looking.filter((r) => r.t > d.t - 3 && r.t < d.t);
         expect(look.length / 30, 'face in the water, seconds').toBeGreaterThan(1.4);
@@ -3737,20 +3737,20 @@ const CLAIMS: Claim[] = [
         expect(span(under.map((r) => r.stride)), 'feet kicking').toBeGreaterThan(1.5);
       });
     },
-  },
-  {
-    species: 'Red-breasted Merganser', scene: 'beach', behavior: 'snorkel',
+  })),
+  ...['Red-breasted Merganser', 'Common Merganser'].map((species): Claim => ({
+    species, scene: 'beach', behavior: 'snorkel',
     claim: 'Cruises along with its eyes just under the surface, scanning for fish before it dives',
     check({ rows, events, size }) {
       const dive = events.find((e) => e.to === 'under')!;
       expect(dive, 'dives').toBeDefined();
-      const look = snorkeling('Red-breasted Merganser', rows).filter((r) => r.t < dive.t);
+      const look = snorkeling(species, rows).filter((r) => r.t < dive.t);
       expect(look.length / 30, 'looking, seconds').toBeGreaterThan(5);
       expect(span(look.map((r) => r.x)) / size, 'cruises, body lengths').toBeGreaterThan(1);
       expect(Math.min(...look.map((r) => r.bill[1])), 'just under').toBeGreaterThan(-1.6);
       expect(look.at(-1)!.t, 'up to the dive').toBeGreaterThan(dive.t - 0.3);
     },
-  },
+  })),
   {
     species: 'Red-breasted Merganser', scene: 'beach', behavior: 'driveFish',
     claim: 'A group lines up and drives a school of small fish into very shallow water, then scoops them up without diving',
@@ -3796,8 +3796,8 @@ const CLAIMS: Claim[] = [
       }
     },
   },
-  {
-    species: 'Red-breasted Merganser', scene: 'beach', behavior: 'takeoffRun',
+  ...['Red-breasted Merganser', 'Common Merganser'].map((species): Claim => ({
+    species, scene: 'beach', behavior: 'takeoffRun',
     claim: 'Patters along the surface, flapping hard, before it lifts',
     check({ rows, size }) {
       const run = rows.filter((r) => r.patter > 0.5);
@@ -3806,7 +3806,7 @@ const CLAIMS: Claim[] = [
       const off = rows.findIndex((r) => r.state === 'air');
       expect(rows.slice(off - 5, off + 5).every((r) => r.speed > 5), 'no stop before it lifts').toBe(true);
     },
-  },
+  })),
   // Hooded Merganser (research/birds/anatidae.md: All About Birds, Audubon, BirdWeb, BirdNote, Johnsgard).
   {
     species: 'Hooded Merganser', scene: 'beach', behavior: 'forage',
@@ -5467,7 +5467,7 @@ describe('Dabbling ducks', () => {
 
 
   // Diving ducks (research/birds/anatidae.md: DAD, MDC-D, EDW-D, MDC-G).
-  for (const species of ['Red-breasted Merganser', 'Common Goldeneye', 'Surf Scoter', 'Harlequin Duck', 'Long-tailed Duck', 'Ruddy Duck', 'Greater Scaup'])
+  for (const species of ['Red-breasted Merganser', 'Common Merganser', 'Common Goldeneye', 'Surf Scoter', 'White-winged Scoter', 'Harlequin Duck', 'Long-tailed Duck', 'Ruddy Duck', 'Greater Scaup'])
     for (const seed of SEEDS) {
       it(`${species} flyTogether, seed ${seed}: the flock patters off the water, climbs, wheels round and lands on it again`, () => {
         const { birds, size } = traceBehavior(species, 'beach', 'flyTogether', seed);
@@ -6640,8 +6640,8 @@ describe('over a school of fish, gulls and terns go the way they face', () => {
       });
 });
 
-// Bay ducks, Bufflehead and Common Goldeneye (research/birds/anatidae-2.md).
-describe('Bay ducks, Bufflehead and Common Goldeneye', () => {
+// Bay ducks, Bufflehead, Common Goldeneye and scoters (research/birds/anatidae-2.md).
+describe('Bay ducks, Bufflehead, Common Goldeneye and scoters', () => {
   /** Each dive of a run: its rows, the last row before it and the ones after it up to the next. */
   const divesOf = (rows: Row[]) => {
     const downs = rows.flatMap((r, i) => (i && r.state === 'under' && rows[i - 1].state !== 'under' ? [i] : []));
@@ -6683,7 +6683,61 @@ describe('Bay ducks, Bufflehead and Common Goldeneye', () => {
         }
       });
 
-  for (const species of ['Greater Scaup', 'Lesser Scaup', 'Ring-necked Duck'])
+  for (const species of ['Surf Scoter', 'White-winged Scoter']) {
+    for (const seed of SEEDS)
+      it(`${species} forage, seed ${seed}: goes under with its wings half open, kicks to the bottom and takes a mussel there`, () => {
+        const { rows, takes } = traceBehavior(species, 'beach', 'forage', seed);
+        const dives = divesOf(rows);
+        expect(dives.length, 'dives').toBe(3);
+        for (const { from, under } of dives) {
+          expect(under.length / 30, 'seconds under').toBeGreaterThan(3.5);
+          expect(under.every((r) => r.wings === 'open' && r.sweep > 0.4 && r.sweep < 0.8), 'wings half open').toBe(true);
+          // On the bottom: past the first and before the last part of a second. Near .4 of it in the shallows before it was held down.
+          const deep = under.slice(12, -9);
+          expect(deep.filter((r) => r.wingTip![1] > 0.2).length / deep.length, 'share of it with a wing out of the water').toBeLessThan(0.35);
+          expect(span(under.map((r) => r.stride)), 'feet kicking').toBeGreaterThan(1.5);
+          expect(takes.filter((q) => q.t >= under[0].t && q.t <= under.at(-1)!.t && q.y < -1).length, 'one bite below').toBe(1);
+          if (species === 'Surf Scoter') expect(Math.max(...rows.slice(Math.max(0, from - 12), from).map((r) => r.y)), 'springs forward').toBeGreaterThan(0.2);
+        }
+      });
+    for (const seed of SEEDS)
+      it(`${species} diveTogether, seed ${seed}: most of the raft is under within seconds, and up again nearly together`, () => {
+        const { birds } = traceBehavior(species, 'beach', 'diveTogether', seed);
+        const dives = birds.map((b) => divesOf(b.rows)).filter((d) => d.length);
+        expect(dives.length / birds.length, 'share that dives').toBeGreaterThan(0.7);
+        const gone = Math.max(...birds[0].rows.map((_, i) => birds.filter((b) => b.rows[i]?.state === 'under').length));
+        expect(gone / birds.length, 'share under at once').toBeGreaterThan(0.6);
+        for (const k of [0, 1, 2]) {
+          const wave = dives.map((d) => d[k]);
+          expect(wave.every(Boolean), 'all in every wave').toBe(true);
+          expect(span(wave.map((d) => d.from)) / 30, `wave ${k + 1}: seconds from the first down to the last`).toBeLessThan(5);
+          expect(span(wave.map((d) => d.up)) / 30, `wave ${k + 1}: seconds from the first up to the last`).toBeLessThan(5);
+          expect(wave.filter((d) => Math.min(...d.under.map((r) => r.y)) < -2.5).length / wave.length, `wave ${k + 1}: share well down`).toBeGreaterThan(0.6);
+        }
+      });
+    it(`${species} diveTogether: comes up clear of the others`, () => {
+      let [ups, close] = [0, 0];
+      for (let seed = 1; seed <= 12; seed++) {
+        const { birds, size } = traceBehavior(species, 'beach', 'diveTogether', seed);
+        for (const b of birds)
+          for (const { up } of divesOf(b.rows)) {
+            const at = b.rows[up];
+            if (!at) continue;
+            ups++;
+            if (birds.some((o) => o !== b && o.rows[up]?.state === 'afloat' && Math.hypot(o.rows[up].x - at.x, o.rows[up].depth - at.depth) / size < MIN_GAP - 0.01)) close++;
+          }
+      }
+      expect(close / ups, 'share that comes up within MIN_GAP of another').toBeLessThan(0.15);
+    });
+  }
+
+  for (const [species, keys] of [['Common Merganser', ['forage', 'snorkel']], ['Red-breasted Merganser', ['forage', 'snorkel']], ['Horned Grebe', ['forage']], ['Red-necked Grebe', ['forage']], ['Pied-billed Grebe', ['forage']]] as const)
+    for (const key of keys)
+      it(`${species} ${key}: swims to its food, never through the air`, () => {
+        for (const seed of SEEDS) expect(traceBehavior(species, 'beach', key, seed).rows.some((r) => r.state === 'air'), `seed ${seed}`).toBe(false);
+      });
+
+  for (const species of ['Greater Scaup', 'Lesser Scaup', 'Ring-necked Duck', 'Surf Scoter', 'White-winged Scoter'])
     it(`${species}: some catches are swallowed below, some brought up`, () => {
       const up = Array.from({ length: 12 }, (_, i) => divesOf(traceBehavior(species, 'beach', 'forage', i + 1).rows)).flat().map((d) => d.after.some((r) => r.carry && r.t < d.after[0].t + 0.5));
       expect(up.some((v) => v) && up.some((v) => !v)).toBe(true);
