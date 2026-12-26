@@ -850,6 +850,12 @@ export abstract class Suliformes extends Bird {
     this.pose.head = 0.15;
   }
 
+  /** Drawn in, a long neck more, so that the bill is on the breast and not in the air ahead of it. */
+  protected override get preenNeck() {
+    const { build, neckLength } = this.look;
+    return { neck: 0.7, neckExt: Math.min(1, (0.17 + 0.4 * build) / neckLength) };
+  }
+
   /** Upright on a perch, flat and low with the bill tilted up on the water. */
   protected override restingPose() {
     return this.afloat ? { ...super.restingPose(), pitch: 0.05, head: 0.2 } : super.restingPose();

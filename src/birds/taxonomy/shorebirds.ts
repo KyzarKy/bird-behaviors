@@ -1568,7 +1568,7 @@ export abstract class Alcidae extends Charadriiformes {
     raftTogether: {
       label: 'Raft together',
       needs: 'water',
-      cue: 'Flocks rest together in loose rafts on open water, preening and dozing.',
+      cue: 'Flocks rest together in loose rafts on open water.',
       flock: true,
     },
   };
@@ -1658,6 +1658,10 @@ export abstract class Alcidae extends Charadriiformes {
     this.claim = spot;
     yield* this.flyTo(spot);
     yield* this.relax();
+  }
+
+  override *raftTogether(splash = false, opts: Parameters<Bird['raftTogether']>[1] = { loose: true, doze: true }): Script {
+    yield* super.raftTogether(splash, opts);
   }
 
   /** Before each dive it swims a little way with its head under, looking. */
@@ -1833,6 +1837,11 @@ export abstract class Cerorhinca extends Alcidae {
       feeding: true,
       cue: 'Comes up with several small fish, often five or six, held crosswise in the bill. It does not eat them: they are for the chick on Protection Island. It waits on the water until dark, away from the gulls, then flies in fast.',
       leaves: true,
+    },
+    raftTogether: {
+      label: 'Raft together',
+      needs: 'water',
+      cue: 'In winter, flocks may rest through the night on sheltered bays, and fly out to feed by day.',
     },
   };
 

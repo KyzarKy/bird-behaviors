@@ -240,9 +240,14 @@ export abstract class BirdBody {
     this.pose.stride = 0;
   }
 
+  /** How the neck bends to bring the bill to the breast (nibble). */
+  protected get preenNeck(): Partial<NumericPose> {
+    return { neck: 0.1 };
+  }
+
   /** The bill down into the breast feathers, and nibbling there. */
   protected *nibble(): Script {
-    yield* this.poseTo({ neck: 0.1, head: -1.9, pitch: this.restingPose().pitch + 0.1 }, 0.25);
+    yield* this.poseTo({ ...this.preenNeck, head: -1.9, pitch: this.restingPose().pitch + 0.1 }, 0.25);
     for (let i = 0; i < 4; i++) {
       yield* this.poseTo({ head: -2.2 }, 0.08);
       yield* this.poseTo({ head: -1.8 }, 0.08);
