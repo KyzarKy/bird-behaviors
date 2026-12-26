@@ -389,7 +389,7 @@ export class RingNeckedDuck extends Aythya {
       needs: 'water',
       cue: 'Springs up almost like a dabbling duck, without the long run most diving ducks need.',
     },
-    flyTogether: { label: 'Spring up together', cue: SPRING_CUE('small flock') },
+    flyTogether: { label: 'Spring up together', cue: SPRING_CUE('loose group') },
     // The sources have rafts on a tide for the scaups; this one is a bird of ponds.
     holdPlace: null,
   };
