@@ -2880,8 +2880,10 @@ const CLAIMS: Claim[] = [
   // Rolling over the lawn, the flock is on a part of the patch at a time, but still in all three rows (Bird.rollAcross).
   ...['Red-winged Blackbird', 'Brewer’s Blackbird'].map((species): Claim => ({
     species, scene: 'yard', behavior: 'rollFeed',
-    claim: 'The flock pecks in all three rows of the seed on the lawn',
+    claim: 'The flock pecks in all three rows of the seed on the lawn, and rolls on to the end without a halt',
     check({ birds, size }) {
+      // About 15 s; one bird stopping early used to hold the rest up for over 40.
+      expect(Math.max(...birds.map((o) => o.rows[o.rows.length - 1].t)), 'seconds it takes').toBeLessThan(25);
       const pecks = birds.flatMap((o) => o.pecks.map((p) => o.rows.find((r) => r.t >= p.t) ?? o.rows[o.rows.length - 1])).filter((r) => r.state === 'ground');
       for (const row of [0, 0.3, 0.6]) expect(pecks.filter((r) => Math.abs(r.depth / size - row) < 0.1).length / pecks.length, `pecks in the row ${row} deep`).toBeGreaterThan(0.15);
     },

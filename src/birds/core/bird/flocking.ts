@@ -204,8 +204,9 @@ export abstract class FlockingBird extends HuntingBird {
     const spots = () => f.birds.filter((o) => o.onGround || (o.claim && o.claim.y === 0)).map((o) => (o.claim && !o.onGround ? o.claim.x : o.pos.x) * dir);
     // Feeds, then each turn leaps or walks on, and feeds again where it is.
     yield* step(finds);
-    // On foot nobody sets off into the place of one still coming down.
-    if (!leaps) yield* this.regroup(() => step(finds));
+    // Nobody rolls on until all are in the row: on foot it would set off into the place of one still coming down, and one still on its
+    // way past the far end would look like the front having got there, so a bird would stop and hold up every leap behind it.
+    yield* this.regroup(() => step(finds));
     for (let i = 0; i < 40; i++) {
       const at = spots();
       const front = Math.max(...at);
