@@ -1707,7 +1707,7 @@ export abstract class Stercorariidae extends Charadriiformes {
     // right, so a circle shows as a run back and forth, and `climb` its slope.
     const seconds = drops ? rand(9, 12) : rand(4, 7);
     let { x, y } = victim.pos, way = Math.PI, climb = 0, spin = 0, slope = 0, next = 0;
-    for (let t = 0; t < seconds + 4; t += STEP) {
+    for (let t = 0; t < seconds + 40; t += STEP) {
       // It lets go over open water, high enough for the robber to get under the fish.
       if (t > seconds && (!drops || (x > 78 && x < 87 && y > 13 && Math.abs(Math.cos(way)) > 0.8))) break;
       if (t >= next) {
