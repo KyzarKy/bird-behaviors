@@ -1,6 +1,6 @@
 # Osprey (Pandionidae)
 Sources used: BirdWeb [BW]; Audubon Guide [AU]; Birds of the World free intro [BOW]; The Peregrine Fund [PF]; Minnesota DNR [MNDNR]; Wingmasters (raptor education) [WM]; Poole, *Return of the Osprey* (Cornell Univ. Press), search snippet only [POOLE-snippet]. Full list at the end.
-Last researched: 2026-12-21 (notes; the rest 2026-12-10), for roadmap item 2 (animations match descriptions).
+Last researched: 2026-12-25 (male and female), 2026-12-21 (notes; the rest 2026-12-10), for roadmap item 2 (animations match descriptions).
 
 Not found in any source read: wingbeat rate in numbers; hover duration in seconds; bill/head angle during the hover; splash size in numbers; time under water; how long or how many times the midair shake lasts. Could not read: Hawk Mountain, Chesapeake Bay Program, Mass Audubon (all 403); All About Birds (403, for the browser); Poole's "Fishing" chapter on Manifold (404 on fetch; one sentence seen only in a search snippet); Tim Laman slow-motion dive blog (TLS certificate error); BOW full account (paywalled).
 
@@ -12,6 +12,16 @@ Not found in any source read: wingbeat rate in numbers; hover duration in second
 - Washington: returns "in late March or early April; most of the population leaves in August or September" [BW].
 - Dive angle: from 45 degrees to nearly vertical [WM]. Eats the fish on a high perch [PF].
 - App use: dives from high on the stage (heights are relative), about 5 across in 30 down, nearly vertical. The plunge always goes right under, since [WM] says "often" and there is one plunge per run.
+
+### Male and female (added 2026-12-25)
+- The female tends to have a streakier breast, with much variation [BW].
+- Adult females have a broad band of streaks across the upper breast; most adult males are clean white there, but some have a thin, paler chain of streaks [ABSA, the Australian subspecies].
+- Most females have more spots and streaks, some a dark band; most males have fewer, some nearly none. The sexes overlap [AR].
+- Size: females are heavier (1600-2000 g to the male's 1200-1600 g), plain only with the two side by side [AR].
+- How often the band gives the right answer, as a percentage: no source found.
+- Verdict: the necklace is a tendency, not proof. The species note, "The female has a streaked necklace", is too sure.
+- Proposed wording: "The female usually has a streaked necklace; the male's breast is usually plain white."
+- For the app: it draws one variant, with the band. By the project's rule (typical bird of each, "usually" in the text) this supports two: male with a clean breast, female with the band and slightly larger.
 
 ### Flight
 - "long wings, which are bent at the wrist"; "most often confused with gulls"; "Ospreys have a bounce to their flight that gulls lack" [BW].
@@ -75,3 +85,5 @@ Fish carry (ledger 🟡 8)
 - [MNDNR] Minnesota DNR, Osprey, https://www.dnr.state.mn.us/birds/osprey.html, accessed 2026-12-10
 - [WM] Wingmasters, Osprey, https://www.wingmasters.net/osprey.htm, accessed 2026-12-10
 - [POOLE-snippet] Poole, A. F., *Return of the Osprey*, Cornell University Press, "Fishing" chapter, https://cornellpress.manifoldapp.org/read/return-of-the-osprey/section/4d913d15-7714-4fb8-b51d-25e6482c3d29 (page 404 on fetch; text seen only in a web search snippet), accessed 2026-12-10
+- [ABSA] Australian Bird Study Association, Bird in the Hand: Osprey (2019), https://absa.asn.au/wp-content/uploads/2019/06/Osprey.pdf, accessed 2026-12-25
+- [AR] Avian Report, Osprey: Appearance and Identification (secondary), https://avianreport.com/osprey-appearance-identification, accessed 2026-12-25

@@ -1,6 +1,6 @@
 # Nightjars (Caprimulgidae)
 Sources used: BirdWeb [BW]; Audubon Guide [AU]; Audubon, nightjar feature article [AU-NJ]; Audubon magazine, "Big Boom Theory" (on Knight, Brigham & Bayne 2022, Ornithology 139(1)) [AU-MAG]; Birds of the World free intro [BOW]; Missouri Dept. of Conservation field guide [MDC]; Nature Alberta [NA]; Ron Dudley, Feathered Photography blog (field anecdote) [FP]. Full list at the end.
-Last researched: 2026-12-10, for roadmap item 2 (animations match descriptions).
+Last researched: 2026-12-25 (migrating flocks; the rest 2026-12-10), for roadmap item 2 (animations match descriptions).
 
 Not found in any source read: wingbeat rate in numbers, dive start height or pull-out height in numbers (one search snippet only, see browser list), whether the wings are folded flat in the dive, flight height in numbers. Could not read: Cornell Bird Academy "Zoom: the aerial display of the Common Nighthawk" (403), Cornell K-12 "Do birds sleep?" (403), Tennessee TWRA page (connection reset), Knight et al. 2022 full paper (the OUP link given by Audubon resolves to an unrelated article), BOW full account (paywalled).
 
@@ -49,6 +49,16 @@ Description now: "The male climbs high, folds the wings and falls steeply, then 
 - Verdict on the description: wrong on "folds the wings": sources say the wings are flexed downward into a braking position at the bottom [AU-MAG, NA, BW]; the ledger ⛔ 2 (wings flap through the dive) is still a gap, since no source has the bird beating its wings in the dive (steep dive, nose-dive [AU, AU-MAG]), but the fix is a downward flex, not a fold. Climbs high, steep fall, turns up, whoosh from wing feathers right [BW, AU, MDC, NA, AU-MAG]. Incomplete: the stiff, choppy circling and hovering high before the dive is sourced and drawable [AU]. "A dot at the top": no source found.
 - Proposed wording: "The male circles high on stiff, choppy wingbeats, then dives steeply toward the ground. Near the bottom he flexes the wings sharply downward and swoops back up, and air rushing through the wingtip feathers makes a deep whoosh."
 
+### Migrating flocks (added 2026-12-25)
+- Washington, when: found mid-May through August, some into early September; in western Washington June into early September [BW]. Near the Kitsap Peninsula, flocks form by mid-August and leave by the end of the month [WSM].
+- How many: often migrates in flocks, "often hundreds or thousands" [BW]; sometimes hundreds [AU]. These are range-wide figures. Counts for the Olympic Peninsula or Puget Sound: no source found. Small numbers breed in western Washington [BW], so expect far fewer here (our inference).
+- Best measured site, Pinawa, Manitoba [TA09]: birds arrive toward sunset singly or in small groups, some over 100 m up, and gather into one or two loose feeding flocks. 47 counts in 1994-2008 found 20 or more; one of the largest noted was 200 or more nearby.
+- How a feeding flock flies [TA09]: in a moderate wind 20-50 m above the ground, well over the treetops, staying in one patch of air; lower as darkness falls, at last within a metre of the water. Each bird goes slowly into the wind, veers after prey, then wheels back fast downwind.
+- How a traveling flock flies [TA09]: one of 34 or more made steady progress south, some birds pausing to feed; another of 33 left in direct, purposeful flight. In between, much circling and backtracking.
+- Time of day: at a British Columbia river birds fed from 28 min before sunset to 68 min after, on average [TA09, citing Brigham and Fenton 1991]. Massachusetts: loose flocks feeding at sunset, late August to early September [MA].
+- Spacing in numbers: no source found ("loose").
+- For the app (flock size now 1): a flock behavior is supported. Proposed text: "In late August, nighthawks heading south gather at dusk in a loose flock high over the trees. Each works slowly into the wind, veers after insects and wheels back, while the whole flock drifts south." Size: about 20 to 60 fits the flocks described there; the drawn number follows from the app's own cap.
+
 ### For the browser (All About Birds, Cornell, Macaulay video)
 - Flight style, wingbeat rhythm (any rate), flap-and-glide — https://www.allaboutbirds.org/guide/Common_Nighthawk/id
 - Roosting eyes closed by day (primary source for [FP]) — https://birds.cornell.edu/k12/do-birds-sleep and https://www.allaboutbirds.org/guide/Common_Nighthawk/lifehistory
@@ -65,3 +75,6 @@ Description now: "The male climbs high, folds the wings and falls steeply, then 
 - [MDC] Missouri Department of Conservation, Field Guide: Common Nighthawk, https://mdc.mo.gov/discover-nature/field-guide/common-nighthawk, accessed 2026-12-10
 - [NA] Nature Alberta, "Jaw-Dropping Bird – The Common Nighthawk", https://naturealberta.ca/?p=5778, accessed 2026-12-10
 - [FP] Ron Dudley, Feathered Photography, "Common Nighthawks – Why Do They Keep Their Eyes Closed When They're Perched?" (2017-06-09), https://featheredphotography.com/blog/2017/06/09/common-nighthawks-why-do-they-keep-their-eyes-closed-when-theyre-perched/, accessed 2026-12-10 (field anecdote)
+- [TA09] Taylor, P. 2009. Late-summer feeding and migration behaviour and numerical trends of Common Nighthawks near Pinawa, Manitoba, 1976-2009. Canadian Field-Naturalist 123(4): 338-345, https://canadianfieldnaturalist.ca/index.php/cfn/article/download/1003/1007/4009, accessed 2026-12-25
+- [WSM] West Sound Magazine, "The Cryptic Bird of Summer Twilight" (2020), https://wsmag.net/the-garden/2020-08-03/the-cryptic-bird-of-summer-twilight, accessed 2026-12-25
+- [MA] Mass Audubon, https://massaudubon.org/news/latest/where-and-when-to-see-common-nighthawk-migration-in-massachusetts, accessed 2026-12-25

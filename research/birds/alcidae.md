@@ -162,3 +162,114 @@ Keys: [AAB-ANMU-LH] https://www.allaboutbirds.org/guide/Ancient_Murrelet/lifehis
 - At sea: pairs forage with young, calling back and forth [AAB-ANMU-ID]; "sometimes in large flocks" after the young mature [AAB-ANMU-ID]. Usually far offshore; near shore only on rare upwellings [AAB-ANMU-OV].
 - Look: robin-to-crow sized, 20-24 cm, wingspan 45-46 cm; gray back, white below, black crown/face/throat, white neck collar, fine white plumes over the eye (breeding), pale bill; in flight a blackish stripe along the flanks; nonbreeding less black on head and throat, usually no plumes [AAB-ANMU-ID].
 - Still not found here: any reaction to a boat or eagle, a running takeoff, flock spacing.
+
+# Rhinoceros Auklet, Marbled Murrelet, Common Murre (researched 2026-12-25)
+## Shared by all three
+- `fly` now: "Fast, low and direct over the water, with wingbeats so quick they whir. It turns wide, lands on the water with a skid and never perches."
+  - Alcids in air beat about 7-11 times a second, 2-4 under water [LAPS, citing earlier work]. The app's 8 to 10 fits.
+  - "Never perches" is wrong for all three: the murre stands on cliffs, the auklet lands on its nesting slope, the murrelet in trees (below). "Lands with a skid": no source found.
+  - Proposed: "Fast, low and direct over the water on small wings that beat very rapidly." Then the bird's own takeoff, below.
+- Takeoff differs: murre patters, auklet is clumsy and laborious, murrelet rises quickly and easily.
+- `forage` now: "Peers under the surface, then slips under and flies with its wings. It stays down for many seconds and comes up some way off. Loons and grebes dive with their feet instead."
+  - Wings as flippers: right for all three. Peering first: no source found for these three.
+  - The last sentence is mostly right; loons add their wings in bursts (gaviidae.md).
+- Raft spacing, preening and dozing in rafts: no source found for these three.
+
+## Rhinoceros Auklet (Cerorhinca monocerata)
+### Flight
+- Takeoff looks clumsy and laborious, but it is a fast flier [AU-RHAU]. One failed takeoff dragged along the surface for several feet, then the bird dived [GRINNELL in BENT p. 108]. "Bulletlike" flight in dim light; flocks seen coming home at nightfall [HEATH in BENT pp. 107-108]. Run length, height: no source found.
+- On the water: chunky, no visible neck, crown level with the back, floats rather deep, like a block of wood [GRINNELL in BENT].
+
+### Dive for fish (`forage`)
+- Under for up to 2 min [AU-RHAU, BW-RHAU]; up to 2.5 min and 180 ft, most dives much shorter and shallower [SEAQ]. Fish in dense schools [AU-RHAU]. When pressed it dives rather than flies [AU-RHAU, BENT].
+- Verdict: right apart from the peering.
+
+### Carry fish to the colony (`carryFishHome`)
+Description now: "Surfaces with several small fish held crosswise in the bill and flies straight out toward the colony on Protection Island, low and fast. It does not eat them."
+- How many: Protection Island mean 6.54 ± 0.8 fish per load over seven seasons (231 loads), Destruction Island 3.63 ± 0.4 [WAG]; usually around five [BN]; as many as eight, held by hooks on the back of the tongue [PB]. One load seen there: one large herring and two smaller sand lance [EOPS]. Loads weigh about 29 g [WAG].
+- Held crosswise [AUK-snippet]; whether heads lie to one side or alternate, and how far they droop: no source found. Carried outside the bill, the only night-visiting auk that does so [BOW-RHAU].
+- Which fish: sand lance, herring, anchovy [AU-RHAU].
+- When: after dark [WAG, BN]. As night falls, birds with full bills sit on the water waiting for dark [SEAQ]. In mid-June on Protection Island birds were awaited more than an hour after sunset, then whirred over in a steady stream of small dark shapes [EOPS]. One load per parent per night [WAG]. Fishing grounds about 30 miles out [EOPS].
+- Verdict: incomplete. Several fish, crosswise, for the chick: right. Leaving straight after the catch in daylight is wrong: it waits for dark. "Low": no source found.
+- Proposed wording: "Comes up with several small fish, often five or six, held crosswise in the bill. It does not eat them: they are for the chick on Protection Island. It waits on the water until dark, away from the gulls, then flies in fast."
+- For drawing: 5-6 slim fish. A wait on the water with the fish before takeoff matches the source.
+
+### Raft together, setting, flock, plumage
+- Winter flocks may spend the night on coastal bays and fly out to feed by day [AU-RHAU, BW-RHAU]. Bent calls wintering birds widely scattered [BENT p. 109]. Verdict: right for flocks resting on bays. `flockSize` 10: no number found.
+- Sexes similar [AU-RHAU]. Protection Island colony about 70,000 birds [BN, EOPS].
+
+## Marbled Murrelet (Brachyramphus marmoratus)
+### Flight
+- Takeoff: rises quickly and easily from smooth water and is at full speed very soon; when rising it often drops back and touches the water two or three times in quick succession [BENT and GRINNELL p. 144].
+- Flight: very swift, direct; small stiff wings vibrate very rapidly; close to the water on the feeding grounds [BENT]. Direct, rapid, often continuous wingbeats [PSG p. 21]. Flushed by a boat, pairs fly off low [AU-MAMU, BW-MAMU].
+- Often only a few meters above water; higher over land [PSG].
+
+### Dawn flight inland (`dawnFlight`)
+Description now: "Leaves the water at first light, climbs and flies fast and straight over the land, calling in flight. No other auk does this. It returns to the bay later."
+- Time: most active inland in the hour around dawn, less at dusk. Detections run from 45 min before to 75 min after sunrise in California, 90 min before to 40 min after in Alaska [NAS]. So it is already over the forest before sunrise.
+- Height: "at a great height" when flying inland [BENT]. Radar means above ground: 246 m on the Queets River, Washington, lowest 62 m; 98 m and 257 m at two sites in California [RADAR-snippet]. Lower near the nest; low flight inland is rare except along roads and streams [PSG].
+- Speed: averages of 73-136 km/h, maximum 158 [PSG p. 21]; mean 77 km/h, range 56-105 [HAM]. The app's 20 (72 km/h if in m/s) is at the low end.
+- Path: straight, but large sweeping circles perhaps to gain height, and circles over nesting stands, often more than two birds [PSG p. 22].
+- Company: seen leaving the water in pairs at dusk, heading up and calling [GRINNELL in BENT p. 144]. Below the canopy one or two birds, often silent [PSG]. Singles tend to be silent and lower than groups [CONDOR-snippet].
+- Call: a "keer", in flight, at the nest and at sea [PSG]; gull-like "meer-meer-meer" on the water [DAWSON in BENT p. 145]. Wings make a sound like a rope twirled fast [PSG p. 58].
+- Why: it nests in trees in old forest, unique among auks [BOW-MAMU]; in Washington up to 45 miles inland [BW-MAMU]. Parents change places on the egg at dawn [BW-MAMU].
+- Verdict: right on climb, speed, calling and return. "First light": a little before. "No other auk does this": no source found in that form; nesting in trees is what is unique.
+- Proposed wording: "Before sunrise it leaves the water, often in a pair, climbs high and flies fast over the land, calling keer, keer. It is on its way to the old forest, where it nests high in a tree, as no other auk does. It returns to the bay later."
+
+### Dive for fish (`forage`)
+- Dives too quickly to see how [BENT]. 14 dives off Rosario Head, Washington: mean 44 s, range 15-115; about 15 s between dives (5-30) [TH89].
+- Usually one fish carried to the chick [TH89, citing others]; two birds held two and three fish crosswise and flew with them just at dusk [TH89].
+- Verdict: right apart from the peering.
+
+### Raft together, flock, plumage
+Description now: "Flocks rest together in loose rafts on open water, preening and dozing."
+- In pairs or aggregations of pairs, not in large flocks, even where numerous [AU-MAMU]; pairs or small groups [BW-MAMU]; usually paired [TH89]. Calm water, within a mile of shore [BW-MAMU].
+- Verdict: wrong for this bird, and `flockSize` 17 has no support as a typical flock: 2, or a few pairs.
+- Proposed wording: "Rests on calm water near shore in pairs, sometimes several pairs scattered near each other."
+- Sexes similar [AU-MAMU].
+
+## Common Murre (Uria aalge)
+### Flight
+- Patters along the surface to rise; cannot otherwise [BENT p. 180; ADW-COMU].
+- Swift, direct, strong, steady rapid wingbeats; close to the water near feeding or breeding grounds, turning often from side to side; long journeys in flocks high in the air. Head and neck stretched out and carried somewhat below the level of the body, a mark against other large auks [BENT p. 180]. BirdWeb and Audubon call the flight labored [BW-COMU, AU-COMU].
+- Lines: files of migrating birds; large wedge-shaped flocks; one flock of 30 [LOOMIS in BENT vol. 107 p. 189, vol. 121 p. 270].
+- Proposed for `fly`: "Patters along the surface to get up, then flies fast and straight on quick, steady wingbeats, the head held a little low. Flocks string out in lines."
+
+### Dive for fish (`forage`)
+- Flops under with the wings half spread [BENT p. 180]: the visible entry, unlike a grebe's closed wings. Wings partly extended under water [BN-COMU]. Up to about a minute, often to 100 ft [ADW-COMU]. Circles a school and snaps up strays [COUCH in BENT p. 179].
+- Holding a fish: one fish, lengthwise, tail hanging out [ADW-COMU]; the head inside the mouth [NPS-snippet]. That is how it carries one to the colony, unlike the auklet's crosswise row.
+- Verdict: "slips under" is wrong for the murre: it opens its wings as it goes. Proposed: "Opens its wings halfway as it goes under, then flies through the water after small fish."
+
+### Stand up and flap (`wingFlap`)
+Description now: "Rises almost upright on the water, flaps the wings for a few seconds, and settles back down. The only auk that does this after diving."
+- Flapping on the water: one photo of a Common Murre captioned as flapping water off [MAC-snippet]. Upright posture, length, after a dive: no source found.
+- "The only auk": contradicted. A study of Parakeet Auklets in Alaska lists wing-flapping on the water, most often after a dive or on coming back from the colony [PAAU-snippet]. No source supports it.
+- Verdict: last sentence wrong; the rest unproven, harmless.
+- Proposed wording: "Rises up on the water, flaps its wings to shake the water off, and settles back down."
+
+### Raft together, setting, flock, plumage
+- Often forages in flocks [BOW-COMU]; many seen on the water on migration [LOOMIS in BENT]. Verdict: rafts right; `flockSize` 20 plausible (one flock of 30), no typical number found.
+- The note's "small colony on Protection Island": no source found; BirdWeb puts Washington's 18 nesting sites on the outer coast [BW-COMU]. For the owner to check.
+- Sexes similar [AU-COMU].
+
+### For the browser (all three)
+- Murre wing-flap, how fish are held, murrelet takeoff, auklet flight height: https://www.allaboutbirds.org/guide/Common_Murre/lifehistory , https://www.allaboutbirds.org/guide/Marbled_Murrelet/lifehistory , https://www.allaboutbirds.org/guide/Rhinoceros_Auklet/lifehistory
+- Fish held lengthwise: https://www.nps.gov/sajh/learn/nature/common-murre.htm (did not answer)
+
+### Sources (this section, all 2026-12-25)
+- [BENT] Bent 1919, US National Museum Bulletin 107 (public domain), https://archive.org/download/lifehistoriesofn00bentrich/lifehistoriesofn00bentrich_djvu.txt ; Rhinoceros Auklet pp. 107-109, Marbled Murrelet pp. 143-145, murre pp. 179-189. Vol. 121: see [BENT22] in phalacrocoracidae.md. Names before "in BENT" are observers he quotes.
+- [WAG] Wagner et al., Resilience to a severe marine heatwave at two Pacific seabird colonies (accepted manuscript; Marine Ecology Progress Series 737:101), https://repository.library.noaa.gov/view/noaa/50648/noaa_50648_DS1.pdf
+- [PSG] Marbled Murrelet inland survey protocol, Pacific Seabird Group 2003, https://www.fws.gov/sites/default/files/documents/survey-protocol-for-marbled-murrelet.pdf ; pages as printed
+- [NAS] Naslund & O'Donnell 1995, abstract, https://research.fs.usda.gov/treesearch/27894
+- [HAM] Hamer et al. 1995, radar study, abstract, https://research.fs.usda.gov/treesearch/31217
+- [LAPS] Lapsansky, Zatz & Tobalske 2020, eLife 9:e55774, read at https://par.nsf.gov/servlets/purl/10201075
+- [TH89] in the list above (murrelet part read now)
+- [EOPS] Encyclopedia of Puget Sound, https://www.eopugetsound.org/magazine/rhinocerous-auklet-foraging
+- [BN] BirdNote, https://birdnote.org/node/14133 ; [BN-COMU] BirdNote on Audubon, https://audubon.org/news/common-murres-are-penguins-north
+- [PB] Point Blue, Farallon Islands, https://www.pointblue.org/farallones_blog/netting-for-fish/
+- [SEAQ] Seattle Aquarium, https://seattleaquarium.org/animal/rhinoceros-auklet
+- [AU-RHAU], [AU-COMU] https://www.audubon.org/field-guide/bird/rhinoceros-auklet , .../common-murre ; [AU-MAMU], [BW-MAMU] in the Ancient Murrelet list above
+- [BW-RHAU], [BW-COMU] https://www.birdweb.org/birdweb/bird/rhinoceros_auklet , .../common_murre
+- [BOW-RHAU], [BOW-MAMU], [BOW-COMU] free introductions, https://birdsoftheworld.org/bow/species/rhiauk/cur/introduction , .../marmur/... , .../commur/...
+- [ADW-COMU] https://animaldiversity.org/accounts/Uria_aalge/
+- Search excerpts only, leads: [AUK-snippet] Auk 108:842; [RADAR-snippet] Stumpf et al. 2011 and Marine Ornithology 42:169; [CONDOR-snippet] Condor 95:831; [MAC-snippet] Macaulay Library photo; [PAAU-snippet] study at Amatuli Island, Alaska; [NPS-snippet] San Juan Island NHP murre page

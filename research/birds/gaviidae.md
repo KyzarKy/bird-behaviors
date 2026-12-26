@@ -58,3 +58,71 @@ Description now: "Rides low with the face laid flat in the water, looking for fi
 - [KE23] Kenow et al. 2023, "Dive characteristics of Common Loons wintering in the Gulf of Mexico and off the southern U.S. Atlantic coast", J. Field Ornithology 94(1):1, https://journal.afonet.org/vol94/iss1/art1/, accessed 2026-12-10
 - [CBP-snippet] Chesapeake Bay Program field guide, Common Loon, https://www.chesapeakebay.net/discover/field-guide/entry/common-loon (search-result summary only; HTTP 403), 2026-12-10
 - [BOW] Birds of the World, Common Loon introduction, https://birdsoftheworld.org/bow/species/comloo/cur/introduction (no locomotion text; rest paywalled), accessed 2026-12-10
+
+# Pacific and Red-throated Loon (researched 2026-12-25)
+Not found for either: wingbeats per second, dive times, a takeoff length for the species.
+
+## Which loon takes off how
+| Loon | From water | From land |
+|---|---|---|
+| Common | long run, 100-600 ft [MNDNR above] | no |
+| Pacific | needs a run like other loons (the Red-throated is the only exception named [AU-RTLO, BW-RTLO]); own length: no source found | no |
+| Red-throated | often with no running start [AU-RTLO, BW-RTLO]; rises more easily and gets under way faster than the others [BENT p. 78] | yes, the only one [AU-RTLO, BW-RTLO] |
+
+A loon rescue group gives 200-600 ft for "a loon" (Common Loons in New Hampshire), shorter when it is in a hurry, with a very flat climb [LPC].
+
+## Pacific Loon (Gavia pacifica)
+### Flight and `fly`
+Description now: "A long flapping, pattering run across the water before it lifts. Then fast, straight flight with the neck stretched out and the big feet trailing past the short tail like a wedge."
+- Migrating flocks several miles offshore, usually less than 60 ft above the water [AU-PALO]; low over the water [BW-PALO]. In spring small parties follow each other so closely as to be almost one continuous flock [HOWELL in BENT p. 67]. In summer singly or in pairs, about 100 yards up along a river [OSGOOD in BENT p. 70].
+- Verdict: right (run and shape from the family; see Common Loon). Could add: "Flocks pass low over the sea on migration."
+
+### Peer and dive (`forage`)
+Description now: "Rides low and dips its head into the water again and again, looking for fish. Then it slips under with hardly a ripple and chases the fish, swimming with its feet."
+- Repeated dipping before a dive: right [AU-PALO, BW-PALO].
+- Watched in clear harbor water: neck gracefully curved, floating lightly, looking sidelong and then down; gone in an instant "leaving a little foam and bubbles"; strong foot strokes and beats of the half-opened wings; the fish swallowed head first at the surface with a jerk, then a small shiver of the feathers [COUES in BENT p. 70].
+- Mainly feet [AU-PALO].
+- Verdict: right. "Rides low" is from the family; the one direct account says lightly. "Hardly a ripple": a little foam.
+- Dive entry: no leap in any source.
+
+### Feed together (`feedTogether`)
+Description now: "Small groups feed together, dipping the head to look underwater before diving after small fish."
+- The most gregarious loon; flocks of several thousand where food is abundant [BW-PALO]. On migration flocks of 50 or more gather just beyond the surf at midday; some sleep, others chase and roll on their sides with a foot in the air; they like to fish in company with cormorants [HOWELL in BENT p. 71].
+- Verdict: right, but "small" undersells it. Proposed: "Flocks feed together where small fish gather, each bird dipping its head to look before it dives."
+
+### Setting, flock, plumage
+- Farther from shore than the other loons in winter [AU-PALO, BW-PALO]. `flockSize` 12: within what is described, no source gives a typical number. Sexes similar, male slightly larger [AU-PALO].
+
+## Red-throated Loon (Gavia stellata)
+### Flight and `fly`
+Description now: the same text as the Pacific Loon.
+- Takeoff: see the table. Startled on a beach, one sprang to wing and dropped into the water almost at once [DAWSON in BENT p. 80].
+- Flight: swift, strong, exceedingly direct; neck fully stretched, bill straight ahead, feet held together behind; small wings vibrating rapidly [BENT p. 78]. Feet look small for a loon in flight [MASS].
+- Height: a great height on migration, a mile or two offshore, usually singly, often several in sight widely scattered [BENT p. 79]; singly or in small groups [AU-RTLO].
+- Landing: drops in heavily at an angle, with a great splash, and plows a furrow as it slides along the surface [BENT p. 78]. Also glides down on still wings before the splash [TURNER in BENT p. 79].
+- Verdict: wrong on the run. Rest right; "big feet" is weak for this loon.
+- Proposed wording: "Lifts off the water more easily than any other loon, often with hardly a run, and is the only loon that can take off from land. Then fast, very straight flight on quick wings, the neck stretched out and the feet trailing. It lands with a heavy splash and slides to a stop."
+
+### Peer and dive (`forage`)
+Description now: "Rides low, looking for fish with the head partly under the water. Then it slips under with hardly a ripple and chases the fish, swimming with its feet."
+- Head partly submerged, peering [AU-RTLO]: right.
+- Entry, two ways: sinks quietly or goes like a flash with scarcely a ripple; or, unhurried or going deep, arches the neck and throws the body forward in a downward plunge, wings pressed to the sides [BENT p. 78].
+- Feet alone as a rule; wings also in turns and bursts of speed [AU-RTLO, BENT].
+- Seizes the fish, does not spear it; one chased a herring to the surface and along it for 20 ft [DAWSON in BENT p. 77].
+- Verdict: right, incomplete on the plunge. Possible addition: "For a deep dive it arches its neck and plunges."
+
+### Feed together (`feedTogether`)
+- Gregarious in winter, "feeding in small groups" [BW-RTLO]. Verdict: right as written. `flockSize` 4 fits "small groups".
+
+### Setting, flock, plumage
+- Shallower, more sheltered water than other loons; submerged mudflats; within a mile of the coast [BW-RTLO]. The scene's shallows suit it. Sexes similar [AU-RTLO].
+
+### For the browser
+- Dive times and takeoff run of both: https://www.allaboutbirds.org/guide/Pacific_Loon/lifehistory , https://www.allaboutbirds.org/guide/Red-throated_Loon/lifehistory
+
+## Sources (added 2026-12-25)
+- [BENT] Bent 1919, US National Museum Bulletin 107 (public domain), https://archive.org/download/lifehistoriesofn00bentrich/lifehistoriesofn00bentrich_djvu.txt ; Pacific pp. 67-71, Red-throated pp. 77-80. Names before "in BENT" are observers he quotes.
+- [AU-PALO], [AU-RTLO] https://www.audubon.org/field-guide/bird/pacific-loon , .../red-throated-loon
+- [BW-PALO], [BW-RTLO] https://www.birdweb.org/birdweb/bird/pacific_loon , .../red-throated_loon
+- [LPC] Loon Preservation Committee, https://loon.org/looncam-blogs/loon-cam-2019/getting-airborne-why-loons-dont-visit-your-birdbath/
+- [MASS] Massachusetts Division of Fisheries and Wildlife, https://www.mass.gov/info-details/red-throated-loon
