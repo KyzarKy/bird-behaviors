@@ -675,8 +675,8 @@ export class NorthernPintail extends Anas {
     yield* this.alongside(this.wait(lag), keep);
     this.depthTo = -LANE * size * (drake % 2 ? 2 : 0);
     yield* this.alongside(this.takeOff({ x: hen.pos.x, y: 8 }), keep);
-    // Neighbors in the line fly at two heights.
-    const over = drake % 2 ? 0 : 0.3 * size;
+    // Neighbors in the line fly at two heights, those bound for the far lane (drawn higher already) above the others.
+    const over = drake % 2 ? 0.3 * size : 0;
     let gap: Vec | null = null;
     for (let t = 0; hen.airborne; ) {
       const dt: number = yield;
@@ -688,7 +688,7 @@ export class NorthernPintail extends Anas {
       const left = 1 - ease(Math.min(1, t));
       this.follow({ x: p.x + gap.x * left, y: p.y + over + gap.y * left }, dt, { turn: 9 });
     }
-    const x = home + way * size * (0.6 + 0.35 * Math.floor(drake / 2));
+    const x = home + way * size * (0.6 + 0.42 * Math.floor(drake / 2));
     yield* this.flyTo({ x, y: 0 }, { ease: true, speed: 0.6 });
     this.pose.facing = -way as 1 | -1;
     yield* this.relax();

@@ -129,7 +129,8 @@ export class NorthernShoveler extends Spatula {
       const x = this.pos.x;
       const far = Math.max(0.5, Math.min(rand(7, 10), room(way)));
       yield* this.skim((t) => ({ x: x + way * SKIM * t }), far / SKIM);
-      if (!circles) continue;
+      // Round it the bill points both ways.
+      if (!circles || Math.min(room(1), room(-1)) < 0) continue;
       const [x0, d] = [this.pos.x, this.depth];
       const lap = (r * TAU) / (1.6 * SKIM);
       // Round by the other lane (see above).

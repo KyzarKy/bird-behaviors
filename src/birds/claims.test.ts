@@ -5715,6 +5715,13 @@ describe('Dabbling ducks', () => {
         expect((hen.rows[before].x - d.rows[before].x) * d.rows[before].facing, 'facing her').toBeGreaterThan(0);
         expect(off(d), 'after her').toBeGreaterThan(off(hen));
         expect((off(d) - off(hen)) / 30, 'soon, seconds').toBeLessThan(3);
+        // Along the way she went a moment before, turning where she turned, and down after her.
+        const down = hen.rows.findIndex((r, i) => i > off(hen) && r.state !== 'air');
+        for (let k = off(hen) + 75; k < down; k++) {
+          const way = hen.rows.slice(k - 36, k - 2).map((h) => Math.hypot(h.x - d.rows[k].x, h.y - d.rows[k].y) / size);
+          expect(Math.min(...way), `off her track at ${k / 30}`).toBeLessThan(0.4);
+        }
+        expect(d.rows[down].state, 'still up as she comes down').toBe('air');
         expect(d.rows[d.rows.length - 1].state).toBe('afloat');
       }
       const last = birds.map((b) => b.rows[b.rows.length - 1]);
