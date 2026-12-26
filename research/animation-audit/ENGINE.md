@@ -81,8 +81,8 @@ Most gaps trace back to a handful of things the engine can't do yet, not to per-
 - **Holds of 4–6 s stay** for cues that say "for minutes", so nothing looks broken.
 - **Sideways motion by foreshortening** (Bewick's tail swing, Hutton's head tilt): try it and look.
 - **Impaled prey may stay** on the thorn a few seconds after the shrike leaves.
-- **Scene objects as needed**: base scene if several behaviors there would use it and it looks natural there;
-  otherwise drawn only for the birds or behaviors that need it.
+- ~~**Scene objects as needed**~~ Replaced 2026-12-25 by "Use what the scene has" and "Scenery holds still" in `CLAUDE.md`:
+  it led to objects made for one behavior.
 
 ## Kickoff order
 
