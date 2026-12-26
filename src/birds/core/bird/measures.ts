@@ -96,8 +96,6 @@ export interface Pose {
   shake: number;
   /** Roll about the direction of travel. */
   roll: number;
-  /** The whole bird turned about its feet, in radians, from the side `facing` gives: about 1.5 straight at us (or away), pi the other side, 2 pi all the way round (see turnRound). */
-  yaw: number;
   /** -1 on the far side of a circle in the air .. 1 on the near side: drawn that much smaller or larger (see wheelThrough). */
   near: number;
   /** Body angle: 0 horizontal, positive head-up. */

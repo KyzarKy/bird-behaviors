@@ -3,11 +3,13 @@ import { Bird, MIN_GAP, drawLength } from './core/Bird';
 import { Flock } from './core/Flock';
 import { behaviorsOf } from './core/reflect';
 import { seededRandom, withRandom } from './core/seed';
+import { MotionWatch } from './core/motion';
 import { runTraced, type BirdTrace } from './core/trace';
 import { HELD_FISH, type HabitatId, type Look, type Variant } from './core/traits';
 import { BOUGH_BEND, HABITATS, STAGE, World, type Trunk } from './core/World';
 import { CONE_TWIG, FOOD_SITES, GALL_TOP, GRASS_DEPTH, REEF, reefTop, SEED_ROWS, STAND, WELL } from './core/food';
 import { SPECIES } from './taxonomy';
+import { inScene } from '../ui/season';
 import { drawBird } from '../render/drawBird';
 import { AmericanRobin } from './taxonomy/passeriformes';
 
@@ -3203,16 +3205,19 @@ const CLAIMS: Claim[] = [
   },
   {
     species: 'Rock Pigeon', scene: 'yard', behavior: 'strut',
-    claim: 'A male puffs out his throat, spreads his tail, bows low and turns in circles, cooing, and follows the female around',
+    claim: 'A male puffs out his throat, spreads his tail, bows low and circles the female, cooing, and follows the female around',
     check({ rows, size }) {
       const show = rows.filter((r) => r.throat === 1 && r.tailFan === 1);
       expect(show.length / 30, 'throat out, tail spread, seconds').toBeGreaterThan(5);
       const bow = (r: Row) => r.pitch < -0.45 && r.crouch > 0.35;
       const bows = show.filter((r, i) => bow(r) && !(i && bow(show[i - 1])));
-      expect(bows.length, 'bows').toBe(3);
+      expect(bows.length, 'bows').toBe(4);
       const tall = Math.max(...show.map((r) => r.bill[1]));
       for (const r of bows) expect(r.bill[1], 'bill well down').toBeLessThan(tall * 0.55);
-      expect(rows.filter((r, i) => i && r.yaw === 0 && rows[i - 1].yaw > 6).length, 'full circles').toBe(3);
+      // Round her on foot, twice: past her on the far side of her (she stands at the depth he bows at), and back on the near side.
+      const passes = show.filter((r, i) => i && (r.x - r.others[0][0]) * (show[i - 1].x - r.others[0][0]) < 0 && r.t - show[i - 1].t < 0.05);
+      expect(passes.map((r) => Math.sign(Math.round((r.depth - bows[0].depth) / (0.25 * size)))), 'behind her, then in front, twice').toEqual([-1, 1, -1, 1]);
+      for (const side of [-1, 1]) expect(bows.filter((r) => r.facing === side).length, 'bows to her from both sides').toBe(2);
       expect(rows.filter((r) => r.speech === "coo-roo-c'too-coo" && r.throat === 1 && r.beakOpen === 0).length / 30, 'coos with the throat swollen and the bill shut, seconds').toBeGreaterThan(3);
       // The female, in front of him at each bow, and led after her in between.
       for (const r of bows) {
@@ -3220,8 +3225,8 @@ const CLAIMS: Claim[] = [
         expect(Math.sign(dx), 'faces her').toBe(r.facing);
         expect(Math.abs(dx) / size, 'close by').toBeLessThan(2.2);
       }
-      expect(Math.abs(bows[2].others[0][0] - bows[0].others[0][0]) / size, 'she walks off').toBeGreaterThan(2);
-      expect(Math.abs(bows[2].x - bows[0].x) / size, 'he follows').toBeGreaterThan(2);
+      expect(Math.abs(bows[3].others[0][0] - bows[0].others[0][0]) / size, 'she walks off').toBeGreaterThan(2);
+      expect(Math.abs(bows[3].x - bows[1].x) / size, 'he follows').toBeGreaterThan(2);
     },
   },
   // Double-crested Cormorant: research/birds/phalacrocoracidae.md (AU, BW, BOW, EDW88, NPS, CPW, AAB).
@@ -4813,6 +4818,42 @@ describe('Turns: foreshortened, never a flip', () => {
         }
       expect(turns, 'turns in the air at least once').toBeGreaterThan(0);
     });
+
+  /** Seconds the bird spends rolled, and flying tail first, as it flies level out and back. */
+  const turnBack = (species: string) =>
+    withRandom(seededRandom(1), () => {
+      const cls = SPECIES.find((c) => c.taxon.common === species)!;
+      class TurnsBack extends (cls as unknown as typeof AmericanRobin) {
+        *turnBack() {
+          yield* this.flyTo({ x: 55, y: 22 }, { land: false });
+          yield* this.flyTo({ x: 15, y: 22 }, { land: false });
+        }
+      }
+      const bird = new TurnsBack(new World(HABITATS[inScene(cls, 'beach') ? 'beach' : 'yard']), true);
+      bird.pos = { x: 25, y: 22 };
+      bird.airborne = true;
+      bird.pose.facing = 1;
+      const watch = new MotionWatch(bird);
+      let rolled = 0, back = 0;
+      bird.perform('turnBack');
+      while (bird.current && bird.airborne) {
+        bird.update(1 / 60);
+        watch.step(1 / 60);
+        if (Math.cos(bird.pose.roll) < 0.97) rolled += 1 / 60;
+        if (watch.back) back += 1 / 60;
+      }
+      return { rolled, back };
+    });
+  it('a bird turns back in the air at its own pace: a hummingbird in a moment, a robin slower, an eagle and a swan slowest', () => {
+    const [hummingbird, robin, eagle, swan] = ["Anna's Hummingbird", 'American Robin', 'Bald Eagle', 'Trumpeter Swan'].map((s) => turnBack(s).rolled);
+    expect(robin).toBeGreaterThan(hummingbird * 1.2);
+    expect(eagle).toBeGreaterThan(robin * 1.5);
+    expect(swan).toBeGreaterThan(hummingbird * 2.5);
+  });
+  it('no bird flies tail first through its turn', () => {
+    const slow = SPECIES.map((c) => [c.taxon.common, turnBack(c.taxon.common).back] as const).filter(([, s]) => s > 0.1);
+    expect(slow).toEqual([]);
+  });
 });
 
 describe('Dunlin and Sanderling', () => {

@@ -467,7 +467,9 @@ export abstract class FlyingBird extends BirdBody {
     const steady = this.against !== null && (this.against - this.pos.x) * p.facing > 0.4 * this.size;
     if (steady || (back && this.vel.x * p.facing < 0) || Math.abs(this.vel.x) > Math.max(1, 0.5 * Math.hypot(this.vel.x, this.vel.y))) p.facing = this.vel.x > 0 ? 1 : -1;
     p.rotation = 0;
-    p.pitch = clamp(Math.atan2(this.vel.y, Math.abs(this.vel.x)) * 0.7, -1.2, 1.2);
+    // Less steep than its path, but along it at the edge-on middle of a turn, or the body would jump from one slant to the other there.
+    const over = this.turn?.over ?? 0;
+    p.pitch = clamp(Math.atan2(this.vel.y, Math.abs(this.vel.x)) * (0.7 + 0.3 * over), -1.2 - 0.37 * over, 1.2 + 0.37 * over);
     p.neck = 0.25;
     p.neckExt = 1;
     p.head = 0;
@@ -568,7 +570,7 @@ export abstract class FlyingBird extends BirdBody {
       this.pos = { x: x0 + dir * width * Math.sin(Math.PI * t), y: y0 - drop * t };
       this.vel = { x: dir * v * Math.cos(Math.PI * t), y: 0 };
       this.flightPose(!glide);
-      this.pose.roll = edgeOn(Math.abs(Math.cos(Math.PI * t)));
+      this.pose.roll = edgeOn(Math.abs(2 * t - 1));
     });
     this.pose.roll = 0;
   }

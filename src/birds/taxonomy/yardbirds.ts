@@ -2,7 +2,7 @@
  * Yard birds from three orders: woodpeckers (extending Picidae), pigeons and
  * doves, swifts (extending Apodiformes) and nighthawks.
  */
-import { Bird, clamp, drawnFlapRate, MIN_GAP, rand, type Pose } from '../core/Bird';
+import { Bird, clamp, drawnFlapRate, MIN_GAP, rand, TAU, type Pose } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Vec } from '../core/traits';
 import { STAGE, type Trunk, type World } from '../core/World';
 import { GALL_TOP, WELL } from '../core/food';
@@ -989,7 +989,7 @@ export abstract class Columba extends Columbidae {
     },
     strut: {
       label: 'Strut and bow',
-      cue: 'A male puffs out his throat, spreads his tail, bows low and turns in circles, cooing, and follows the female around.',
+      cue: 'A male puffs out his throat, spreads his tail, bows low and circles the female, cooing, and follows the female around.',
     },
   };
 
@@ -1021,7 +1021,8 @@ export abstract class Columba extends Columbidae {
 
   /**
    * To a female, a flockmate or one that flies in: throat and neck swollen and tail spread, he bows low with a coo and
-   * turns a full circle on the spot. She walks off a little way each time, and he hurries after her and starts again.
+   * walks round behind her, bows again on her other side and comes back in front of her. She walks off a little way, and he
+   * hurries after her and starts again.
    */
   *strut(): Script {
     yield* this.toGround(8, true);
@@ -1036,16 +1037,18 @@ export abstract class Columba extends Columbidae {
       if (here || hi - brush.x[1] > 3 * S) [lo, hi] = this.clearOfBrush([lo, hi], 0.5, here ? -Infinity : Infinity);
     }
     const side = hi - this.pos.x > this.pos.x - lo ? 1 : -1;
-    const step = Math.min(1.4 * S, (hi - lo - 1.5 * S) / 2);
-    const back = 1.5 * S + 2 * step;
+    // How far from her he keeps, beside her and behind or in front of her.
+    const beside = 1.3 * S, past = 0.4 * S;
+    const step = Math.min(2.4 * S, hi - lo - 2 * beside);
+    const back = 2 * beside + step;
     const from = side > 0 ? clamp(this.pos.x, lo, hi - back) : clamp(this.pos.x, lo + back, hi);
-    // In a flock the pair is a step nearer to us than the rest, so no bird stands on another.
-    const row = this.flock ? 0.35 * S : 0;
+    // Nearer to us than the line the rest stand on, so there is room to pass behind her; in a flock a step more, so no bird stands on another.
+    const row = past + (this.flock ? 0.35 * S : 0);
     this.depthTo = row;
     // Exactly there: a step short for a flockmate in the way would put her walk past the end of the flock's room.
     if (Math.abs(from - this.pos.x) > 15) yield* this.flyOver({ x: from, y: 0 }, { ease: true });
     else if (Math.abs(from - this.pos.x) > 0.3) yield* this.moveOnGround(from, 1, true);
-    let goal = this.pos.x + side * 1.5 * S;
+    let goal = this.pos.x + side * beside;
     let over = false;
     const until = this.world.time + 25;
     const [hen] = this.joinedBy(1, function* (b): Script {
@@ -1062,19 +1065,28 @@ export abstract class Columba extends Columbidae {
     const near = () => !hen || (hen.onGround && Math.abs(hen.pos.x - goal) < 0.5);
     for (let t = 0; t < 5 && !near(); t += 0.1) yield* this.wait(0.1);
     const show = { throat: 1, neck: 1.25, neckExt: 1.15, head: -0.45, tailFan: 1, tailAngle: 0.45, pitch: 0.35 };
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       if (hen) this.pose.facing = hen.pos.x > this.pos.x ? 1 : -1;
       yield* this.poseTo(show, 0.3);
       this.say("coo-roo-c'too-coo", 1.8);
       yield* this.poseTo({ pitch: -0.5, crouch: 0.4, neck: -0.25, head: -0.5, tailAngle: 0.1 }, 0.3);
       yield* this.wait(0.45);
       yield* this.poseTo({ ...show, crouch: 0 }, 0.3);
-      yield* this.turnRound(2, 1.3);
-      if (i === 2) break;
+      // Behind her to her other side, and in front of her back again.
+      const pace = this.ecology.groundSpeed * 1.4;
+      yield* this.tween((2.2 * beside) / pace, (t) => {
+        const a = Math.PI * (i + t);
+        this.pos.x = goal - side * beside * Math.cos(a);
+        this.depth = this.depthTo = row - past * Math.sin(a);
+        this.pose.facing = i % 2 ? (side < 0 ? 1 : -1) : side;
+        this.pose.stride = Math.sin((t * 2.2 * beside * TAU) / S);
+      });
+      this.pose.stride = 0;
+      if (i !== 1) continue;
       // She is off, and he after her.
       goal += side * step;
       yield* this.wait(0.35);
-      yield* this.moveOnGround(goal - side * 1.5 * S, 1.3, true);
+      yield* this.moveOnGround(goal - side * beside, 1.4, true);
       for (let t = 0; t < 2 && !near(); t += 0.1) yield* this.wait(0.1);
     }
     over = true;

@@ -542,7 +542,7 @@ export abstract class SwimmingBird extends FeedingBird {
     const f1 = { x: out - dir * (bill + 2.5), y: this.billTip().y };
     yield* this.tween(0.8, (t) => {
       this.pos.x = out + dir * 1.2 * Math.sin(Math.PI * t);
-      p.roll = edgeOn(Math.abs(Math.cos(Math.PI * t)));
+      p.roll = edgeOn(Math.abs(2 * t - 1));
       p.facing = (t < 0.5 ? dir : -dir) as 1 | -1;
       kick(t * 0.8);
       put(f0.x + (f1.x - f0.x) * t, f0.y + (f1.y - f0.y) * t - 1.5 * Math.sin(Math.PI * t));
