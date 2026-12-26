@@ -669,6 +669,32 @@ describe('flock auto mode', () => {
       expect(crowded / shows, 'share of displays on top of another bird for over half their time').toBeLessThan(0.17);
     });
 
+  // Coming up wherever the dive ended, these came up on another bird in 84%, 81% and 72% of their dives (median of 20 runs
+  // of this test); in clear water where there is any, in 26%, 28% and 10% (at most 36% in any of 100 runs).
+  for (const name of ['American Coot', 'Hooded Merganser', 'Western Grebe'])
+    it(`${name}: in a flock it comes up from a dive clear of the others where there is room`, () => {
+      let ups = 0, near = 0;
+      for (let seed = 1; seed <= 3; seed++)
+        seeded(seed, () => {
+          const f = new Flock(make(SPECIES.find((c) => c.taxon.common === name)!));
+          f.grow();
+          const under = new Set<Bird>();
+          for (let i = 0; i < 30 * 90; i++) {
+            if (i % 90 === 0) f.birds.find((b) => b.current === null)?.perform('forage');
+            f.update(1 / 30);
+            for (const b of f.birds) {
+              if (b.submerged) under.add(b);
+              else if (under.delete(b) && b.afloat && b.current === 'forage') {
+                ups++;
+                near += +f.birds.some((o) => o !== b && o.afloat && Math.hypot(o.pos.x - b.pos.x, o.depth - b.depth) < (MIN_GAP - 0.01) * b.size);
+              }
+            }
+          }
+        });
+      expect(ups, 'dives seen').toBeGreaterThan(100);
+      expect(near / ups, 'share of dives that end on another bird').toBeLessThan(0.45);
+    });
+
   // Sending swimmers of a flock down on the water, off a crowded strip of shore, must not take a cormorant off its perch.
   it('a cormorant of a flock out on the water still flies up to the perch it has found', () =>
     seeded(1, () => {

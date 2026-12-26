@@ -1536,7 +1536,7 @@ export class CaspianTern extends Hydroprogne {
 const OFF_IN_TURN: Formation = { height: 4.5, signal: [{}, {}], wave: 0.08, silent: true };
 
 export abstract class Alcidae extends Charadriiformes {
-  static override diving: Partial<DiveProfile> = { depth: 8, stroke: 'wings', surfacesClear: true, surfaceReach: 8 };
+  static override diving: Partial<DiveProfile> = { depth: 8, stroke: 'wings', surfaceReach: 8 };
   static override taxon: Taxon = {
     rank: 'family',
     name: 'Alcidae',

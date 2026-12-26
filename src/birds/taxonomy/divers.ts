@@ -868,7 +868,7 @@ export abstract class Suliformes extends Bird {
 }
 
 export abstract class Phalacrocoracidae extends Suliformes {
-  static override diving: Partial<DiveProfile> = { depth: 7.5, surfacesClear: true };
+  static override diving: Partial<DiveProfile> = { depth: 7.5 };
   static override taxon: Taxon = {
     rank: 'family',
     name: 'Phalacrocoracidae',

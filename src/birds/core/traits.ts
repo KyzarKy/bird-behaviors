@@ -128,8 +128,6 @@ export interface DiveProfile {
   surfaceReach: number;
   /** Bobs up out of the water as it surfaces and rocks to rest, like a float let go under water (a Harlequin Duck). */
   buoyant: boolean;
-  /** In a flock, comes up from a dive (Bird.diveUnder) only where there is room among the birds on the water (Bird.clearWater). */
-  surfacesClear: boolean;
   /** Share of its catches swallowed under water, where it takes them, so that it comes up with nothing in the bill: 1 always. */
   eatsBelow: number;
   /** Times it wrenches (Bird.pryLoose) at what it takes under water before it comes loose: shellfish pried out of a crevice. */

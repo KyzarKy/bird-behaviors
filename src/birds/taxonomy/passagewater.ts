@@ -175,7 +175,7 @@ export class NorthernShoveler extends Spatula {
 // ================================================================== Bay ducks
 
 export abstract class Aythya extends Anatidae {
-  static override diving: Partial<DiveProfile> = { depth: 5.5, quickUnder: 3, bottomRun: 3, surfacesClear: true, eatsBelow: 0.7 };
+  static override diving: Partial<DiveProfile> = { depth: 5.5, quickUnder: 3, bottomRun: 3, eatsBelow: 0.7 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Aythya',
@@ -444,7 +444,7 @@ export class RingNeckedDuck extends Aythya {
 
 export abstract class Oxyura extends Anatidae {
   // Two to ten feet of water in the field [DU-D]; here as far out as gives a flock of 15 the bottom it needs.
-  static override diving: Partial<DiveProfile> = { depth: 8.5, strains: 1.6, surfacesClear: true, kicksTogether: true };
+  static override diving: Partial<DiveProfile> = { depth: 8.5, strains: 1.6, kicksTogether: true };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Oxyura',

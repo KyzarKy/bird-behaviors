@@ -531,7 +531,8 @@ export abstract class SwimmingBird extends FeedingBird {
       up = back;
       p.facing = p.facing === 1 ? -1 : 1;
     }
-    if (this.diving.surfacesClear && this.flock?.on) {
+    // In a flock, only where there is room among the birds on the water.
+    if (this.flock?.on) {
       up = this.clearWater(up);
       this.claim = { x: up, y: 0 };
       if (Math.abs(up - deep.x) > 0.3) p.facing = up > deep.x ? 1 : -1;

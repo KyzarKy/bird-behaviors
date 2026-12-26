@@ -1029,7 +1029,7 @@ export class AmericanWigeon extends Mareca {
 // =============================================================== Sea ducks
 
 export abstract class Bucephala extends Anatidae {
-  static override diving: Partial<DiveProfile> = { depth: 7, quickUnder: 3, bottomRun: 3, surfacesClear: true, eatsBelow: 1 };
+  static override diving: Partial<DiveProfile> = { depth: 7, quickUnder: 3, bottomRun: 3, eatsBelow: 1 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Bucephala',
@@ -1350,7 +1350,7 @@ export class CommonGoldeneye extends Bucephala {
 
 export abstract class Melanitta extends Anatidae {
   // Wings half open under water, the feet doing most of the work.
-  static override diving: Partial<DiveProfile> = { depth: 7.5, stroke: 'both', fold: 0.6, bottomRun: 3, quickUnder: 3, surfacesClear: true, eatsBelow: 0.5 };
+  static override diving: Partial<DiveProfile> = { depth: 7.5, stroke: 'both', fold: 0.6, bottomRun: 3, quickUnder: 3, eatsBelow: 0.5 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Melanitta',
@@ -1471,7 +1471,7 @@ export class WhiteWingedScoter extends Melanitta {
 }
 
 export abstract class Histrionicus extends Anatidae {
-  static override diving: Partial<DiveProfile> = { depth: 5, buoyant: true, pries: 3, surfacesClear: true };
+  static override diving: Partial<DiveProfile> = { depth: 5, buoyant: true, pries: 3 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Histrionicus',
@@ -1608,7 +1608,7 @@ export class HarlequinDuck extends Histrionicus {
 }
 
 export abstract class Clangula extends Anatidae {
-  static override diving: Partial<DiveProfile> = { depth: 11, stroke: 'both', fold: 0.6, quickUnder: 3, surfacesClear: true, bottomRun: 3.5 };
+  static override diving: Partial<DiveProfile> = { depth: 11, stroke: 'both', fold: 0.6, quickUnder: 3, bottomRun: 3.5 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Clangula',
