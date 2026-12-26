@@ -463,7 +463,9 @@ export abstract class Anatidae extends Anseriformes {
   /** Runs just before each dive. Face-down looking by default; with `lookSwim`, it swims that far while it looks. */
   protected *beforeDive(): Script {
     if (this.lookFirst <= 0) return;
-    // Eyes and all under, not just the bill.
+    // Eyes and all under, not just the bill; so not in the last of the shallows, where its head would touch the ground.
+    const near = (this.world.swimRange()?.[0] ?? 0) + 1.3;
+    if (this.pos.x < near) yield* this.moveOnGround(near);
     yield* this.poseTo({ neck: -0.95, head: -1.25, pitch: -0.18 }, 0.25);
     if (this.lookSwim > 0) {
       const range = this.world.swimRange();
@@ -471,8 +473,8 @@ export abstract class Anatidae extends Anseriformes {
       if (m && range) {
         // Toward the middle of the food, so it dives on ahead the way it faces.
         const mid = (m[0] + m[1]) / 2;
-        const dir = Math.abs(mid - this.pos.x) > 1 ? Math.sign(mid - this.pos.x) : Math.random() < 0.5 ? -1 : 1;
-        yield* this.moveOnGround(clamp(this.pos.x + dir * this.lookSwim, Math.max(m[0], range[0]), Math.min(m[1], range[1])), 0.6);
+        const dir = Math.abs(mid - this.pos.x) > 1 ? Math.sign(mid - this.pos.x) : this.pos.x - this.lookSwim > near && Math.random() < 0.5 ? -1 : 1;
+        yield* this.moveOnGround(clamp(this.pos.x + dir * this.lookSwim, Math.max(m[0], near), Math.min(m[1], range[1])), 0.6);
       }
     }
     yield* this.wait(this.lookFirst);
