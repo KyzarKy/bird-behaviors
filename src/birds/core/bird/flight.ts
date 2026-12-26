@@ -187,7 +187,9 @@ export abstract class FlyingBird extends BirdBody {
       this.vel = { x: Math.cos(heading) * nv, y: Math.sin(heading) * nv };
       this.pos.x = clamp(this.pos.x + this.vel.x * dt, 1 - off, 99 + off);
       this.pos.y += this.vel.y * dt;
-      if (dist > 2) this.pos.y = Math.max(this.pos.y, this.restY(this.pos.x) + 0.4);
+      // Over the ground, and over the water, for one that doesn't swim too, unless it is going under it.
+      const wet = goal.y >= 0 && this.pos.x > (this.world.habitat.water?.from ?? Infinity);
+      if (dist > 2) this.pos.y = Math.max(this.pos.y, (wet ? Math.max(0, this.restY(this.pos.x)) : this.restY(this.pos.x)) + 0.4);
       // A wide turn swings it up, but not out of the top of the scene.
       this.pos.y = Math.min(this.pos.y, Math.max(goal.y, this.sky));
 

@@ -191,17 +191,20 @@ export abstract class PerchingBird extends FlyingBird {
     // One swimming to a place on the water steps aside on the water, never up onto the shore.
     const shore = this.world.habitat.water?.from ?? Infinity;
     const back = this.afloat && x > shore && x - 2 * this.size <= shore ? 1 : x > this.pos.x ? -1 : x < this.pos.x ? 1 : this.inward;
+    const taken = (q: number, gap = 0.2) => mates.some((b) => Math.abs(b.pos.x - q) < this.size * gap);
     const aside = (way: number) => {
       let q = x;
-      for (let k = 0; k < 4 && mates.some((b) => Math.abs(b.pos.x - q) < this.size * 0.2); k++) q = Math.min(this.inBoxX(q + way * rand(0.25, 0.5) * this.size), this.wadeMax());
+      for (let k = 0; k < 4 && taken(q); k++) q = Math.min(this.inBoxX(q + way * rand(0.25, 0.5) * this.size), this.wadeMax());
       return q;
     };
-    // On its food, not so far aside that the bill is off it, if the other way it stays on it.
+    const at = aside(back);
+    // Feeding, not so far aside that the bill is off its food; otherwise, for one that doesn't swim, not from the sand out into
+    // the shallows (the strip it can stand in is narrow, and birds pile up in it). If there is a clear place to either side that is right.
     const site = this.meal?.site;
     const fed = (q: number) => !!site && q + this.groundReach >= site.x[0] && q - this.groundReach <= site.x[1];
-    const at = aside(back);
-    const other = fed(x) && !fed(at) ? aside(-back) : at;
-    x = fed(other) ? other : at;
+    const good = (q: number) => (site ? fed(q) || !fed(x) : q <= shore || x > shore || this.ecology.swims);
+    const near = good(at) ? [] : Array.from({ length: 16 }, (_, i) => i + 1).flatMap((k) => [back, -back].map((way) => Math.min(this.inBoxX(x + (way * k * this.size) / 4), this.wadeMax())));
+    x = near.find((q) => good(q) && !taken(q, 0.3)) ?? near.find((q) => good(q) && !taken(q)) ?? at;
     if (!this.onGround || gait === 'none') {
       yield* this.flyOver({ x, y: this.restY(x) });
       return;

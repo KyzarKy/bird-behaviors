@@ -431,6 +431,46 @@ describe('flocks', () => {
     }
   }
 
+  // The pelican a gull was robbing stayed in the world's list of feeding birds, and no animal ever peeked again.
+  it('Heermann’s Gull: with the flock turned off in the middle of a robbery the pelican is gone too, and animals peek again', () => {
+    const cls = flocking.find((c) => c.taxon.common === 'Heermann’s Gull')!;
+    let seen = 0;
+    for (let seed = 1; seed <= 6; seed++)
+      seeded(seed, () => {
+        const f = new Flock(make(cls, 'beach'));
+        f.grow();
+        const robber = () => f.birds.find((b) => b.current === 'pirate' && b.party.length);
+        for (let i = 0; i < 30 * 60 * 30 && !robber(); i++) f.update(1 / 30);
+        const gull = robber();
+        const keep = f.solo();
+        if (!gull || keep === gull) return;
+        seen++;
+        expect([...keep.world.feeders].every((b) => b === keep), 'a bird that left is still feeding').toBe(true);
+        let peeks = 0;
+        for (let i = 0; i < 30 * 60; i++) {
+          f.update(1 / 30);
+          if (keep.world.peek) peeks++;
+        }
+        expect(peeks, 'frames with a peek in the next minute').toBeGreaterThan(0);
+      });
+    expect(seen, 'robberies cut short').toBeGreaterThan(2);
+  });
+
+  // The new birds lined up on the water beside it, and stood there on the bottom, far over their legs.
+  it('Heermann’s Gull: with the flock turned on while a gull sits on the water by a pelican, the others stand ashore', () =>
+    seeded(5, () => {
+      const lead = make(flocking.find((c) => c.taxon.common === 'Heermann’s Gull')!, 'beach');
+      const f = new Flock(lead);
+      lead.perform('pirate');
+      for (let i = 0; i < 30 * 40 && !lead.afloat; i++) f.update(1 / 30);
+      expect(lead.afloat, 'sits on the water').toBe(true);
+      f.grow();
+      for (let i = 0; i < 30 * 20; i++) {
+        for (const b of f.birds) holds(b.airborne || b.afloat || b.pos.y > 0 || -b.world.floorY(b.pos.x) < (b.look.legLength * 0.6 + 0.2) * b.size, () => `bird ${f.birds.indexOf(b)} at x ${b.pos.x.toFixed(1)}, ${at(i)}`);
+        f.update(1 / 30);
+      }
+    }));
+
   // A flock started by a bird on a piling kept its room out over the bay, and its birds walked in over their heads.
   for (const cls of flocking.filter((c) => inScene(c, 'beach') && !make(c).ecology.swims && make(c).ecology.perches.includes('post'))) {
     it(`${cls.taxon.common}: a flock started from a piling wades no deeper than its legs`, () =>
@@ -937,7 +977,7 @@ describe('flock auto mode', () => {
             cam.y = Math.max(STAGE.bottom + FRAME.height / 2, Math.min(STAGE.top - FRAME.height / 2, cam.y + (aim.y - cam.y) * follow));
             // Out: its middle is off the screen. A bird partly cut off at the edge still shows.
             // One gone out for fish by itself (Bird.roaming) is out of it on purpose; the camera stays with the rest.
-            const out = f.birds.filter((b) => !b.roaming && Math.abs(b.pos.x - cam.x) > FRAME.width / 2 || Math.abs(b.pos.y + b.size * 0.35 - cam.y) > FRAME.height / 2);
+            const out = f.birds.filter((b) => !b.roaming && (Math.abs(b.pos.x - cam.x) > FRAME.width / 2 || Math.abs(b.pos.y + b.size * 0.35 - cam.y) > FRAME.height / 2));
             // A behavior that leaves the scene (Flock.away) takes the birds off screen on purpose.
             const isOut = out.length > few && !f.away;
             if (isOut) over++;

@@ -1030,7 +1030,8 @@ export abstract class FlockingBird extends HuntingBird {
       return { x: clamp(lead.pos.x + off(place ?? k), lo, hi), y: 0 };
     };
     const wet = this.world.swimRange();
-    if (lead.afloat && wet) this.pos = inRow(wet);
+    // Not round a gull resting on the water for a moment (HeermannsGull.pirate): the rest can't.
+    if (lead.afloat && this.ecology.swims && wet) this.pos = inRow(wet);
     else {
       this.pos = { ...lead.pos };
       const perch = lead.pos.y > 0.05 || lead.airborne ? this.findPerch(undefined, 'near') : null;
