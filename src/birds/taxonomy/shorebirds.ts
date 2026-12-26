@@ -1621,7 +1621,7 @@ export abstract class Alcidae extends Charadriiformes {
     yield* this.runOff(this.pos.x + Math.sign(go) * run, 0.3 + 0.08 * run, { pitch: 0.2 });
     // Barely up, it levels off at once.
     this.vel.y = 2;
-    yield* this.flyTo({ x: x - Math.sign(go) * Math.min(9, (Math.abs(go) - run) / 2), y: this.size * 0.5 }, { land: false });
+    yield* this.flyTo({ x: x - Math.sign(go) * Math.min(9, (Math.abs(go) - run) / 2), y: this.size * 0.3 }, { land: false });
   }
 
   /** Off out of the scene to `out`, past its edge, gone a moment, and back in from there to the water with an empty bill. */
@@ -1816,6 +1816,7 @@ export abstract class Cerorhinca extends Alcidae {
       label: 'Carry fish to the colony',
       feeding: true,
       cue: 'Comes up with several small fish, often five or six, held crosswise in the bill. It does not eat them: they are for the chick on Protection Island. It waits on the water until dark, away from the gulls, then flies in fast.',
+      leaves: true,
     },
   };
 

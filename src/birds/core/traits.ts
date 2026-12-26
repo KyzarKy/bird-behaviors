@@ -349,8 +349,8 @@ export interface BehaviorSpec {
    */
   flock?: boolean | 'either';
   /**
-   * A flock behavior that takes the flock off past the edge of the scene for a while before it comes back (see
-   * Bird.flyTogether). `'gone'`: it ends out there, the flock passing on, and the next turn brings birds in from the other edge.
+   * It takes the flock, or the one bird that does it, off past the edge of the scene for a while before it comes back
+   * (see Bird.flyTogether). `'gone'`: it ends out there, the flock passing on, and the next turn brings birds in from the other edge.
    */
   leaves?: boolean | 'gone';
   /**
