@@ -8,7 +8,7 @@ Make these birds match their research, with the smallest change that does it. Re
 4. **Descriptions** say what this bird does, from the research. Never weaken one to fit the animation.
 5. **A check for each claim** in `src/birds/claims.test.ts`. For something you fixed, see that it fails on the old code. For something that was already right, see that it would fail if the bird did nothing. Measure new checks over 100 seeds.
 6. **Look again.** After-sheets, opened full size. The behavior visibly happens, it looks natural to someone who knows birds, and the first and last frames have the same scenery.
-7. `npm run verify`, capped as `VITEST_MIN_FORKS=1 VITEST_MAX_FORKS=4`; while working, only the tests of your birds. Commit in small steps. Don't open the PR, don't sweep.
+7. `npm run verify` (it runs the test groups side by side); while working, only the tests of your birds. Run slow commands that do not depend on each other side by side in one call, each vitest with `VITEST_MIN_FORKS=1 VITEST_MAX_FORKS=1`: without the cap each one starts a crowd of workers and the memory runs out. Commit in small steps. Don't open the PR, don't sweep.
 
 Good enough is right most of the time: leave rare, brief oddities, with their rate.
 

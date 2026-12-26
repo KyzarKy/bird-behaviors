@@ -1,5 +1,5 @@
 // Runs the simulated bird tests under N random seeds (default 20) and lists what failed under which seed.
-// Usage: npm run sweep [-- N]. Seeds run a few at a time, each in a process of its own (SWEEP_JOBS, default 5). Each failing seed is rerun once to tell a repeatable failure from one that isn't.
+// Usage: npm run sweep [-- N]. Seeds run a few at a time, each in a process of its own (SWEEP_JOBS, default 8: about 0.6 GB each). Each failing seed is rerun once to tell a repeatable failure from one that isn't.
 // Under each failure is the check that failed, with the moment it happened where the test gives one: the second to
 // skip to when replaying that SEED in the app's dev mode (devMode() in the browser console). Every run also records each
 // failing test's last seconds to recordings/<SEED>/, to open in dev mode whatever the test (see src/birds/core/record.ts).
@@ -16,7 +16,7 @@ const run = async (seed) => {
   const out = join(dir, `${seed}.json`);
   rmSync(out, { force: true });
   const child = spawn('npx', ['vitest', 'run', 'src/birds/birds.test.ts', '--reporter=json', `--outputFile=${out}`], {
-    env: { ...process.env, SEED: String(seed), RECORD: join('recordings', String(seed)) },
+    env: { ...process.env, VITEST_MIN_FORKS: '1', VITEST_MAX_FORKS: '1', SEED: String(seed), RECORD: join('recordings', String(seed)) },
     shell: true,
     stdio: 'ignore',
   });
@@ -34,7 +34,7 @@ const run = async (seed) => {
 /** Runs `work` on every item, a few at a time. */
 const each = async (items, work) => {
   const left = [...items];
-  await Promise.all(Array.from({ length: Number(process.env.SWEEP_JOBS ?? 5) }, async () => {
+  await Promise.all(Array.from({ length: Number(process.env.SWEEP_JOBS ?? 8) }, async () => {
     while (left.length) await work(left.shift());
   }));
 };
