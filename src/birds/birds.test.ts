@@ -1775,6 +1775,36 @@ describe('a behavior that happens at a place', () => {
           });
     });
   }
+
+  // Without a spot of its own, every sparrow that joins goes to the middle of the patch and digs where another is bathing: 83% of them, against 4% (60 flocks each).
+  it('a House Sparrow that comes to others bathing digs beside them, not on their spot', () => {
+    let close = 0, all = 0;
+    for (let seed = 1; seed <= 10; seed++)
+      seeded(seed, () => {
+        const f = new Flock(make(SPECIES.find((c) => c.taxon.common === 'House Sparrow')!, 'yard'));
+        f.grow();
+        const [{ from, to }] = HABITATS.yard.soil!;
+        const wide = f.area!.x[1] - f.area!.x[0];
+        f.area = { ...f.area!, x: [Math.min(from - 1, 99 - wide), Math.max(from - 1 + wide, to)] };
+        const dug: { x: number; t: number }[] = [];
+        const { world } = f.lead;
+        const scrape = world.scrape.bind(world);
+        world.scrape = (x, ...rest) => {
+          const now = dug.filter((d) => world.time - d.t < 8);
+          if (now.length) all++;
+          if (now.some((d) => Math.abs(d.x - x) < MIN_GAP * f.lead.size)) close++;
+          dug.push({ x, t: world.time });
+          return scrape(x, ...rest);
+        };
+        // One more comes to bathe every two seconds.
+        for (let i = 0; i < 30 * 60; i++) {
+          if (i % 60 === 0) f.birds.find((b) => b.current !== 'dustBath')?.perform('dustBath');
+          f.update(1 / 30);
+        }
+      });
+    expect(all, 'hollows dug while others bathe').toBeGreaterThan(50);
+    expect(close / all, 'share of them on the spot of another').toBeLessThan(0.15);
+  });
 });
 
 // A behavior is a generator that is simply dropped when another is asked for, so whatever it was in the middle of has to be
