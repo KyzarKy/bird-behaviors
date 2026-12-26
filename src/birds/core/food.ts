@@ -43,6 +43,8 @@ export type FoodKind =
   | 'reef'
   /** Midge larvae and seeds in the mud on the bottom, strained out of it by the mouthful. */
   | 'mud'
+  /** Seeds and tiny animals in the soft mud along the water's edge, sifted out of it. */
+  | 'shoreMud'
   | 'wrack'
   | 'plankton'
   | 'minnows'
@@ -97,6 +99,7 @@ export const FOODS: Record<FoodKind, FoodSpec> = {
   shellfish: { item: 'mussel' },
   reef: { item: 'mussel' },
   mud: { item: null },
+  shoreMud: { looksLike: 'mud', item: null },
   wrack: { item: 'insect', hidden: true },
   plankton: { item: null },
   minnows: { item: 'fish', hidden: true },
@@ -345,6 +348,8 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     },
     // From where a duck can get all the way under out to deep water (fixed spots, so the layout of everything after is kept).
     mud: { x: [71, 90], y: -6.8, spread: 2.9, onBottom: true, units: Array.from({ length: 34 }, (_, i) => ({ x: 71.2 + i * 0.56, y: 0.05 - ((i * 3) % 4) * 0.12, item: i % 3 ? ('worm' as const) : ('seed' as const) })) },
+    // Under the first few inches of water. Each piece just in the top of the bottom, which falls 0.3 in 1 from x 58 (SHELVE).
+    shoreMud: { x: [57.5, 64], y: -0.8, spread: 1.4, units: Array.from({ length: 26 }, (_, i) => 57.6 + i * 0.25).map((x, i) => ({ x, y: 0.05 - Math.max(0, x - 58) * 0.3 - ((i * 3) % 4) * 0.1, item: i % 3 ? ('seed' as const) : ('worm' as const) })) },
     // Clusters at the foot of the rocks, clear of the wrack line so they can be seen.
     mussels: { x: [42, 51], y: 1.5, units: [[42.6, 0.3], [43.2, 0.7], [43.8, 0.3], [46.4, 0.3], [47, 0.7], [47.6, 0.35], [48.2, 0.75], [50.4, 0.3], [51, 0.25], [50.8, 0.7]].map(([x, y]) => ({ x, y })) },
     sandCritters: { x: [46, 64], y: 0 },

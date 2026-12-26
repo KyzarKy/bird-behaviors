@@ -779,8 +779,7 @@ export abstract class SwimmingBird extends FeedingBird {
   }
 
   /**
-   * Standing in the shallows, if there is room there, `times` over: the bill down to the bottom and into it, digging, then a pull or two until
-   * what it has hold of comes loose, and it lifts its head and swallows it.
+   * Standing in the shallows, if there is room there, `times` over: a place to stand, and there the bill goes to work (workBottom).
    */
   protected *digInShallows(times: number): Script {
     const spot = (this.digSpot = this.freeDigSpot());
@@ -794,29 +793,7 @@ export abstract class SwimmingBird extends FeedingBird {
       yield* this.wadeTo(x);
       // Out from the shore, where the plants grow.
       p.facing = 1;
-      if (this.treads) yield* this.tread(this.treads, 1.6);
-      yield* this.poseTo({ pitch: this.restingPose().pitch - 0.35, crouch: 0.3, neckExt: this.neckStretch }, 0.3);
-      yield* this.reachDown({ neck: -1.3, head: -1.4 }, 0.35, undefined, 0.3);
-      const down = { neck: p.neck, head: p.head };
-      const jabs = Math.ceil(rand(4, 7));
-      for (let j = 0; j < jabs; j++) {
-        const bill = this.billTip();
-        for (let k = 0; k < 3; k++) this.stirMud(bill.x, bill.y + 0.3);
-        yield* this.poseTo({ neck: down.neck + 0.16, head: down.head + 0.3 }, 0.12);
-        yield* this.poseTo(down, 0.1);
-        yield* this.wait(rand(0.02, 0.1));
-      }
-      // A grip on it, and it gives a little at each pull.
-      yield* this.wait(0.05);
-      if (this.atFood()) this.take(1.3);
-      const { pitch } = p;
-      for (const pull of [0.1, 0.18]) {
-        yield* this.poseTo({ pitch: pitch + pull, neck: down.neck + pull * 0.6 }, 0.22);
-        yield* this.wait(0.1);
-      }
-      yield* this.poseTo({ ...this.restingPose() }, 0.3);
-      yield* this.swallowCatch();
-      yield* this.relax(0.2);
+      yield* this.workBottom();
     }
     // Down on the water again.
     if (this.pos.x > from) {
@@ -827,8 +804,99 @@ export abstract class SwimmingBird extends FeedingBird {
     }
     this.floats = this.ecology.swims;
     // Out of the way of the next one.
-    if (this.flock?.on) yield* this.moveOnGround(this.afloat ? from + this.size * rand(0.6, 1.2) : this.world.clampLand(from - this.size * rand(0.6, 1.2)), 1.5);
+    if (this.flock?.on) {
+      const aside = (far: number) => (this.afloat ? from + this.size * rand(0.6, far) : this.world.clampLand(from - this.size * rand(0.6, far)));
+      let x = aside(1.2);
+      for (let k = 0; k < 12 && !this.clearOf({ x, y: 0 }, MIN_GAP); k++) x = aside(1.4 + k * 0.2);
+      yield* this.moveOnGround(x, 1.5);
+    }
     this.digSpot = null;
+  }
+
+  /**
+   * What it does where it stands in the shallows: the bill down to the bottom and into it, digging, then a pull or two until
+   * what it has hold of comes loose, and it lifts its head and swallows it.
+   */
+  protected *workBottom(): Script {
+    const p = this.pose;
+    if (this.treads) yield* this.tread(this.treads, 1.6);
+    yield* this.poseTo({ pitch: this.restingPose().pitch - 0.35, crouch: 0.3, neckExt: this.neckStretch }, 0.3);
+    yield* this.reachDown({ neck: -1.3, head: -1.4 }, 0.35, undefined, 0.3);
+    const down = { neck: p.neck, head: p.head };
+    const jabs = Math.ceil(rand(4, 7));
+    for (let j = 0; j < jabs; j++) {
+      const bill = this.billTip();
+      for (let k = 0; k < 3; k++) this.stirMud(bill.x, bill.y + 0.3);
+      yield* this.poseTo({ neck: down.neck + 0.16, head: down.head + 0.3 }, 0.12);
+      yield* this.poseTo(down, 0.1);
+      yield* this.wait(rand(0.02, 0.1));
+    }
+    // A grip on it, and it gives a little at each pull.
+    yield* this.wait(0.05);
+    if (this.atFood()) this.take(1.3);
+    const { pitch } = p;
+    for (const pull of [0.1, 0.18]) {
+      yield* this.poseTo({ pitch: pitch + pull, neck: down.neck + pull * 0.6 }, 0.22);
+      yield* this.wait(0.1);
+    }
+    yield* this.poseTo({ ...this.restingPose() }, 0.3);
+    yield* this.swallowCatch();
+    yield* this.relax(0.2);
+  }
+
+  /** The neck angle that brings the bill tip down to `level(x)` in the pose it is in, or as near as the neck reaches. */
+  protected neckTo(level: (x: number) => number): number {
+    const p = this.pose;
+    const { neck } = p;
+    let [lo, hi] = [-1.5, 1.2];
+    for (let i = 0; i < 12; i++) {
+      p.neck = (lo + hi) / 2;
+      const bill = this.billTip();
+      if (bill.y > level(bill.x)) hi = p.neck;
+      else lo = p.neck;
+    }
+    p.neck = neck;
+    return hi;
+  }
+
+  /**
+   * Dabbling: for `secs` along `path` (its place, and depth, after t seconds), wading or afloat, held as `hold`, the bill in the water all the
+   * while and nibbling to strain it: just under the surface, or with `mud` on the bottom, stirring it up. `sweep` is
+   * how far the head swings to either side, in radians.
+   */
+  protected *strainAlong(path: (t: number) => { x: number; depth?: number }, secs: number, hold: Partial<NumericPose>, { mud = false, sweep = 0 } = {}): Script {
+    const p = this.pose;
+    const level = (x: number) => (mud ? this.world.floorY(x) : -0.12);
+    const saved = { ...p };
+    const first = path(0.05).x - path(0).x;
+    if (Math.abs(first) > 1e-4) p.facing = first > 0 ? 1 : -1;
+    Object.assign(p, hold);
+    const neck = this.neckTo(level);
+    Object.assign(p, saved, { facing: p.facing });
+    yield* this.poseTo({ ...hold, neck }, 0.3);
+    for (let t = 0, gone = 0, puffs = 0, bites = 0; t < secs; ) {
+      t = Math.min(secs, t + (yield));
+      const { x, depth = this.depth } = path(t);
+      const dx = x - this.pos.x;
+      gone += Math.hypot(dx, depth - this.depth);
+      if (Math.abs(dx) > 1e-4) p.facing = dx > 0 ? 1 : -1;
+      this.pos = { x, y: this.restY(x) };
+      this.depth = this.depthTo = depth;
+      p.stride = Math.sin((gone * TAU) / this.size);
+      p.beakOpen = 0.12 - 0.12 * Math.cos(t * 4 * TAU);
+      // From one side to the other and back in 1.6 s; no source gives a rate.
+      p.headTurn = sweep * Math.sin((t * TAU) / 1.6);
+      p.neck = this.neckTo(level);
+      const bill = this.billTip();
+      if (mud && t > puffs * 0.12) puffs++, this.stirMud(bill.x, bill.y + 0.3);
+      if (t > (bites + 1) * 1.2 && this.atFood()) {
+        // Swallowed as it goes.
+        bites++;
+        this.take();
+        this.hold(null);
+      }
+    }
+    p.stride = p.beakOpen = 0;
   }
 
   /** Under water, on along the bottom for `secs` with the bill in the mud, opening and shutting it to strain out what is in it, kicking. */

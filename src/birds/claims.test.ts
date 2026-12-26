@@ -5442,7 +5442,7 @@ describe('Dabbling ducks', () => {
       });
     }
 
-  for (const species of ['Mallard', 'Northern Pintail', 'Green-winged Teal'])
+  for (const species of ['Mallard', 'Northern Pintail'])
     for (const seed of SEEDS)
       it(`${species} forage, seed ${seed}: stern in the air, head and neck under, feet paddling, food from the bottom`, () => {
         const { rows, takes } = traceBehavior(species, 'beach', 'forage', seed);
@@ -5535,10 +5535,11 @@ describe('Dabbling ducks', () => {
         // Back on the water, all but a wigeon flock bound for the grass.
         const down = birds.map((b) => b.rows[b.rows.length - 1].state);
         if (species === 'American Wigeon') expect(new Set(down).size, 'down together').toBe(1);
-        else expect(down.every((d) => d === 'afloat'), 'down on the water').toBe(true);
+        // A teal flock bound for the muddy edge has one end of its row there, one bird at most on the sand.
+        else expect(down.filter((d) => d !== 'afloat').length, 'not down on the water').toBeLessThanOrEqual(species === 'Green-winged Teal' ? 1 : 0);
       });
 
-  for (const species of ['Mallard', 'Northern Pintail', 'Green-winged Teal'])
+  for (const species of ['Mallard', 'Green-winged Teal'])
     for (const seed of SEEDS)
       it(`${species} courtGroup, seed ${seed}: the drakes swim round the hens and display toward them; the hens swim with the neck low`, () => {
         const { birds, size } = traceBehavior(species, 'beach', 'courtGroup', seed);
@@ -5555,10 +5556,17 @@ describe('Dabbling ducks', () => {
           if (past.some((r) => r.depth > lane + 0.1 * size && r.facing > 0)) front++;
           if (past.some((r) => r.depth < lane - 0.1 * size && r.facing < 0)) behind++;
           const up = rows.findIndex((r) => r.pitch > 0.85);
-          expect(Math.min(...rows.slice(up - 12, up).map((r) => r.bill[1])), 'dips the bill in the water first').toBeLessThan(0);
+          if (species === 'Mallard') expect(Math.min(...rows.slice(up - 12, up).map((r) => r.bill[1])), 'dips the bill in the water first').toBeLessThan(0);
           rows.forEach((r, at) => {
             if (!r.speech?.includes('whistle') || rows[at - 1].speech?.includes('whistle')) return;
-            expect(r.splash / size, 'spray off the bill').toBeGreaterThan(0.3);
+            if (species === 'Mallard') expect(r.splash / size, 'spray off the bill').toBeGreaterThan(0.3);
+            else {
+              // A teal: reared up, the head bent down in front, the bill shaken in the water as he whistles.
+              const shake = rows.slice(at, at + 14);
+              expect(Math.min(...shake.map((q) => q.pitch)), 'reared up').toBeGreaterThan(0.4);
+              expect(Math.max(...shake.map((q) => q.bill[1])), 'bill in the water').toBeLessThan(0);
+              expect(shake.filter((q, k) => k && k < 13 && (q.headTurn - shake[k - 1].headTurn) * (shake[k + 1].headTurn - q.headTurn) < 0).length, 'shaken to and fro').toBeGreaterThanOrEqual(4);
+            }
             const ahead = (all: BirdTrace[]) => Math.min(...all.map((b) => (b.rows[at].x - r.x) * r.facing).filter((d) => d > 0.2 * size));
             expect(ahead(hens) / size, 'a hen ahead of him, in body lengths').toBeLessThan(2);
             // On his own side of the hens, no drake as near as where the spray comes down.
@@ -5601,8 +5609,107 @@ describe('Dabbling ducks', () => {
         expect(close / n, 'share of the time some drake is passing close by a hen').toBeLessThan(0.3);
       });
 
+  it('a Northern Pintail reaches food on the bottom deeper than a Green-winged Teal can', () => {
+    const deepest = (species: string) => Math.min(...SEEDS.flatMap((seed) => traceBehavior(species, 'beach', 'forage', seed).rows.map((r) => r.bill[1])));
+    expect(deepest('Northern Pintail')).toBeLessThan(1.4 * deepest('Green-winged Teal'));
+  });
+
+  for (const seed of SEEDS) {
+    it(`Green-winged Teal forage, seed ${seed}: wades and swims at the muddy edge, bill down, sifting the mud; sometimes tips up`, () => {
+      const { rows, size, takes } = traceBehavior('Green-winged Teal', 'beach', 'forage', seed);
+      const sifting = rows.filter((r) => r.beakOpen > 0.02);
+      expect(sifting.filter((r) => r.mud > 0).length / sifting.length, 'mud stirred up').toBeGreaterThan(0.4);
+      for (const state of ['wading', 'afloat'] as const) expect(sifting.filter((r) => r.state === state).length / 30, `seconds ${state}`).toBeGreaterThan(3);
+      const { from } = HABITATS.beach.water!;
+      for (const r of sifting) {
+        expect(Math.abs(r.bill[1] - Math.min(0, (from - r.bill[0]) * 0.3)), 'bill on the bottom').toBeLessThan(0.3);
+        expect(-r.bill[1] / size, 'in very shallow water, body lengths').toBeLessThan(0.3);
+      }
+      const tipped = rows.filter((r) => r.pitch < -1).length;
+      expect(sifting.length, 'mostly sifting').toBeGreaterThan(3 * tipped);
+      expect(takes.length, 'mouthfuls').toBeGreaterThanOrEqual(6);
+    });
+
+    it(`American Wigeon, seed ${seed}: head and neck under for weed, nearly level; crops the grass ashore`, () => {
+      const { rows, takes } = traceBehavior('American Wigeon', 'beach', 'forage', seed);
+      expect(takes.length).toBe(3);
+      for (const take of takes) {
+        const r = rows.find((q) => q.t >= take.t - 0.05)!;
+        expect(r.bill[1], 'bill under').toBeLessThan(-0.5);
+        expect(r.pitch, 'not tail-up').toBeGreaterThan(-0.8);
+      }
+      const ashore = traceBehavior('American Wigeon', 'beach', 'graze', seed).rows.filter((r) => r.carry === 'grass');
+      expect(ashore.length, 'grass in the bill').toBeGreaterThan(0);
+      expect(ashore.every((r) => r.state === 'ground'), 'on land').toBe(true);
+    });
+
+    it(`Northern Shoveler forage, seed ${seed}: swims slowly forward, neck out, the bill skimming the water and swinging from side to side`, () => {
+      const { rows, size } = traceBehavior('Northern Shoveler', 'beach', 'forage', seed);
+      const skim = rows.filter((r) => r.beakOpen > 0.02);
+      expect(skim.length / 30, 'seconds').toBeGreaterThan(6);
+      for (const r of skim) {
+        expect(Math.abs(r.bill[1]), 'bill in the surface').toBeLessThan(0.3);
+        expect(r.pitch, 'level').toBeGreaterThan(-0.1);
+      }
+      expect(span(skim.map((r) => r.x)) / size, 'gets on').toBeGreaterThan(0.9);
+      const turns = skim.slice(1).filter((r, i) => r.facing !== skim[i].facing).length;
+      expect(turns, 'turns, few').toBeLessThanOrEqual(3);
+      const side = skim.filter((r) => r.headTurn).map((r) => r.headTurn > 0);
+      expect(side.filter((s, i) => i && s !== side[i - 1]).length, 'swings').toBeGreaterThan(5);
+    });
+
+    it(`Northern Shoveler circleTogether, seed ${seed}: round and round, head to tail, bills in the water, no two as one`, () => {
+      const { birds, size } = traceBehavior('Northern Shoveler', 'beach', 'circleTogether', seed);
+      const n = Math.min(...birds.map((b) => b.rows.length));
+      const on = Array.from({ length: n }, (_, k) => birds.map((b) => b.rows[k])).filter((now) => now.every((r) => r.beakOpen > 0));
+      expect(on.length / 30, 'seconds all at it').toBeGreaterThan(12);
+      const back = Math.min(...on.flat().map((r) => r.depth));
+      // One way round: those in the far lane all face one way, those in the near lane the other.
+      const ways = new Set(on.flat().filter((r) => r.depth > back * 0.02 || r.depth < back * 0.98).map((r) => (r.depth < back / 2 ? r.facing : -r.facing)));
+      expect(ways.size, 'one way round').toBe(1);
+      birds.forEach((_, i) => {
+        const facing = on.map((now) => now[i].facing);
+        expect(facing.filter((f, k) => k && f !== facing[k - 1]).length, 'half laps').toBeGreaterThanOrEqual(3);
+      });
+      for (const now of on) {
+        expect(Math.max(...now.map((r) => Math.abs(r.bill[1]))), 'bill in the water').toBeLessThan(0.3);
+        expect(nearest(now, size), `apart at ${now[0].t}`).toBeGreaterThan(MIN_GAP - 0.01);
+      }
+    });
+
+    it(`Northern Pintail courtGroup, seed ${seed}: several drakes crowd round one hen, whistling; when she flies, they go after her`, () => {
+      const { birds, size } = traceBehavior('Northern Pintail', 'beach', 'courtGroup', seed);
+      const drakes = birds.filter((b) => b.rows.some((r) => r.speech?.includes('whistle')));
+      expect(drakes.length).toBeGreaterThanOrEqual(3);
+      const off = (b: BirdTrace) => b.rows.findIndex((r, i) => i > 240 && r.state === 'air');
+      const flown = birds.filter((b) => !drakes.includes(b) && off(b) > 0);
+      expect(flown.length, 'one hen flies').toBe(1);
+      const [hen] = flown;
+      const before = off(hen) - 1;
+      for (const d of drakes) {
+        expect(Math.abs(d.rows[before].x - hen.rows[before].x) / size, 'close round her').toBeLessThan(1.6);
+        expect((hen.rows[before].x - d.rows[before].x) * d.rows[before].facing, 'facing her').toBeGreaterThan(0);
+        expect(off(d), 'after her').toBeGreaterThan(off(hen));
+        expect((off(d) - off(hen)) / 30, 'soon, seconds').toBeLessThan(3);
+        expect(d.rows[d.rows.length - 1].state).toBe('afloat');
+      }
+      const last = birds.map((b) => b.rows[b.rows.length - 1]);
+      expect(nearest(last, size), 'apart again on the water').toBeGreaterThan(MIN_GAP - 0.01);
+      // In the air they may cross, not travel on one spot.
+      for (const [i, a] of [hen, ...drakes].entries())
+        for (const b of [hen, ...drakes].slice(i + 1)) {
+          let run = 0;
+          a.rows.forEach((p, k) => {
+            const q = b.rows[k];
+            run = q && p.state === 'air' && q.state === 'air' && Math.hypot(p.x - q.x, p.y - q.y) < MIN_GAP * size ? run + 1 : 0;
+            expect(run / 30, `as one at ${p.t}`).toBeLessThan(0.8);
+          });
+        }
+    });
+  }
+
   // In flock mode, over ten turns of two minutes: birds tipping up keep off everyone else on the water.
-  for (const species of ['Mallard', 'Northern Pintail', 'Green-winged Teal'])
+  for (const species of ['Mallard', 'Northern Pintail'])
     it(`${species} tipping up in a flock: no two read as one`, () => {
       let [close, all] = [0, 0];
       for (let seed = 1; seed <= 10; seed++)

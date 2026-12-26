@@ -4,7 +4,7 @@ import { PLACES, type BehaviorTable, type DiveProfile, type Ecology, type Flight
 import { FRAME } from './Flock';
 import { recorder } from './record';
 import { DEEP, STAGE, type World } from './World';
-import { TAU, WAG_SECONDS, REAR_BOBS, offStage, clamp, rand, CARRIES_ON } from './bird/measures';
+import { TAU, MIN_GAP, WAG_SECONDS, REAR_BOBS, offStage, clamp, rand, CARRIES_ON } from './bird/measures';
 import { FlockingBird } from './bird/flocking';
 
 export { TAU, MIN_GAP, LANE, drawnFlapRate, clamp, edgeOn, rand, drawLength, wingReach, ON_WOOD } from './bird/measures';
@@ -315,7 +315,8 @@ export abstract class Bird extends FlockingBird {
     const high = !!this.box && this.box.y[0] > 0.05;
     let dest = this.findPerch(undefined, 'far') ?? (high ? null : this.groundSpot(this.mid + this.inward * 35, 8));
     // A flock out on the water has no ground in its room either: a place on the water, clear of the others (they all came down on one spot).
-    if (dest && this.flock?.on && !this.inBox(dest)) {
+    // The same for one that swims when the strip of shore in its room is full.
+    if (dest && this.flock?.on && (!this.inBox(dest) || (this.ecology.swims && !this.clearOf(dest, MIN_GAP)))) {
       for (let k = 0; k < 30 && (dest = this.waterSpot() ?? dest) && !this.clearOf(dest, 0.4 - k * 0.005); k++);
       this.claim = dest;
     }

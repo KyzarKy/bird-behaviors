@@ -147,7 +147,7 @@ const BACK: Partial<Record<FoodKind, Draw>> = {
     ctx.quadraticCurveTo(lo + 1, world.floorY(lo + 1) + 0.35, lo + 3, world.floorY(lo + 3) + 0.25);
     ctx.lineTo(hi - 3, world.floorY(hi - 3) + 0.25);
     ctx.quadraticCurveTo(hi - 1, world.floorY(hi - 1) + 0.3, hi, world.floorY(hi));
-    ctx.lineTo(hi, world.floorY(hi) - 0.9);
+    ctx.lineTo(hi - 3, world.floorY(hi - 3) - 0.9);
     ctx.lineTo(lo + 1, world.floorY(lo + 1) - 0.9);
     ctx.closePath();
     ctx.fill();
