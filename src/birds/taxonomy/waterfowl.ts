@@ -323,11 +323,12 @@ export abstract class Anatidae extends Anseriformes {
     yield* this.toWater();
     const his = this.variant === 'adult';
     const far = (b: Bird) => Math.abs(b.pos.x - this.pos.x) + (b.variant === 'female' === his ? 0 : 1000);
+    const [lo, hi] = [range[0] + room * this.size, range[1] - room * this.size];
     if (this.flock) {
       const mate = this.flock.birds.filter((b) => b !== this && b.current === null && b.afloat).sort((a, b) => far(a) - far(b))[0] as this | undefined;
       if (!mate) return yield* this.lookAround(1);
       const [drake, hen] = his ? [this, mate] : [mate, this];
-      const free = clamp(hen.pos.x, range[0] + room * this.size, range[1] - room * this.size);
+      const free = clamp(hen.pos.x, lo, hi);
       const x = free === hen.pos.x ? free : hen.clearWater(free);
       const shows = display(drake, x, undefined, () => Math.abs(hen.pos.x - x) < 0.5);
       this.enlist(mate, his ? mate.watch(this, x) : shows);
@@ -335,7 +336,7 @@ export abstract class Anatidae extends Anseriformes {
     }
     // Alone, the other swims in from the edge of the scene, and off again when it is over.
     const beside = near * this.size;
-    const hers = his ? clamp(this.pos.x + beside, at, range[1]) : Math.min(this.pos.x, range[1] - beside);
+    const hers = his ? clamp(this.pos.x + beside, at, hi) : clamp(this.pos.x, lo, Math.min(hi, range[1] - beside));
     const [mate] = this.joinedBy(1, (b) => (his ? b.swimAcross(hers, 0, 3.6) : display(b, hers, 3.6)), { variants: [his ? 'female' : 'adult'], swim: true });
     if (his) yield* display(this, hers, 2.4, () => Math.abs(mate.pos.x - hers) < 0.1);
     else {

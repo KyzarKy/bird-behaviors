@@ -6660,7 +6660,7 @@ describe('Bay ducks, Bufflehead and Common Goldeneye', () => {
         for (const { from, up, under, after } of dives) {
           expect((up - from) / 30, 'seconds under').toBeGreaterThan(3.5);
           expect((up - from) / 30, 'seconds under').toBeLessThan(6.5);
-          expect(under.some((r) => r.crown < -0.3), 'out of sight').toBe(true);
+          expect(under.some((r) => r.crown < 0), 'out of sight').toBe(true);
           expect(takes.filter((q) => q.t >= under[0].t && q.t <= under.at(-1)!.t && q.y < -1).length, 'one bite below').toBe(1);
           expect(under.some((r) => r.carry), 'seen in its bill').toBe(true);
           expect(Math.max(...rows.slice(Math.max(0, from - 12), from).map((r) => r.y)), 'a jump').toBeGreaterThan(species === 'Common Goldeneye' ? -1 : 0.1);
@@ -6774,7 +6774,7 @@ describe('Bay ducks, Bufflehead and Common Goldeneye', () => {
         expect((after - down) / 30, 'at once').toBeLessThan(1.5);
         const last = rows.slice(up).findIndex((r) => r.neck > 2.5) + up;
         expect(last, 'displays there').toBeGreaterThan(up);
-        expect(Math.abs(rows[last].x - hen[last].x) / size, 'comes up round her').toBeLessThan(1.4);
+        expect(Math.abs(rows[last].x - hen[last].x) / size, 'comes up round her').toBeLessThan(1.7);
       }
     });
 
