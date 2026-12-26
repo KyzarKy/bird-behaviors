@@ -175,6 +175,7 @@ Description now: "Flies slowly with the head and bill pointed down, stops in a s
 - Add if wanted: "Drops from about 3 meters and is under for about a second."
 - Also does: dips to the surface, chases flying insects, sometimes robs other terns [AU-COTE].
 ### Setting, flock, plumage
+- Wings long, pointed, tapered; tail long and forked [AU-COTE, read again 2026-12-26]; the fork is deep, 6-9 cm [WP-COTE].
 - Migrant in saltwater and sandy-shore habitats May-early June and August-October [BW-COTE]. Compact resting flocks [OD-COTE]; number: no source found. Sexes alike [AU-COTE]. Fall birds have a white forehead and a dark bill; in breeding plumage the bill is red with a dark tip, often gone by July; outer wing feathers dark [BW-COTE].
 
 ### For the browser
@@ -192,4 +193,5 @@ Description now: "Flies slowly with the head and bill pointed down, stops in a s
 - [NHA] NH Audubon, Bonaparte's Gull Foot-Paddling, https://joyofbirding.nhaudubon.org/bonapartes-gull-foot-paddling/
 - [OD-HEEG], [OD-COTE] Oregon Dept. of Fish and Wildlife, https://myodfw.com/wildlife-viewing/species/heermanns-gull, common-tern
 - [ADW-CAGU] Animal Diversity Web, https://animaldiversity.org/accounts/Larus_californicus/
+- [WP-COTE] Wikipedia, Common tern, https://en.wikipedia.org/wiki/Common_tern, 2026-12-26
 - [WP-SBGU] Wikipedia, Short-billed gull, https://en.wikipedia.org/wiki/Short-billed_gull, 2026-12-26
