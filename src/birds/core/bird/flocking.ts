@@ -1,4 +1,4 @@
-import type { FoodKind } from '../food';
+import { FOODS, type FoodKind, type FoodSite } from '../food';
 import type { PerchKind, Script, Variant, Vec } from '../traits';
 import { Flock, FRAME } from '../Flock';
 import { STAGE, type World } from '../World';
@@ -188,7 +188,8 @@ export abstract class FlockingBird extends HuntingBird {
     const ahead = clamp((Math.abs(b - a) - g * n) / 5, size * 0.5, size * landing);
     const order = [...f.birds].sort((p, q) => p.pos.x * dir - q.pos.x * dir);
     const home = start + dir * g * order.indexOf(this.me);
-    if (!leaps) this.depthTo = (order.indexOf(this.me) % 3) * size * 0.3;
+    // Seed lies three rows deep; worms and the wrack line don't, for a flock that leaps.
+    if (!leaps || this.seedPatch) this.depthTo = (order.indexOf(this.me) % 3) * size * 0.3;
     // Walking, each bird goes on to its own place in the row at the far end.
     const stop = (end - dir * (ahead + g * (n - order.indexOf(this.me)))) * dir;
     const done = () => (leaps ? Math.max(...spots()) + ahead > end * dir : this.pos.x * dir > stop - 0.5);
@@ -198,6 +199,7 @@ export abstract class FlockingBird extends HuntingBird {
     if (this.meal) this.feedOn(this.meal.kind);
     // Flown to (a hop if it is near), not walked: walking, the crowd would stop it short, on top of another.
     if (Math.abs(home - this.pos.x) > 0.5 || !this.onGround) yield* this.flyOver({ x: home, y: this.restY(home) }, { ease: true });
+    yield* this.stepToDepth();
     const finds = f.station(this.me).rank === 0;
     const spots = () => f.birds.filter((o) => o.onGround || (o.claim && o.claim.y === 0)).map((o) => (o.claim && !o.onGround ? o.claim.x : o.pos.x) * dir);
     // Feeds, then each turn leaps or walks on, and feeds again where it is.
@@ -1122,5 +1124,32 @@ export abstract class FlockingBird extends HuntingBird {
       })();
     });
     for (const until = this.world.time + 7; this.world.time < until && !this.party.every(offStage); ) yield* meanwhile();
+  }
+
+  /** The patch of seed on the ground this bird is feeding from, if it is: the whole of it, not just the part in the flock's room. */
+  protected get seedPatch(): FoodSite | null {
+    const site = this.meal && FOODS[this.meal.kind].item === 'seed' ? this.world.site(this.meal.kind) : null;
+    return site?.units && site.y === 0 ? site : null;
+  }
+
+  /**
+   * Spreads `birds` of the flock over the whole of a patch of seed on the ground, in three rows (see depth), each to a
+   * stretch of its own, clear of the next bird in its row; foodSpot then keeps it there. Everyone's place is worked out
+   * at once, before any sets off, so every bird must start it in the same step.
+   */
+  protected *spreadOver(kind: FoodKind, birds: Bird[]): Script {
+    const site = this.world.site(kind);
+    if (!site) return;
+    const size = Math.max(...birds.map((b) => b.size));
+    const place = [...birds].sort((a, b) => a.pos.x - b.pos.x).indexOf(this.me);
+    const step = (site.x[1] - site.x[0]) / birds.length;
+    // Every bird's room has moved before any sets off, and with it the seed it can reach.
+    yield* this.wait(0.05 + this.stagger);
+    this.feedOn(kind);
+    const x = site.x[0] + step * (place + 0.5);
+    this.stretch = { x, reach: clamp((3 * step - MIN_GAP * size) / 2, 0.3, size * 0.5) };
+    this.depthTo = (place % 3) * size * 0.3;
+    yield* this.travelTo({ x, y: 0 });
+    yield* this.stepToDepth();
   }
 }

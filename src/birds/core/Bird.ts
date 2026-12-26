@@ -171,6 +171,7 @@ export abstract class Bird extends FlockingBird {
     this.aim = null;
     this.walkingTo = null;
     this.depthTo = 0;
+    this.stretch = null;
     const spec = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec;
     this.foods = spec ? foodsIn(spec, this.world.habitat.id) : [];
     // Feeding ends any peek, and none start until it is over. An animal of a kind the bird eats that
@@ -313,6 +314,13 @@ export abstract class Bird extends FlockingBird {
 
   /** The whole flock feeds at once, a perch or spot each, with a contact call as it starts. Listed by flocking families. */
   *feedTogether(): Script {
+    const seed = this.seedPatch;
+    if (this.flock && this.meal && seed) {
+      if (this.flock.birds[0] === this) this.flock.moveTo((seed.x[0] + seed.x[1]) / 2);
+      yield* this.spreadOver(this.meal.kind, this.flock.birds);
+      this.say(this.ecology.call, 1.2);
+      return yield* this.feedInFlock();
+    }
     yield* this.wait(this.stagger * 1.5);
     this.say(this.ecology.call, 1.2);
     // One left outside the flock's room joins the others first, even if it then finds nothing to eat there.

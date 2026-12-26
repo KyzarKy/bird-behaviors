@@ -2845,6 +2845,47 @@ const CLAIMS: Claim[] = [
       expect(rest.filter((b) => b.pecks.some((p) => p.x > brush.x[0] - 15 && p.x < brush.x[1])).length, 'near cover').toBeGreaterThanOrEqual(Math.ceil(rest.length * 0.6));
     },
   },
+  // Galliformes.scratch: it steps back onto a seed, and that seed is the one that goes (World.eat takes the nearest within 4 units).
+  ...(['yard', 'beach'] as const).flatMap((scene) => ['Chicken', 'California Quail'].map((species): Claim => ({
+    species, scene, behavior: 'forage',
+    claim: 'Steps back and picks at what it uncovered: every peck that takes a seed has the bill on that seed',
+    check({ takes, rows }) {
+      expect(takes.length, 'takes').toBe(3);
+      for (const k of takes) {
+        const i = rows.findIndex((r) => r.t >= k.t);
+        const kick = rows.slice(0, i).reverse().find((r) => Math.abs(r.kick) > 0.5)!;
+        expect(rows[i].facing, `at ${k.t} s it pecks the way it faced to scratch`).toBe(kick.facing);
+      }
+      const left = FOOD_SITES[scene].fallenSeed!.units!.map((u) => u.x);
+      for (const k of takes) {
+        const seed = left.reduce((p, q) => (Math.abs(q - k.x) < Math.abs(p - k.x) ? q : p));
+        expect(Math.abs(seed - k.x), `bill at ${k.x}, nearest seed left`).toBeLessThan(0.5);
+        left.splice(left.indexOf(seed), 1);
+      }
+    },
+  }))),
+  // A flock on fallen seed uses the whole patch (Bird.spreadOver).
+  ...([['California Quail', 'yard', 'coveyFeed'], ['Golden-crowned Sparrow', 'yard', 'feedTogether'], ['White-crowned Sparrow', 'beach', 'feedTogether']] as const).map(([species, scene, behavior]): Claim => ({
+    species, scene, behavior,
+    claim: 'The flock spreads over the whole patch of seed, in all three rows, and pecks nowhere else',
+    check({ birds, size }) {
+      const [a, b] = FOOD_SITES[scene].fallenSeed!.x;
+      const pecks = birds.flatMap((o) => o.pecks.map((p) => o.rows.find((r) => r.t >= p.t) ?? o.rows[o.rows.length - 1])).filter((r) => r.state === 'ground');
+      const on = pecks.filter((r) => r.bill[0] > a - 1 && r.bill[0] < b + 1);
+      expect(on.length / pecks.length, 'pecks on the patch').toBeGreaterThan(0.9);
+      for (const row of [0, 0.3, 0.6]) expect(pecks.filter((r) => Math.abs(r.depth / size - row) < 0.1).length / pecks.length, `pecks in the row ${row} deep`).toBeGreaterThan(0.2);
+      for (const third of [0, 1, 2]) expect(on.filter((r) => Math.min(2, Math.max(0, Math.floor((3 * (r.bill[0] - a)) / (b - a)))) === third).length / on.length, `pecks in third ${third}`).toBeGreaterThan(0.15);
+    },
+  })),
+  // Rolling over the lawn, the flock is on a part of the patch at a time, but still in all three rows (Bird.rollAcross).
+  ...['Red-winged Blackbird', 'Brewer’s Blackbird'].map((species): Claim => ({
+    species, scene: 'yard', behavior: 'rollFeed',
+    claim: 'The flock pecks in all three rows of the seed on the lawn',
+    check({ birds, size }) {
+      const pecks = birds.flatMap((o) => o.pecks.map((p) => o.rows.find((r) => r.t >= p.t) ?? o.rows[o.rows.length - 1])).filter((r) => r.state === 'ground');
+      for (const row of [0, 0.3, 0.6]) expect(pecks.filter((r) => Math.abs(r.depth / size - row) < 0.1).length / pecks.length, `pecks in the row ${row} deep`).toBeGreaterThan(0.15);
+    },
+  })),
   {
     species: 'California Quail', scene: 'yard', behavior: 'coveyFlush',
     claim: 'The whole covey bursts up at once on whirring wings and scatters to cover',
@@ -3909,6 +3950,30 @@ describe('Double-crested Cormorant: drying after fishing, over several runs', ()
 });
 
 describe('claim checks', () => {
+  for (const seed of [1, 2, 3])
+    it(`Chicken (yard) feedTogether, seed ${seed}: run after run, the flock works the seed patch and the leaves under the fence in turn, the seed in all three rows`, () => {
+      withRandom(seededRandom(seed), () => {
+        const bird = new (SPECIES.find((c) => c.taxon.common === 'Chicken')!)(new World(HABITATS.yard), true, 'adult');
+        const flock = new Flock(bird);
+        flock.grow();
+        bird.update(1 / 60);
+        const at: string[] = [];
+        for (let run = 0; run < 4; run++) {
+          const { traces } = runTraced(bird, 'feedTogether', { flock });
+          const takes = traces.flatMap((t) => t.takes);
+          // Whichever is nearer where the flock starts comes first.
+          const kind = takes[0].x < 58 ? 'fallenSeed' : 'litterBugs';
+          const [a, b] = FOOD_SITES.yard[kind]!.x;
+          at.push(kind);
+          expect(traces.filter((t) => t.takes.length).length, `${kind}: birds that find something`).toBeGreaterThanOrEqual(flock.birds.length - 1);
+          expect(takes.filter((k) => k.x > a - 1 && k.x < b + 1).length / takes.length, `${kind}: takes on the patch`).toBeGreaterThan(0.9);
+          const deep = new Set(traces.map((t) => Math.round((t.rows[t.rows.length - 1].depth / bird.size) * 10)));
+          if (kind === 'fallenSeed') expect([...deep].sort(), 'rows').toEqual([0, 3, 6]);
+        }
+        expect(at.every((k, i) => !i || k !== at[i - 1]), at.join()).toBe(true);
+      });
+    });
+
   for (const c of CLAIMS)
     for (const seed of SEEDS)
       it(`${c.species} (${c.scene}) ${c.behavior}, seed ${seed}: ${c.claim}`, () => {

@@ -115,6 +115,9 @@ export abstract class BirdBody {
   /** The depth it is making for: it gets there flying or walking, never standing. */
   protected depthTo = 0;
 
+  /** Where it stands while its flock feeds spread over a patch (see spreadOver): x of the middle of its own stretch, and how far to either side. */
+  protected stretch: { x: number; reach: number } | null = null;
+
   /** The rim of an opening the bird has gone into, such as a hollow tree's broken top: drawn only above it. Null outside. */
   rim: Vec | null = null;
 

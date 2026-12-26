@@ -208,7 +208,8 @@ export abstract class FeedingBird extends PerchingBird {
    * `rest` is the pose it comes back up to after each peck: a grazing goose's head stays low.
    */
   protected *peck(times = 1, depth = 1, eat = true, jab = false, rest: Pick<NumericPose, 'pitch' | 'neck' | 'head' | 'crouch'> = this.restingPose()): Script {
-    this.turnToFood(() => this.billTip().x);
+    // Where the bill will come down, not where the raised head has it: at the edge of a patch those can be either side of the edge.
+    this.turnToFood(() => (this.onGround && !jab ? this.pos.x + this.pose.facing * this.groundReach : this.billTip().x));
     // Down to the food, or the ground, or what it holds in its feet: a long-legged bird reaches further.
     const head = jab || !eat ? null : this.seedHeadInReach();
     if (head) this.pose.facing = head.facing;
@@ -285,10 +286,12 @@ export abstract class FeedingBird extends PerchingBird {
   protected turnToFood(billX: () => number) {
     const site = this.meal?.site;
     const off = (x: number) => (site ? Math.max(0, site.x[0] - x, x - site.x[1]) : 0);
-    if (!this.faceLead() && site && !this.pose.carry && this.pose.rotation === 0 && off(billX()) > 0) {
-      this.pose.facing = this.pose.facing === 1 ? -1 : 1;
-      if (off(billX()) > 0) this.pose.facing = this.pose.facing === 1 ? -1 : 1;
-    }
+    if (this.faceLead() || !site || this.pose.carry || this.pose.rotation !== 0) return;
+    // Whichever way brings the bill nearer the food: just short of it one way is better than well off it the other.
+    const miss = off(billX());
+    if (!miss) return;
+    this.pose.facing = this.pose.facing === 1 ? -1 : 1;
+    if (off(billX()) >= miss) this.pose.facing = this.pose.facing === 1 ? -1 : 1;
   }
 
   /**
@@ -784,8 +787,12 @@ export abstract class FeedingBird extends PerchingBird {
     const ok = (b: number) => Math.abs(b - this.pos.x) >= gap && bodyFor(b) >= lo && bodyFor(b) <= hi;
     const pieces = site.units?.filter((u) => Math.abs(u.y - this.restY(u.x)) < 1.5).map((u) => u.x);
     let options: number[];
-    if (pieces?.length) options = pieces.filter(ok);
-    else {
+    if (pieces?.length) {
+      // Not back to a piece it took itself, unless it has had every other: the bill would come down on nothing, and the piece beside it go.
+      const had = this.world.food.find((f) => f.kind === this.meal!.kind)?.units.filter((u) => u.gone && u.by === this.me).map((u) => u.x) ?? [];
+      options = pieces.filter((x) => ok(x) && !had.includes(x));
+      if (!options.length) options = pieces.filter(ok);
+    } else {
       // Sample the stretch of food; the reachable part of it is at most two intervals.
       options = [];
       for (let i = 0; i <= 24; i++) {
@@ -804,6 +811,12 @@ export abstract class FeedingBird extends PerchingBird {
       // Standing there already: it turns to the food, as walking up to it would have.
       if (Math.abs(x - this.pos.x) <= 0.05 && Math.abs(mid - x) > 0.3) this.pose.facing = mid > x ? 1 : -1;
       return at(x);
+    }
+    const own = this.stretch;
+    if (own && options.length) {
+      const away = (b: number) => Math.abs(bodyFor(b) - own.x);
+      const least = Math.min(...options.map(away));
+      options = options.filter((b) => away(b) <= Math.max(own.reach, least));
     }
     const near = options.filter((b) => Math.abs(b - this.pos.x) <= range + off);
     const far = min ? near.filter((b) => Math.abs(b - this.pos.x) >= min + off) : near;

@@ -405,15 +405,76 @@ function units(ctx: Ctx, f: FoodPatch, draw: (r: number) => void) {
   }
 }
 
-/** Seed on the ground, in three rows as deep as a flock feeds on it (Bird.depth). A seed taken goes only from the row nearest the bird, so a feeding flock always has seed under it. */
-function seedRows(ctx: Ctx, f: FoodPatch) {
-  f.units.forEach((u) => SEED_ROWS.forEach(({ x, depth }) => {
+/**
+ * Grass and weed seed on the ground, caught in dead leaves and broken stems, thicker here and thinner there
+ * (research/birds/seeds.md). The seeds birds take lie in three rows as deep as a flock feeds (SEED_ROWS, Bird.depth),
+ * and one taken goes only from the row nearest the bird. The rest are scattered over the whole patch, as many at one end
+ * as at the other, and stay, so a feeding flock always has seed under it.
+ */
+function seedRows(ctx: Ctx, f: FoodPatch, world: World) {
+  const sand = world.habitat.ground === 'sand';
+  const colors = seedColors(sand);
+  const [a, b] = f.site.x;
+  still(ctx, `${f.kind} ${world.habitat.id}`, { x: [a - 2, b + 3], y: [STAGE.bottom, 4] }, (c) => seedLitter(c, f, sand));
+  f.units.forEach((u, n) => SEED_ROWS.forEach(({ x, depth }, row) => {
     if (u.gone && Math.abs(depth - Math.min(u.depth ?? 0, 3.8)) < 0.95) return;
-    ctx.save();
-    ctx.translate(u.x + x, u.y - depth);
-    oval(ctx, '#6b5536', 0.16, 0.1);
-    ctx.restore();
+    // Ragged, not ruled: a flock's depth goes by its size, so its birds don't stand exactly on the rows. The goose on the
+    // beach does work along the middle one (White-fronted Goose forage), and the back one lies at the edge of the ground.
+    const ragged = row === 0 ? 0 : sand && row === 1 ? 0.45 : 1.7;
+    const y = u.y - depth + (spread(n * 3 + row, 0.5698) - 0.5) * ragged;
+    oval(ctx, colors[Math.floor(spread(n * 3 + row + 1, 0.618) * colors.length)], 0.16, 0.1, u.x + x, y);
   }));
+}
+
+const seedColors = (sand: boolean) => (sand ? ['#6b5536', '#4a3822'] : ['#4a3822', '#e0c98f', '#6b5536']);
+/** 0..1, scattered but the same every time. */
+const spread = (i: number, step: number) => (i * step) % 1;
+
+/** What never changes in a patch of seed: the dead grass, the leaves and broken stems, and the seed no bird takes. */
+function seedLitter(ctx: Ctx, f: FoodPatch, sand: boolean) {
+  const colors = seedColors(sand);
+  // Dead grass gone to seed, bent over the patch it dropped. The beach has its dune grass.
+  if (!sand && f.kind === 'fallenSeed')
+    for (const [tuft, n] of [[34.6, 4], [38.9, 3], [41.6, 5]])
+      for (let i = 0; i < n; i++) {
+        const lean = (i - (n - 1) / 2) * 0.55 + 0.35;
+        const h = 1.5 + 1.1 * spread(i + tuft, 0.7549);
+        const x = tuft + i * 0.12;
+        ctx.strokeStyle = '#a8925a';
+        ctx.lineWidth = 0.08;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.quadraticCurveTo(x + lean * 0.2, h * 0.8, x + lean, h);
+        ctx.stroke();
+        // The seed head: a loose spike along the end of the stem.
+        for (let k = 0; k < 5; k++) oval(ctx, k % 2 ? '#c9b071' : '#a3854a', 0.09, 0.13, x + lean * (1 - k * 0.09) + (k % 2 ? 0.08 : -0.08), h + 0.1 - k * 0.14);
+      }
+
+  /** `n` pieces to a unit of the patch's width, in gentle drifts, thinning out at the edges. */
+  const scatter = (n: number, from: number, draw: (i: number, x: number, y: number) => void) => {
+    const [a, b] = f.site.x;
+    for (let i = from; i < from + n * (b - a); i++) {
+      const x = a + (b - a) * spread(i, 0.7549);
+      const y = 0.12 - 4.9 * spread(i, 0.5698);
+      const drift = 0.62 + 0.2 * Math.sin(x * 1.13 + y * 0.8) + 0.18 * Math.sin(x * 0.47 - y * 1.3);
+      const edge = Math.min(1, (x - a + 0.4) / 1.5, (b - x + 0.4) / 1.5, (y + 5) / 1.2);
+      if (spread(i, 0.4142) < drift * edge) draw(i, x, y);
+    }
+  };
+  scatter(8, 1, (i, x, y) => {
+    const turn = spread(i, 0.382) * Math.PI;
+    if (sand || i % 2) {
+      ctx.strokeStyle = sand ? '#a8935f' : '#c2a868';
+      ctx.lineWidth = 0.07;
+      line(ctx, x, y, x + Math.cos(turn) * 0.6, Math.min(0.15, y + Math.sin(turn) * 0.18));
+    } else {
+      ctx.fillStyle = ['#a8763e', '#8c5a2b', '#c08a4a'][Math.floor(spread(i, 0.618) * 3)];
+      ctx.beginPath();
+      ctx.ellipse(x, y, 0.3 + 0.14 * spread(i, 0.236), 0.12, (turn - Math.PI / 2) * 0.4, 0, TAU);
+      ctx.fill();
+    }
+  });
+  scatter(8, 1000, (i, x, y) => oval(ctx, colors[Math.floor(spread(i, 0.618) * colors.length)], 0.1 + 0.05 * spread(i, 0.382), 0.08, x, y));
 }
 
 type PeekDraw = (ctx: Ctx, p: Peek, t: number, world: World) => void;
