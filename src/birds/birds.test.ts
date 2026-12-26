@@ -1774,6 +1774,23 @@ describe('water and land', () => {
   /** Whether `x` is dry ground: short of the water, and not under it. */
   const dry = (world: World, x: number) => !world.habitat.water || (x < world.habitat.water.from - 1 && world.floorY(x) >= -0.01);
 
+  it('a swimmer steps aside for a flockmate on the water, not up onto the shore', () =>
+    seeded(29, () => {
+      const f = new Flock(make(SPECIES.find((c) => c.taxon.common === 'Ring-necked Duck')!, 'beach'));
+      f.grow();
+      const [bird] = f.birds;
+      const { from } = bird.world.habitat.water!;
+      f.area = null;
+      for (const start of [from + 1, from + 20])
+        for (let i = 0; i < 50; i++) {
+          // Two in a row, so that one step aside is not enough.
+          f.birds.forEach((b, k) => (b.pos = { x: [start, from + 4, from + 1.5][k] ?? 90, y: 0 }));
+          const swim = (bird as unknown as { moveOnGround(x: number): Generator<void, void, number> }).moveOnGround(from + 4);
+          for (let s = swim.next(); !s.done; ) s = swim.next(1 / 30);
+          expect(bird.afloat, `from ${start}: at ${bird.pos.x.toFixed(1)}`).toBe(true);
+        }
+    }));
+
   it('splashes only on the water, starting from land or from the water, alone or as a flock', () =>
     seeded(31, () => {
       const wrong = new Set<string>();

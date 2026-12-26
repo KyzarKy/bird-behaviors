@@ -188,7 +188,9 @@ export abstract class PerchingBird extends FlyingBird {
     // Not right on top of a flockmate standing there (a crowd at the water's edge would read as one bird): a step
     // or two short, back the way it came. Not with `exact`, or on a stretch of its own (spreadOver): those are clear of the others' already.
     const mates = exact || this.stretch ? [] : (this.flock?.birds.filter((b) => b !== this.me && b.onGround) ?? []);
-    const back = x > this.pos.x ? -1 : x < this.pos.x ? 1 : this.inward;
+    // One swimming to a place on the water steps aside on the water, never up onto the shore.
+    const shore = this.world.habitat.water?.from ?? Infinity;
+    const back = this.afloat && x > shore && x - 2 * this.size <= shore ? 1 : x > this.pos.x ? -1 : x < this.pos.x ? 1 : this.inward;
     for (let k = 0; k < 4 && mates.some((b) => Math.abs(b.pos.x - x) < this.size * 0.2); k++) x = Math.min(this.inBoxX(x + back * rand(0.25, 0.5) * this.size), this.wadeMax());
     if (!this.onGround || gait === 'none') {
       yield* this.flyOver({ x, y: this.restY(x) });
