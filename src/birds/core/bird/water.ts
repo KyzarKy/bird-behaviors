@@ -612,7 +612,7 @@ export abstract class SwimmingBird extends FeedingBird {
     this.claim = { x: top, y: 0 };
     const { x, y } = this.pos;
     const [pitch, neck, head] = [p.pitch, p.neck, p.head];
-    if (Math.abs(top - x) > bill) p.facing = top > x ? 1 : -1;
+    if (Math.abs(top - x) > 0.3 * this.size) p.facing = top > x ? 1 : -1;
     const rise = Math.max(1.1, Math.abs(top - x) / 7);
     yield* this.tween(rise, (t) => {
       this.pos = { x: x + (top - x) * t, y: y * (1 - t) };

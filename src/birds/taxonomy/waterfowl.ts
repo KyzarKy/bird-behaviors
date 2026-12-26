@@ -168,8 +168,9 @@ export abstract class Anatidae extends Anseriformes {
     const start = this.world.time + 2.5;
     yield* this.toWater();
     if (!f) return yield* this.diveBout();
-    const m = this.mealRange() ?? this.world.swimRange()!;
-    const row = this.rowSpot(Math.min(m[1], Math.max(m[0], this.deepEnough)), m[1], 0.5);
+    const [lo, hi] = this.world.swimRange()!;
+    // Beside the deeper food as well as over it, for room; as far apart for a hen as for a drake.
+    const row = this.rowSpot(Math.max(lo, this.deepEnough - 0.5 * this.size, this.box?.x[0] ?? 0), Math.min(hi, this.box?.x[1] ?? hi), (0.5 * f.lead.size) / this.size);
     const first = f.birds.find((b) => f.station(b).rank === 0) ?? f.lead;
     yield* this.wait(Math.max(0, start - this.world.time) + Math.abs(this.pos.x - first.pos.x) * 0.06);
     if (this.sentry) {

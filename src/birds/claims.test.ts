@@ -6692,6 +6692,9 @@ describe('Bay ducks, Bufflehead, Common Goldeneye and scoters', () => {
         for (const { from, under } of dives) {
           expect(under.length / 30, 'seconds under').toBeGreaterThan(3.5);
           expect(under.every((r) => r.wings === 'open' && r.sweep > 0.4 && r.sweep < 0.8), 'wings half open').toBe(true);
+          // On the bottom: past the first and before the last part of a second. Near .4 of it in the shallows before it was held down.
+          const deep = under.slice(12, -9);
+          expect(deep.filter((r) => r.wingTip![1] > 0.2).length / deep.length, 'share of it with a wing out of the water').toBeLessThan(0.35);
           expect(span(under.map((r) => r.stride)), 'feet kicking').toBeGreaterThan(1.5);
           expect(takes.filter((q) => q.t >= under[0].t && q.t <= under.at(-1)!.t && q.y < -1).length, 'one bite below').toBe(1);
           if (species === 'Surf Scoter') expect(Math.max(...rows.slice(Math.max(0, from - 12), from).map((r) => r.y)), 'springs forward').toBeGreaterThan(0.2);
@@ -6700,14 +6703,39 @@ describe('Bay ducks, Bufflehead, Common Goldeneye and scoters', () => {
     for (const seed of SEEDS)
       it(`${species} diveTogether, seed ${seed}: most of the raft is under within seconds, and up again nearly together`, () => {
         const { birds } = traceBehavior(species, 'beach', 'diveTogether', seed);
-        const first = birds.map((b) => divesOf(b.rows)[0]).filter(Boolean);
-        expect(first.length / birds.length, 'share that dives').toBeGreaterThan(0.7);
+        const dives = birds.map((b) => divesOf(b.rows)).filter((d) => d.length);
+        expect(dives.length / birds.length, 'share that dives').toBeGreaterThan(0.7);
         const gone = Math.max(...birds[0].rows.map((_, i) => birds.filter((b) => b.rows[i]?.state === 'under').length));
         expect(gone / birds.length, 'share under at once').toBeGreaterThan(0.6);
-        expect(span(first.map((d) => d.from)) / 30, 'seconds from the first down to the last').toBeLessThan(5);
-        expect(span(first.map((d) => d.up)) / 30, 'seconds from the first up to the last').toBeLessThan(5);
+        for (const k of [0, 1, 2]) {
+          const wave = dives.map((d) => d[k]);
+          expect(wave.every(Boolean), 'all in every wave').toBe(true);
+          expect(span(wave.map((d) => d.from)) / 30, `wave ${k + 1}: seconds from the first down to the last`).toBeLessThan(5);
+          expect(span(wave.map((d) => d.up)) / 30, `wave ${k + 1}: seconds from the first up to the last`).toBeLessThan(5);
+          expect(wave.filter((d) => Math.min(...d.under.map((r) => r.y)) < -2.5).length / wave.length, `wave ${k + 1}: share well down`).toBeGreaterThan(0.6);
+        }
       });
+    it(`${species} diveTogether: comes up clear of the others`, () => {
+      let [ups, close] = [0, 0];
+      for (let seed = 1; seed <= 12; seed++) {
+        const { birds, size } = traceBehavior(species, 'beach', 'diveTogether', seed);
+        for (const b of birds)
+          for (const { up } of divesOf(b.rows)) {
+            const at = b.rows[up];
+            if (!at) continue;
+            ups++;
+            if (birds.some((o) => o !== b && o.rows[up]?.state === 'afloat' && Math.hypot(o.rows[up].x - at.x, o.rows[up].depth - at.depth) / size < MIN_GAP - 0.01)) close++;
+          }
+      }
+      expect(close / ups, 'share that comes up within MIN_GAP of another').toBeLessThan(0.15);
+    });
   }
+
+  for (const [species, keys] of [['Common Merganser', ['forage', 'snorkel']], ['Red-breasted Merganser', ['forage', 'snorkel']], ['Horned Grebe', ['forage']], ['Red-necked Grebe', ['forage']], ['Pied-billed Grebe', ['forage']]] as const)
+    for (const key of keys)
+      it(`${species} ${key}: swims to its food, never through the air`, () => {
+        for (const seed of SEEDS) expect(traceBehavior(species, 'beach', key, seed).rows.some((r) => r.state === 'air'), `seed ${seed}`).toBe(false);
+      });
 
   for (const species of ['Greater Scaup', 'Lesser Scaup', 'Ring-necked Duck', 'Surf Scoter', 'White-winged Scoter'])
     it(`${species}: some catches are swallowed below, some brought up`, () => {
