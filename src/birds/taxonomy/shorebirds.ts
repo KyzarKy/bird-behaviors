@@ -5,7 +5,7 @@
  */
 import { clamp, rand, type Bird } from '../core/Bird';
 import { WAVE } from '../core/World';
-import type { BehaviorTable, DiveProfile, Ecology, FlightProfile, Item, Look, Script, Taxon, Variants, Vec } from '../core/traits';
+import type { BehaviorTable, DiveProfile, Ecology, FlightProfile, Formation, Item, Look, Script, Taxon, Variants, Vec } from '../core/traits';
 import { Charadriiformes, Laridae, Larus } from './waterside';
 
 /** x where the water begins, or the end of the sand on a beach with no water. */
@@ -1532,6 +1532,9 @@ export class CaspianTern extends Hydroprogne {
 
 // ================================================================== Alcidae
 
+/** How a flock of auks that have to run to get up flies off together (Bird.travelInFormation): one behind another, with no signal and no calls. */
+const OFF_IN_TURN: Formation = { height: 4.5, signal: [{}, {}], wave: 0.08, silent: true };
+
 export abstract class Alcidae extends Charadriiformes {
   static override diving: Partial<DiveProfile> = { depth: 8, stroke: 'wings', surfacesClear: true, surfaceReach: 8 };
   static override taxon: Taxon = {
@@ -1620,11 +1623,11 @@ export abstract class Alcidae extends Charadriiformes {
     yield* this.relax();
   }
 
-  /** One that needs a run runs off with the rest, and round over the shore and back: out on the water the flock has nowhere else to go. */
+  protected formation = OFF_IN_TURN;
+
   override *flyTogether(): Script {
-    if (!this.runUp || !this.flock || !this.afloat) return yield* super.flyTogether();
-    yield* this.wait(this.stagger);
-    yield* this.offAndBack(this.runUp, { pitch: 0.2 }, { height: 0.6 });
+    if (!this.runUp || !this.flock?.away) return yield* super.flyTogether();
+    yield* this.travelInFormation(['up', 'back'], this.formation);
   }
 
   /** Off the water toward x with a run of `runUp`, or half the way if that is less, then level and low most of the way there. */
@@ -1825,8 +1828,14 @@ export abstract class Cerorhinca extends Alcidae {
 
   // Takeoff "clumsy and laborious" (AU in research/birds/alcidae.md).
   protected override runUp = 9;
+  protected override formation: Formation = { ...OFF_IN_TURN, shapes: ['bunch', 'bunch'] };
 
   static override behaviors: BehaviorTable<Cerorhinca> = {
+    flyTogether: {
+      label: 'Fly off together',
+      cue: 'One after another they run along the surface to get up, and the flock flies off fast.',
+      leaves: true,
+    },
     fly: {
       label: 'Fly to a new spot',
       cue: 'Takeoff looks clumsy and laborious, with a run along the surface. Once up it is fast, low and direct over the water on small wings that beat very rapidly.',
@@ -1841,7 +1850,7 @@ export abstract class Cerorhinca extends Alcidae {
     raftTogether: {
       label: 'Raft together',
       needs: 'water',
-      cue: 'In winter, flocks may rest through the night on sheltered bays, and fly out to feed by day.',
+      cue: 'In winter, flocks may rest through the night on coastal bays, and fly out to feed by day.',
     },
   };
 
@@ -1990,8 +1999,15 @@ export abstract class Uria extends Alcidae {
   protected override dives = 2;
   // "Patters along the surface to rise" (BENT, ADW).
   protected override runUp = 11;
+  // Files (Loomis, in BENT).
+  protected override formation: Formation = { ...OFF_IN_TURN, shapes: ['line', 'line'] };
 
   static override behaviors: BehaviorTable<Uria> = {
+    flyTogether: {
+      label: 'Fly off together',
+      cue: 'One after another they patter along the surface to get up, and string out in a line low over the water.',
+      leaves: true,
+    },
     forage: {
       label: 'Dive for fish',
       cue: 'Opens its wings halfway as it goes under, then flies through the water after small fish. It stays down for many seconds and comes up some way off.',

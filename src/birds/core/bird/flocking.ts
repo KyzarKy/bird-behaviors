@@ -805,7 +805,7 @@ export abstract class FlockingBird extends HuntingBird {
    * Waiting to go with the flock: from the first pose of `signal` to the second and back, calling, faster and faster up
    * to the world time `go`, and at that pace on to `until`.
    */
-  protected *signalLeaving(signal: [Partial<NumericPose>, Partial<NumericPose>], go: number, until = go): Script {
+  protected *signalLeaving(signal: [Partial<NumericPose>, Partial<NumericPose>], go: number, until = go, silent = false): Script {
     const [up, sign] = signal;
     let next = this.world.time + rand(0, 1.2);
     for (;;) {
@@ -814,7 +814,7 @@ export abstract class FlockingBird extends HuntingBird {
       const times = Math.round(left / (0.26 + 0.18 * clamp(go - this.world.time, 0, 4)));
       if (left < 0.2) break;
       const beat = times < 2 ? left / 2 : 0.13 + 0.09 * clamp(go - this.world.time, 0, 4);
-      if (this.world.time >= next) {
+      if (!silent && this.world.time >= next) {
         this.say(this.ecology.call, 0.9);
         next += rand(1.2, 1.8);
       }
@@ -916,7 +916,7 @@ export abstract class FlockingBird extends HuntingBird {
       };
       if (first && signal && !this.airborne) {
         const left = this.world.time;
-        yield* this.signalLeaving(signal, left, left + k * 0.35);
+        yield* this.signalLeaving(signal, left, left + k * 0.35, silent);
         yield* this.runOff(lift, run(this.pos.x), { ...signal[0], pitch: 0.2, beakOpen: 0 });
       } else if (first && !this.airborne) {
         yield* this.wait(this.stagger * 0.7);

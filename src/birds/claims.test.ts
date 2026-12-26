@@ -4609,6 +4609,33 @@ describe('Cormorants and auks', () => {
           expect(together, `${name}: flights together`).toBeGreaterThan(0);
         });
     });
+    for (const species of ['Common Murre', 'Rhinoceros Auklet'])
+      it(`${species} flyTogether, seed ${seed}: one after another they run along the surface and lift off, ${species === 'Common Murre' ? 'string out in a line low over the water' : 'the flock flies off together'}, and they come back`, () => {
+        const { birds, size } = run(species, 'flyTogether', seed);
+        const up = birds.map((b) => b.rows.findIndex((r) => r.state === 'air'));
+        for (const [j, b] of birds.entries()) {
+          expect(b.rows.slice(up[j] - 4, up[j]).some((r) => r.patter === 1), 'runs up to the moment it lifts off').toBe(true);
+          expect(b.rows.at(-1)!.state, 'back on the water').toBe('afloat');
+        }
+        const order = [...up].sort((a, b) => a - b);
+        expect(Math.min(...order.slice(1).map((t, i) => t - order[i])), 'one after another, frames').toBeGreaterThan(3);
+        expect(Math.min(...birds.map((b, j) => b.rows.findIndex((r, i) => i > up[j] && r.state !== 'air'))), 'none down before the last is up').toBeGreaterThan(order.at(-1)!);
+        // Two that fly as one, less than MIN_GAP apart: a tangle at the turn was half the time.
+        let on = 0, all = 0;
+        for (let i = 0; i < Math.min(...birds.map((b) => b.rows.length)); i++) {
+          const air = birds.map((b) => b.rows[i]).filter((r) => r.state === 'air' && r.x > 0 && r.x < 100);
+          all += air.length;
+          on += air.filter((r) => air.some((o) => o !== r && Math.hypot(o.x - r.x, o.y - r.y) < (MIN_GAP - 0.01) * size)).length;
+        }
+        expect(on / all, 'share of the time in the air on another').toBeLessThan(0.25);
+        if (species !== 'Common Murre') return;
+        const line = allAloft(birds).filter((fr) => {
+          const xs = fr.map((r) => r.x).sort((a, b) => a - b);
+          return Math.max(...fr.map((r) => r.alt)) < 1.2 * size && xs.slice(1).every((x, i) => x - xs[i] >= 0.3 * size);
+        });
+        expect(line.length / 30, 'all in line and low, seconds').toBeGreaterThan(3);
+        expect(line.some((fr) => fr.filter((r) => r.x > 62).length >= birds.length / 2), 'over the water').toBe(true);
+      });
     for (const species of ['Ancient Murrelet', 'Marbled Murrelet'])
       it(`${species} fly, seed ${seed}: straight there, with no swing round in the air`, () => {
         const bird = traceBehavior(species, 'beach', 'fly', seed);
