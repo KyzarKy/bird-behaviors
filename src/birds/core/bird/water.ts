@@ -393,6 +393,8 @@ export abstract class SwimmingBird extends FeedingBird {
         p.wings = 'open';
         p.sweep = this.diving.fold;
         p.flap = (1 - this.diving.fold) * Math.sin(s * TAU * this.diving.flapHz);
+        // No higher than the water over it: in the shallows the tip would stick out.
+        while (p.flap > this.diving.fold - 0.95 && this.wingTip().y > -0.1) p.flap -= 0.05;
       }
     };
     if (food) yield* this.poise();
