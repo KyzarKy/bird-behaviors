@@ -9,7 +9,8 @@ import { STAGE } from './World';
  *   dropping almost straight (within about 14 degrees), a bird goes neither way.
  * - `jump`: is somewhere else in the next frame, farther than it could have moved.
  * - `pop`: its body goes up or down with a jerk as it leaves the water without flying, or comes back (a leap into a dive, a climb
- *   onto a rock). A swimmer that puts its feet down on the bottom isn't watched: it goes up 0.1 body lengths at once.
+ *   onto a rock); or, taking off from under the surface (the shallows, a plunge), it is out of the water faster than it flies.
+ *   A swimmer that puts its feet down on the bottom isn't watched: it goes up 0.1 body lengths at once.
  * - `dash`: swims along under water faster than it flies, for more than a body length and a half.
  * - `stuck`: stays on one spot in midair, though its kind can't hover.
  */
@@ -28,6 +29,8 @@ const TURN = 0.4;
 const STUCK = 1;
 /** Body lengths a second a body goes up or down at most, leaping into a dive (3.6 measured, in an American Coot). */
 const POP = 4;
+/** Times its cruising speed a bird leaves the water at most. */
+const BURST = 1.5;
 const DASH = 1.5;
 
 export class MotionWatch {
@@ -67,6 +70,7 @@ export class MotionWatch {
     const from = b.world.habitat.water?.from ?? Infinity;
     const rise = Math.abs(this.was!.body - was.body);
     if (mode !== was.mode && mode !== 'air' && was.mode !== 'air' && Math.min(b.pos.x, was.x) > from && Math.max(b.pos.y, was.y) > 0 && rise > POP * b.size * dt) this.faults.push(fault('pop', rise));
+    if (mode === 'air' && was.y < 0 && was.x > from && dy > BURST * b.cruise * dt) this.faults.push(fault('pop', dy));
 
     if (mode === 'water' && was.mode === 'water' && b.submerged && Math.abs(dx) > b.cruise * dt) {
       this.rush ??= fault('dash');

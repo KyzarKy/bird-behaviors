@@ -236,7 +236,7 @@ export abstract class FlockingBird extends HuntingBird {
         if ((x - this.pos.x) * dir > 0.2 && (!leaps || next < Infinity || ahead >= size * landing)) {
           // Where it is going, for a leaper to land in front of.
           this.walkingTo = x;
-          yield* this.moveOnGround(x);
+          yield* this.moveOnGround(x, 1, true);
           this.walkingTo = null;
         }
       }

@@ -2,6 +2,7 @@ import { FOODS, type FoodKind } from '../food';
 import type { PerchKind, PlaceKind, Script, Vec } from '../traits';
 import { STAGE, type Perch, type Trunk } from '../World';
 import { TAU, SHARE_GAP, clamp, rand, ease, faceRoll, angleDiff, drawLength, type NumericPose, type PerchPick } from './measures';
+import { MIN_GAP } from './measures';
 import { FlyingBird } from './flight';
 
 /** On its feet: walking and hopping, perches, trunks and stems, and clambering about in a plant. */
@@ -191,20 +192,14 @@ export abstract class PerchingBird extends FlyingBird {
     // One swimming to a place on the water steps aside on the water, never up onto the shore.
     const shore = this.world.habitat.water?.from ?? Infinity;
     const back = this.afloat && x > shore && x - 2 * this.size <= shore ? 1 : x > this.pos.x ? -1 : x < this.pos.x ? 1 : this.inward;
-    const taken = (q: number, gap = 0.2) => mates.some((b) => Math.abs(b.pos.x - q) < this.size * gap);
-    const aside = (way: number) => {
-      let q = x;
-      for (let k = 0; k < 4 && taken(q); k++) q = Math.min(this.inBoxX(q + way * rand(0.25, 0.5) * this.size), this.wadeMax());
-      return q;
-    };
-    const at = aside(back);
-    // Feeding, not so far aside that the bill is off its food; otherwise, for one that doesn't swim, not from the sand out into
-    // the shallows (the strip it can stand in is narrow, and birds pile up in it). If there is a clear place to either side that is right.
     const site = this.meal?.site;
     const fed = (q: number) => !!site && q + this.groundReach >= site.x[0] && q - this.groundReach <= site.x[1];
-    const good = (q: number) => (site ? fed(q) || !fed(x) : q <= shore || x > shore || this.ecology.swims);
-    const near = good(at) ? [] : Array.from({ length: 16 }, (_, i) => i + 1).flatMap((k) => [back, -back].map((way) => Math.min(this.inBoxX(x + (way * k * this.size) / 4), this.wadeMax())));
-    x = near.find((q) => good(q) && !taken(q, 0.3)) ?? near.find((q) => good(q) && !taken(q)) ?? at;
+    const good = (q: number) => (!site || fed(q) || !fed(x)) && (q <= shore || x > shore || !!this.ecology.swims);
+    const room = (q: number) => Math.min(9, ...mates.map((b) => Math.abs(b.pos.x - q) / this.size));
+    if (room(x) < MIN_GAP) {
+      const near = [x, ...Array.from({ length: 24 }, (_, i) => (i + 1) / 8).flatMap((k) => [back, -back].map((way) => Math.min(this.inBoxX(x + way * k * this.size), this.wadeMax()))).filter(good)];
+      x = near.find((q) => room(q) >= MIN_GAP + 0.03) ?? near.reduce((a, q) => (room(q) > room(a) ? q : a));
+    }
     if (!this.onGround || gait === 'none') {
       yield* this.flyOver({ x, y: this.restY(x) });
       return;

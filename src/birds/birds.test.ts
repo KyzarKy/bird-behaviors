@@ -102,6 +102,16 @@ describe('the movement check (MotionWatch)', () => {
     w.step(1 / 30);
     expect(w.faults.map((f) => f.kind)).toEqual(['pop']);
   });
+  it('catches a wader in the shallows that is up over the water in the next frame', () => {
+    const b = make(SPECIES.find((s) => s.taxon.common === 'Great Blue Heron')!, 'beach');
+    b.pos = { x: 62, y: b.world.floorY(62) };
+    const w = new MotionWatch(b);
+    w.step(1 / 30);
+    b.airborne = true;
+    b.pos.y = 0.4;
+    w.step(1 / 30);
+    expect(w.faults.map((f) => f.kind)).toEqual(['pop']);
+  });
 });
 
 describe('scene needs', () => {
