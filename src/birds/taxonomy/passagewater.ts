@@ -191,6 +191,11 @@ export abstract class Aythya extends Anatidae {
       label: 'Dive',
       cue: 'Springs forward and goes under with a small jump, for clams, mussels and snails on the bottom. Small ones are swallowed there, bigger ones brought up.',
     },
+    takeoffRun: {
+      label: 'Take off from the water',
+      needs: 'water',
+      cue: 'Patters along the water, wings beating hard and feet slapping the surface, before it lifts clear.',
+    },
     holdPlace: {
       label: 'Hold place on the tide',
       needs: 'water',
@@ -295,8 +300,8 @@ export class GreaterScaup extends Aythya {
     eye: '#e8c020',
   };
   static override variants: Variants = {
-    // The hen: brown with a white patch at the base of the bill (not drawn) and the same yellow eye.
-    female: { head: '#5a4232', breast: '#5e4a3a', body: '#7a6a5a', belly: '#e8e4dc', wing: '#5a4e44', tail: '#4a3e34', beak: '#5a6a7a' },
+    // The hen: brown with a white patch at the base of the bill and the same yellow eye.
+    female: { faceSpot: '#f0eee8', head: '#5a4232', breast: '#5e4a3a', body: '#7a6a5a', belly: '#e8e4dc', wing: '#5a4e44', tail: '#4a3e34', beak: '#5a6a7a' },
   };
 
   static override behaviors: BehaviorTable<GreaterScaup> = {
@@ -346,8 +351,8 @@ export class LesserScaup extends Aythya {
     eye: '#e8c020',
   };
   static override variants: Variants = {
-    // The hen: brown with a white patch at the base of the bill (not drawn) and the same yellow eye.
-    female: { head: '#5a4232', breast: '#5e4a3a', body: '#7a6a5a', belly: '#e8e4dc', wing: '#5a4e44', tail: '#4a3e34', beak: '#5a6a7a' },
+    // The hen: brown with a white patch at the base of the bill and the same yellow eye.
+    female: { faceSpot: '#f0eee8', head: '#5a4232', breast: '#5e4a3a', body: '#7a6a5a', belly: '#e8e4dc', wing: '#5a4e44', tail: '#4a3e34', beak: '#5a6a7a' },
   };
 
   static override behaviors: BehaviorTable<LesserScaup> = {

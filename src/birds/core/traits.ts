@@ -259,6 +259,8 @@ export interface Look {
   eyeLine?: string;
   /** A patch on the side of the head, behind and below the eye. */
   cheek?: string;
+  /** A round spot at the base of the bill, in front of the eye and below it (a goldeneye's). */
+  faceSpot?: string;
   /** A large pale patch from the bill back over the cheek, below the eye, and a line across it (a Ruddy Duck's). */
   cheekPatch?: string;
   cheekLine?: string;

@@ -10,7 +10,7 @@ import { BOUGH_BEND, HABITATS, STAGE, World, type Trunk } from './core/World';
 import { CONE_TWIG, FOOD_SITES, GALL_TOP, GRASS_DEPTH, REEF, reefTop, SEED_ROWS, STAND, WELL } from './core/food';
 import { SPECIES } from './taxonomy';
 import { inScene } from '../ui/season';
-import { drawBird } from '../render/drawBird';
+import { drawBird, drawBirds } from '../render/drawBird';
 import { AmericanRobin } from './taxonomy/passeriformes';
 
 /**
@@ -6689,6 +6689,55 @@ describe('Bay ducks, Bufflehead and Common Goldeneye', () => {
       expect(up.some((v) => v) && up.some((v) => !v)).toBe(true);
     });
 
+  for (const [species, key] of [['Bufflehead', 'skiDisplay'], ['Common Goldeneye', 'headThrow'], ['Ruddy Duck', 'bubbleDisplay']] as const)
+    it(`${species} ${key} in a flock: always one drake and one hen, and only the drake displays`, () =>
+      withRandom(seededRandom(4), () => {
+        const f = new Flock(new (SPECIES.find((c) => c.taxon.common === species)!)(new World(HABITATS.beach)));
+        f.grow();
+        const pairs: string[] = [];
+        for (const b of f.birds) {
+          const o = b as unknown as { enlist(mate: Bird, part: unknown): void };
+          const enlist = o.enlist.bind(b);
+          o.enlist = (mate, part) => {
+            if (b.current === key) pairs.push([b.variant, mate.variant].sort().join());
+            enlist(mate, part);
+          };
+        }
+        for (let i = 0; i < 60 * 300; i++) {
+          if (i % 600 === 0) f.birds[(i / 600) % f.birds.length].perform(key);
+          f.update(1 / 60);
+          for (const b of f.birds) if (b.variant !== 'adult' && b.current === key) expect(b.pose.feet > 1.9 || b.pose.neck > 2.5 || b.pose.throat > 0.5, 'a hen displaying').toBe(false);
+        }
+        expect(new Set(pairs)).toEqual(new Set(['adult,female']));
+        expect(pairs.length).toBeGreaterThan(10);
+      }));
+
+  it('a duck that dives from a lane farther out leaves it as it goes under, and is drawn cut at its own waterline till then', () => {
+    withRandom(seededRandom(1), () => {
+      const f = new Flock(new (SPECIES.find((c) => c.taxon.common === 'Common Goldeneye')!)(new World(HABITATS.beach)));
+      f.grow();
+      const b = f.birds[0];
+      f.birds.forEach((o) => (o.depth = (o as unknown as { depthTo: number }).depthTo = -2));
+      f.perform('diveTogether');
+      let [under, cut] = [0, 0];
+      for (let i = 0; i < 60 * 20 && under < 90; i++) {
+        f.update(1 / 60);
+        if (!b.submerged) continue;
+        under++;
+        if (b.depth > -0.05) continue;
+        // The strips it is drawn through, bottom and top.
+        const strips: [number, number][] = [];
+        const ctx = new Proxy({} as Record<string, unknown>, { get: (o, k) => (k === 'rect' ? (_x: number, y: number, _w: number, h: number) => strips.push([y, y + h]) : k in o ? o[k as string] : () => undefined) });
+        drawBirds(ctx as unknown as CanvasRenderingContext2D, [b]);
+        if (strips.some(([lo, hi]) => Math.abs(lo) < 1e-9 && Math.abs(hi + b.depth) < 1e-9)) cut++;
+        else cut = -Infinity;
+      }
+      expect(cut, 'frames cut at its own waterline').toBeGreaterThan(3);
+      expect(under).toBe(90);
+      expect(b.depth, 'out of its lane 1.5 s after it goes under').toBeGreaterThan(-0.05);
+    });
+  });
+
   it('Bufflehead diveTogether: a small flock goes under within a few seconds, and often one stays up to watch until the rest are done', () => {
     let watched = 0;
     for (let seed = 1; seed <= 12; seed++) {
@@ -6698,6 +6747,9 @@ describe('Bay ducks, Bufflehead and Common Goldeneye', () => {
       expect(birds.length - divers.length, 'up').toBeLessThanOrEqual(1);
       expect((Math.max(...divers) - Math.min(...divers)) / 30, 'seconds from the first under to the last').toBeLessThan(6);
       watched += birds.length - divers.length;
+      const lookout = birds.find((_, i) => first[i] < 0)?.rows;
+      const up = Math.max(...birds.map((b) => b.rows.length - [...b.rows].reverse().findIndex((r) => r.state === 'under')).filter((_, j) => first[j] >= 0));
+      if (lookout) expect(lookout[up].neckExt, 'neck up till the last diver is back').toBeGreaterThan(1.25);
     }
     expect(watched, 'flocks of 12 with a lookout').toBeGreaterThanOrEqual(5);
     expect(watched, 'not all').toBeLessThan(12);
@@ -6718,7 +6770,9 @@ describe('Bay ducks, Bufflehead and Common Goldeneye', () => {
       expect(Math.max(...flight.map((r) => r.y)) / size, 'low').toBeLessThan(1.5);
       const ski = rows.filter((r) => r.feet > 1.9 && r.y < 0.2 * size);
       expect(Math.abs(ski.at(-1)!.x - ski[0].x) / size, 'skis along').toBeGreaterThan(0.4);
-      expect(ski.every((r) => r.crest > 0.9 && r.pitch > 0.4), 'crest and breast high').toBe(true);
+      expect(ski.every((r) => r.crest > 0.9 && r.pitch > 0.2), 'crest and breast high').toBe(true);
+      expect(Math.max(...ski.slice(2).map((r) => Math.abs(r.foot[1]))) / size, 'soles on the surface').toBeLessThan(0.05);
+      expect(ski.every((r) => r.keel < 0.1 * size), 'the body just over it').toBe(true);
       expect(Math.max(...ski.map((r) => r.splash)), 'a spray').toBeGreaterThan(0.2);
       const down = rows.slice(rows.indexOf(ski.at(-1)!));
       const jerk = down.findIndex((r) => r.state === 'afloat' && r.wings === 'open' && r.flap > 0.95);
@@ -6733,11 +6787,13 @@ describe('Bay ducks, Bufflehead and Common Goldeneye', () => {
         drake.update(1 / 60);
         drake.perform('headThrow');
         const rest = drake.pose.neck;
+        let far = 0;
         let throws = 0, moving = 0, back = false;
         for (let i = 0; i < 60 * 30 && drake.current; i++) {
           drake.world.step(1 / 60);
           drake.update(1 / 60);
           const p = drake.pose;
+          if (p.neck > 2.5) far = Math.max(far, Math.abs((drake.party[0]?.pos.x ?? Infinity) - drake.pos.x) / drake.size);
           if (Math.abs(p.neck - rest) > 0.005 || Math.abs(p.neckExt - 1) > 0.005) moving++;
           else if (moving) {
             expect(back, 'head back').toBe(true);
@@ -6755,6 +6811,7 @@ describe('Bay ducks, Bufflehead and Common Goldeneye', () => {
           }
         }
         expect(throws).toBe(3);
+        expect(far, 'to a hen close by').toBeLessThan(1.4);
       }));
 
     it(`Common Goldeneye courtGroup, seed ${seed}: drakes throw their heads round one hen; she swims off and dives, and they all go after her`, () => {
@@ -6764,6 +6821,13 @@ describe('Bay ducks, Bufflehead and Common Goldeneye', () => {
       const hens = birds.filter((b) => !drakes.includes(b) && b.rows.some((r) => r.state === 'under'));
       expect(drakes.length, 'drakes').toBeGreaterThanOrEqual(5);
       expect(hens.length, 'one hen dives').toBe(1);
+      // Through the whole courtship the hen is never one with another.
+      const others = birds.filter((b) => !drakes.includes(b) && b !== hens[0]);
+      let one = 0;
+      hens[0].rows.forEach((r, k) => {
+        if (k > 105 && r.state !== 'under' && others.some((b) => b.rows[k] && Math.hypot(b.rows[k].x - r.x, b.rows[k].depth - r.depth) < MIN_GAP * size * 0.9)) one++;
+      });
+      expect(one / 30, 'seconds with another hen as one').toBeLessThan(0.4);
       const hen = hens[0].rows;
       const down = hen.findIndex((r) => r.state === 'under');
       expect(Math.abs(hen[down - 1].x - hen[down - 90].x) / size, 'swims off').toBeGreaterThan(0.6);

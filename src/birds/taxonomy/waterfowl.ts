@@ -322,10 +322,10 @@ export abstract class Anatidae extends Anseriformes {
     if (!range) return;
     yield* this.toWater();
     const his = this.variant === 'adult';
-    const far = (b: Bird) => Math.abs(b.pos.x - this.pos.x) + (b.variant === 'female' === his ? 0 : 1000);
+    const far = (b: Bird) => Math.abs(b.pos.x - this.pos.x);
     const [lo, hi] = [range[0] + room * this.size, range[1] - room * this.size];
     if (this.flock) {
-      const mate = this.flock.birds.filter((b) => b !== this && b.current === null && b.afloat).sort((a, b) => far(a) - far(b))[0] as this | undefined;
+      const mate = this.flock.birds.filter((b) => b.variant === (his ? 'female' : 'adult') && b.current === null && b.afloat).sort((a, b) => far(a) - far(b))[0] as this | undefined;
       if (!mate) return yield* this.lookAround(1);
       const [drake, hen] = his ? [this, mate] : [mate, this];
       const free = clamp(hen.pos.x, lo, hi);
@@ -1086,8 +1086,8 @@ export class Bufflehead extends Bucephala {
     legs: '#e8a0b0',
   };
   static override variants: Variants = {
-    // The hen: dark gray-brown with a paler belly. Her white cheek spot is not drawn.
-    female: { head: '#3a3a3e', cap: undefined, body: '#5a5856', belly: '#d8d6d0', wing: '#2e2e30', tail: '#4a4a4c', beak: '#3a3a3c', legs: '#8a8088' },
+    // The hen: dark gray-brown with a paler belly. Behind the eye, a small white oval.
+    female: { head: '#3a3a3e', cap: undefined, cheek: '#f2f2ee', body: '#5a5856', belly: '#d8d6d0', wing: '#2e2e30', tail: '#4a4a4c', beak: '#3a3a3c', legs: '#8a8088' },
   };
 
   // 12 to 27 s in the field (research/birds/anatidae-2.md), shortened like every dive. The runway is short for a diver.
@@ -1109,8 +1109,8 @@ export class Bufflehead extends Bucephala {
     const dir = -(yield* this.swimBeside(hen, 1.4, speed, 2.2)) as 1 | -1;
     while (!here()) yield;
     yield* this.bobHead(7);
-    // In a flock, behind the others.
-    if (this.flock) this.depthTo = -2 * LANE * s;
+    // In a flock, the nearest to us, so that he is seen among the others.
+    this.depth = this.depthTo = 0.02;
     yield* this.runOff(this.pos.x + dir * 0.3 * s, 0.25, { pitch: 0.2 });
     this.vel.y /= 2; // Low over her.
     const low = { land: false, speed: 0.5, hold: { neck: 0 } };
@@ -1126,25 +1126,32 @@ export class Bufflehead extends Bucephala {
       t = Math.min(secs, t + (yield));
       const u = t / secs;
       const k = Math.min(1, u / 0.25);
-      this.pos = { x: from.x + (end - from.x) * (2 * u - u * u), y: u < 0.75 ? from.y + (0.16 * s - from.y) * k : 0.64 * s * (1 - u) };
-      Object.assign(p, { pitch: held.pitch + (0.6 - held.pitch) * k, neck: held.neck + (1.1 - held.neck) * k, crest: k, feet: 2 * k, flap: 0.6 });
+      Object.assign(p, { pitch: held.pitch + (0.3 - held.pitch) * k, neck: held.neck + (1.1 - held.neck) * k, crest: k, feet: 2 * k, flap: 0.6 });
+      this.pos.x = from.x + (end - from.x) * (2 * u - u * u);
+      // Down till the soles are on the surface.
+      this.pos.y = k < 1 ? from.y + (0.04 * s - from.y) * k : this.pos.y - this.footTip().y;
       if (k === 1 && t > wet) {
         wet = t + 0.05;
-        this.world.burst('splash', this.pos.x + p.facing * 0.3 * s, -this.depth, 2, p.facing);
+        this.world.burst('splash', this.footTip().x, 0, 2, p.facing);
       }
     }
+    const { cy } = this.frame;
+    const { y } = this.pos;
     this.airborne = false;
+    this.pos.y = 0;
+    // Down from there into the water, with no drop in one frame.
+    p.heave = Math.max(0, y + cy - this.frame.cy);
     this.vel = { x: 0, y: 0 };
     p.feet = 0;
     // Head thrust forward and the wings up sharply behind it.
-    yield* this.poseTo({ pitch: 0.1, neck: 0.4, neckExt: 1.6, flap: 1 }, 0.12);
+    yield* this.poseTo({ pitch: 0.1, neck: 0.4, neckExt: 1.6, flap: 1, heave: 0 }, 0.12);
     yield* this.wait(0.15);
     yield* this.poseTo({ flap: 0.2 }, 0.1);
     p.wings = 'folded';
     p.flap = 0;
-    if (this.flock) yield* this.swimAcross(this.pos.x, 0);
     p.facing = -dir as 1 | -1;
     yield* this.bobHead(5);
+    this.depth = this.depthTo = 0;
     yield* this.relax();
   }
 
@@ -1204,7 +1211,7 @@ export class CommonGoldeneye extends Bucephala {
     neckLength: 0.22,
     headSize: 0.85,
     head: '#1c4a3a',
-    spots: '#f8f8f4',
+    faceSpot: '#f8f8f4',
     body: '#f8f8f4',
     belly: '#f8f8f4',
     wing: '#222222',
@@ -1216,7 +1223,7 @@ export class CommonGoldeneye extends Bucephala {
   };
   static override variants: Variants = {
     // The hen: chocolate-brown head, white collar, gray body and a dark bill; the eye is the same gold.
-    female: { head: '#6a3e26', spots: undefined, neck: '#f2f2ee', body: '#8a8c90', belly: '#e8e8e4', wing: '#3a3a3c', beak: '#4a4436' },
+    female: { head: '#6a3e26', faceSpot: undefined, neck: '#f2f2ee', body: '#8a8c90', belly: '#e8e8e4', wing: '#3a3a3c', beak: '#4a4436' },
   };
 
   // About 25 s under and 20 s up in the field [BOR-CG], both shortened.
@@ -1234,7 +1241,13 @@ export class CommonGoldeneye extends Bucephala {
   }
 
   *headThrow(): Script {
-    yield* this.toWater();
+    yield* this.courtHen((drake, ...at) => drake.throwTo(...at), 1.15);
+  }
+
+  /** Swims up to the hen and throws his head three times. */
+  private *throwTo(hen: number, speed = 2.4, here = () => true): Script {
+    yield* this.swimBeside(hen, 1.15, speed);
+    while (!here()) yield;
     for (let i = 0; i < 3; i++) {
       yield* this.throwHead();
       yield* this.wait(rand(0.8, 1.6));
@@ -1264,17 +1277,24 @@ export class CommonGoldeneye extends Bucephala {
   *courtGroup(): Script {
     const { hen, drake } = yield* this.crowdRound(() => this.throwHead(), 2, 0.5);
     const [lo, hi] = this.world.swimRange()!;
-    if (!hen || (this !== hen && drake < 0)) return;
+    if (!hen) return;
+    const courting = () => this.group.some((b) => b.variant === 'adult' && b.current === this.current);
+    // The other hens keep their places till it is over.
+    if (this !== hen && drake < 0) {
+      while (courting()) yield* this.lookAround(1);
+      return yield* this.relax();
+    }
     const off = 0.8 * this.size;
+    const { depth } = this;
     if (this === hen) {
       yield* this.swimAcross(this.pos.x - off, this.depth, 2);
       yield* this.wait(0.8);
       // Out where it is deep.
       yield* this.dodge(this.pos.x + 2 * off, 0.6);
-      while (this.group.some((b) => b.variant === 'adult' && b.current === this.current)) yield* this.lookAround(1);
+      yield* this.swimAcross(this.pos.x, depth);
+      while (courting()) yield* this.lookAround(1);
       return yield* this.relax();
     }
-    const { depth } = this;
     const home = hen.pos.x;
     // Their places round her: one each, and still so wherever she goes.
     const place = this.pos.x - home;

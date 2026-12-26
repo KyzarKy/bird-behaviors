@@ -472,8 +472,10 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
     if (k.cap) shape(ctx, k.cap, () => ctx.ellipse(cx - hr * (0.15 + 0.1 * c), cy, rx * (0.8 - 0.08 * c), ry * (0.62 + 0.02 * c), 0, 0, TAU), false);
   } else if (k.cap) {
     shape(ctx, k.cap, () => {
-      const out = k.crest === 'puff' ? crown : 0;
-      ctx.ellipse(-out * 0.6, out * 0.8, hr + out, hr, out ? 2.2 : 0, 0.35 - (out ? 2.2 : 0), Math.PI - (out ? 2.2 : 0));
+      // A Bufflehead's white is a wedge at the back of the head, behind the eye.
+      const puff = k.crest === 'puff';
+      if (puff) ctx.ellipse(-crown * 0.6, crown * 0.8, hr + crown, hr, 2.2, 1.25 - 2.2, Math.PI + 0.35 - 2.2);
+      else ctx.arc(0, 0, hr, 0.35, Math.PI);
       ctx.closePath();
     }, false);
   }
@@ -516,6 +518,7 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
     ctx.restore();
   }
   if (k.cheek) shape(ctx, k.cheek, () => ctx.ellipse(-hr * 0.35, -hr * 0.2, hr * 0.36, hr * 0.46, 0, 0, TAU), false);
+  if (k.faceSpot) shape(ctx, k.faceSpot, () => ctx.arc(hr * 0.66, -hr * 0.16, hr * 0.22, 0, TAU), false);
   if (k.cheekPatch) {
     ctx.save();
     ctx.beginPath();
@@ -832,7 +835,7 @@ export function drawBirds(ctx: Ctx, birds: Bird[]) {
   if (behind.length) conifer(ctx, behind[0].world.habitat);
   for (const b of behind) for (const other of b.party) drawBird(ctx, other);
   const draw = (b: Bird) => {
-    if (b.afloat && b.depth < 0) {
+    if ((b.afloat || b.submerged) && b.depth < 0) {
       // Farther out on the water than the edge of it we look in at: what is above its own waterline, then the rest dim
       // under the surface. Tipped up out there, its head is under a surface we look at from above.
       const part = (from: number, to: number, alpha: number) => {
@@ -844,7 +847,9 @@ export function drawBirds(ctx: Ctx, birds: Bird[]) {
         drawBird(ctx, b);
         ctx.restore();
       };
-      part(b.pose.pitch < -0.35 ? 0 : -50, -b.depth, 0.45);
+      // One going under is already below the edge of the water we look in at.
+      if (b.submerged) part(-50, 0, 1);
+      part(b.submerged || b.pose.pitch < -0.35 ? 0 : -50, -b.depth, 0.45);
       part(-b.depth, 100, 1);
     } else drawBird(ctx, b);
   };
