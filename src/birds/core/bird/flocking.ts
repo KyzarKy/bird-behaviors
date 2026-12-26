@@ -738,11 +738,12 @@ export abstract class FlockingBird extends HuntingBird {
    * A line flies single file in step, the way pelicans travel: each bird's place is its order along the way it goes, so
    * none cross; as far apart as one frame holds the whole line; all at `height`, however low, flapping and gliding
    * together on the world's clock (see `unison`). With `overWater` the line heads out over the water and, going out, the
-   * birds come down on it in a row.
+   * birds come down on it in a row. Without `inStep` each beats its wings in its own time (cormorants).
    */
-  protected *formationFlight(shape: 'V' | 'line', height: number, { overWater = false } = {}): Script {
+  protected *formationFlight(shape: 'V' | 'line', height: number, { overWater = false, inStep = true } = {}): Script {
     const f = this.flock;
     if (!f) return yield* this.fly();
+    this.offBeat = inStep ? 0 : Math.random();
     if (shape === 'line') return yield* this.lineInUnison(f, height, overWater);
     const { rank, side } = f.station(this.me);
     const step = Math.min(this.size * 1.1, 90 / f.birds.length);

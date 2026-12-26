@@ -32,6 +32,8 @@ export type Item =
   | 'fish'
   /** One too heavy for the bird to lift (see Bird.haulAshore). */
   | 'bigFish'
+  /** Several small ones in a row, crosswise in the bill (a Rhinoceros Auklet's load for its chick). */
+  | 'fishes'
   | 'insect'
   | 'caterpillar'
   | 'grasshopper'

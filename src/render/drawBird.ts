@@ -41,6 +41,16 @@ const ITEMS: Record<Item, (ctx: Ctx, s: number) => void> = {
     shape(ctx, '#222', () => ctx.arc(s * 0.014, -s * 0.005, s * 0.009, 0, TAU), false);
   },
   bigFish: (ctx, s) => ITEMS.fish(ctx, s),
+  // Six slim ones back from the tip of the bill, each gripped behind the head, the tails drooping.
+  fishes(ctx, s) {
+    for (let i = 5; i >= 0; i--) {
+      ctx.save();
+      ctx.translate(-s * 0.024 * i, 0);
+      ctx.rotate((i % 3) * 0.12 - 0.12);
+      shape(ctx, i % 2 ? '#9fabb6' : '#c3ccd3', () => ctx.ellipse(0, -s * 0.06, s * 0.014, s * 0.1, 0, 0, TAU));
+      ctx.restore();
+    }
+  },
   meat(ctx, s) {
     shape(ctx, '#e3a26b', () => ctx.ellipse(0, -s * 0.02, s * 0.035, s * 0.025, 0, 0, TAU));
   },

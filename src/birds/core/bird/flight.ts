@@ -89,7 +89,7 @@ export abstract class FlyingBird extends BirdBody {
     // Which way a turn back toward the goal goes (see below), kept for the whole leg.
     let side = 0;
     // In a flock it keeps to its box. Its perches and spots are all in the box; anything else it lands under, on the ground.
-    const box = this.box;
+    const box = exit ? null : this.box;
     if (box && (goal.x < box.x[0] || goal.x > box.x[1] || goal.y < box.y[0] - 0.5 || goal.y > box.y[1] + 0.5)) {
       // A landing spot folds back in from the edge (see inBoxX); a point it only passes through stops at the
       // edge, so it never ends up beyond where it is going and has to loop back.
@@ -219,7 +219,7 @@ export abstract class FlyingBird extends BirdBody {
 
   /** The time its flap-and-glide rhythm runs on: its own time aloft, or the world's in a flock flying in unison. */
   protected get flightClock(): number {
-    const t = this.unison ? this.world.time : this.airTime;
+    const t = this.unison ? this.world.time + this.offBeat : this.airTime;
     // Uneven beats: the clock runs fast and slow by turns (never backward while flapJitter is under 0.8).
     return t + (this.flight.flapJitter ?? 0) * (0.11 * Math.sin(t * 5.3) + 0.07 * Math.sin(t * 8.9 + 1));
   }
