@@ -4576,6 +4576,101 @@ describe('Cormorants and auks', () => {
     });
   }
 
+  for (const seed of SEEDS) {
+    it(`Common Murre and Rhinoceros Auklet in a flock, seed ${seed}: never off the water without a pattering run, and no flight to a new spot ends where it began`, () => {
+      for (const name of ['Common Murre', 'Rhinoceros Auklet'])
+        withRandom(seededRandom(seed), () => {
+          const f = new Flock(new (SPECIES.find((c) => c.taxon.common === name)!)(new World(HABITATS.beach), true, 'adult'));
+          f.grow();
+          const on = new Map<Bird, { key: string; x: number; ran: boolean; up: boolean }>();
+          let flights = 0, together = 0;
+          for (let i = 0; i < 30 * 240; i++) {
+            f.update(1 / 30);
+            for (const b of f.birds) {
+              const q = on.get(b);
+              if (q && b.current !== q.key) {
+                on.delete(b);
+                if (!q.up) continue;
+                if (q.key === 'flyTogether') together++;
+                else {
+                  flights++;
+                  expect(Math.abs(b.pos.x - q.x) / b.size, `${name}: how far it flew, body lengths, at ${i / 30} s`).toBeGreaterThan(1.5);
+                }
+              }
+              if (b.current !== 'fly' && b.current !== 'flyTogether') continue;
+              const r = on.get(b) ?? { key: b.current, x: b.pos.x, ran: !b.afloat, up: false };
+              on.set(b, r);
+              if (b.pose.patter > 0) r.ran = true;
+              if (b.airborne && !r.up) expect(r.ran, `${name} ${r.key}: off the water without a run at ${i / 30} s`).toBe(true);
+              r.up ||= b.airborne;
+            }
+          }
+          expect(flights, `${name}: flights of its own`).toBeGreaterThan(0);
+          expect(together, `${name}: flights together`).toBeGreaterThan(0);
+        });
+    });
+    for (const species of ['Ancient Murrelet', 'Marbled Murrelet'])
+      it(`${species} fly, seed ${seed}: straight there, with no swing round in the air`, () => {
+        const bird = traceBehavior(species, 'beach', 'fly', seed);
+        const air = bird.rows.filter((r) => r.state === 'air');
+        expect(new Set(air.map((r) => r.facing)).size, 'one way').toBe(1);
+        expect(Math.max(...air.map((r) => Math.abs(r.roll))), 'level').toBeLessThan(0.3);
+        // Whichever way it faces to begin with.
+        withRandom(seededRandom(seed), () => {
+          const b = new (SPECIES.find((c) => c.taxon.common === species)!)(new World(HABITATS.beach), true, 'adult');
+          b.pos = { x: 70 + (seed % 3) * 10, y: 0 };
+          b.pose.facing = b.pos.x < 80 ? -1 : 1;
+          const { traces } = runTraced(b, 'fly', { flock: null });
+          expect(new Set(traces[0].rows.filter((r) => r.state === 'air').map((r) => r.facing)).size, 'one way, from facing the other').toBe(1);
+        });
+      });
+    for (const species of ['Pelagic Cormorant', 'Brandt’s Cormorant', 'Common Murre', 'Rhinoceros Auklet', 'Marbled Murrelet'])
+      it(`${species} forage, seed ${seed}: goes under smoothly, never up on its legs`, () => {
+        const { rows, size } = run(species, 'forage', seed);
+        const downs = rows.map((_, i) => i).filter((i) => i > 0 && rows[i].state === 'under' && rows[i - 1].state !== 'under');
+        expect(downs.length, 'dives').toBeGreaterThan(1);
+        for (const i of downs) {
+          const w = rows.slice(i - 12, i + 6);
+          expect(w.every((r) => r.y < 0.05), 'no hop').toBe(true);
+          expect(Math.max(...w.slice(1).map((r, k) => Math.abs(r.keel - w[k].keel))) / size, 'the body moves smoothly, body lengths a frame').toBeLessThan(0.05);
+        }
+        if (/Cormorant/.test(species)) return;
+        const ups = downs.map((i) => rows.findIndex((r, k) => k > i && r.state !== 'under'));
+        const away = downs.map((i, k) => Math.abs(rows[ups[k]].x - rows[i].x) / size);
+        expect(away.reduce((a, b) => a + b, 0) / away.length, 'comes up some way off, body lengths').toBeGreaterThan(0.9);
+        expect(Math.min(...downs.map((i, k) => rows[ups[k]].t - rows[i].t)), 'seconds under').toBeGreaterThan(2.7);
+      });
+    for (const species of ['Pelagic Cormorant', 'Brandt’s Cormorant'])
+      it(`${species} dryTogether, seed ${seed}: every bird up on a rock, a log or a piling, and none on another`, () => {
+        const { birds, size } = run(species, 'dryTogether', seed);
+        const n = Math.min(...birds.map((b) => b.rows.length));
+        const at = birds.map((b) => b.rows[Math.min(n - 1, 30 * 4)]);
+        expect(Math.min(...at.map((r) => r.y)), 'the lowest').toBeGreaterThan(0.9);
+        for (const [i, a] of at.entries()) for (const b of at.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y) / size, 'apart').toBeGreaterThanOrEqual(MIN_GAP - 0.01);
+      });
+    for (const species of ['Common Murre', 'Rhinoceros Auklet'])
+      it(`${species} raftTogether, seed ${seed}: a loose raft, resting, birds facing either way`, () => {
+        const { birds, size } = run(species, 'raftTogether', seed);
+        const at = birds.map((b) => b.rows[30 * 6]).sort((a, b) => a.x - b.x);
+        expect(new Set(at.map((r) => r.facing)).size, 'both ways').toBe(2);
+        expect(Math.min(...at.slice(1).map((r, i) => r.x - at[i].x)) / size, 'apart').toBeGreaterThanOrEqual(MIN_GAP - 0.01);
+        for (const b of birds) expect(b.rows.filter((r) => r.head <= -0.3).length / 30, 'dozes, seconds').toBeGreaterThan(2);
+      });
+  }
+  for (const species of ['Pelagic Cormorant', 'Brandt’s Cormorant', 'Double-crested Cormorant'])
+    it(`${species} preen: the bill is in the breast feathers, not in the air ahead of them`, () => {
+      const { rows } = run(species, 'preen', 1);
+      const bird = new (SPECIES.find((c) => c.taxon.common === species)!)(new World(HABITATS.beach), true, 'adult');
+      const { a, b } = bird.frame;
+      const nibbling = rows.filter((r) => r.head <= -1.8 && r.head >= -2.2 && r.wings === 'folded');
+      expect(nibbling.length).toBeGreaterThan(10);
+      for (const r of nibbling) {
+        const x = (r.bill[0] - r.x) * r.facing, y = r.bill[1] - r.keel - b;
+        const u = x * Math.cos(r.pitch) + y * Math.sin(r.pitch), v = y * Math.cos(r.pitch) - x * Math.sin(r.pitch);
+        expect(Math.hypot(u / a, v / b), 'from the middle of the body (1 is its outline)').toBeLessThan(1.12);
+      }
+    });
+
   // Half the time a bird floating between dives was on top of another (0.55 to 0.75): each now comes up, and goes down
   // to land, only where there is room. 0.04 to 0.27 on 20 flocks.
   for (const [name, key] of [['Brandt’s Cormorant', 'feedTogether'], ['Common Murre', 'forage'], ['Rhinoceros Auklet', 'forage']] as const)
