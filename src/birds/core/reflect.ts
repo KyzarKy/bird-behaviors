@@ -75,8 +75,17 @@ export interface BehaviorInfo {
   overriddenIn: BirdClass[];
 }
 
+/** The tables never change, and a flock asks for its species' many times a frame. */
+const tables = new WeakMap<BirdClass, BehaviorInfo[]>();
+
 /** Every behavior available to a class, most general first. */
 export function behaviorsOf(cls: BirdClass): BehaviorInfo[] {
+  let table = tables.get(cls);
+  if (!table) tables.set(cls, (table = readBehaviors(cls)));
+  return [...table];
+}
+
+function readBehaviors(cls: BirdClass): BehaviorInfo[] {
   const chain = lineage(cls);
   const out = new Map<string, BehaviorInfo>();
   for (const c of chain) {
