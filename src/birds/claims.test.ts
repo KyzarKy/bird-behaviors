@@ -5609,6 +5609,32 @@ describe('Dabbling ducks', () => {
         expect(close / n, 'share of the time some drake is passing close by a hen').toBeLessThan(0.3);
       });
 
+  const overPlankton = (r: Row) => {
+    const [lo, hi] = FOOD_SITES.beach.plankton!.x;
+    expect(Math.max(lo - r.bill[0], r.bill[0] - hi), `bill past the plankton at ${r.t}`).toBeLessThan(1);
+  };
+
+  // What they do only now and then, over 40 runs.
+  const share = (species: string, did: (rows: Row[]) => boolean) =>
+    Array.from({ length: 40 }, (_, i) => traceBehavior(species, 'beach', 'forage', i + 1).rows).filter(did).length / 40;
+  const tailUp = (rows: Row[]) => rows.some((r) => r.state === 'afloat' && r.pitch < -1.1 && r.bill[1] < -1);
+  it('an American Wigeon sometimes tips up, and so does a Green-winged Teal; a Northern Shoveler does not', () => {
+    for (const species of ['American Wigeon', 'Green-winged Teal']) {
+      expect(share(species, tailUp), species).toBeGreaterThan(0.1);
+      expect(share(species, tailUp), species).toBeLessThan(0.6);
+    }
+    expect(share('Northern Shoveler', tailUp)).toBe(0);
+  });
+  it('a Northern Shoveler now and then turns in a tight circle', () => {
+    // Out by the other lane and back, facing each way in turn, the bill in the water.
+    const circled = share('Northern Shoveler', (rows) => {
+      const round = rows.filter((r) => r.beakOpen > 0.02 && r.depth < -0.5);
+      return round.length / 30 > 2 && new Set(round.map((r) => r.facing)).size === 2 && span(round.map((r) => r.x)) < 9;
+    });
+    expect(circled).toBeGreaterThan(0.2);
+    expect(circled).toBeLessThan(0.8);
+  });
+
   it('a Northern Pintail reaches food on the bottom deeper than a Green-winged Teal can', () => {
     const deepest = (species: string) => Math.min(...SEEDS.flatMap((seed) => traceBehavior(species, 'beach', 'forage', seed).rows.map((r) => r.bill[1])));
     expect(deepest('Northern Pintail')).toBeLessThan(1.4 * deepest('Green-winged Teal'));
@@ -5630,14 +5656,10 @@ describe('Dabbling ducks', () => {
       expect(takes.length, 'mouthfuls').toBeGreaterThanOrEqual(6);
     });
 
-    it(`American Wigeon, seed ${seed}: head and neck under for weed, nearly level; crops the grass ashore`, () => {
+    it(`American Wigeon, seed ${seed}: head and neck under for weed; crops the grass ashore`, () => {
       const { rows, takes } = traceBehavior('American Wigeon', 'beach', 'forage', seed);
       expect(takes.length).toBe(3);
-      for (const take of takes) {
-        const r = rows.find((q) => q.t >= take.t - 0.05)!;
-        expect(r.bill[1], 'bill under').toBeLessThan(-0.5);
-        expect(r.pitch, 'not tail-up').toBeGreaterThan(-0.8);
-      }
+      for (const take of takes) expect(rows.find((q) => q.t >= take.t - 0.05)!.bill[1], 'bill under').toBeLessThan(-0.5);
       const ashore = traceBehavior('American Wigeon', 'beach', 'graze', seed).rows.filter((r) => r.carry === 'grass');
       expect(ashore.length, 'grass in the bill').toBeGreaterThan(0);
       expect(ashore.every((r) => r.state === 'ground'), 'on land').toBe(true);
@@ -5649,6 +5671,7 @@ describe('Dabbling ducks', () => {
       expect(skim.length / 30, 'seconds').toBeGreaterThan(6);
       for (const r of skim) {
         expect(Math.abs(r.bill[1]), 'bill in the surface').toBeLessThan(0.3);
+        overPlankton(r);
         expect(r.pitch, 'level').toBeGreaterThan(-0.1);
       }
       expect(span(skim.map((r) => r.x)) / size, 'gets on').toBeGreaterThan(0.9);
@@ -5673,6 +5696,7 @@ describe('Dabbling ducks', () => {
       });
       for (const now of on) {
         expect(Math.max(...now.map((r) => Math.abs(r.bill[1]))), 'bill in the water').toBeLessThan(0.3);
+        now.forEach(overPlankton);
         expect(nearest(now, size), `apart at ${now[0].t}`).toBeGreaterThan(MIN_GAP - 0.01);
       }
     });
@@ -5708,8 +5732,31 @@ describe('Dabbling ducks', () => {
     });
   }
 
-  // In flock mode, over ten turns of two minutes: birds tipping up keep off everyone else on the water.
-  for (const species of ['Mallard', 'Northern Pintail'])
+  for (const species of ['Mallard', 'Northern Pintail', 'Green-winged Teal'])
+    it(`${species} in a flock: one that goes to feed gets a bite, and none on land keeps its lane of the water`, () => {
+      let [runs, empty] = [0, 0];
+      for (let seed = 1; seed <= 5; seed++)
+        withRandom(seededRandom(seed), () => {
+          const f = new Flock(new (SPECIES.find((c) => c.taxon.common === species)!)(new World(HABITATS.beach)));
+          f.grow();
+          const was = f.birds.map((b) => ({ on: false, taken: b.taken }));
+          for (let i = 0; i < 30 * 300; i++) {
+            f.update(1 / 30);
+            f.birds.forEach((b, j) => {
+              if (!b.airborne && b.pos.x < HABITATS.beach.water!.from && b.depth < -0.1) expect.fail(`seed ${seed}: depth ${b.depth} at x ${b.pos.x}`);
+              const on = b.current === 'forage';
+              if (on && !was[j].on) was[j].taken = b.taken;
+              if (!on && was[j].on) runs++, (empty += Number(b.taken === was[j].taken));
+              was[j].on = on;
+            });
+          }
+        });
+      // Two in three of a Mallard's or a pintail's runs ended without one before, out where the bottom is too deep for them.
+      expect(empty / runs, 'runs without a bite').toBeLessThan(0.05);
+    });
+
+  // In flock mode, over ten turns of two minutes: birds tipping up, or sifting the mud, keep off everyone else on the water.
+  for (const species of ['Mallard', 'Northern Pintail', 'Green-winged Teal'])
     it(`${species} tipping up in a flock: no two read as one`, () => {
       let [close, all] = [0, 0];
       for (let seed = 1; seed <= 10; seed++)
@@ -5719,15 +5766,16 @@ describe('Dabbling ducks', () => {
           f.grow();
           for (let i = 0; i < 30 * 120; i++) {
             f.update(1 / 30);
-            for (const b of f.birds.filter((b) => b.current === 'forage' && b.afloat && b.pose.pitch < -0.35)) {
+            for (const b of f.birds.filter((b) => b.current === 'forage' && (b.pose.beakOpen > 0 || (b.afloat && b.pose.pitch < -0.35)))) {
               all++;
-              if (f.birds.some((o) => o !== b && o.afloat && Math.hypot(o.pos.x - b.pos.x, o.depth - b.depth) < MIN_GAP * b.size)) close++;
+              if (f.birds.some((o) => o !== b && !o.airborne && Math.hypot(o.pos.x - b.pos.x, o.depth - b.depth) < MIN_GAP * b.size)) close++;
             }
           }
         });
       expect(all / 30, 'seconds of tipping up').toBeGreaterThan(60);
       // The mean is 0.076 over 50 seeds (Mallard); ten at a time it comes out anywhere from 0.04 to 0.11.
-      expect(close / all, 'share of it on top of another').toBeLessThan(0.12);
+      // Teal at the muddy edge: 0.106 over 100 seeds, ten at a time from 0.06 to 0.16.
+      expect(close / all, 'share of it on top of another').toBeLessThan(species === 'Green-winged Teal' ? 0.2 : 0.12);
     });
 });
 

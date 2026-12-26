@@ -4,7 +4,7 @@
  * grazing), and the shared feeding routines live on Anatidae and read per-class
  * numbers, so a teal and a swan upend by the same code and look nothing alike.
  */
-import { Bird, clamp, LANE, MIN_GAP, rand } from '../core/Bird';
+import { Bird, clamp, ease, LANE, MIN_GAP, rand } from '../core/Bird';
 import type { Prey } from '../core/World';
 import { LEDGE, reefTop } from '../core/food';
 import type { BehaviorTable, DiveProfile, Ecology, FlightProfile, Formation, Look, Script, Taxon, Variants, Vec } from '../core/traits';
@@ -418,6 +418,13 @@ export abstract class Anas extends Anatidae {
     yield* this.tipUp(3, true);
   }
 
+  /** In a flock it waits until there is a place free to tip up in. */
+  protected override outOfBox(key: string): boolean {
+    const bed = this.world.site('eelgrass');
+    return super.outOfBox(key) || (key === 'forage' && !!this.flock?.on && !!bed && !this.freePlace(this.tipPlaces(bed.x)));
+  }
+
+
   /**
    * The hens in a row, swimming to and fro with the neck stretched low by turns, and the drakes on a ring round them: past
    * the hens in front, round the end and back behind them (see depth). They stop three times, each in a gap of the hens' row,
@@ -641,21 +648,49 @@ export class NorthernPintail extends Anas {
 
   protected override reach = 1.6;
 
-  /** All round one hen, and after her when she flies: over the water and back, she down first in her place and each drake in his. */
+  /**
+   * All round one hen. When she flies, the drakes go after her: each along the way she went a moment before, a little farther
+   * behind than the last, and down behind her in two lanes (see depth).
+   */
   override *courtGroup(): Script {
     const { hen, drake } = yield* this.crowdRound(() => this.gruntWhistle(), 2);
     if (!hen || (this !== hen && drake < 0)) return;
-    const home = { x: this.pos.x, y: 0 };
-    if (this !== hen) {
-      while (!hen.airborne && hen.current === this.current) yield;
-      yield* this.wait(0.35 + 0.25 * drake);
-    } else this.flock?.moveTo(78, 8); // Room in the air over the water too.
-    // She keeps low, the drakes at three heights over her.
-    const mid = hen.pos.x < 78 ? 1 : -1;
-    for (const [x, y] of [[mid * 14, 7.5], [0, 8.5], [mid * -14, 7], [0, 8], [mid * 14, 7.5]]) yield* this.flyTo({ x: 78 + x, y: y + (drake % 3) * 0.3 * this.size }, { land: false, speed: 0.75 });
-    // Low before it gets there, so it doesn't fly past.
-    yield* this.flyTo({ x: home.x - Math.sign(home.x - this.pos.x) * Math.min(12, Math.abs(home.x - this.pos.x) / 2), y: 4.5 }, { land: false, speed: 0.6 });
-    yield* this.flyTo(home, { ease: true, speed: 0.6 });
+    const home = hen.pos.x;
+    // They come down on the side with fewer of the other hens, who have not moved.
+    const others = this.group.filter((b) => b !== hen && b.variant !== 'adult');
+    const way = others.filter((b) => b.pos.x > home).length * 2 > others.length ? -1 : 1;
+    if (this === hen) {
+      this.flock?.moveTo(78, 8); // Room in the air over the water too.
+      for (const [x, y] of [[15, 7.5], [0, 8.5], [-15, 7], [0, 8], [15, 7.5]]) yield* this.flyTo({ x: 78 + way * x, y }, { land: false, speed: 0.6 });
+      // Low before she gets there, so she doesn't fly past.
+      yield* this.flyTo({ x: home + way * 8, y: 4.5 }, { land: false, speed: 0.6 });
+      yield* this.flyTo({ x: home, y: 0 }, { ease: true, speed: 0.6 });
+      return yield* this.relax();
+    }
+    const size = Math.max(...this.group.map((b) => b.size));
+    const trail: Vec[] = [];
+    const lag = 0.15 + 0.1 * drake;
+    const keep = () => void (hen.airborne && trail.push({ x: hen.pos.x, y: hen.pos.y }));
+    while (!hen.airborne && hen.current === this.current) yield;
+    yield* this.alongside(this.wait(lag), keep);
+    this.depthTo = -LANE * size * (drake % 2 ? 2 : 0);
+    yield* this.alongside(this.takeOff({ x: hen.pos.x, y: 8 }), keep);
+    // Neighbors in the line fly at two heights.
+    const over = drake % 2 ? 0 : 0.3 * size;
+    let gap: Vec | null = null;
+    for (let t = 0; hen.airborne; ) {
+      const dt: number = yield;
+      t += dt;
+      keep();
+      this.airTime += dt;
+      const p = trail[Math.max(0, trail.length - 1 - Math.round(lag / dt))];
+      gap ??= { x: this.pos.x - p.x, y: this.pos.y - p.y - over };
+      const left = 1 - ease(Math.min(1, t));
+      this.follow({ x: p.x + gap.x * left, y: p.y + over + gap.y * left }, dt, { turn: 9 });
+    }
+    const x = home + way * size * (0.6 + 0.35 * Math.floor(drake / 2));
+    yield* this.flyTo({ x, y: 0 }, { ease: true, speed: 0.6 });
+    this.pose.facing = -way as 1 | -1;
     yield* this.relax();
   }
 }
@@ -721,26 +756,37 @@ export class GreenWingedTeal extends Anas {
 
   protected override digs = true;
 
-  /** The mud is where it feeds: with none of it in its flock's room, it waits until they move. */
+  /** The mud is where it feeds: with none of it in its flock's room, or no place free there, it waits. */
   protected override outOfBox(key: string): boolean {
-    return key === 'forage' ? !this.canReach('shoreMud') : super.outOfBox(key);
+    return key === 'forage' ? !this.canReach('shoreMud') || (!!this.flock?.on && !this.freeDigSpot() && !this.freePlace(this.mudPlaces)) : super.outOfBox(key);
   }
 
-  /** On foot at the water's edge, if there is room, then afloat just out from it. It tips up a little farther out now and then, or when there is no room at the mud. */
+  /** On foot at the water's edge, if there is room, then afloat just out from it (in a flock one or the other). It tips up a little farther out now and then. */
   override *forage(): Script {
-    this.mudPlace = null;
     this.feedOn('shoreMud');
-    const waded = !!this.freeDigSpot();
-    yield* this.digInShallows(1);
-    // In a flock one or the other, so that there is room for more of them.
-    const place = waded && this.flock?.on ? null : this.siftPlace();
+    const alone = !this.flock?.on;
+    const wades = !!this.freeDigSpot() && (alone || Math.random() < 0.5 || !this.freePlace(this.mudPlaces));
+    if (wades) yield* this.digInShallows(1);
+    const place = alone ? { x: this.world.habitat.water!.from + 5.5, y: 0 } : wades ? null : this.freePlace(this.mudPlaces);
     if (place) yield* this.siftAfloat(place);
-    if ((Math.random() < 0.3 || !(waded || place)) && this.canReach('eelgrass')) {
+    if (Math.random() < 0.3 && this.canReach('eelgrass')) {
       yield* this.relax();
       this.feedOn('eelgrass');
       yield* this.tipUp(1, true);
-    }
+    } else if (place && !alone) yield* this.stepAside();
     yield* this.relax();
+  }
+
+  /** Out past the mud, so that others can get at it: to the nearest open water in either lane (see depth), and there it stays. */
+  protected override *stepAside(): Script {
+    yield* this.relax(0.2);
+    const lo = this.world.habitat.water!.from + 9;
+    const hi = Math.min(94, this.box?.x[1] ?? 94);
+    const spots = Array.from({ length: 2 * Math.ceil(hi - lo) }, (_, i) => ({ x: lo + (i >> 1), y: i % 2 ? -2 * LANE * this.size : 0 }));
+    const to = [0.5, 0.4, MIN_GAP].flatMap((gap) => spots.find((q) => this.clearOf({ x: q.x, y: 0 }, gap, q.y)) ?? [])[0];
+    if (!to) return;
+    this.claim = { x: to.x, y: 0 };
+    yield* this.swimAcross(to.x, to.y, 1.8);
   }
 
   protected override *workBottom(): Script {
@@ -750,26 +796,16 @@ export class GreenWingedTeal extends Anas {
     yield* this.relax(0.3);
   }
 
-  /** Where it sifts the mud afloat, in the flock (see siftPlace). */
-  private mudPlace: Vec | null = null;
-
-  /**
-   * A free place to float with the mud in reach of the bill, facing the shore, y its depth: in a flock one of seven in three lanes (see
-   * LANE), over MIN_GAP apart. Null if they are all taken.
-   */
-  private siftPlace(): Vec | null {
+  /** Where a flock floats with the mud in reach of the bill, facing the shore, clear of those that wade: in two lanes over MIN_GAP apart. */
+  private get mudPlaces(): Vec[] {
     const { from } = this.world.habitat.water!;
-    if (!this.flock?.on) return { x: from + 5.5, y: 0 };
-    const mates = this.group.filter((b) => b !== this) as GreenWingedTeal[];
-    const size = Math.max(...this.group.map((b) => b.size));
-    const places = [0, 1, 2].flatMap((lane) => [[2.8, 5.1, 7.4], [3.95, 6.25], [5.1, 7.4]][lane].map((x) => ({ x: from + x, y: -1.5 * lane * LANE * size })));
-    const free = places.filter((q) => !mates.some((b) => (b.current === 'forage' && b.mudPlace?.x === q.x && b.mudPlace.y === q.y) || (!b.airborne && Math.hypot(b.pos.x - q.x, b.depth - q.y) < MIN_GAP * this.size)));
-    return (this.mudPlace = free[Math.floor(Math.random() * free.length)] ?? null);
+    const far = -2 * LANE * Math.max(...this.group.map((b) => b.size));
+    return [{ x: from + 3.6, y: 0 }, { x: from + 5.7, y: 0 }, { x: from + 4.6, y: far }];
   }
 
   private *siftAfloat({ x, y }: Vec): Script {
     if (!this.afloat) yield* this.flyOver({ x, y: 0 });
-    yield* this.swimAcross(x, y, 1.2);
+    yield* this.swimAcross(x, y, 1.8);
     this.pose.facing = -1;
     // In a flock it keeps to its place.
     const speed = this.flock?.on ? 0 : 0.4;
@@ -824,6 +860,22 @@ export abstract class Mareca extends Anatidae {
 
   protected override springUp = 1;
   protected override grazeBites = 5;
+
+  /** This time it tips right up, tail in the air. */
+  private tailUp = false;
+
+  protected override get tipAngle(): number {
+    return this.tailUp ? 1.4 : super.tipAngle;
+  }
+
+  /** Nearly level, with only the head and neck under; now and then it tips up. */
+  override *forage(): Script {
+    for (let i = 0; i < 3; i++) {
+      this.tailUp = Math.random() < 0.15;
+      yield* this.tipUp(1, this.tailUp);
+    }
+    this.tailUp = false;
+  }
 
   graze(): Script {
     return this.grazeOnLand();

@@ -5,6 +5,9 @@ import type { Bird } from '../Bird';
 import { TAU, RUN_EASE, MIN_GAP, LANE, drawnFlapRate, clamp, rand, edgeOn, type NumericPose } from './measures';
 import { FeedingBird } from './feeding';
 
+/** How high above the bottom a dabbler still gets hold of the eelgrass, which stands 1.8 tall (drawFood). */
+const WEED_REACH = 1.4;
+
 /** On the water and under it: swimming, tipping up, pattering off, and every kind of dive. */
 export abstract class SwimmingBird extends FeedingBird {
   // From the layers above.
@@ -35,11 +38,13 @@ export abstract class SwimmingBird extends FeedingBird {
     yield* this.reachDown({ pitch: -this.tipAngle }, 0.25);
   }
 
-  private upendCache: { depth: number; ahead: number } | null = null;
+  /** `upended` for each tipAngle. */
+  private upendCache: Record<number, { depth: number; ahead: number }> = {};
 
   /** How deep the bill goes fully upended, and how far ahead of the body, measured on the bird's own drawing in open water. */
   protected get upended(): { depth: number; ahead: number } {
-    if (this.upendCache) return this.upendCache;
+    const angle = this.tipAngle;
+    if (this.upendCache[angle]) return this.upendCache[angle];
     const saved = { pos: { ...this.pos }, pose: { ...this.pose } };
     const floorY = this.world.floorY;
     this.world.floorY = () => -Infinity;
@@ -47,29 +52,46 @@ export abstract class SwimmingBird extends FeedingBird {
     Object.assign(this.pose, this.restingPose(), { facing: 1, rotation: 0 });
     const down = this.upend();
     while (!down.next(0.02).done);
-    this.upendCache = { depth: -this.billTip().y, ahead: this.billTip().x - this.pos.x };
+    this.upendCache[angle] = { depth: -this.billTip().y, ahead: this.billTip().x - this.pos.x };
     this.world.floorY = floorY;
     this.pos = saved.pos;
     Object.assign(this.pose, saved.pose);
-    return this.upendCache;
+    return this.upendCache[angle];
   }
 
   /** A flock tips up to feed in two lanes (see depth), not all in one row. */
   protected twoLanes = false;
 
+  /** This bird's own place to feed on the water, x and its lane (see freePlace), until it does something else. */
+  protected feedPlace: Vec | null = null;
+
   /**
-   * In a flock with `twoLanes`, this bird's own place to tip up over the bed `m`, clear of the rest: one bird in the near
-   * lane, where its bill just reaches the bottom we see; the others farther out from us, spread along the bed on past it, not quite in line.
+   * One of `places` (x, and y the depth of its lane) that no flockmate feeds at or floats on, taken for this bird: the one it has if it can
+   * keep it. Null if there is none.
    */
-  private feedPlace(m: [number, number]): { x: number; depth: number } {
-    const birds = this.group;
-    const i = birds.indexOf(this) - 1;
-    // All by the first bird's reach (a hen's is not a drake's), so that they are evenly spaced.
-    const { depth, ahead } = birds[0].upended;
-    const spot = clamp(Math.min(m[1], this.world.habitat.water!.from + (depth - 0.1) / SHELVE) - ahead, this.world.habitat.water!.from + 2, 94);
-    const end = Math.min(m[1], this.box?.x[1] ?? 94, 94) - ahead;
-    if (i < 0) return { x: spot, depth: 0 };
-    return { x: spot + (i / Math.max(1, birds.length - 2)) * Math.max(0, end - spot), depth: -(i % 2 ? 2.6 : 2) * LANE * birds[0].size };
+  protected freePlace(places: Vec[]): Vec | null {
+    const mates = (this.group as unknown as SwimmingBird[]).filter((b) => b !== this && !b.airborne);
+    const near = (p: Vec, x: number, depth: number) => Math.hypot(p.x - x, p.y - depth) < MIN_GAP * this.size;
+    const free = places.filter((q) => !mates.some((b) => (b.current && b.feedPlace && near(q, b.feedPlace.x, b.feedPlace.y)) || (near(q, b.pos.x, b.depth) && (!b.feedPlace || !b.pose.stride))));
+    const mine = this.feedPlace;
+    return (this.feedPlace = free.find((q) => mine && near(q, mine.x, mine.y)) ?? free[Math.floor(Math.random() * free.length)] ?? null);
+  }
+
+  /**
+   * Where a flock with `twoLanes` can tip up over the bed `m`: from where the bill just reaches the bottom fully upended, out to where it still
+   * reaches the weed standing on it, in two lanes over MIN_GAP apart.
+   */
+  protected tipPlaces(m: [number, number]): Vec[] {
+    // All by the biggest bird's size and the shortest reach, so that every bird has the same places.
+    const birds = this.group as unknown as SwimmingBird[];
+    const size = Math.max(...birds.map((b) => b.size));
+    const { depth, ahead } = birds.map((b) => b.upended).reduce((a, b) => (b.depth < a.depth ? b : a));
+    const { from } = this.world.habitat.water!;
+    const lo = Math.max(from + 2, from + (depth - 0.1) / SHELVE - ahead);
+    const hi = Math.min(m[1] - ahead, from + (depth + WEED_REACH) / SHELVE - ahead, 94);
+    const step = (MIN_GAP + 0.01) * size;
+    const n = 1 + Math.floor(Math.max(0, hi - lo) / step);
+    return [0, -2 * LANE * size].flatMap((y) => Array.from({ length: n }, (_, i) => ({ x: lo + i * step, y }))).filter(({ x }) => !this.box || (x >= this.box.x[0] && x <= this.box.x[1]));
   }
 
   /** Swim to `x` and `depth` in a straight line over the surface. */
@@ -104,8 +126,9 @@ export abstract class SwimmingBird extends FeedingBird {
       const at = full ? (deepest ?? 0) : rand(Math.max(m?.[0] ?? 0, (deepest ?? 0) - 3), deepest ?? 0);
       const x = m && deepest ? clamp(at - ahead, water.from + (full ? 2 : 4), 94) : this.foodSpot(6).x;
       if (m && this.twoLanes && this.group.length > 1) {
-        const place = this.feedPlace(m);
-        yield* this.swimAcross(place.x, place.depth, 1.5);
+        const place = this.freePlace(this.tipPlaces(m));
+        if (!place) return;
+        yield* this.swimAcross(place.x, place.y, 1.5);
       } else yield* this.moveOnGround(x);
       // Head and neck straight down, then the neck stretches and the stern tips up until the bill is on
       // the bottom. In the shallows that is only the neck; in deeper water the bird upends as far as it can.
@@ -697,7 +720,7 @@ export abstract class SwimmingBird extends FeedingBird {
 
   /** A puff of mud hanging in the water. */
   protected stirMud(x: number, y: number) {
-    this.world.emit('dust', x + rand(-0.5, 0.5), y, { vx: rand(-0.6, 0.6), vy: rand(0.3, 1), gravity: 0, floor: STAGE.bottom, life: 0.9, r: rand(0.2, 0.4) });
+    this.world.emit('dust', x + rand(-0.5, 0.5), y - this.depth, { vx: rand(-0.6, 0.6), vy: rand(0.3, 1), gravity: 0, floor: STAGE.bottom, life: 0.9, r: rand(0.2, 0.4) });
   }
 
   /** Marches in place for `secs`, each foot stamping `hz` times a second: it spatters wet sand, or in the water stirs up the bottom. `each(t)` runs every frame. */
@@ -738,8 +761,6 @@ export abstract class SwimmingBird extends FeedingBird {
   /** Seconds it treads with its feet before it digs, to wash the mud off the roots (a swan); 0 doesn't. */
   protected treads = 0;
 
-  /** Whether it digs in the shallows (see digInShallows), so that its flock moves there now and then (see Flock.stops). */
-  protected digs = false;
   /** Its stretch of the shallows while it digs there, one of digSpots. */
   protected digSpot: [number, number] | null = null;
 
@@ -804,13 +825,17 @@ export abstract class SwimmingBird extends FeedingBird {
     }
     this.floats = this.ecology.swims;
     // Out of the way of the next one.
-    if (this.flock?.on) {
-      const aside = (far: number) => (this.afloat ? from + this.size * rand(0.6, far) : this.world.clampLand(from - this.size * rand(0.6, far)));
-      let x = aside(1.2);
-      for (let k = 0; k < 12 && !this.clearOf({ x, y: 0 }, MIN_GAP); k++) x = aside(1.4 + k * 0.2);
-      yield* this.moveOnGround(x, 1.5);
-    }
+    if (this.flock?.on) yield* this.stepAside();
     this.digSpot = null;
+  }
+
+  /** Off the shallows it dug in, to a clear spot on the side it is on. */
+  protected *stepAside(): Script {
+    const { from } = this.world.habitat.water!;
+    const aside = (far: number) => (this.afloat ? from + this.size * rand(0.6, far) : this.world.clampLand(from - this.size * rand(0.6, far)));
+    let x = aside(1.2);
+    for (let k = 0; k < 12 && !this.clearOf({ x, y: 0 }, MIN_GAP); k++) x = aside(1.4 + k * 0.2);
+    yield* this.moveOnGround(x, 1.5);
   }
 
   /**

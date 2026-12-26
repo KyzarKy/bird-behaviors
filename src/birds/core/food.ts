@@ -360,7 +360,8 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     // A meadow rooted on the bottom from the shallows out into deep water, the blades reaching up toward the surface:
     // from just under the surface inshore to the bottom ten deep at the outer edge.
     eelgrass: { x: [60, 92], y: -5.2, spread: 5.1, onBottom: true },
-    plankton: { x: [72, 88], y: 0 },
+    // Wide enough for a ring of shovelers with their bills in it.
+    plankton: { x: [66, 94], y: 0 },
     // A school of herring and sand lance from near the surface down to the deep water.
     baitfish: { x: [70, 94], y: -5.5, spread: 4 },
   },

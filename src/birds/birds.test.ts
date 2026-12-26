@@ -1612,11 +1612,9 @@ describe('flock mode reaches every behavior', () => {
   // Two kinds left (2026-12-21): fish out on the water for a flock that never moves off the shore, and
   // a gull's piracy, which needs a tern with a fish.
   const EXPECTED_OUT_OF_REACH: string[] = [
-    'Bonaparte’s Gull (beach): skimDips',
     'Caspian Tern (beach): forage',
     'Common Tern (beach): forage',
     'Heermann’s Gull (beach): pirate',
-    'Short-billed (Mew) Gull (beach): dipFeed',
   ];
 
   // Snow Geese dug standing on the bottom of deep water: the place to dig was moved into the flock's room, wherever that was.

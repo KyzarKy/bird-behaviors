@@ -23,6 +23,8 @@ const edgeOf = (water?: { from: number }) => water?.from ?? 55;
 
 /** Stage units a second a shoveler swims as it strains the surface: slowly. No source gives a speed. */
 const SKIM = 1.7;
+/** Held level with the neck out and the bill flat, to skim the surface. */
+const SKIMMING = { pitch: 0, neckExt: 1.5, head: -0.2 };
 
 export abstract class Spatula extends Anatidae {
   static override taxon: Taxon = {
@@ -68,6 +70,7 @@ export class NorthernShoveler extends Spatula {
     neckLength: 0.25,
     headSize: 0.62,
     beakLength: 1.7,
+    beakShape: 'spoon',
     head: '#1f5a3e',
     breast: '#f6f6f2',
     body: '#8a3a28',
@@ -96,6 +99,7 @@ export class NorthernShoveler extends Spatula {
       cue: 'The flock swims round and round, head to tail in a tight whirl, bills in the water. The turning water seems to bring tiny animals and seeds up from below, and every bird strains them out as it goes.',
       feeding: true,
       flock: true,
+      needs: 'water',
     },
   };
 
@@ -109,6 +113,8 @@ export class NorthernShoveler extends Spatula {
     if (!wet) return;
     yield* this.toWater();
     const [lo, hi] = this.mealRange() ?? wet;
+    // The bill is out ahead: it is what has to stay over the food.
+    const bill = Math.abs(this.billWith({ ...SKIMMING, neck: -0.3 }).x - this.pos.x);
     let way: 1 | -1 = this.pos.x < (lo + hi) / 2 ? 1 : -1;
     if (this.flock?.on) {
       // A flock spreads over two lanes over MIN_GAP apart: to the one with more room, clear of the others.
@@ -117,13 +123,14 @@ export class NorthernShoveler extends Spatula {
       yield* this.swimAcross(x, [0, -2 * LANE * this.size].sort((a, b) => room(b) - room(a))[0]);
     }
     for (let leg = 0; leg < 2; leg++) {
-      if ((way > 0 ? hi - this.pos.x : this.pos.x - lo) < 7) way = way > 0 ? -1 : 1;
+      const [r, circles] = [0.4 * this.size, !leg && Math.random() < 0.5];
+      const room = (dir: number) => (dir > 0 ? hi - this.pos.x : this.pos.x - lo) - bill - (circles ? r : 0);
+      if (room(way) < 6 && room(-way) > room(way)) way = way > 0 ? -1 : 1;
       const x = this.pos.x;
-      // A little short of the end: the bill is out ahead, and the circle goes on a little.
-      const far = Math.max(0.5, Math.min(rand(7, 10), (way > 0 ? hi - x : x - lo) - 1));
+      const far = Math.max(0.5, Math.min(rand(7, 10), room(way)));
       yield* this.skim((t) => ({ x: x + way * SKIM * t }), far / SKIM);
-      if (leg || Math.random() < 0.5) continue;
-      const [x0, r, d] = [this.pos.x, 0.4 * this.size, this.depth];
+      if (!circles) continue;
+      const [x0, d] = [this.pos.x, this.depth];
       const lap = (r * TAU) / (1.6 * SKIM);
       // Round by the other lane (see above).
       const out = d < 0 ? 1 : -1;
@@ -134,7 +141,7 @@ export class NorthernShoveler extends Spatula {
 
   /** The neck stretched out low and the bill flat in the surface, swinging from side to side. */
   private skim(path: (t: number) => { x: number; depth?: number }, secs: number): Script {
-    return this.strainAlong(path, secs, { pitch: 0, neckExt: 1.5, head: -0.2 }, { sweep: 1 });
+    return this.strainAlong(path, secs, SKIMMING, { sweep: 1 });
   }
 
   /** The whole flock on one ring, head to tail, two lanes deep (see depth), all with the bill in the water. */

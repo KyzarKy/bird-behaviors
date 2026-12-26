@@ -595,7 +595,7 @@ Description now: "Swims in tight circles with the big bill laid flat on the wate
 
 ### Setting, flock, plumage
 - Shallow water with muddy edges [BW-NS]; also feeds along mudflat margins [EDW-N]. Seldom feeds on land [AU-NS], so nothing for the yard. Winter diet 65% invertebrates, 35% seeds [DU-N].
-- Drake: green head, white breast, chestnut sides, yellow eye; hen mottled brown, orange legs, large gray and orange bill [BW-NS, AU-NS]. The female's bill is not the drake's black.
+- Drake: green head, white breast, chestnut sides, yellow eye; hen mottled brown, orange legs, large gray and orange bill [BW-NS, AU-NS]. The bill is "very large, spatulate", the best mark [BW-NS]: drawn long, deep and broad at the tip. The female's bill is not the drake's black.
 - Wilson's Phalaropes follow swimming shovelers for what they stir up [EDW-CF].
 
 ### For the browser

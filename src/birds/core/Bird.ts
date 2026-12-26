@@ -4,10 +4,10 @@ import { PLACES, type BehaviorTable, type DiveProfile, type Ecology, type Flight
 import { FRAME } from './Flock';
 import { recorder } from './record';
 import { DEEP, STAGE, type World } from './World';
-import { TAU, MIN_GAP, WAG_SECONDS, REAR_BOBS, offStage, clamp, rand, CARRIES_ON } from './bird/measures';
+import { LANE, TAU, WAG_SECONDS, REAR_BOBS, offStage, clamp, rand, CARRIES_ON } from './bird/measures';
 import { FlockingBird } from './bird/flocking';
 
-export { TAU, MIN_GAP, LANE, drawnFlapRate, clamp, edgeOn, rand, drawLength, wingReach, ON_WOOD } from './bird/measures';
+export { TAU, MIN_GAP, LANE, drawnFlapRate, clamp, ease, edgeOn, rand, drawLength, wingReach, ON_WOOD } from './bird/measures';
 export type { Pose, NumericPose, FlyOpts } from './bird/measures';
 
 /**
@@ -162,7 +162,7 @@ export abstract class Bird extends FlockingBird {
     // Up off its feet in the shallows (see wadeTo).
     if (this.ecology.swims && !this.floats) this.pos.y = Math.max(0, this.pos.y);
     this.floats = this.ecology.swims;
-    this.digSpot = null;
+    this.digSpot = this.feedPlace = null;
     this.bobbing.size = 1;
     this.hold(null);
     this.world.feeders.delete(this);
@@ -248,6 +248,12 @@ export abstract class Bird extends FlockingBird {
     if (this.clearOfCrown) this.behind = this.hiding;
     const drift = (this.airborne ? 4 : this.pose.stride ? 1.5 : 0) * dt;
     this.depth += clamp(this.depthTo - this.depth, -drift, drift);
+    // The lanes out on the water (depth below 0) end at the shore: a bird coming in has none left when it gets there.
+    const water = this.world.habitat.water;
+    if (this.depth < 0 && water && !this.airborne) {
+      const most = -0.6 * Math.max(0, this.pos.x - water.from);
+      if (this.depth < most) this.depth = this.depthTo = most;
+    }
     if (this.ecology.tailWag) this.wagTail(dt, this.ecology.tailWag);
     if (this.ecology.rearBob) this.bobRear(dt, this.ecology.rearBob);
     if (done) {
@@ -315,9 +321,12 @@ export abstract class Bird extends FlockingBird {
     const high = !!this.box && this.box.y[0] > 0.05;
     let dest = this.findPerch(undefined, 'far') ?? (high ? null : this.groundSpot(this.mid + this.inward * 35, 8));
     // A flock out on the water has no ground in its room either: a place on the water, clear of the others (they all came down on one spot).
-    // The same for one that swims when the strip of shore in its room is full.
-    if (dest && this.flock?.on && (!this.inBox(dest) || (this.ecology.swims && !this.clearOf(dest, MIN_GAP)))) {
-      for (let k = 0; k < 30 && (dest = this.waterSpot() ?? dest) && !this.clearOf(dest, 0.4 - k * 0.005); k++);
+    // The same for one that swims when its room is mostly water: they would crowd the strip of shore in it.
+    if (dest && this.flock?.on && (!this.inBox(dest) || (this.ecology.swims && this.mid > (this.world.habitat.water?.from ?? Infinity)))) {
+      // In either lane, for a flock that keeps in two.
+      let lane: number | undefined;
+      for (let k = 0; k < 30 && (dest = this.waterSpot() ?? dest) && !this.clearOf(dest, 0.4 - k * 0.005, (lane = this.twoLanes ? -2 * LANE * this.size * (k % 2) : undefined)); k++);
+      this.depthTo = lane ?? 0;
       this.claim = dest;
     }
     if (!dest) return yield* this.lookAround(rand(2, 4));

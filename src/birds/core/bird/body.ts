@@ -332,6 +332,9 @@ export abstract class BirdBody {
   /** How far down it reaches when it upends (tipUp): 0.5 is a teal, 2 is a swan. */
   protected reach = 1;
 
+  /** Whether it digs in the shallows (see digInShallows), so that its flock moves there now and then (see Flock.stops). */
+  protected digs = false;
+
   /** Swimming under the surface: no legs showing, body level with where it swims. */
   /** A point under the water's surface. */
   protected submergedAt(at: Vec): boolean {
@@ -434,11 +437,11 @@ export abstract class BirdBody {
 
   /**
    * Whether no flockmate stands at `p`, or is on its way there, within `gap` body lengths: a spot this bird can
-   * take without being drawn on top of one. Always true for a bird on its own.
+   * take without being drawn on top of one. With `depth`, in that lane (see depth). Always true for a bird on its own.
    */
-  protected clearOf(p: Vec, gap = 0.5): boolean {
-    const near = (q: Vec | null, r: number) => !!q && Math.hypot(q.x - p.x, q.y - p.y) < r;
-    const by = (b: Bird, r: number) => b !== this.me && (near(b.pos, r) || near(b.claim, r));
+  protected clearOf(p: Vec, gap = 0.5, depth?: number): boolean {
+    const near = (q: Vec | null, r: number, lane: number) => !!q && Math.hypot(q.x - p.x, q.y - p.y, depth === undefined ? 0 : lane - depth) < r;
+    const by = (b: Bird, r: number) => b !== this.me && (near(b.pos, r, b.depth) || near(b.claim, r, (b as unknown as BirdBody).depthTo));
     // Birds of other species along with the flock (its first bird's party, see treeToTree) count too, with room for the
     // sway of one hovering.
     const f = this.flock;
