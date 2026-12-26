@@ -1,10 +1,49 @@
 # Chickadees and Titmice (Paridae)
 Sources used: BirdWeb [BW]; Audubon Guide [AU]; Birds of the World free intro [BOW]; Stanford Birds species page [EDW]; Friends of Edgewood Park [FOE]; Pennsylvania Game Commission, Chickadees (genus-level, Black-capped and Carolina) [PGC]; Audubon magazine, Dunne 2025 [AUMAG]; BirdNote photo caption [BN]; Blodgett Forest mixed-flock study, search snippet only [BLOD-snippet]. Full list at the end.
-Last researched: 2026-12-10, for roadmap item 2 (animations match descriptions).
+Last researched: 2026-12-10 (Chestnut-backed), 2026-12-25 (Black-capped, with its own keys BC-*).
 
-Scope: Chestnut-backed Chickadee only. Claims settled: `seedHammer` (ledger ❌ 3, 🟡 4) and `feedTogether` (ledger ❌ 2, ❌ 6, 🟡 1, 3, 5). `hangGlean` is "matches" in the audit; noted only where sources add to it.
+Black-capped Chickadee: own section below. The rest of this paragraph and the next are about the Chestnut-backed. Claims settled: `seedHammer` (ledger ❌ 3, 🟡 4) and `feedTogether` (ledger ❌ 2, ❌ 6, 🟡 1, 3, 5). `hangGlean` is "matches" in the audit; noted only where sources add to it.
 
 Not found in any source read: wingbeat rate in numbers; any Chestnut-backed-specific account of holding a seed under the feet or hammering it (only genus/family-level or a photo caption); "takes one seed and leaves"; finch-style seed-head cracking as a contrast; Chestnut-backed flock size; spacing between flockmates; how long a flock stays in one tree. Could not read: Blodgett Forest flock paper, Condor 89(4):739-745 (SORA redirects to digitalcommons.usf.edu, which refuses fetches); Lundquist & Manuwal 1988, Stud. Avian Biol. 13:218-225 (same redirect); Root 1964, Condor 66(3); Kleintjes & Dahlsten 1994, Condor 96:647-653; BOW full account (paywalled); All About Birds (blog mirror 403).
+
+## Black-capped Chickadee (Poecile atricapillus)
+Researched 2026-12-25.
+### Flight
+- Flutter, pause, flutter: a quick flutter and a pause, once per short hop between twigs, two or more flutters for a longer one. Over a wide open space it flies slowly and undulates a little, rising on each flutter and sinking in each pause [BC-BENT]. Tags "Flitter, Rapid Wingbeats, Undulating" [BC-AU].
+- Landing: often lands upside down on the underside of a branch, reaching up as if in half a back somersault [BC-BENT].
+- Wingbeat rate, height: no source found.
+### Whistle fee-bee (`feeBee`)
+Description now: "Head up, bill open, two pure whistled notes with the second a step lower. A Chestnut-backed Chickadee never does this; it only buzzes and chips."
+- Two clear whistled notes of equal length, the second lower (about one whole tone, rarely a tone and a half); the second often wavers in the middle, "fee-beyee" [BC-BENT]. Second note lower and "often doubled" [BC-AU].
+- Posture: a male near his nest hole sang "throwing back his head", again and again with only a breath between songs [BC-BENT, an 1885 observation]. This is the one posture source.
+- Two birds may answer each other in turn, the second starting on the pitch where the first ended [BC-BENT].
+- When: most in spring and early summer, also through the winter; both sexes [BC-BENT]. Given from an exposed perch, mostly by males away from other chickadees [key-snippet, Wilson Bull. 82:53-62].
+- Bill open, song length in seconds, songs per minute, perch height: no source found.
+- Verdict: right on the notes; "head up" should be head thrown back. "A Chestnut-backed never does this; it only buzzes and chips": no source found.
+- Proposed wording: "Throws its head back and whistles two clear notes, the second a step lower, over and over with a short pause between. Heard most in spring and early summer, but also in winter."
+### Glean upside down (`forage`, Paridae)
+Description now: "Flits to the very tip of a twig and swings underneath it to pick caterpillars and insect eggs from the buds. Few other birds this size feed hanging by their feet."
+- Hops on twigs and branches gleaning the surface, often hanging upside down to reach the underside of branches and leaves; also hovers, probes and now and then flies out after an insect [BC-BW, BC-AU].
+- Caterpillars mostly in summer; insect eggs and pupae in winter [BC-AU, BC-BW].
+- "Very tip", "buds": no source for this species. "Few other birds this size feed hanging": wrong in this app; Bushtits do it often (aegithalidae.md), and the nuthatch has been seen hanging head down at a branch end (sittidae.md).
+- Verdict: right in the main; drop the last sentence.
+- Proposed wording (whole family): "Hops along the twigs and often swings underneath to hang upside down, picking caterpillars and insect eggs from the undersides of twigs and leaves."
+### Hammer open a seed (`seedHammer`, Paridae)
+Description now: "Takes a conifer seed to a branch, holds it between its feet and hammers it open with its bill."
+- Holds seeds in place with its feet to peck them open; almost unique among small songbirds [BC-PS]. Holds other food in a foot too [BC-BENT].
+- Caches seeds one by one in crevices, in fall; remembers the sites for at least a month [BC-PS]; retrieves up to a month later [BC-BW].
+- "Conifer" seed: no source for this species; it is a bird of birch, alder and deciduous edges and avoids pure conifer forest [BC-AU]. Seeds in general: right [BC-BW, BC-AU].
+- Verdict: right on the feet and the hammering; the kind of seed is unsourced for this species.
+### Move through the trees together (`feedTogether`, Paridae)
+Description now: "In winter small flocks, often joined by kinglets and nuthatches, work through the trees together, calling to keep in touch as they hang from twigs and pick insects from needles, twigs and bark, then make short flights on to the next tree."
+- Winter flocks fly from tree to tree calling chick-a-dee, often with nuthatches, creepers and kinglets [BC-AU]; Black-cappeds usually outnumber the others [BC-BW] and are often the core of the mixed flock [BC-PS].
+- Same birds in the flock day after day all winter [BC-BENT]. The flock breaks up in late winter [BC-AU].
+- Verdict: right.
+### Setting, flock, plumage
+- Food places: twigs, branches and leaf undersides, birch and alder first [BC-BW, BC-AU]. In the yard: the oak's leafy sprays and the shrub rather than the fir.
+- Flock size: 3 to 12 [BC-BOW]; 6 to 8 [BC-PS]. The app's 12 is the top of the range, not the typical flock; 7 fits both. Spacing between birds: no source found. At dusk the flock scatters and each finds its own place in dense foliage, mostly conifers, no huddle [BC-BENT].
+- Sexes and juveniles alike [BC-BW]. Black cap and bib, white cheek, gray back, buff sides [BC-BW, BC-AU]: our look is right.
+- Olympic Peninsula: uncommon but increasing, less common than the Chestnut-backed there [BC-BW]. Our note says only "resident".
 
 ## Chestnut-backed Chickadee (Poecile rufescens)
 ### Flight
@@ -52,6 +91,7 @@ Description now: "Winter flocks work through the trees together, birds spread ou
 - Proposed wording: "In winter small flocks, often joined by kinglets and nuthatches, work through the trees together, calling to keep in touch as they hang from twigs and pick insects from needles, twigs and bark, then make short flights on to the next tree."
 
 ### For the browser (All About Birds)
+- Black-capped: posture and rate of fee-bee, whether the bill opens; does a Chestnut-backed ever whistle a song; flock spacing: https://www.allaboutbirds.org/guide/Black-capped_Chickadee/sounds and /lifehistory
 - Flight: direct or undulating? (AU tag says "Direct Flight") — https://www.allaboutbirds.org/guide/Chestnut-backed_Chickadee/lifehistory
 - Seed handling: holds seed under feet and hammers; carries one seed away; any wild-food example (conifer seed) — https://www.allaboutbirds.org/guide/Chestnut-backed_Chickadee/lifehistory
 - Winter flock size, companion species, contact calls, spacing — https://www.allaboutbirds.org/guide/Chestnut-backed_Chickadee/overview and /lifehistory
@@ -68,3 +108,9 @@ Description now: "Winter flocks work through the trees together, birds spread ou
 - [AUMAG] Pete Dunne, "How Plant Seeds Reshaped the Lives—and Evolution—of Birds", Audubon magazine, 2025-03-04, https://www.audubon.org/magazine/how-plant-seeds-reshaped-lives-and-evolution-birds, accessed 2026-12-10
 - [BN] BirdNote, Chestnut-backed Chickadee photo caption, https://www.birdnote.org/node/14946, accessed 2026-12-10
 - [BLOD-snippet] Blodgett Forest winter mixed-flock study, Condor 89(4):739-745, https://sora.unm.edu/sites/default/files/journals/condor/v089n04/p0739-p0745.pdf (unreadable: redirects; content from search summary only), accessed 2026-12-10
+- Black-capped, all accessed 2026-12-25:
+- [BC-BW] BirdWeb, Black-capped Chickadee, https://www.birdweb.org/birdweb/bird/black-capped_chickadee
+- [BC-AU] Audubon Guide, Black-capped Chickadee, https://www.audubon.org/field-guide/bird/black-capped-chickadee
+- [BC-BOW] Birds of the World, Black-capped Chickadee, free introduction, https://birdsoftheworld.org/bow/species/bkcchi/cur/introduction
+- [BC-PS] Puget Sound Museum of Natural History, Black-capped Chickadee, https://www.pugetsound.edu/black-capped-chickadee
+- [BC-BENT] Life Histories of North American Birds, U.S. Natl. Mus. Bull. 191 (1947): 322-338, https://birdsbybent.com/ch21-30/chickadee.html

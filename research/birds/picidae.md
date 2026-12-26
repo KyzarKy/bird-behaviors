@@ -1,8 +1,32 @@
 # Woodpeckers (Picidae)
 Sources used: BirdWeb [BW-sp] https://www.birdweb.org/birdweb/bird/<northern_flicker|downy_woodpecker|hairy_woodpecker|pileated_woodpecker|red-breasted_sapsucker>; Audubon Guide [AU-sp] https://www.audubon.org/field-guide/bird/<name>; All About Birds overview [AAB-sp-OV] and life history [AAB-sp-LH] https://www.allaboutbirds.org/guide/<Name>/overview and /lifehistory; Macaulay Library videos (ML <number>); owner's video [OWN] `PXL_20261203_172749152.mp4`. "[BW general]" = the woodpecker-family paragraph on every BirdWeb page. Full list at the end.
-Last researched: 2026-12-07, for roadmap item 2 (animations match descriptions).
+Last researched: 2026-12-07, for roadmap item 2 (animations match descriptions); 2026-12-25: Hairy Woodpecker, male and female heads, drum rates.
 
-Not found in any source read (text or video): wingbeat rates, drum rates in hits per second, chip distances. Drum patterns can't be judged from video frames (sound), so no clip was used for them.
+Not found in any source read (text or video): wingbeat rates, chip distances. (Drum rates were found 2026-12-25, see "Drum rates".) Drum patterns can't be judged from video frames (sound), so no clip was used for them.
+
+## Male and female heads (researched 2026-12-25)
+| Bird | Male's red | Female in the same place |
+|---|---|---|
+| Northern Flicker (red-shafted) | mustache stripe from the corner of the bill, nothing else on the head [BW, AU, YOS] | pale brown mustache [BW]; no red. Both: gray face and throat, brown forehead and crown, normally no nape crescent [BW, AU] |
+| Downy | a spot or band across the back of the head [BW, AU, YOS] | no red at all [BW, YOS]; BOW: the red nape bar "is absent in females" |
+| Hairy | narrow band across the back of the crown, or two small patches side by side [BOW-HAWO]; a narrow fringe, not often seen at a distance [YOS] | no red at all [BW, AU, YOS] |
+| Pileated | whole top of the head, forehead to the bill included, plus a narrow red mustache back from the bill [YOS, AU, BW] | crest still red, but the forehead is blackish [YOS], black [AU], black or gray [FPWC]; mustache black [BW, AU] |
+
+- Pileated female forehead: draw it black to dark gray, from the bill back to where the red crest starts. No source read says brown or yellowish. All About Birds: "gray-black" [key-snippet].
+- What replaces the red on a female Downy or Hairy (black, or white meeting black): no source found in words; she simply lacks it.
+- Juveniles: some young Downy and Hairy have red on the forehead or crown instead [BW, YOS].
+- Western Washington Downy and Hairy: the "white" parts are mostly a dingy tan [BW]. Our Hairy's near-white belly, back stripe and face are too clean for the local birds.
+
+## Drum rates (researched 2026-12-25)
+| Bird | Beats | Length | Notes |
+|---|---|---|---|
+| Hairy | about 26 | about 1 s [KENN, NW] | beats run together in a buzz; 4-9 drums a minute [NW] |
+| Downy | 12-17 [KENN], about 13 [NW] | under 1 s [KENN], about 0.75 s [NW] | each tap can be heard; 9-16 drums a minute [NW] |
+| Pileated | about 15 per second [KENN] | over 1 s [KENN], about 3 s [NW] | louder; speeds up and gets softer at the end, trailing off [KENN] |
+| Flicker | up to 30 [KENN] | almost 2 s [KENN] | loud calls between drums [KENN] |
+
+- Males and females drum with the same pattern [KENN]. An older source (1927) says the Hairy's strokes are slightly further apart than the Downy's [BENT-HAWO]; both modern sources say the opposite.
+- This settles three open points: the Pileated's roll does speed up and trail off; a Hairy is much faster than a Pileated, a Downy is not; the flicker's roll is long and only moderately fast.
 
 ## Northern Flicker (Colaptes auratus)
 ### Flight
@@ -66,13 +90,36 @@ Description now: "Small enough to work thin stalks and shrub twigs that would be
 - Same description and verdict as the shared `Picidae.drum` above. Downy drums "loudly on dead limbs" [AU-DOWO].
 
 ## Hairy Woodpecker (Leuconotopicus villosus)
-(No audited unit of its own; facts kept because Downy and Pileated descriptions compare with it.)
+(First lines: facts kept from 2026-12-07. The sections after them: 2026-12-25. Birds of the World's genus is Leuconotopicus; the app has Dryobates.)
 - Flight: Flap/Glide, Rapid Wingbeats, Undulating [AU]. Length 7.1-10.2 in, span 13-16.1 in [AU].
 - "Erect, straight-backed posture on tree trunks"; bill much longer than the Downy's "almost thornlike bill" [AAB-HAWO-OV].
 - Hitches "leaning back against their stiff tail feathers and springing upward with both feet at once" [AAB-HAWO-LH].
-- "Energetic tapping" audible when foraging [AAB-HAWO-OV]. Drums frequently in spring [BW]. No drum rate found.
+- "Energetic tapping" audible when foraging [AAB-HAWO-OV]. Drums frequently in spring [BW]. Drum rate: see "Drum rates".
 - Follows Pileated Woodpeckers, drawn by "the heavy sounds of a pileated excavating", and works the deep holes after it leaves [AAB-HAWO-OV]. Drinks at sapsucker wells [AAB-HAWO-OV, AU].
 - Conflict: raises both wings over the back at about 45 degrees, cranes the head back [AAB-HAWO-LH].
+
+### Flight (more)
+- Bounds through the air in a series of dips and rebounds [BENT-HAWO]. Long bounding flights over open ground were often only 2 ft up [BENT-HAWO].
+- Shy: dodges round the trunk or flies off when approached [BENT-HAWO].
+### Hitch up the trunk (`forage`, Picidae)
+Description now: "Hitches up the trunk in jerks, springing with both feet at once, tail pressed to the bark as a prop, stopping to tap and probe for beetle grubs and ants."
+- Trunks and main limbs; probes crevices, scales off bark and digs into dead wood [BW, AU]; more pounding and excavating than most smaller woodpeckers [AU]. Mostly larvae of bark- and wood-boring beetles, also ants [BW, AU].
+- One worked out and back along a branch, then up the trunk to the next branch, and so on, flaking off bark with little noise [YOS]. A few moderate strokes are enough for prey near the surface [YOS].
+- Moves on often: 218 trees in four hours, 7 minutes at most on one [BENT-HAWO]. Males may work longer in one spot [AU].
+- Against the Downy: bigger trees, trunks and large limbs, more digging [AU, BW]; the Downy also uses twigs, shrubs and weed stalks [AU].
+- Bill at right angles to the body when feeding [BENT-HAWO].
+- Verdict: right for the Hairy, but nothing says what sets it apart: scaling bark and heavier digging.
+- Proposed wording for the Hairy: "Hitches up trunks and big limbs in jerks, springing with both feet at once, tail pressed to the bark as a prop. It pries off flakes of bark and digs into dead wood for beetle grubs, hammering harder than a Downy."
+### Drum (`Dryobates.drum`)
+Description now: "A loud roll on whatever rings loudest: a dead limb, sometimes metal. Drumming is the woodpecker’s song: it claims territory, and it is far louder than the quiet taps of feeding."
+- Resonant dead tree, branch or pole [BENT-HAWO]; both birds of a pair drum in duet in courtship [AU]; carries far on calm sunny days in late winter and spring [BOW-HAWO].
+- Verdict: right. Could add for the Hairy: "About 26 beats in one second, so fast they run together; a Downy's roll is slower and shorter."
+### Setting, flock, plumage
+- Mature conifers and big trees; in the Puget lowlands now less common than the Downy [BW]. In the yard: fir, snag, oak trunk and large limbs.
+- No flock; separate winter territories, pairs from midwinter [AU]. flockSize 1 is right.
+- Bill nearly as long as the head [AU]. Outer tail feathers clean white [AU]. The app has only one adult and no red: it needs a male (red band) and a female.
+### For the browser
+- What a female Downy or Hairy has where the male's red is; Pileated female forehead: the /id pages of https://www.allaboutbirds.org/guide/Hairy_Woodpecker, Downy_Woodpecker and Pileated_Woodpecker. Drum sounds: /sounds.
 
 ## Pileated Woodpecker (Dryocopus pileatus)
 ### Flight
@@ -93,6 +140,7 @@ Description now: "A slow, loud roll that speeds up and then trails off, carrying
 - Verdict: incomplete, partly wrong. Loud, carries far: right [AAB-PIWO-OV, BW]. "Slow", "speeds up and then trails off": no source found. "Much quieter" Downy/Hairy: contradicted, Downy drums loudly [AU-DOWO, AAB-DOWO-OV]. "Much faster": no source found.
 - Proposed wording (if no pattern source turns up): "A deep, loud roll that carries a long way through the woods."
 - Applied 2026-12-09 (branch pileated-sapsucker). No drum-pattern source was looked for in this PR (AAB Sounds pages still unread); the animation keeps its speeding-up roll, which the cue no longer claims.
+- Update 2026-12-25: the speeding-up roll that softens and trails off is right [KENN]; the cue may say so again: "A deep, loud roll that speeds up and trails off at the end, carrying a long way through the woods."
 
 ## Red-breasted Sapsucker (Sphyrapicus ruber)
 ### Flight
@@ -116,10 +164,10 @@ Description now: "Not a roll. A quick burst that slows into separate taps, like 
 - Applied 2026-12-09 (branch pileated-sapsucker): strokes now come at quick and slow gaps mixed at random (irregular), no pattern drawn.
 
 ## Still open (no source found after text and video)
-- Flicker drum "fast, even"; "far faster than feeding taps".
+- Flicker drum "even"; "far faster than feeding taps". (Its rate: see "Drum rates".)
 - hitchUp "lands low", "drops to the base of the next tree".
 - stemProbe "would bend under a Hairy".
-- Pileated "chips fly several feet"; drum "slow ... speeds up and then trails off"; Downy/Hairy "much faster".
+- Pileated "chips fly several feet". (Its drum pattern was settled 2026-12-25.)
 - Sapsucker "licks them in order"; drum "burst that slows into separate taps", "repeated at the same pace".
 - Leads not yet read: Birds of the World accounts (Wiebe & Moore 2017 flicker; Jackson & Ouellet 2002 Downy; Bull & Jackson 2011 Pileated; cited on the AAB pages), and the AAB Sounds pages for drum patterns.
 
@@ -138,5 +186,12 @@ Description now: "Not a roll. A quick burst that slows into separate taps, like 
 - [ML 377122381] Macaulay Library, Pileated Woodpecker, Seth Honig, 11 Oct 2021, Huntley Meadows VA, https://macaulaylibrary.org/asset/377122381, watched 2026-12-07
 - [ML 417418551] Macaulay Library, Red-breasted Sapsucker, Will Brooks, 18 Feb 2022, Pierce Co. WA, https://macaulaylibrary.org/asset/417418551, watched 2026-12-07
 - [OWN] Owner's video `PXL_20261203_172749152.mp4` (Northern Flicker on the ground), 2026-12-03; observations from the pilot draft.
+- Added 2026-12-25:
+- [YOS] Grinnell & Storer 1924, Animal Life in the Yosemite (public domain), woodpecker accounts, pp. 315-345, https://archive.org/stream/animallifeinyose00grinrich/animallifeinyose00grinrich_djvu.txt
+- [BOW-HAWO] Birds of the World, Hairy Woodpecker, free introduction, https://birdsoftheworld.org/bow/species/haiwoo/cur/introduction; BOW for the Downy is the same page for dowwoo.
+- [BENT-HAWO] Life Histories of North American Birds, U.S. Natl. Mus. Bull. 174 (1939): 13-24, https://birdsbybent.com/ch71-80/hairywp.html
+- [KENN] Audubon magazine, "Can I Identify Woodpeckers by Their Drumming?", https://www.audubon.org/magazine/ask-kenn-can-i-identify-woodpeckers-their-drumming
+- [NW] Northern Woodlands, "Drumroll, Please", https://northernwoodlands.org/outside_story/article/drumroll-please
+- [FPWC] Forest Preserve District of Will County, male and female Pileated, https://reconnectwithnature.org/news-events/the-buzz/what-difference-male-vs-female-pileated-woodpecker
 
 Method for video: frames grabbed at set times from the page's own player and laid out in a grid with their timestamps; 0.1 s steps for rhythm.
