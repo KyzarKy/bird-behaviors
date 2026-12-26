@@ -1591,7 +1591,7 @@ export abstract class Alcidae extends Charadriiformes {
   protected swingsWide = false;
 
   // Low and direct over the water to a new spot, toward the side with more water, after a run that way for one that
-  // needs it. In a flock, to a clear place at least two body lengths off, or with none it stays on the water.
+  // needs it. In a flock, to a clear place at least two body lengths off, or with none it stays on the water; one already up comes down where there is room.
   override *fly(): Script {
     const spot = this.waterSpot();
     const range = this.world.swimRange();
@@ -1600,8 +1600,8 @@ export abstract class Alcidae extends Charadriiformes {
     if (this.flock?.on) {
       const [lo, hi] = [Math.max(range[0], this.box?.x[0] ?? 0), Math.min(range[1], this.box?.x[1] ?? 100)];
       const clear = Array.from({ length: Math.max(0, Math.floor((hi - lo) / 0.5)) }, (_, i) => lo + i * 0.5).filter((x) => Math.abs(x - this.pos.x) >= this.size * 2 && this.clearWater(x) === x);
-      if (!clear.length) return yield* this.lookAround(rand(2, 4));
-      spot.x = clear[Math.floor(Math.random() * clear.length)];
+      if (!clear.length && this.afloat) return yield* this.lookAround(rand(2, 4));
+      spot.x = clear.length ? clear[Math.floor(Math.random() * clear.length)] : this.clearWater(spot.x);
     } else {
       const to = room(1) >= room(-1) ? 1 : -1;
       const far = to === 1 ? range[1] - 1 : range[0] + 1;

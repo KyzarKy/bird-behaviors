@@ -394,14 +394,15 @@ describe('flocks', () => {
           for (const { key, spec } of behaviorsOf(cls).filter((x) => x.spec.flock && !f.lead.missing(x.key))) {
             const leaves = !!spec.leaves;
             // A bird still out past the edge from a behavior that left the scene and was cut short (a V crossing)
-            // flies back in: it has 5 seconds to be on stage, and stays on it from then.
+            // flies back in: it has 5 seconds to be on stage, and stays on it from then. Not one sent off on another flight
+            // that leaves: it finishes that, and has to be back when it ends (below).
             const out = new Set(f.birds.filter((b) => b.pos.x < 0 || b.pos.x > 100));
             f.perform(key);
             expect(f.birds.every((b) => b.current === key), `${key}: not everyone joins in`).toBe(true);
             for (let frames = 0; frames < 30 * 60 && f.birds.some((b) => b.current === key); frames++) {
               f.update(1 / 30);
               for (const b of out) if (b.pos.x >= 0 && b.pos.x <= 100) out.delete(b);
-              if (frames === 30 * 5) expect(out.size, `${key}: a bird left out past the edge`).toBe(0);
+              if (frames === 30 * 5 && !leaves) expect(out.size, `${key}: a bird left out past the edge`).toBe(0);
               // A behavior that leaves the scene goes past its edges, and is back on stage once it ends.
               for (const b of f.birds) holds((leaves || out.has(b) || (b.pos.x >= 0 && b.pos.x <= 100)) && b.pos.y > -DEEP - 1 && b.pos.y < STAGE.top, () => `${key}: off stage, ${at(frames)}`);
             }
