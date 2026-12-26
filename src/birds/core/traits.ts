@@ -284,7 +284,10 @@ export interface Look {
   wingTip?: string;
   /** A patch above the base of the tail that contrasts with the back (a harrier's white rump). */
   rump?: string;
-  /** Underside of the flight feathers, when paler than the wing linings: drawn as the open wing's trailing half (two-toned underwing). */
+  /**
+   * Flight feathers paler than the rest of the wing: drawn as the open wing's trailing half (a two-toned underwing), or with
+   * `wingTip` in the wing's own color only its inner part (the white patch of a White-winged Scoter or a merganser).
+   */
   flightFeathers?: string;
 }
 

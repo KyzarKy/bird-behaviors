@@ -1334,7 +1334,7 @@ export abstract class Melanitta extends Anatidae {
   };
 
   static override flight: Partial<FlightProfile> = { power: 0.3, agility: 0.3, flapRate: 6, cruiseSpeed: 13 };
-  static override look: Partial<Look> = { build: 0.9, headSize: 0.7, beakLength: 1.2 };
+  static override look: Partial<Look> = { build: 0.9, headSize: 0.7, beakShape: 'stout', beakLength: 0.85 };
 
   static override behaviors: BehaviorTable<Melanitta> = {
     forage: {
@@ -1391,7 +1391,7 @@ export class SurfScoter extends Melanitta {
   };
   static override variants: Variants = {
     // The hen: dark brown with a dark bill, and a pale patch on the face before and behind the eye.
-    female: { body: '#4a443e', belly: '#6a645c', head: '#3e3832', cap: undefined, faceSpot: '#c8c0b4', cheek: '#a89e90', wing: '#3a3530', tail: '#3a3530', beak: '#2e2e2e', eye: '#5a4a3a', legs: '#a08060' },
+    female: { body: '#4a443e', belly: '#6a645c', head: '#3e3832', cap: undefined, faceSpot: '#c8c0b4', cheek: '#a89e90', wing: '#3a3530', tail: '#3a3530', beak: '#2e2e2e', legs: '#a08060' },
   };
 
   protected override diveLeap = 0.5;
