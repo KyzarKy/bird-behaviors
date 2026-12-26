@@ -128,6 +128,8 @@ export interface DiveProfile {
   buoyant: boolean;
   /** In a flock, comes up from a dive (Bird.diveUnder) only where there is room among the birds on the water (Bird.clearWater). */
   surfacesClear: boolean;
+  /** Share of its catches swallowed under water, where it takes them, so that it comes up with nothing in the bill: 1 always. */
+  eatsBelow: number;
   /** Times it wrenches (Bird.pryLoose) at what it takes under water before it comes loose: shellfish pried out of a crevice. */
   pries: number;
   /** Seconds it strains the mud on the bottom through its bill on a dive (Bird.strainMud), in place of picking one thing up. */
@@ -221,7 +223,7 @@ export interface Look {
   tailShape: 'square' | 'fan' | 'pointed' | 'forked' | 'plumes';
   /** Resting tail angle above horizontal, radians. */
   tailCock: number;
-  crest: 'none' | 'pointed' | 'plume' | 'comb' | 'shaggy' | 'peak' | 'fan';
+  crest: 'none' | 'pointed' | 'plume' | 'comb' | 'shaggy' | 'peak' | 'puff' | 'fan';
   /** Legs trail behind in flight instead of tucking. */
   legsTrail: boolean;
   /** How far big feet stick out past the tail in flight, in body lengths, drawn as a wedge (loons); 0 draws thin legs, if they trail. */

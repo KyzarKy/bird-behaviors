@@ -458,7 +458,8 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
   ctx.restore();
 
   // Cocked (headTilt), the back of the crown stands out.
-  const crown = 0.14 * Math.abs(p.headTilt) * hr;
+  // With a `puff` crest (a Bufflehead's), the raised feathers make the whole back of the head bigger.
+  const crown = (0.14 * Math.abs(p.headTilt) + (k.crest === 'puff' ? 0.35 * p.crest : 0)) * hr;
   shape(ctx, k.head, () => ctx.ellipse(-crown * 0.6, crown * 0.8, hr + crown, hr, 2.2, 0, TAU));
   if (k.crest === 'fan') {
     // A crest that grows from a thin stripe trailing behind the head (lowered) to a round disc larger than the rest of
@@ -471,7 +472,8 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
     if (k.cap) shape(ctx, k.cap, () => ctx.ellipse(cx - hr * (0.15 + 0.1 * c), cy, rx * (0.8 - 0.08 * c), ry * (0.62 + 0.02 * c), 0, 0, TAU), false);
   } else if (k.cap) {
     shape(ctx, k.cap, () => {
-      ctx.arc(0, 0, hr, 0.35, Math.PI);
+      const out = k.crest === 'puff' ? crown : 0;
+      ctx.ellipse(-out * 0.6, out * 0.8, hr + out, hr, out ? 2.2 : 0, 0.35 - (out ? 2.2 : 0), Math.PI - (out ? 2.2 : 0));
       ctx.closePath();
     }, false);
   }

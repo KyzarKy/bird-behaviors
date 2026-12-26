@@ -58,6 +58,8 @@ const TAIL_FIRST = 1.5; // A turn at speed can run to 1.3 (3 birds in 60 runs of
 /** Where the real bird does one of these. Only for that: a fault gets fixed, not listed. */
 const ODD_MOVES: Record<string, string> = {
   'Red-tailed Hawk: stuck kite': 'the real bird: it hangs still on the wind',
+  'Greater Scaup: backward holdPlace': 'the real bird: a raft faces the tide, which carries it slowly back',
+  'Lesser Scaup: backward holdPlace': 'the same',
 };
 const oddMoves = (watches: MotionWatch[], bird: Bird): string[] =>
   watches.flatMap((w) => {
