@@ -463,7 +463,8 @@ export abstract class Anatidae extends Anseriformes {
   /** Runs just before each dive. Face-down looking by default; with `lookSwim`, it swims that far while it looks. */
   protected *beforeDive(): Script {
     if (this.lookFirst <= 0) return;
-    yield* this.poseTo({ neck: 0.1, head: -1.3, pitch: -0.1 }, 0.25);
+    // Eyes and all under, not just the bill.
+    yield* this.poseTo({ neck: -0.95, head: -1.25, pitch: -0.18 }, 0.25);
     if (this.lookSwim > 0) {
       const range = this.world.swimRange();
       const m = this.mealRange() ?? range;

@@ -416,13 +416,13 @@ export class RingNeckedDuck extends Aythya {
     tail: '#1c1c1e',
     beak: '#6e7a88',
     // White at the base, a white ring near the tip, and the tip black.
-    beakBands: [{ color: '#ffffff', from: 0, to: 0.34 }, { color: '#ffffff', from: 0.5, to: 0.75 }, { color: '#1c1c1e', from: 0.75, to: 1 }],
+    beakBands: [{ color: '#ffffff', from: 0, to: 0.12 }, { color: '#ffffff', from: 0.6, to: 0.78 }, { color: '#1c1c1e', from: 0.78, to: 1 }],
     legs: '#6a7078',
     eye: '#e8c020',
   };
   static override variants: Variants = {
     // The hen: gray-brown with a white eye ring, a paler face and a dark eye; a faint band on the bill and a dark tip.
-    female: { beakBands: [{ color: '#b9c0c6', from: 0.5, to: 0.75 }, { color: '#2a2a2c', from: 0.75, to: 1 }], head: '#7a6e62', breast: '#6e5e50', band: undefined, body: '#6e5e50', belly: '#d8d2c8', wing: '#4e4640', eye: '#6a4a32', eyeRing: '#e8e4dc' },
+    female: { beakBands: [{ color: '#b9c0c6', from: 0.6, to: 0.78 }, { color: '#2a2a2c', from: 0.78, to: 1 }], head: '#7a6e62', breast: '#6e5e50', band: undefined, body: '#6e5e50', belly: '#d8d2c8', wing: '#4e4640', eye: '#6a4a32', eyeRing: '#e8e4dc' },
   };
 
   // Shallow dives for plants and seeds. 10 to 30 s in the field [DU-DIVE], shortened.

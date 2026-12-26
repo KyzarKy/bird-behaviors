@@ -432,7 +432,8 @@ export abstract class SwimmingBird extends FeedingBird {
       const off = lead(reach);
       const bodyX = clamp(on && !food ? from.x + p.facing * on.ahead : p.facing === 1 ? Math.max(from.x, goal.x - off.x) : Math.min(from.x, goal.x + off.x), lo, hi);
       const billFloor = this.world.floorY(bodyX + p.facing * off.x) + (into ? -into : 0.1) - off.y;
-      const bodyY = Math.max(this.world.floorY(bodyX) + 0.1, billFloor, bottom ? goal.y - off.y : Math.min(under, on && !food ? this.world.floorY(bodyX) * on.deep : goal.y - off.y));
+      // Never above the surface: in the shallows, bill down, there may be a little less water than the bird is deep.
+      const bodyY = Math.min(-0.06, Math.max(this.world.floorY(bodyX) + 0.1, billFloor, bottom ? goal.y - off.y : Math.min(under, on && !food ? this.world.floorY(bodyX) * on.deep : goal.y - off.y)));
       const bill = { x: bodyX + p.facing * off.x, y: bodyY + off.y };
       return { reach, off, bodyX, bodyY, miss: Math.hypot(bill.x - goal.x, Math.max(0, bill.y - goal.y)) };
     };
@@ -537,7 +538,8 @@ export abstract class SwimmingBird extends FeedingBird {
       this.claim = { x: up, y: 0 };
       if (Math.abs(up - deep.x) > 0.3) p.facing = up > deep.x ? 1 : -1;
     }
-    yield* this.tween(seconds * (this.diving.buoyant ? 0.3 : 0.4), (t) => {
+    // As long as the way there takes at half its flying speed: to a clear place far off it would shoot through the water.
+    yield* this.tween(Math.max(seconds * (this.diving.buoyant ? 0.3 : 0.4), Math.abs(up - deep.x) / (this.cruise / 2)), (t) => {
       this.pos.x = deep.x + (up - deep.x) * t;
       // A buoyant bird is still rising fast when it gets there.
       this.pos.y = deep.y * (this.diving.buoyant ? Math.sqrt(1 - t) : 1 - t);

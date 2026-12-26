@@ -10,9 +10,10 @@ import { STAGE } from './World';
  * - `jump`: is somewhere else in the next frame, farther than it could have moved.
  * - `pop`: its body goes up or down with a jerk as it leaves the water without flying, or comes back (a leap into a dive, a climb
  *   onto a rock). A swimmer that puts its feet down on the bottom isn't watched: it goes up 0.1 body lengths at once.
+ * - `dash`: swims along under water faster than it flies, for more than a body length and a half.
  * - `stuck`: stays on one spot in midair, though its kind can't hover.
  */
-export type FaultKind = 'backward' | 'jump' | 'pop' | 'stuck';
+export type FaultKind = 'backward' | 'jump' | 'pop' | 'dash' | 'stuck';
 export interface Fault {
   kind: FaultKind;
   behavior: string;
@@ -27,6 +28,7 @@ const TURN = 0.4;
 const STUCK = 1;
 /** Body lengths a second a body goes up or down at most, leaping into a dive (3.6 measured, in an American Coot). */
 const POP = 4;
+const DASH = 1.5;
 
 export class MotionWatch {
   readonly faults: Fault[] = [];
@@ -36,6 +38,7 @@ export class MotionWatch {
   back = false;
   private was: { x: number; y: number; body: number; mode: string } | null = null;
   private run: Fault | null = null;
+  private rush: Fault | null = null;
   private still: Fault | null = null;
   private time = 0;
 
@@ -65,6 +68,12 @@ export class MotionWatch {
     const rise = Math.abs(this.was!.body - was.body);
     if (mode !== was.mode && mode !== 'air' && was.mode !== 'air' && Math.min(b.pos.x, was.x) > from && Math.max(b.pos.y, was.y) > 0 && rise > POP * b.size * dt) this.faults.push(fault('pop', rise));
 
+    if (mode === 'water' && was.mode === 'water' && b.submerged && Math.abs(dx) > b.cruise * dt) {
+      this.rush ??= fault('dash');
+      this.rush.seconds += dt;
+      this.rush.far += Math.abs(dx) / b.size;
+    } else this.endRush();
+
     // Hanging in the wind or hovering, a bird drifts either way: only a real pace counts.
     this.back = was.mode === mode && -dx * b.pose.facing > (mode === 'air' ? Math.max(0.1 * b.cruise * dt, 0.25 * Math.abs(dy)) : 0.005 * b.size);
     if (this.back) {
@@ -82,12 +91,18 @@ export class MotionWatch {
   /** Close what is still going on; call once after the last step. */
   end(): void {
     this.endRun();
+    this.endRush();
     this.endStill();
   }
 
   private endRun() {
     if (this.run && this.run.seconds > TURN && this.run.far > 0.5) this.faults.push(this.run);
     this.run = null;
+  }
+
+  private endRush() {
+    if (this.rush && this.rush.far > DASH) this.faults.push(this.rush);
+    this.rush = null;
   }
 
   private endStill() {
