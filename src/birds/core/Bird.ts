@@ -50,7 +50,6 @@ export abstract class Bird extends FlockingBird {
     bottomRun: 0,
     surfaceReach: 1.5,
     buoyant: false,
-    surfacesClear: false,
     eatsBelow: 0,
     pries: 0,
     strains: 0,

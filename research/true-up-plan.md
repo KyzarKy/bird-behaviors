@@ -24,7 +24,8 @@ Rule of thumb for every batch: **text first** (most verdicts are wording), then 
 | Snag with bare limbs; dune `grass`, `fallenSeed`, `grassBugs`, `voles` | 1-33 | eagle, vulture, roosts, geese, coot, wigeon, sparrows |
 | Drift log (`ants`), wrack line | 20-42 | flicker, gulls, turnstone, songbirds |
 | Rocks with `mussels`; `clams`; wet sand (`sandCritters`) | 42-64 | oystercatcher, gulls, crow, all sandpipers and plovers |
-| Shallows: `minnows`, inner `eelgrass` | 60-72 | heron, yellowlegs, mergansers, dabblers, geese |
+| Mud at the water's edge (`shoreMud`) | 57.5-64 | Green-winged Teal |
+| Shallows: `minnows`, inner `eelgrass` | 60-72 | heron, yellowlegs, mergansers, dabblers, geese, swan |
 | Open water: `shellfish`, `reef` with its ledge, `mud`, `plankton`, `baitfish`, two pilings | 62-94 | divers, auks, loons, grebes, terns, Harlequin, Ruddy |
 
 ## 2. What the birds need, put on that list
@@ -36,7 +37,7 @@ Rule of thumb for every batch: **text first** (most verdicts are wording), then 
 | Browsing (leaves, berries, buds) | Ruffed and Sooty Grouse, in place of scratching | the shrub's `berries`; the fir for a Sooty Grouse in a tree |
 | Seed on standing heads | Lazuli Bunting (in place of berries), goldfinch, siskin, Chipping Sparrow | `seedHeads` |
 | A drop from a perch to the ground | bluebird, kingbird, Say's Phoebe, kestrel, buteos, owls | posts, snag, oak limbs over `grassBugs` and `voles` |
-| Mud and roots at the water's edge | Green-winged Teal, Snow Goose, Trumpeter Swan | the bottom of the shallows. If the bill has nothing to take there, one food for all three that `looksLike: 'mud'`, inshore of the Ruddy Duck's |
+| Mud and roots at the water's edge | Green-winged Teal, Snow Goose, Trumpeter Swan | built in batches 1 and 2: `shoreMud` (`looksLike: 'mud'`, inshore of the Ruddy Duck's) for the teal only; Snow Goose and swan dig for `eelgrass` in the shallows |
 | A victim to rob | Heermann's Gull: a Brown Pelican with fish in its pouch. American Wigeon: a coot or diving duck | birds the app has, as `party` |
 | A dense tree to roost in | robin flock | the fir |
 | Out of sight before an ambush | Sharp-shinned Hawk | the `cover` perch behind the fir (`Bird.intoCover`) |
@@ -87,7 +88,7 @@ One PR each unless noted. *Alone* = matches its research: checks and small text 
 4. **Scoters, Common Merganser.** *Alone*, nearly: Surf Scoter's note on wings, a word or two for the White-winged.
 5. **Grebes and loons.** Dive lengths and wordings. Pied-billed: ordinary dives as a rule, sinking when worried, no raft. Red-throated Loon springs up. *Alone:* Pacific Loon.
 6. **Cormorants and auks.** Brandt's in a line. Auklet waits on the water. Murrelet: pairs (`flockSize` 2). Murre: wings half open as it dives. *Alone:* wing drying.
-7. **Gulls, tern, jaeger.** Heermann's robs a pelican. Out-of-room fishing for a flock (owner approved): four lines off `EXPECTED_OUT_OF_REACH`, and see whether the pelican takes off the fifth. Glaucous-winged Gull moving backwards in a flock: measure after A. Jaeger: two chases in three fail. *Alone:* tern hover and plunge.
+7. **Gulls, tern, jaeger.** Heermann's robs a pelican. Out-of-room fishing for a flock (owner approved): the two terns' lines off `EXPECTED_OUT_OF_REACH`, and see whether the pelican takes off the third and last, Heermann's Gull (batch 2 took off two). Glaucous-winged Gull moving backwards in a flock: measure after A. Jaeger: two chases in three fail. *Alone:* tern hover and plunge.
 8. **Small shorebirds.** Least picks. Dowitcher stands and probes about once a second. Flock sizes of the plovers. *Alone:* Western Sandpiper.
 9. **Other shorebirds.** Phalarope pecks as it spins, male variant. Whimbrel's crab. Turnstone on the rocks. Snipe text; high-tide roosts only where sourced.
 10. **Scratching sparrows.** The scratch as above; junco tail; song sparrow a share. *Alone:* Song Sparrow's flight.

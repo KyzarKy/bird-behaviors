@@ -128,8 +128,6 @@ export interface DiveProfile {
   surfaceReach: number;
   /** Bobs up out of the water as it surfaces and rocks to rest, like a float let go under water (a Harlequin Duck). */
   buoyant: boolean;
-  /** In a flock, comes up from a dive (Bird.diveUnder) only where there is room among the birds on the water (Bird.clearWater). */
-  surfacesClear: boolean;
   /** Share of its catches swallowed under water, where it takes them, so that it comes up with nothing in the bill: 1 always. */
   eatsBelow: number;
   /** Times it wrenches (Bird.pryLoose) at what it takes under water before it comes loose: shellfish pried out of a crevice. */
@@ -220,7 +218,8 @@ export interface Look {
   crop?: boolean;
   /** Size of a fish held in the bill, as a multiple of the usual 0.38 of the bird's length; the fish it chases is drawn as big. */
   catchSize?: number;
-  beakShape: 'cone' | 'stout' | 'thin' | 'needle' | 'dagger' | 'hook' | 'chisel' | 'crossed' | 'spoon';
+  /** 'flat' is a duck's: deep at the base, a little dished along the top, the broad flat tip rounded. */
+  beakShape: 'cone' | 'stout' | 'thin' | 'needle' | 'dagger' | 'hook' | 'chisel' | 'crossed' | 'spoon' | 'flat';
   /** 'plumes' is a short pointed tail with its long middle feathers drawn out to a thin point (a Long-tailed Duck drake's). */
   tailShape: 'square' | 'fan' | 'pointed' | 'forked' | 'plumes';
   /** Resting tail angle above horizontal, radians. */

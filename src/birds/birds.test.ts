@@ -93,6 +93,15 @@ describe('the movement check (MotionWatch)', () => {
     expect(watched((b, i) => (b.pos.x += i === 20 ? 25 : 0.5))).toEqual(['jump']);
     expect(watched(() => {})).toEqual(['stuck']);
   });
+  it('catches a floating bird that is on its legs in the next frame', () => {
+    const b = make(SPECIES.find((s) => s.taxon.common === 'Mallard')!, 'beach');
+    b.pos = { x: 80, y: 0 };
+    const w = new MotionWatch(b);
+    w.step(1 / 30);
+    b.pos.y = 0.1;
+    w.step(1 / 30);
+    expect(w.faults.map((f) => f.kind)).toEqual(['pop']);
+  });
 });
 
 describe('scene needs', () => {
@@ -658,6 +667,32 @@ describe('flock auto mode', () => {
         });
       expect(shows, 'displays seen').toBeGreaterThan(40);
       expect(crowded / shows, 'share of displays on top of another bird for over half their time').toBeLessThan(0.17);
+    });
+
+  // Coming up wherever the dive ended, these came up on another bird in 84%, 81% and 72% of their dives (median of 20 runs
+  // of this test); in clear water where there is any, in 26%, 28% and 10% (at most 36% in any of 100 runs).
+  for (const name of ['American Coot', 'Hooded Merganser', 'Western Grebe'])
+    it(`${name}: in a flock it comes up from a dive clear of the others where there is room`, () => {
+      let ups = 0, near = 0;
+      for (let seed = 1; seed <= 3; seed++)
+        seeded(seed, () => {
+          const f = new Flock(make(SPECIES.find((c) => c.taxon.common === name)!));
+          f.grow();
+          const under = new Set<Bird>();
+          for (let i = 0; i < 30 * 90; i++) {
+            if (i % 90 === 0) f.birds.find((b) => b.current === null)?.perform('forage');
+            f.update(1 / 30);
+            for (const b of f.birds) {
+              if (b.submerged) under.add(b);
+              else if (under.delete(b) && b.afloat && b.current === 'forage') {
+                ups++;
+                near += +f.birds.some((o) => o !== b && o.afloat && Math.hypot(o.pos.x - b.pos.x, o.depth - b.depth) < (MIN_GAP - 0.01) * b.size);
+              }
+            }
+          }
+        });
+      expect(ups, 'dives seen').toBeGreaterThan(100);
+      expect(near / ups, 'share of dives that end on another bird').toBeLessThan(0.45);
     });
 
   // Sending swimmers of a flock down on the water, off a crowded strip of shore, must not take a cormorant off its perch.
@@ -1738,6 +1773,23 @@ describe('water and land', () => {
 
   /** Whether `x` is dry ground: short of the water, and not under it. */
   const dry = (world: World, x: number) => !world.habitat.water || (x < world.habitat.water.from - 1 && world.floorY(x) >= -0.01);
+
+  it('a swimmer steps aside for a flockmate on the water, not up onto the shore', () =>
+    seeded(29, () => {
+      const f = new Flock(make(SPECIES.find((c) => c.taxon.common === 'Ring-necked Duck')!, 'beach'));
+      f.grow();
+      const [bird] = f.birds;
+      const { from } = bird.world.habitat.water!;
+      f.area = null;
+      for (const start of [from + 1, from + 20])
+        for (let i = 0; i < 50; i++) {
+          // Two in a row, so that one step aside is not enough.
+          f.birds.forEach((b, k) => (b.pos = { x: [start, from + 4, from + 1.5][k] ?? 90, y: 0 }));
+          const swim = (bird as unknown as { moveOnGround(x: number): Generator<void, void, number> }).moveOnGround(from + 4);
+          for (let s = swim.next(); !s.done; ) s = swim.next(1 / 30);
+          expect(bird.afloat, `from ${start}: at ${bird.pos.x.toFixed(1)}`).toBe(true);
+        }
+    }));
 
   it('splashes only on the water, starting from land or from the water, alone or as a flock', () =>
     seeded(31, () => {

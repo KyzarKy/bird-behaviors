@@ -66,6 +66,7 @@ export abstract class Anatidae extends Anseriformes {
     tailLength: 0.2,
     wingSpan: 1.6,
     headSize: 0.55,
+    beakShape: 'flat',
     beakLength: 1,
   };
 
@@ -462,15 +463,18 @@ export abstract class Anatidae extends Anseriformes {
   /** Runs just before each dive. Face-down looking by default; with `lookSwim`, it swims that far while it looks. */
   protected *beforeDive(): Script {
     if (this.lookFirst <= 0) return;
-    yield* this.poseTo({ neck: 0.1, head: -1.3, pitch: -0.1 }, 0.25);
+    // Eyes and all under, not just the bill; so not in the last of the shallows, where its head would touch the ground.
+    const near = (this.world.swimRange()?.[0] ?? 0) + 1.3;
+    if (this.pos.x < near) yield* this.moveOnGround(near);
+    yield* this.poseTo({ neck: -0.95, head: -1.25, pitch: -0.18 }, 0.25);
     if (this.lookSwim > 0) {
       const range = this.world.swimRange();
       const m = this.mealRange() ?? range;
       if (m && range) {
         // Toward the middle of the food, so it dives on ahead the way it faces.
         const mid = (m[0] + m[1]) / 2;
-        const dir = Math.abs(mid - this.pos.x) > 1 ? Math.sign(mid - this.pos.x) : Math.random() < 0.5 ? -1 : 1;
-        yield* this.moveOnGround(clamp(this.pos.x + dir * this.lookSwim, Math.max(m[0], range[0]), Math.min(m[1], range[1])), 0.6);
+        const dir = Math.abs(mid - this.pos.x) > 1 ? Math.sign(mid - this.pos.x) : this.pos.x - this.lookSwim > near && Math.random() < 0.5 ? -1 : 1;
+        yield* this.moveOnGround(clamp(this.pos.x + dir * this.lookSwim, Math.max(m[0], near), Math.min(m[1], range[1])), 0.6);
       }
     }
     yield* this.wait(this.lookFirst);
@@ -1028,7 +1032,7 @@ export class AmericanWigeon extends Mareca {
 // =============================================================== Sea ducks
 
 export abstract class Bucephala extends Anatidae {
-  static override diving: Partial<DiveProfile> = { depth: 7, quickUnder: 3, bottomRun: 3, surfacesClear: true, eatsBelow: 1 };
+  static override diving: Partial<DiveProfile> = { depth: 7, quickUnder: 3, bottomRun: 3, eatsBelow: 1 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Bucephala',
@@ -1349,7 +1353,7 @@ export class CommonGoldeneye extends Bucephala {
 
 export abstract class Melanitta extends Anatidae {
   // Wings half open under water, the feet doing most of the work.
-  static override diving: Partial<DiveProfile> = { depth: 7.5, stroke: 'both', fold: 0.6, bottomRun: 3, quickUnder: 3, surfacesClear: true, eatsBelow: 0.5 };
+  static override diving: Partial<DiveProfile> = { depth: 7.5, stroke: 'both', fold: 0.6, bottomRun: 3, quickUnder: 3, eatsBelow: 0.5 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Melanitta',
@@ -1358,7 +1362,7 @@ export abstract class Melanitta extends Anatidae {
   };
 
   static override flight: Partial<FlightProfile> = { power: 0.3, agility: 0.3, flapRate: 6, cruiseSpeed: 13 };
-  static override look: Partial<Look> = { build: 0.9, headSize: 0.7, beakShape: 'stout', beakLength: 0.85 };
+  static override look: Partial<Look> = { build: 0.9, headSize: 0.7, beakLength: 0.85 };
 
   static override behaviors: BehaviorTable<Melanitta> = {
     forage: {
@@ -1470,7 +1474,7 @@ export class WhiteWingedScoter extends Melanitta {
 }
 
 export abstract class Histrionicus extends Anatidae {
-  static override diving: Partial<DiveProfile> = { depth: 5, buoyant: true, pries: 3, surfacesClear: true };
+  static override diving: Partial<DiveProfile> = { depth: 5, buoyant: true, pries: 3 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Histrionicus',
@@ -1607,7 +1611,7 @@ export class HarlequinDuck extends Histrionicus {
 }
 
 export abstract class Clangula extends Anatidae {
-  static override diving: Partial<DiveProfile> = { depth: 11, stroke: 'both', fold: 0.6, quickUnder: 3, surfacesClear: true, bottomRun: 3.5 };
+  static override diving: Partial<DiveProfile> = { depth: 11, stroke: 'both', fold: 0.6, quickUnder: 3, bottomRun: 3.5 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Clangula',
@@ -2115,7 +2119,7 @@ export abstract class Branta extends Anatidae {
   static override flight: Partial<FlightProfile> = { power: 0.4, agility: 0.3, glide: 0.6, flapRate: 4 };
 
   static override ecology: Partial<Ecology> = { groundSpeed: 3.5, flockSize: 20 };
-  static override look: Partial<Look> = { neckLength: 0.45, headSize: 0.6, beakLength: 0.7, tailLength: 0.15 };
+  static override look: Partial<Look> = { neckLength: 0.45, headSize: 0.6, beakShape: 'stout', beakLength: 0.7, tailLength: 0.15 };
 
   static override behaviors: BehaviorTable<Branta> = {
     forage: {
@@ -2271,7 +2275,7 @@ export abstract class Cygnus extends Anatidae {
 
   // Families of two adults and their cygnets, often with a few other families.
   static override ecology: Partial<Ecology> = { groundSpeed: 2.5, posture: 0.2, flockSize: 6, flockSpacing: 1.2, flockJuveniles: 0.4 };
-  static override look: Partial<Look> = { build: 0.7, neckLength: 0.85, legLength: 0.12, headSize: 0.4, beakLength: 1.1, wingSpan: 2.2 };
+  static override look: Partial<Look> = { build: 0.7, neckLength: 0.85, legLength: 0.12, headSize: 0.4, beakShape: 'stout', beakLength: 1.1, wingSpan: 2.2 };
 
   static override behaviors: BehaviorTable<Cygnus> = {
     forage: {

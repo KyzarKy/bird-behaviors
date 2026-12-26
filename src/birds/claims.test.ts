@@ -3940,12 +3940,13 @@ const CLAIMS: Claim[] = [
   {
     species: 'Hooded Merganser', scene: 'beach', behavior: 'forage',
     claim: 'Swims with its head underwater, looking for prey, then dives',
-    check({ rows, events }) {
+    check({ rows, events, size }) {
       const dives = events.filter((e) => e.to === 'under');
       expect(dives.length, 'dives').toBeGreaterThanOrEqual(2);
       for (const d of dives) {
         // In the 2 s before each dive: face under while it swims (2 u, about a quarter body length).
         const look = rows.filter((r) => r.t > d.t - 2 && r.t < d.t && r.state === 'afloat' && r.head <= -1.2);
+        expect(Math.min(...look.map((r) => r.crown)) / size, 'head under but for the crown').toBeLessThan(0.08);
         expect(look.length / 30, `looks before the dive at ${d.t} s`).toBeGreaterThanOrEqual(0.6);
         const xs = look.map((r) => r.x);
         expect(Math.max(...xs) - Math.min(...xs), `swims while it looks before the dive at ${d.t} s`).toBeGreaterThanOrEqual(2);

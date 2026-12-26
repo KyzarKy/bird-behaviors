@@ -175,7 +175,7 @@ export class NorthernShoveler extends Spatula {
 // ================================================================== Bay ducks
 
 export abstract class Aythya extends Anatidae {
-  static override diving: Partial<DiveProfile> = { depth: 5.5, quickUnder: 3, bottomRun: 3, surfacesClear: true, eatsBelow: 0.7 };
+  static override diving: Partial<DiveProfile> = { depth: 5.5, quickUnder: 3, bottomRun: 3, eatsBelow: 0.7 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Aythya',
@@ -416,13 +416,13 @@ export class RingNeckedDuck extends Aythya {
     tail: '#1c1c1e',
     beak: '#6e7a88',
     // White at the base, a white ring near the tip, and the tip black.
-    beakBands: [{ color: '#ffffff', from: 0, to: 0.34 }, { color: '#ffffff', from: 0.5, to: 0.75 }, { color: '#1c1c1e', from: 0.75, to: 1 }],
+    beakBands: [{ color: '#ffffff', from: 0, to: 0.12 }, { color: '#ffffff', from: 0.6, to: 0.78 }, { color: '#1c1c1e', from: 0.78, to: 1 }],
     legs: '#6a7078',
     eye: '#e8c020',
   };
   static override variants: Variants = {
     // The hen: gray-brown with a white eye ring, a paler face and a dark eye; a faint band on the bill and a dark tip.
-    female: { beakBands: [{ color: '#b9c0c6', from: 0.5, to: 0.75 }, { color: '#2a2a2c', from: 0.75, to: 1 }], head: '#7a6e62', breast: '#6e5e50', band: undefined, body: '#6e5e50', belly: '#d8d2c8', wing: '#4e4640', eye: '#6a4a32', eyeRing: '#e8e4dc' },
+    female: { beakBands: [{ color: '#b9c0c6', from: 0.6, to: 0.78 }, { color: '#2a2a2c', from: 0.78, to: 1 }], head: '#7a6e62', breast: '#6e5e50', band: undefined, body: '#6e5e50', belly: '#d8d2c8', wing: '#4e4640', eye: '#6a4a32', eyeRing: '#e8e4dc' },
   };
 
   // Shallow dives for plants and seeds. 10 to 30 s in the field [DU-DIVE], shortened.
@@ -444,7 +444,7 @@ export class RingNeckedDuck extends Aythya {
 
 export abstract class Oxyura extends Anatidae {
   // Two to ten feet of water in the field [DU-D]; here as far out as gives a flock of 15 the bottom it needs.
-  static override diving: Partial<DiveProfile> = { depth: 8.5, strains: 1.6, surfacesClear: true, kicksTogether: true };
+  static override diving: Partial<DiveProfile> = { depth: 8.5, strains: 1.6, kicksTogether: true };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Oxyura',
@@ -702,7 +702,7 @@ export abstract class Anser extends Anatidae {
   static override flight: Partial<FlightProfile> = { power: 0.4, agility: 0.3, glide: 0.6, flapRate: 4 };
   // Winter flocks are families: about a third are birds of the year.
   static override ecology: Partial<Ecology> = { groundSpeed: 3.5, flockSize: 25, flockJuveniles: 0.3 };
-  static override look: Partial<Look> = { neckLength: 0.42, headSize: 0.6, beakLength: 0.7, tailLength: 0.15 };
+  static override look: Partial<Look> = { neckLength: 0.42, headSize: 0.6, beakShape: 'stout', beakLength: 0.7, tailLength: 0.15 };
 
   static override behaviors: BehaviorTable<Anser> = {
     flyover: {

@@ -8,9 +8,12 @@ import { STAGE } from './World';
  * - `backward`: goes against the way it faces for longer than a turn takes. In the air, on foot or in the water. Climbing or
  *   dropping almost straight (within about 14 degrees), a bird goes neither way.
  * - `jump`: is somewhere else in the next frame, farther than it could have moved.
+ * - `pop`: its body goes up or down with a jerk as it leaves the water without flying, or comes back (a leap into a dive, a climb
+ *   onto a rock). A swimmer that puts its feet down on the bottom isn't watched: it goes up 0.1 body lengths at once.
+ * - `dash`: swims along under water faster than it flies, for more than a body length and a half.
  * - `stuck`: stays on one spot in midair, though its kind can't hover.
  */
-export type FaultKind = 'backward' | 'jump' | 'stuck';
+export type FaultKind = 'backward' | 'jump' | 'pop' | 'dash' | 'stuck';
 export interface Fault {
   kind: FaultKind;
   behavior: string;
@@ -23,6 +26,9 @@ export interface Fault {
 /** A turn without warning shows the old side for a moment (ROLL_IN in bird/flight.ts), and a steep path wavers: under this many seconds it is no fault, however slowly the bird turns. */
 const TURN = 0.4;
 const STUCK = 1;
+/** Body lengths a second a body goes up or down at most, leaping into a dive (3.6 measured, in an American Coot). */
+const POP = 4;
+const DASH = 1.5;
 
 export class MotionWatch {
   readonly faults: Fault[] = [];
@@ -30,8 +36,9 @@ export class MotionWatch {
   seen = 0;
   /** Going backward in the frame just watched, however briefly. */
   back = false;
-  private was: { x: number; y: number; mode: string } | null = null;
+  private was: { x: number; y: number; body: number; mode: string } | null = null;
   private run: Fault | null = null;
+  private rush: Fault | null = null;
   private still: Fault | null = null;
   private time = 0;
 
@@ -45,7 +52,7 @@ export class MotionWatch {
     // Out past the edge, down in a chimney or deep under water nobody sees it, and scripts put it where they need it.
     const seen = b.pos.x >= 0 && b.pos.x <= STAGE.width && b.pose.murk < 0.5 && b.rim === null;
     const mode = b.airborne ? 'air' : b.submerged || b.afloat ? 'water' : 'land';
-    this.was = seen ? { x: b.pos.x, y: b.pos.y, mode } : null;
+    this.was = seen ? { x: b.pos.x, y: b.pos.y, body: b.pos.y + b.frame.cy, mode } : null;
     this.back = false;
     if (!seen || !was) return this.end();
     this.seen += dt;
@@ -56,6 +63,16 @@ export class MotionWatch {
     const fault = (kind: FaultKind, size = 0): Fault => ({ kind, behavior, at: this.time, seconds: 0, far: size / b.size });
     // Four times its top speed, and more than a hop.
     if (far > 4 * b.cruise * dt + b.size * 0.8) this.faults.push(fault('jump', far));
+
+    const from = b.world.habitat.water?.from ?? Infinity;
+    const rise = Math.abs(this.was!.body - was.body);
+    if (mode !== was.mode && mode !== 'air' && was.mode !== 'air' && Math.min(b.pos.x, was.x) > from && Math.max(b.pos.y, was.y) > 0 && rise > POP * b.size * dt) this.faults.push(fault('pop', rise));
+
+    if (mode === 'water' && was.mode === 'water' && b.submerged && Math.abs(dx) > b.cruise * dt) {
+      this.rush ??= fault('dash');
+      this.rush.seconds += dt;
+      this.rush.far += Math.abs(dx) / b.size;
+    } else this.endRush();
 
     // Hanging in the wind or hovering, a bird drifts either way: only a real pace counts.
     this.back = was.mode === mode && -dx * b.pose.facing > (mode === 'air' ? Math.max(0.1 * b.cruise * dt, 0.25 * Math.abs(dy)) : 0.005 * b.size);
@@ -74,12 +91,18 @@ export class MotionWatch {
   /** Close what is still going on; call once after the last step. */
   end(): void {
     this.endRun();
+    this.endRush();
     this.endStill();
   }
 
   private endRun() {
     if (this.run && this.run.seconds > TURN && this.run.far > 0.5) this.faults.push(this.run);
     this.run = null;
+  }
+
+  private endRush() {
+    if (this.rush && this.rush.far > DASH) this.faults.push(this.rush);
+    this.rush = null;
   }
 
   private endStill() {

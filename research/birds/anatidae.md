@@ -9,6 +9,17 @@ How to read the source marks:
 
 Could not read (HTTP 403): Johnsgard 1961, "The Sexual Behavior and Systematic Position of the Hooded Merganser", Wilson Bull. 73:227-236 (SORA redirect, digitalcommons.usf.edu and digitalcommons.unl.edu PDFs all refused); Johnsgard, Ducks, Geese, and Swans of the World, Tribe Mergini PDF (UNL, 403); TWRA, USGS Patuxent ID and Chesapeake Bay Program pages (403); BOW full account (paywalled). Johnsgard 1961 is the primary source for the crest displays' timing and sequence: read it in the browser.
 
+## Bills (added 2026-12-26)
+The family: "the bill is broad with lamellate interior in many species" [ADW-F]; fishing species have a long, strongly serrated one, most others a wide flat one [WIKI-D].
+- Dabblers: the wigeon's is short [BW-A] and more goose-like than the bill of most dabblers [BW-A]; the shoveler's is spatulate (see its section). Nothing found that sets the Mallard's, pintail's or teal's apart from the family's.
+- Bay ducks (Ring-necked Duck, both scaups): color only on BirdWeb (gray, white outline and ring, black tip; blue-gray) [BW-RN, BW-LS]; no shape of their own given.
+- Ruddy Duck: large and flat [BW-D].
+- Goldeneye, Bufflehead: no shape given on BirdWeb. Harlequin: small [BW-H]. Long-tailed Duck: short [BW-L].
+- Scoters: the Surf Scoter's is large and swollen at the base, the female's the same shape and a little smaller [BW-SS]; the White-winged's has a dark knob at the base (drake) and is less bulbous than the other scoters' [BW-WS].
+- Mergansers: narrow and serrate (Hooded [BW], Common [BW-CM]), very thin (Red-breasted [BW-R]).
+- Geese and swans: see their sections (stout, straight, short).
+- In the app: `beakShape: 'flat'` on `Anatidae`, the same length as before: deep at the base, a little dished, the tip rounded. Mergansers stay 'thin', the shoveler 'spoon', geese and swans 'stout'. The scoters have the family's shape on a larger head; the knob and the bulge are not drawn. How deep a bill is against its length: no measured ratio found.
+
 ## Hooded Merganser (Lophodytes cucullatus)
 ### Flight
 - Behavior tags "Direct Flight, Rapid Wingbeats, Swimming"; wing shape "Narrow, Pointed, Tapered" [AU].
@@ -626,6 +637,9 @@ richmond-news.com, eastidahonews.com, core.ac.uk (403); openpolar.no (bot check)
 
 All below accessed 2026-12-22.
 - [AU-M] [AU-H] [AU-L] [AU-R] [AU-W] [AU-D] Audubon Guide to North American Birds: https://www.audubon.org/field-guide/bird/ + mallard, harlequin-duck, long-tailed-duck, red-breasted-merganser, greater-white-fronted-goose, ruddy-duck
+- [BW-RN] [BW-LS] [BW-SS] [BW-WS] [BW-CM] BirdWeb: https://www.birdweb.org/birdweb/bird/ + ring-necked_duck, lesser_scaup, surf_scoter, white-winged_scoter, common_merganser, read 2026-12-26
+- [ADW-F] Animal Diversity Web, Anatidae, https://animaldiversity.org/accounts/Anatidae/, read 2026-12-26
+- [WIKI-D] Wikipedia, Duck, https://en.wikipedia.org/wiki/Duck, read 2026-12-26
 - [BW-M] [BW-H] [BW-L] [BW-R] [BW-W] [BW-D] BirdWeb: https://www.birdweb.org/birdweb/bird/ + mallard, harlequin_duck, long-tailed_duck, red-breasted_merganser, greater_white-fronted_goose, ruddy_duck
 - [ADW-L] [ADW-R] [ADW-W] [ADW-D] Animal Diversity Web: https://animaldiversity.org/accounts/ + Clangula_hyemalis/, Mergus_serrator/, Anser_albifrons/, Oxyura_jamaicensis/
 - [SDJV-H] [SDJV-L] [SDJV-R] Sea Duck Joint Venture info sheets 7, 10, 11: https://seaduckjv.org/wp-content/uploads/2015/01/ + hard_sppfactsheet.pdf, ltdu_sppfactsheet.pdf, rbme_sppfactsheet.pdf
