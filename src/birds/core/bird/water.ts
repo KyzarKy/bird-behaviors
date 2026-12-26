@@ -2,7 +2,7 @@ import type { Piece } from '../food';
 import type { Item, Script, Vec } from '../traits';
 import { DEEP, SHELVE, STAGE, WAVE } from '../World';
 import type { Bird } from '../Bird';
-import { TAU, RUN_EASE, MIN_GAP, LANE, drawnFlapRate, clamp, rand, type NumericPose } from './measures';
+import { TAU, RUN_EASE, MIN_GAP, LANE, drawnFlapRate, clamp, rand, edgeOn, type NumericPose } from './measures';
 import { FeedingBird } from './feeding';
 
 /** On the water and under it: swimming, tipping up, pattering off, and every kind of dive. */
@@ -542,7 +542,7 @@ export abstract class SwimmingBird extends FeedingBird {
     const f1 = { x: out - dir * (bill + 2.5), y: this.billTip().y };
     yield* this.tween(0.8, (t) => {
       this.pos.x = out + dir * 1.2 * Math.sin(Math.PI * t);
-      p.roll = 1.45 * Math.sin(Math.PI * t);
+      p.roll = edgeOn(Math.abs(Math.cos(Math.PI * t)));
       p.facing = (t < 0.5 ? dir : -dir) as 1 | -1;
       kick(t * 0.8);
       put(f0.x + (f1.x - f0.x) * t, f0.y + (f1.y - f0.y) * t - 1.5 * Math.sin(Math.PI * t));

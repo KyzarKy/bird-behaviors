@@ -4,7 +4,7 @@
  * defined in waterfowl.ts, shorebirds.ts and waterside.ts, and add the orders
  * and families that none of those files has: coots, jaegers and pelicans.
  */
-import { Bird, clamp, rand } from '../core/Bird';
+import { Bird, clamp, edgeOn, rand } from '../core/Bird';
 import { type FoodKind, SEED_ROWS } from '../core/food';
 import type { BehaviorTable, DiveProfile, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
 import { SHELVE } from '../core/World';
@@ -367,7 +367,7 @@ export abstract class Oxyura extends Anatidae {
       }, 2, () => {
         // Rolled edge-on as it turns about.
         const { turn } = hawkAt(this.world.time - clock);
-        hawk.pose.roll = turn > 0 && turn < 1 ? 1.45 * (1 - Math.abs(2 * turn - 1) ** 3) : 0;
+        hawk.pose.roll = edgeOn(Math.abs(2 * turn - 1));
       });
     }
     yield* this.goUnder(start + (first ? 0 : rand(0, 0.4)));

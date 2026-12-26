@@ -1,7 +1,10 @@
 import type { Script, Vec } from '../traits';
 import { STAGE } from '../World';
-import { SPEED, TAU, drawnFlapRate, clamp, rand, ease, angleDiff, HELD_FEET, type Pose, type NumericPose, type FlyOpts } from './measures';
+import { SPEED, TAU, drawnFlapRate, clamp, rand, ease, angleDiff, edgeOn, HELD_FEET, type Pose, type NumericPose, type FlyOpts } from './measures';
 import { BirdBody } from './body';
+
+/** The longest a bird is drawn the old way round, in seconds, when it turns back without warning (see rollOver). */
+const ROLL_IN = 0.15;
 
 /** Flight: from point to point, hovering, circling, turning, along a set course; the wingbeat, taking off and landing. */
 export abstract class FlyingBird extends BirdBody {
@@ -9,47 +12,45 @@ export abstract class FlyingBird extends BirdBody {
   protected abstract settle(move?: boolean): Script;
 
   /**
-   * A flying bird never swaps sides in one frame. When its facing turns over in the air (a circle, a wheel, a flight
-   * back the way it came) while it is not already rolled edge-on, it rolls over instead: the body narrows to its
-   * edge over `TURN_SECONDS`, the facing turns over at the narrowest, and it rolls back, as in swingRound. Run after
-   * every script step, so every flight that turns gets it.
+   * A flying bird never swaps sides in one frame: turning back, it rolls over, narrows to its edge, shows its other
+   * side at the narrowest and rolls back level. A flight that turns back says how far round toward us it has come
+   * (`turning`), so the roll keeps to the path and is narrowest as the bird heads neither way. A facing that turns over
+   * without that warning is caught up with in ROLL_IN seconds, so nothing flies tail first for longer. Either way it
+   * rolls out at the pace of its own turn (halfTurn). Run after every script step, so every flight that turns gets it.
    */
   protected rollOver(dt: number): void {
     const p = this.pose;
+    const asked = p.facing;
+    const due = this.turning;
+    this.turning = 0;
+    const aloft = this.airborne && this.wasAirborne;
+    if (aloft && !this.turn && (due > 0 || (asked !== this.lastFacing && Math.cos(p.roll) > 0.5 && p.rotation === 0)))
+      this.turn = { to: asked, shown: this.lastFacing, over: 0, roll: p.roll };
     const t = this.turn;
-    // A script that sets roll every frame (a teeter, a swing) keeps it; one that doesn't is back to level after a turn.
-    const own = t && p.roll !== t.roll ? p.roll : 0;
-    if (!this.airborne || !this.wasAirborne) {
-      if (t) p.roll = own;
-      this.turn = null;
-    } else if (t) {
-      // Turned back mid-roll (a flight that ends rolling, then faces its food): it rolls back the way it came.
-      if (p.facing !== t.to) {
-        t.to = p.facing;
-        t.elapsed = FlyingBird.TURN_SECONDS - t.elapsed;
-      }
-      t.elapsed += dt;
-      const k = Math.min(1, t.elapsed / FlyingBird.TURN_SECONDS);
-      p.facing = k < 0.5 ? (t.to === 1 ? -1 : 1) : t.to;
-      const edge = 1.45 * Math.sin(Math.PI * k);
-      p.roll = Math.abs(own) > edge ? own : edge;
-      t.roll = p.roll;
-      if (k >= 1) {
-        p.roll = own;
-        this.turn = null;
-      }
-    } else if (p.facing !== this.lastFacing && Math.cos(p.roll) > 0.5 && p.rotation === 0) {
-      this.turn = { to: p.facing, elapsed: 0, roll: p.roll };
-      this.rollOver(0);
-      return;
+    if (t) {
+      // A script that sets roll every frame (a teeter, a swing) keeps it; one that doesn't is back to level after a turn.
+      const own = p.roll !== t.roll ? p.roll : 0;
+      t.to = asked;
+      t.over += clamp((t.shown !== asked ? 1 : due) - t.over, (-2 * dt) / this.halfTurn, dt / ROLL_IN);
+      if (t.over > 0.95) t.shown = asked;
+      const edge = edgeOn(1 - t.over);
+      if (aloft) p.facing = t.shown;
+      p.roll = t.roll = aloft && edge > Math.abs(own) ? edge : own;
+      if (!aloft || (t.over <= 0 && t.shown === asked)) this.turn = null;
     }
     this.lastFacing = p.facing;
     this.wasAirborne = this.airborne;
   }
 
-  /** How long a roll-over takes (see rollOver). */
-  static readonly TURN_SECONDS = 0.3;
-  protected turn: { to: 1 | -1; elapsed: number; roll: number } | null = null;
+  /** How long it takes to turn right round in flight, in seconds. */
+  protected get halfTurn(): number {
+    return Math.PI / this.turnRate;
+  }
+
+  /** The turn it is rolling through (see rollOver): the facing asked for, the one drawn, and how far over it is, 1 edge-on. */
+  protected turn: { to: 1 | -1; shown: 1 | -1; over: number; roll: number } | null = null;
+  /** Turning back this frame: how far round it is, from 0 going straight on to 1 heading neither way. */
+  protected turning = 0;
   protected lastFacing: 1 | -1 = 1;
   private wasAirborne = false;
 
@@ -192,7 +193,11 @@ export abstract class FlyingBird extends BirdBody {
 
       const was = this.pose.pitch;
       const before = hold && { ...this.pose };
-      this.flightPose(flapping);
+      // Going back the other way, well off straight up or down: it turns over as its path comes round through the vertical.
+      const back = Math.cos(want) * this.pose.facing < -0.5;
+      const on = Math.cos(heading) * this.pose.facing;
+      if (back && on > 0) this.turning = 1 - Math.asin(Math.min(1, on)) / (Math.PI / 2);
+      this.flightPose(flapping, back);
       if (before) for (const k of Object.keys(hold) as (keyof NumericPose)[]) this.pose[k] = before[k] + clamp(hold[k]! - before[k], -14 * dt, 14 * dt);
       // Eased, the body tips at most 3 radians a second (a tenth of a radian a frame), not at once.
       if (ease) this.pose.pitch = was + clamp(this.pose.pitch - was, -3 * dt, 3 * dt);
@@ -378,9 +383,9 @@ export abstract class FlyingBird extends BirdBody {
       // narrowest as it heads straight at us or away, and turns to face the other way at that moment (see rollOver).
       const across = Math.sin(angle);
       if (across !== 0) p.facing = across > 0 ? 1 : -1;
-      // The circle starts where it heads toward or away from us: it rolls into that over a turn's length, not at once
+      // The circle starts where it heads toward or away from us: it rolls into that over half a turn's time, not at once
       // (a facing it came in with the other way turns over in rollOver).
-      const edge = 1.45 * Math.max(0, 1 - Math.abs(across) / 0.5) * Math.min(1, t / FlyingBird.TURN_SECONDS);
+      const edge = edgeOn(Math.abs(across) / 0.5) * Math.min(1, (2 * t) / this.halfTurn);
       p.roll = 0;
       p.wings = beat ? 'open' : 'folded';
       p.pitch = 0.05 + (tall && 0.7 * Math.atan2(tall * Math.cos(angle), radius * Math.max(0.35, Math.abs(Math.sin(angle))))) + (bounds ? 0.7 * Math.atan2(vy, Math.max(4, Math.abs(this.vel.x))) : 0);
@@ -451,16 +456,16 @@ export abstract class FlyingBird extends BirdBody {
   /** Where a flying bird began to go against the way it faces (see flightPose). Null while it goes the way it faces. */
   private against: number | null = null;
 
-  private flightPose(flapping: boolean) {
+  private flightPose(flapping: boolean, back = false) {
     const p = this.pose;
     const f = this.flight;
     const was = { ...p };
     // It turns to face the other way only once it is really going that way. Climbing or dropping steeply, a
-    // little drift to either side would flip it back and forth. But going that way steadily, it turns however steep the path.
+    // little drift to either side would flip it back and forth. But going that way steadily, or turning `back`, it turns however steep the path.
     if (this.vel.x * p.facing >= 0) this.against = null;
     else this.against ??= this.pos.x;
     const steady = this.against !== null && (this.against - this.pos.x) * p.facing > 0.4 * this.size;
-    if (steady || Math.abs(this.vel.x) > Math.max(1, 0.5 * Math.hypot(this.vel.x, this.vel.y))) p.facing = this.vel.x > 0 ? 1 : -1;
+    if (steady || (back && this.vel.x * p.facing < 0) || Math.abs(this.vel.x) > Math.max(1, 0.5 * Math.hypot(this.vel.x, this.vel.y))) p.facing = this.vel.x > 0 ? 1 : -1;
     p.rotation = 0;
     p.pitch = clamp(Math.atan2(this.vel.y, Math.abs(this.vel.x)) * 0.7, -1.2, 1.2);
     p.neck = 0.25;
@@ -563,7 +568,7 @@ export abstract class FlyingBird extends BirdBody {
       this.pos = { x: x0 + dir * width * Math.sin(Math.PI * t), y: y0 - drop * t };
       this.vel = { x: dir * v * Math.cos(Math.PI * t), y: 0 };
       this.flightPose(!glide);
-      this.pose.roll = 1.3 * Math.sin(Math.PI * t);
+      this.pose.roll = edgeOn(Math.abs(Math.cos(Math.PI * t)));
     });
     this.pose.roll = 0;
   }
