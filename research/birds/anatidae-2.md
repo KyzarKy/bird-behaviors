@@ -106,7 +106,7 @@ Description now: "Springs forward and goes under with a small jump, and stays do
 ### Setting, flock, plumage
 - Generally not on saltwater bays [AU-RN, BW-RN], as its note says. The scene's eelgrass stands in for pondweed: no source found for it eating eelgrass, so the text should not say eelgrass.
 - Twenty or fewer fly together in dense wedges [ADW-RN]; loose flocks [DU-RN]. 12 is fine.
-- Male: gray bill outlined with white, a white ring near the black tip; the white outline is gone out of breeding plumage [BW-RN]. Drawn since 2026-12-26 (`Look.beakBands`): white at the base, the ring, the black tip. Female brown, thin white eye-ring with a line behind, a faint pale crescent at the bill, pale face, peaked head [BW-RN]. Check that the female variant has the eye-ring.
+- Male: gray bill outlined with white, a white ring near the black tip; the white outline is gone out of breeding plumage [BW-RN]. Drawn since 2026-12-26 (`Look.beakBands`): white at the base, the ring, the black tip. Hen: bluish-gray bill with a light saddle and a dark tip, some with a faint whitish crescent at its base [DU-RN] (2026-12-26): drawn with a faint band and the dark tip. Female brown, thin white eye-ring with a line behind, a faint pale crescent at the bill, pale face, peaked head [BW-RN]. Check that the female variant has the eye-ring.
 - Courtship, not in the app: head laid far back then thrust forward; nodding swim with head feathers up [AU-RN, ADW-RN].
 
 ## Bufflehead (Bucephala albeola)

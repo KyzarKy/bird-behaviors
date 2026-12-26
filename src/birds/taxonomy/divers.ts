@@ -87,7 +87,7 @@ export abstract class Gaviidae extends Gaviiformes {
     rank: 'family',
     name: 'Gaviidae',
     common: 'Loons',
-    note: 'The only family of loons. Solid bones and a long chase underwater: a loon looks before it dives, goes under without a splash and chases its fish with its feet alone.',
+    note: 'The only family of loons. Solid bones and a long chase underwater: a loon looks before it dives, usually goes under without a splash and chases its fish mainly with its feet.',
   };
   static override ecology: Partial<Ecology> = { flockSize: 3 };
 
@@ -532,6 +532,15 @@ export class RedNeckedGrebe extends Podiceps {
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 18, flapRate: 6.5 };
 
+  protected override airSeconds: [number, number] = [5, 6.5];
+
+  /** A long run and low over the water, there and back, as it passes along the coast a few feet up [BENT]. */
+  override *fly(): Script {
+    yield* this.toWater();
+    yield* this.runAndFly();
+    yield* this.relax();
+  }
+
   // The bigger bird dives deeper and farther, with fewer dives.
   protected override diveTime = 5;
   protected override diveSpan = 9;
@@ -576,11 +585,11 @@ export abstract class Aechmophorus extends Podicipedidae {
   static override behaviors: BehaviorTable<Aechmophorus> = {
     fly: {
       label: 'Take off and fly',
-      cue: 'Grebes fly only when they must. A long patter over the surface on lobed feet, then fast, whirring flight low over the water with the neck stretched, a hunched look and the feet trailing. White secondaries show in flight on some.',
+      cue: 'Seldom flies, and has a hard time getting off the water: it runs over the surface first. Once up it is fast, the long neck and slender body stretched out in one straight line, the big feet trailing and the small wings beating very fast. A white stripe shows in the wing.',
     },
     forage: {
       label: 'Leap and dive',
-      cue: 'A quick glance below, then a forward jump that arches the body out of the water and a head-first plunge after a small fish. The dive is short and the bird comes up not far away. A loon slips under with no arch and stays down longer.',
+      cue: 'Springs forward with a stroke of its feet, almost clearing the water, and goes in head first with its wings tightly closed, after a small fish.',
     },
     rush: {
       label: 'Rushing display',
@@ -593,6 +602,7 @@ export abstract class Aechmophorus extends Podicipedidae {
   protected override diveSpan = 9;
   protected override runUp = 14;
 
+  /** Its own shorter flight, a run and a hop on over the water: approved by the owner as it is, before the other grebes got theirs. */
   override *fly(): Script {
     const water = this.world.habitat.water;
     if (!water) return yield* super.fly();
@@ -717,6 +727,7 @@ export class WesternGrebe extends Aechmophorus {
     body: '#3a3d40',
     belly: '#f6f6f3',
     wing: '#3a3d40',
+    wingStripe: '#f4f4f1',
     tail: '#3a3d40',
     beak: '#c4c25a',
     legs: '#4a4f54',

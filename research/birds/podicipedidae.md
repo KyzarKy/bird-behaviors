@@ -4,6 +4,8 @@ Last researched: 2026-12-22, for roadmap item 2 (animations match descriptions).
 
 ## Western Grebe (Aechmophorus occidentalis)
 ### Flight
+- Hard to put to flight, and considerable difficulty in rising from the water; then strong and rapid, the long neck and slender body in one straight line, big feet dragging behind, small wings vibrating at high speed [BENT, Behavior]. Lands without slowing, and slides 20 to 40 ft on the surface [GOSS in BENT]. A white wing stripe shows in flight [ADW-WEGR]. "Hunched": no source. (added 2026-12-26)
+- Dive: springs forward with a stroke of the feet, almost clearing the water, and is gone about 3 ft from where it started; or sinks quietly without a motion [GOSS in BENT]; wings tightly closed [BENT]. Time under: no source found (added 2026-12-26).
 - Direct flight, rapid wingbeats; long, tapered wings [AU]. Migrates at night, probably in flocks [AU]. No rate or takeoff detail found.
 
 ### Rushing display (`rush`)
@@ -152,4 +154,5 @@ Description now: "In winter the flock rests together on open water."
 - [ADW-HOGR], [ADW-RNGR], [ADW-PBGR] Animal Diversity Web, https://animaldiversity.org/accounts/Podiceps_auritus/ , .../Podiceps_grisegena/ , .../Podilymbus_podiceps/
 - [BOW-RNGR], [BOW-PBGR] Birds of the World free introductions, https://birdsoftheworld.org/bow/species/rengre/cur/introduction , .../pibgre/cur/introduction
 - [FP] in the list above.
+- [ADW-WEGR] https://animaldiversity.org/accounts/Aechmophorus_occidentalis/ , 2026-12-26
 - [WP-HOGR], [WP-RNGR] https://en.wikipedia.org/wiki/Horned_grebe , .../Red-necked_grebe , 2026-12-26
