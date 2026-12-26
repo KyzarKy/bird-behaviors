@@ -423,6 +423,7 @@ export class RingNeckedDuck extends Aythya {
   protected override diveCount = 2;
   protected override springUp = 1;
   protected override runUp = 0;
+  protected override twoLanes = true;
 
   /** Dives, and then tips up in the shallows. */
   override *forage(): Script {

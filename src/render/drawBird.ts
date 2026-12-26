@@ -831,7 +831,7 @@ export function drawBirds(ctx: Ctx, birds: Bird[]) {
   for (const b of behind) drawBird(ctx, b);
   if (behind.length) conifer(ctx, behind[0].world.habitat);
   for (const b of behind) for (const other of b.party) drawBird(ctx, other);
-  for (const b of birds.filter((b) => !b.behind).sort((p, q) => p.depth - q.depth)) {
+  const draw = (b: Bird) => {
     if (b.afloat && b.depth < 0) {
       // Farther out on the water than the edge of it we look in at: what is above its own waterline, then the rest dim
       // under the surface. Tipped up out there, its head is under a surface we look at from above.
@@ -847,7 +847,13 @@ export function drawBirds(ctx: Ctx, birds: Bird[]) {
       part(b.pose.pitch < -0.35 ? 0 : -50, -b.depth, 0.45);
       part(-b.depth, 100, 1);
     } else drawBird(ctx, b);
-    for (const other of b.party) drawBird(ctx, other);
+  };
+  for (const b of birds.filter((b) => !b.behind).sort((p, q) => p.depth - q.depth)) {
+    // Another that swims by farther out goes behind it.
+    const beyond = (o: Bird) => o.afloat && o.depth < b.depth;
+    b.party.filter(beyond).forEach(draw);
+    draw(b);
+    for (const other of b.party) if (!beyond(other)) drawBird(ctx, other);
   }
 }
 

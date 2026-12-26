@@ -5504,7 +5504,7 @@ describe('Dabbling ducks', () => {
         });
     }
 
-  for (const species of ['Mallard', 'Northern Pintail', 'Green-winged Teal', 'American Wigeon', 'Northern Shoveler'])
+  for (const species of ['Mallard', 'Northern Pintail', 'Green-winged Teal', 'American Wigeon', 'Northern Shoveler', 'Ring-necked Duck'])
     for (const seed of SEEDS)
       it(`${species} flyTogether, seed ${seed}: climbs away ${/Teal|Shoveler/.test(species) ? 'in a tight bunch' : 'in a loose group'}, and comes round and down`, () => {
         const { birds, size } = traceBehavior(species, 'beach', 'flyTogether', seed);
