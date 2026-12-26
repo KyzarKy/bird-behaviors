@@ -6,7 +6,7 @@
  */
 import { Bird, clamp, edgeOn, rand } from '../core/Bird';
 import { type FoodKind, SEED_ROWS } from '../core/food';
-import type { BehaviorTable, DiveProfile, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
+import type { BehaviorTable, DiveProfile, Ecology, FlightProfile, Formation, Look, Script, Taxon, Variants } from '../core/traits';
 import { SHELVE } from '../core/World';
 import { Anatidae, Branta, SPRING_CUE, TIGHT } from './waterfowl';
 import { Alcidae, Charadrius, Scolopacidae } from './shorebirds';
@@ -531,7 +531,7 @@ export class CacklingGoose extends Branta {
     rank: 'species',
     name: 'Branta hutchinsii',
     common: 'Cackling Goose',
-    note: 'Looks like a small Canada Goose, with a stubby bill, a rounder head and a short neck. Flocks drop in on the fields and shoreline near Gardiner and Sequim in fall, winter and spring, families together, and travel in Vs and lines.',
+    note: 'Looks like a small Canada Goose, with a stubby bill, a rounder head and a short neck. Flocks drop in on the fields and shoreline near Gardiner and Sequim in fall, winter and spring, families together, and travel in Vs.',
   };
 
   static override ecology: Partial<Ecology> = {
@@ -560,6 +560,15 @@ export class CacklingGoose extends Branta {
     legs: '#2a2a2a',
   };
 
+  static override behaviors: BehaviorTable<CacklingGoose> = {
+    flyInFormation: {
+      label: 'Take off, then form a V',
+      cue: 'The flock lifts off with high, squeaky honking and falls into a V in the air, the wings beating faster than a Canada Goose’s.',
+    },
+  };
+
+  protected override formation: Formation = { height: 24, shapes: ['V', 'V'] };
+
   // Small and quick: shorter run, faster pecking than a Canada Goose.
   protected override grazeBites = 7;
   protected override runUp = 5;
@@ -579,51 +588,39 @@ export abstract class Anser extends Anatidae {
   static override look: Partial<Look> = { neckLength: 0.42, headSize: 0.6, beakLength: 0.7, tailLength: 0.15 };
 
   static override behaviors: BehaviorTable<Anser> = {
-    forage: {
-      eats: 'grass',
-      label: 'Feed',
-      cue: 'Grazes ashore in a tight flock, walking and cropping with the head down, a few birds always standing watch.',
-    },
     flyover: {
       label: 'Fly over, calling',
-      cue: 'Crosses the bay high up, calling the whole way, and swings round to drop onto the water. Migrating flocks pass over Discovery Bay in spring and fall without stopping, so the voice often comes first.',
+      cue: 'Lines and Vs cross high overhead, calling, and keep going.',
+      flock: true,
+      leaves: 'gone',
     },
     feedWithLookouts: {
       eats: 'grass',
       label: 'Graze with lookouts',
-      cue: 'The flock grazes shoulder to shoulder while a few birds stand tall on watch. When one gives the alarm, every head comes up, and the flock often lifts off together.',
+      cue: 'The flock grazes together, some birds with their heads up.',
       feeding: true,
       flock: true,
     },
     flyInFormation: {
       label: 'Take off in a V, calling',
-      cue: 'The whole flock calls as it lifts off and climbs into lines and Vs.',
+      cue: 'The flock lifts off, climbs into lines and Vs, and calls on the way.',
       flock: true,
       weight: 2,
+      leaves: true,
     },
   };
 
   protected override feeding: Feeding = 'graze';
   protected override runUp = 8;
-  /** Cruising height of a migrating flock, in stage units. */
-  protected altitude = 30;
-
-  protected override get formationHeight(): number {
-    return this.altitude;
-  }
+  // As high as a migrating flock.
+  protected override formation: Formation = { height: 30 };
 
   protected override restingPose() {
     return { ...super.restingPose(), neck: 1.15, neckExt: 1.1 };
   }
 
   *flyover(): Script {
-    if (this.flock?.away) return yield* this.travelInFormation(['off', 'pass'], this.altitude, 0.3);
-    const dir = this.inward;
-    this.say(this.ecology.call, 4);
-    yield* this.flyTo({ x: this.mid, y: this.altitude }, { land: false });
-    yield* this.flyTo({ x: dir > 0 ? 92 : 8, y: this.altitude - 3 }, { land: false });
-    yield* this.toWater();
-    yield* this.relax();
+    yield* this.travelInFormation(['off', 'pass'], this.formation, 0.3);
   }
 }
 
@@ -663,8 +660,61 @@ export class SnowGoose extends Anser {
     eye: '#2a2420',
   };
 
+  static override behaviors: BehaviorTable<SnowGoose> = {
+    forage: {
+      eats: ['eelgrass', 'grass'],
+      label: 'Graze or dig for roots',
+      cue: 'Walks over wet ground or wades in the shallows with the head down, digging with its stout bill and pulling up roots and stems. It also crops short new grass and picks up fallen grain.',
+    },
+    flyover: {
+      label: 'Fly over, calling',
+      cue: 'Long slanting lines and loose Vs cross high overhead, calling almost without a break, and keep going.',
+    },
+    feedWithLookouts: {
+      eats: 'grass',
+      label: 'Graze in a packed flock',
+      cue: 'A packed flock feeds in a constant clamor, some birds with their heads up. If an eagle comes near, the noise stops, and a moment later the whole flock goes up at once.',
+    },
+    flyInFormation: {
+      label: 'Rise all at once, then form a V',
+      cue: 'The whole flock goes up at once in a roar of wings and voices, circles as it climbs, and then pulls apart into long lines and Vs.',
+    },
+  };
+
   // The highest flocks of any goose here.
-  protected override altitude = 38;
+  protected override formation: Formation = { height: 30 };
+  protected override clamors = true;
+
+  /** Digs in the shallows, first cropping the grass if that is where it is; in a flock, whichever its room has. */
+  override *forage(): Script {
+    const wet = this.canReach('eelgrass');
+    if (this.canReach('grass') && !(wet && this.afloat)) {
+      this.feedOn('grass');
+      yield* this.travelTo(this.foodSpot(4));
+      yield* this.crop(2);
+    }
+    if (wet) {
+      this.feedOn('eelgrass');
+      yield* this.digInShallows(3);
+    }
+    yield* this.relax();
+  }
+
+  /** The whole flock up at once, round in a wide loop as it climbs, and then into formation. */
+  override *flyInFormation(): Script {
+    const f = this.flock;
+    if (!f) return yield* this.fly();
+    const { dir } = this.runway(f);
+    const from = f.center();
+    const joins = { at: this.world.time + 0.3, from, rank: this.placeIn() };
+    const mid = clamp(from.x, 30, 70);
+    // On its way across again when it has been round once.
+    const turns = [[1, 14], [-1, 22], [1.6, 30]].map(([side, y]) => ({ x: mid + side * dir * 14, y }));
+    this.say(this.ecology.call, 3);
+    if (!this.airborne) yield* this.takeOff(turns[0]);
+    yield* this.wheelThrough(turns, { spread: { x: 11, y: 5 }, arch: 3, joins });
+    yield* super.flyInFormation();
+  }
 }
 
 export class GreaterWhiteFrontedGoose extends Anser {
@@ -693,28 +743,21 @@ export class GreaterWhiteFrontedGoose extends Anser {
   static override behaviors: BehaviorTable<GreaterWhiteFrontedGoose> = {
     forage: {
       eats: ['grass', 'fallenSeed', 'eelgrass'],
-      label: 'Feed',
+      label: 'Graze or tip up',
       cue: 'Walks over short grass with its head down, cropping new growth and picking up fallen seed. In shallow water it upends for weed like a dabbling duck, tail up and head straight down.',
     },
     flyover: {
       label: 'Fly over, calling',
       cue: 'A wavering line or a V crosses overhead, gabbling and laughing the whole way in high-pitched voices, and keeps going.',
-      flock: true,
-      leaves: 'gone',
     },
     feedWithLookouts: {
       eats: 'grass',
       label: 'Graze with lookouts',
       cue: 'The flock grazes together, and at any moment some birds have stopped to look, neck stretched up, before they go back to feeding while others look up.',
-      feeding: true,
-      flock: true,
     },
     flyInFormation: {
       label: 'Take off in a V, calling',
       cue: 'The flock lifts off, climbs into wavering lines and Vs, and calls back and forth on the way.',
-      flock: true,
-      weight: 2,
-      leaves: true,
     },
   };
 
@@ -761,7 +804,7 @@ export class GreaterWhiteFrontedGoose extends Anser {
     legs: '#e8902a',
   };
 
-  protected override altitude = 26;
+  protected override formation: Formation = { height: 26 };
 }
 
 // ===================================================================== Coots
@@ -1697,7 +1740,7 @@ export abstract class Pelecanidae extends Pelecaniformes {
   }
 
   *lineFlight(): Script {
-    yield* this.formationFlight('line', 3, { unison: true, overWater: true });
+    yield* this.formationFlight('line', 3, { overWater: true });
   }
 }
 

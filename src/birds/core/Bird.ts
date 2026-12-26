@@ -159,7 +159,9 @@ export abstract class Bird extends FlockingBird {
     // Whatever the last behavior was in the middle of is over: a new pose field is reset here without being listed.
     for (const [key, rest] of Object.entries(this.restingPose()) as [keyof ReturnType<Bird['restingPose']>, number][]) if (!CARRIES_ON.has(key)) p[key] = rest;
     this.stroke = {};
-    this.rowing = false;
+    // Up off its feet in the shallows (see wadeTo).
+    if (this.ecology.swims && !this.floats) this.pos.y = Math.max(0, this.pos.y);
+    this.floats = this.ecology.swims;
     this.bobbing.size = 1;
     this.hold(null);
     this.world.feeders.delete(this);

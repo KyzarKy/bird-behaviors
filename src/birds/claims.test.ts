@@ -90,10 +90,10 @@ function snorkeling(species: string, rows: Row[]) {
 const span = (xs: number[]) => Math.max(...xs) - Math.min(...xs);
 
 /** The moments a whole flock is in the air over the scene, one way, in a V (two arms, one stepping up behind the lead and one down) or in one line, each bird behind the one before. */
-function formations(birds: BirdTrace[]) {
+function formations(birds: BirdTrace[], over = 9) {
   const all = birds[0].rows.map((_, i) => birds.map((b) => b.rows[i]));
   // Not the ones dropping out of it to land.
-  const aloft = all.filter((now) => now.every((r) => r.state === 'air' && r.alt > 9 && r.facing === now[0].facing && r.x > 0 && r.x < 100));
+  const aloft = all.filter((now) => now.every((r) => r.state === 'air' && r.alt > over && r.facing === now[0].facing && r.x > 0 && r.x < 100));
   const shape = (now: Row[]) => {
     const dir = now[0].facing;
     const order = [...now].sort((a, b) => (b.x - a.x) * dir);
@@ -107,6 +107,119 @@ function formations(birds: BirdTrace[]) {
     return null;
   };
   return { V: aloft.filter((now) => shape(now) === 'V'), line: aloft.filter((now) => shape(now) === 'line') };
+}
+
+/**
+ * How a flock flies off in formation and comes back: over the scene no two birds travel on one spot, none goes back the way it came once it is on its way in, and they land in the order they flew in.
+ */
+function checkFormationFlight(birds: BirdTrace[], size: number, seconds: { V?: number; line?: number }, over = 9) {
+  const shapes = formations(birds, over);
+  for (const [shape, least] of Object.entries(seconds) as ['V' | 'line', number][]) expect(shapes[shape].length / 30, `seconds in a ${shape}`).toBeGreaterThan(least);
+  const n = birds[0].rows.length;
+  const now = (i: number) => birds.map((b) => b.rows[i]);
+  const inSight = (r: Row) => r.x > 0 && r.x < 100;
+  const formed = [...shapes.V, ...shapes.line];
+  // Two may cross in the air (one lifting off behind another climbs past it), but not travel on one spot.
+  for (const [i, a] of birds.entries())
+    for (const b of birds.slice(i + 1)) {
+      let run = 0;
+      a.rows.forEach((p, k) => {
+        const q = b.rows[k];
+        run = p.state === 'air' && q.state === 'air' && inSight(p) && Math.hypot(p.x - q.x, p.alt - q.alt) < MIN_GAP * size ? run + 1 : 0;
+        if (run > 30) expect.fail(`two birds on one spot for a second at ${p.t} s`);
+      });
+    }
+  // In from out of sight for the last time.
+  let back = n - 1;
+  while (back > 0 && now(back).some(inSight)) back--;
+  expect(back, 'all out of sight at once').toBeGreaterThan(0);
+  const dir = now(n - 1)[0].x > now(back)[0].x ? 1 : -1;
+  const order = (rows: Row[]) => rows.map((r, i) => ({ x: r.x * dir, i })).sort((a, b) => b.x - a.x).map((r) => r.i);
+  for (const b of birds) {
+    const way = b.rows.slice(back);
+    expect(way.at(-1)!.state, 'down again').not.toBe('air');
+    let far = -Infinity;
+    for (const r of way) {
+      far = Math.max(far, r.x * dir);
+      expect((far - r.x * dir) / size, `${r.t}: back the way it came, body lengths`).toBeLessThan(0.15);
+      if (r.state === 'air' && inSight(r)) expect(r.facing, `${r.t}: turned round`).toBe(dir);
+    }
+  }
+  // The arms of a V are side by side: only a bird clearly behind another has to land behind it.
+  const last = formed.at(-1)!;
+  const places = order(now(n - 1));
+  last.forEach((p, i) => last.forEach((q, j) => (p.x - q.x) * dir > 0.3 * size && expect(places.indexOf(i), 'lands ahead of the ones behind it').toBeLessThan(places.indexOf(j))));
+  checkSmooth(birds);
+  return shapes;
+}
+
+/** Before it lifts off, each bird of a flock moves its head from under `low` to over `high` and back again, over and over, faster at the end than at the start. */
+function checkSignal(birds: BirdTrace[], of: (r: Row) => number, low: number, high: number) {
+  for (const b of birds) {
+    const run = b.rows.findIndex((r) => r.wings === 'open' && r.stride !== 0);
+    let up = false;
+    const beats: number[] = [];
+    b.rows.slice(0, run).forEach((r) => {
+      if (!up && of(r) > high) beats.push(r.t), (up = true);
+      if (of(r) < low) up = false;
+    });
+    expect(beats.length, 'times').toBeGreaterThanOrEqual(4);
+    const gaps = beats.slice(1).map((t, i) => t - beats[i]);
+    expect(Math.min(...gaps.slice(-3)), 'faster').toBeLessThan(0.8 * gaps[0]);
+  }
+}
+
+/** They run, wings beating, and lift off one behind another where the one before did. */
+function checkQueue(birds: BirdTrace[], size: number) {
+  const runs = birds.map((b) => {
+    const lift = b.events.find((e) => e.to === 'air')!;
+    const rows = b.rows.filter((r) => r.t < lift.t && r.t > lift.t - 6 && r.wings === 'open' && r.state !== 'air');
+    return { t: lift.t, x: lift.x, far: span(rows.map((r) => r.x)) / size, strides: rock(rows.map((r) => r.stride), 0.5) };
+  }).sort((a, b) => a.t - b.t);
+  for (const [i, r] of runs.entries()) {
+    expect(r.far, 'body lengths run').toBeGreaterThan(0.5);
+    expect(r.strides, 'steps').toBeGreaterThanOrEqual(3);
+    if (i) expect(r.t - runs[i - 1].t, 'one behind another, seconds').toBeGreaterThan(0.2);
+    expect(Math.abs(r.x - runs[0].x) / size, 'from the same spot').toBeLessThan(0.3);
+  }
+}
+
+/** Digging in the shallows: on its feet, bill down on the bottom and working in it, mud rising round it, then up with what it dug out. Returns the bouts, each to the moment it comes away. */
+function digs(rows: Row[], size: number) {
+  const water = HABITATS.beach.water!.from;
+  const standing = (r: Row) => r.state === 'wading' || r.state === 'ground';
+  const got = rows.flatMap((r, i) => (i && r.carry === 'weed' && rows[i - 1].carry !== 'weed' && standing(r) ? [i] : []));
+  return got.map((i) => {
+    const dig = rows.slice(i - 60, i + 1).filter((r) => r.head < -0.8);
+    const floor = (x: number) => -Math.max(0, x - water) * 0.3;
+    expect(rows[i].bill[0], 'in the water').toBeGreaterThan(water);
+    expect(Math.abs(rows[i].bill[1] - floor(rows[i].bill[0])), 'bill at the bottom').toBeLessThan(0.45);
+    expect(rock(dig.map((r, j) => (j ? r.head - dig[j - 1].head : 0)), 0.01), 'jabs up and down').toBeGreaterThanOrEqual(4);
+    expect(dig.filter((r) => r.mud > 0).length / dig.length, 'mud in the water').toBeGreaterThan(0.6);
+    const pull = rows.slice(i, i + 25);
+    expect(Math.max(...pull.map((r) => r.pitch)) - rows[i].pitch, 'pulls').toBeGreaterThan(0.15);
+    expect(rows.slice(i, i + 40).some((r) => r.carry === 'weed' && r.bill[1] > 0.3 * size), 'comes up with it').toBe(true);
+    return rows[i];
+  });
+}
+
+/**
+ * From when the flock is feeding to the end, some birds are looking round with the neck stretched up for at least `always` of the
+ * time, their share of the flock on average between `share[0]` and `share[1]` (returned), each takes a turn, and the rest feed.
+ */
+function checkLookouts(birds: BirdTrace[], always: number, share: [number, number]) {
+  const looks = (r: Row) => r.state !== 'air' && r.neck > 1.4 && r.neckExt > 1.3;
+  const from = Math.max(...birds.map((b) => b.rows.findIndex(looks)).map((i, _, all) => (i === Math.min(...all) ? i : 0)));
+  const during = birds[0].rows.map((_, i) => birds.map((b) => b.rows[i])).slice(from);
+  expect(during.filter((now) => now.some(looks)).length / during.length, 'someone watching').toBeGreaterThan(always);
+  const mean = during.reduce((s, now) => s + now.filter(looks).length, 0) / during.length / birds.length;
+  expect(mean, 'heads up').toBeGreaterThan(share[0]);
+  expect(mean, 'heads up').toBeLessThan(share[1]);
+  for (const b of birds) {
+    expect(b.rows.filter(looks).length / 30, 'every bird watches').toBeGreaterThan(1.5);
+    expect(b.rows.some((r) => r.state !== 'air' && r.neck < -0.4), 'and feeds').toBe(true);
+  }
+  return mean;
 }
 
 /** From `from` to `to`, someone in the flock is nearly always calling, bill opening, and most of the birds call. */
@@ -396,7 +509,7 @@ function owlStrike(rows: Row[], strokes = 0.65) {
   return { off, swoop: rows.slice(off, out).filter((r) => r.t > rows[off].t + strokes), out, took };
 }
 
-const SEEDS = [1, 2, 3];
+const SEEDS = process.env.CLAIM_SEEDS ? process.env.CLAIM_SEEDS.split(',').map(Number) : [1, 2, 3];
 
 /** A Merlin's chase (Bird.runDown): the rows from the sparrow breaking cover to the catch, which it holds afterwards. */
 function chase(rows: Row[]) {
@@ -3403,6 +3516,183 @@ const CLAIMS: Claim[] = [
       checkCalling(birds, line[0][0].t, line.filter((now) => now.every((r) => r.alt > 12)).at(-1)![0].t);
       checkSmooth(birds);
       expect(birds.every((b) => b.rows.at(-1)!.state !== 'air'), 'down again').toBe(true);
+    },
+  },
+  // Canada, Cackling and Snow Goose, Brant, Trumpeter Swan (research/birds/anatidae.md).
+  ...(['beach', 'yard'] as const).flatMap((scene): Claim[] => [
+    {
+      species: 'Canada Goose', scene, behavior: 'flyInFormation',
+      claim: 'Necks go up, bills toss, then the geese run and lift off one behind another, and in the air they string out into a V, often with one arm longer',
+      check({ birds, size }) {
+        checkSignal(birds, (r) => r.head, 0.3, 0.7);
+        const waiting = birds.map((b) => b.rows.filter((r) => r.t > 3 && r.t < 4));
+        expect(Math.min(...waiting.flat().map((r) => r.neck)), 'necks up').toBeGreaterThan(1.35);
+        checkQueue(birds, size);
+        const { V } = checkFormationFlight(birds, size, { V: 2 });
+        const lead = V[0].reduce((a, r) => (r.x * r.facing > a.x * a.facing ? r : a));
+        const [above, below] = [1, -1].map((s) => V[0].filter((r) => (r.alt - lead.alt) * s > 1).length);
+        expect(Math.abs(above - below), 'one arm longer').toBe(1);
+        checkCalling(birds, V[0][0].t, V.at(-1)![0].t);
+      },
+    },
+    {
+      species: 'Canada Goose', scene, behavior: 'feedWithLookouts',
+      claim: 'The flock grazes together, heads down, while at any moment a few birds stand with necks stretched up, watching',
+      check: ({ birds }) => checkLookouts(birds, 0.95, [0.1, 0.45]),
+    },
+    {
+      species: 'Canada Goose', scene, behavior: 'forage',
+      claim: 'Mostly grazes ashore, walking and cropping grass with the head down',
+      check({ rows, size }) {
+        const bites = rows.flatMap((r, i) => (i && r.carry === 'grass' && rows[i - 1].carry !== 'grass' ? [i] : []));
+        expect(bites.length, 'bites').toBeGreaterThanOrEqual(4);
+        const feeding = rows.slice(bites[0], bites.at(-1)! + 1);
+        expect(feeding.every((r) => r.state === 'ground'), 'ashore').toBe(true);
+        expect(feeding.filter((r) => r.neck < 0 && r.head < 0).length / feeding.length, 'head down').toBeGreaterThan(0.95);
+        expect(feeding.slice(1).reduce((sum, r, i) => sum + Math.abs(r.x - feeding[i].x), 0) / size, 'body lengths walked').toBeGreaterThan(0.6);
+      },
+    },
+  ]),
+  {
+    species: 'Cackling Goose', scene: 'beach', behavior: 'flyInFormation',
+    claim: 'The flock lifts off with high, squeaky honking and falls into a V in the air, the wings beating faster than a Canada Goose’s',
+    check({ birds, size }) {
+      const { V } = checkFormationFlight(birds, size, { V: 2 });
+      checkCalling(birds, V[0][0].t, V.at(-1)![0].t);
+      const beats = (b: BirdTrace, from: number) => rock(b.rows.filter((r) => r.t > from && r.t < from + 2).map((r) => r.flap), 0.3);
+      const canada = traceBehavior('Canada Goose', 'beach', 'flyInFormation');
+      expect(beats(birds[0], V[0][0].t), 'wingbeats in 2 s').toBeGreaterThan(1.2 * beats(canada.birds[0], formations(canada.birds).V[0][0].t));
+    },
+  },
+  {
+    species: 'Cackling Goose', scene: 'beach', behavior: 'feedWithLookouts',
+    claim: 'The flock grazes together, heads down, while at any moment a few birds stand with necks stretched up, watching',
+    check: ({ birds }) => checkLookouts(birds, 0.95, [0.1, 0.45]),
+  },
+  {
+    species: 'Snow Goose', scene: 'beach', behavior: 'forage',
+    claim: 'Walks over wet ground or wades in the shallows with the head down, digging with its stout bill and pulling up roots and stems',
+    check({ rows, size }) {
+      const all = digs(rows, size);
+      expect(all.length, 'digs').toBeGreaterThanOrEqual(2);
+      expect(rows.some((r) => r.state === 'wading'), 'wades').toBe(true);
+      expect(span(all.map((r) => r.x)) / size, 'walks on between, body lengths').toBeGreaterThan(0.1);
+      expect(rows.every((r) => r.state !== 'under' && r.pitch > -0.9), 'never tips up').toBe(true);
+    },
+  },
+  {
+    species: 'Snow Goose', scene: 'beach', behavior: 'feedWithLookouts',
+    claim: 'A packed flock feeds in a constant clamor, some birds with their heads up',
+    check({ birds }) {
+      checkLookouts(birds, 0.95, [0.1, 0.45]);
+      const from = Math.max(...birds.map((b) => b.rows.findIndex((r) => r.carry === 'grass')));
+      const during = birds[0].rows.map((_, i) => birds.map((b) => b.rows[i])).slice(from);
+      expect(during.filter((now) => now.some((r) => r.speech)).length / during.length, 'someone calling').toBeGreaterThan(0.9);
+    },
+  },
+  {
+    species: 'Snow Goose', scene: 'beach', behavior: 'flyover',
+    claim: 'Long slanting lines and loose Vs cross high overhead, calling almost without a break, and keep going',
+    check({ birds, size }) {
+      const { V, line } = formations(birds);
+      expect(line.length / 30, 'seconds in a line').toBeGreaterThan(1);
+      expect(V.length / 30, 'seconds in a V').toBeGreaterThan(2);
+      expect(Math.min(...V.flat().map((r) => r.alt)) / size, 'high, body lengths up').toBeGreaterThan(1.8);
+      checkCalling(birds, V[0][0].t, birds[0].rows.at(-1)!.t);
+      const from = birds[0].rows.findIndex((r) => r.t >= V[0][0].t);
+      for (const b of birds) expect(b.rows.slice(from).every((r) => r.state === 'air' && r.facing === V[0][0].facing), 'straight on').toBe(true);
+      expect(birds.every((b) => b.rows.at(-1)!.x < 0 || b.rows.at(-1)!.x > 100), 'gone').toBe(true);
+      checkSmooth(birds);
+    },
+  },
+  {
+    species: 'Snow Goose', scene: 'beach', behavior: 'flyInFormation',
+    claim: 'The whole flock goes up at once, circles as it climbs, and then pulls apart into long lines and Vs',
+    check({ birds, size }) {
+      const lift = birds.map((b) => b.events.find((e) => e.to === 'air')!.t);
+      expect(span(lift), 'off within, seconds').toBeLessThan(0.3);
+      const { V } = checkFormationFlight(birds, size, { V: 1.5, line: 1.5 });
+      // Round once, each bird turning back twice, higher at each turn, before the V.
+      for (const b of birds) {
+        const up = b.rows.filter((r) => r.state === 'air' && r.t < V[0][0].t);
+        const turns = up.filter((r, i) => i && r.facing !== up[i - 1].facing);
+        expect(turns.length, 'turns').toBeGreaterThanOrEqual(2);
+        expect(turns.at(-1)!.alt - turns.at(-2)!.alt, 'climbs between them').toBeGreaterThan(3);
+      }
+    },
+  },
+  {
+    species: 'Brant', scene: 'beach', behavior: 'flyInFormation',
+    claim: 'The flock flies fast and low over the water in a long, wavering line, side by side or in single file, or bunched close',
+    check({ birds, size }) {
+      const { V, line } = checkFormationFlight(birds, size, { line: 2 }, 0.5);
+      expect(V.length / 30, 'seconds in a V').toBeLessThan(0.5);
+      const all = birds[0].rows.map((_, i) => birds.map((b) => b.rows[i])).filter((now) => now.every((r) => r.state === 'air' && r.x > 0 && r.x < 100));
+      expect(Math.max(...all.flat().map((r) => r.alt)) / size, 'low, body lengths up').toBeLessThan(2.2);
+      const mean = (now: Row[]) => now.reduce((s, r) => s + r.alt, 0) / now.length;
+      expect(Math.min(...birds.map((_, i) => span(line.map((now) => now[i].alt - mean(now))))), 'wavers').toBeGreaterThan(0.5);
+      expect(Math.max(...line.map((now) => span(now.map((r) => r.x)))) / size, 'a long line, body lengths').toBeGreaterThan(4);
+      // Coming back, before the first drops out to land.
+      const bunch = all.filter((now) => now[0].facing === all.at(-1)![0].facing && now[0].t > line[0][0].t + 5 && span(now.map((r) => r.x)) / size < 4);
+      expect(bunch.length / 30, 'seconds bunched close').toBeGreaterThan(1);
+      for (const now of bunch) now.forEach((p, i) => now.slice(i + 1).forEach((q) => expect(Math.hypot(p.x - q.x, p.alt - q.alt) / size, 'each bird shows').toBeGreaterThan(0.9 * MIN_GAP)));
+    },
+  },
+  {
+    species: 'Brant', scene: 'beach', behavior: 'feedWithLookouts',
+    claim: 'The flock feeds in the shallows, tipping up for eelgrass, and at any moment about as many birds float with heads up, watching, as are feeding',
+    check({ birds }) {
+      const share = checkLookouts(birds, 0.85, [0.3, 0.65]);
+      expect(share, 'heads up, on average').toBeGreaterThan(0.38);
+      expect(birds.filter((b) => b.rows.some((r) => r.carry === 'weed')).length / birds.length, 'birds that come up with eelgrass').toBeGreaterThan(0.3);
+      expect(birds.some((b) => b.rows.some((r) => r.state === 'afloat' && r.pitch < -0.6)), 'tips up').toBe(true);
+    },
+  },
+  {
+    species: 'Brant', scene: 'beach', behavior: 'forage',
+    claim: 'Tips up like a dabbling duck in the shallows to pull eelgrass, with the tail in the air',
+    check({ rows }) {
+      expect(rows.filter((r) => r.state === 'afloat' && r.pitch < -0.4 && r.bill[1] < -1).length / 30, 'seconds tail up').toBeGreaterThan(1);
+      expect(rows.some((r) => r.state === 'afloat' && r.carry === 'weed'), 'comes up with eelgrass').toBe(true);
+    },
+  },
+  {
+    species: 'Trumpeter Swan', scene: 'beach', behavior: 'forage',
+    claim: 'In the shallows the long neck alone reaches the bottom, treading with its big feet to wash the mud away',
+    check({ rows, size }) {
+      const [got] = digs(rows, size);
+      expect(got, 'digs').toBeDefined();
+      const tread = rows.filter((r) => r.state === 'wading' && r.t < got.t && r.stride !== 0 && r.head === -0.4);
+      expect(tread.length / 30, 'seconds treading').toBeGreaterThan(2.5);
+      expect(span(tread.map((r) => r.x)), 'on the spot').toBeLessThan(0.1);
+      expect(rock(tread.map((r) => r.stride), 0.5) / 2, 'steps with each foot').toBeGreaterThanOrEqual(4);
+      expect(tread.filter((r) => r.mud > 0).length / tread.length, 'mud washed up').toBeGreaterThan(0.8);
+      expect(rows.filter((r) => r.state === 'wading').every((r) => r.pitch > -0.6), 'with the neck alone').toBe(true);
+    },
+  },
+  {
+    species: 'Trumpeter Swan', scene: 'beach', behavior: 'forage',
+    claim: 'In deeper water the body tips up after it, tail high and neck straight down',
+    check({ rows, size }) {
+      const up = rows.filter((r) => r.state === 'afloat' && r.pitch < -0.5 && r.neck < -1.3);
+      expect(up.length / 30, 'seconds upended').toBeGreaterThan(2);
+      expect(Math.min(...up.map((r) => r.bill[1])) / size, 'body lengths down').toBeLessThan(-0.6);
+    },
+  },
+  {
+    species: 'Trumpeter Swan', scene: 'beach', behavior: 'flyInFormation',
+    claim: 'The family bobs heads and calls, faster and faster, until one bird starts to run, feet slapping the water, and the rest follow. They fly low in a loose, slanting line',
+    check({ birds, size }) {
+      checkSignal(birds, (r) => -r.neck, -1.2, -0.9);
+      expect(birds.filter((b) => b.rows.some((r) => r.t < 6 && r.state !== 'air' && r.speech)).length / birds.length, 'birds calling first').toBeGreaterThan(0.6);
+      checkQueue(birds, size);
+      expect(birds.every((b) => b.rows.some((r) => r.state === 'afloat' && r.patter > 0.9)), 'feet slapping the water').toBe(true);
+      const { line } = checkFormationFlight(birds, size, { line: 2 }, 1);
+      expect(Math.max(...line.flat().map((r) => r.alt)) / size, 'low, body lengths up').toBeLessThan(2.3);
+      // Slanting: up from the front bird to the last.
+      const climb = line.map((now) => [...now].sort((a, b) => (b.x - a.x) * a.facing)).map((now) => now.at(-1)!.alt - now[0].alt);
+      expect(climb.filter((d) => d > 0.3 * size).length / climb.length, 'slants up from the front').toBeGreaterThan(0.75);
+      expect(Math.min(...line.flatMap((now) => now.flatMap((p, i) => now.slice(i + 1).map((q) => Math.hypot(p.x - q.x, p.alt - q.alt))))) / size, 'each bird shows').toBeGreaterThan(0.5);
     },
   },
   // Red-breasted Merganser (research/birds/anatidae.md).

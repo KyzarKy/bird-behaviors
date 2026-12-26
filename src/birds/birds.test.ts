@@ -1151,7 +1151,7 @@ describe('food in the scene', () => {
     nectar: /nectar|flower/i,
     sap: /sap/i,
     grass: /grass|graz/i,
-    eelgrass: /eelgrass|weed|green/i,
+    eelgrass: /eelgrass|weed|green|roots/i,
     worms: /worm/i,
     lawnWorms: /worm/i,
     ants: /\bants?\b/i,

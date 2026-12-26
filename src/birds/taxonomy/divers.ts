@@ -63,7 +63,7 @@ export abstract class Gaviiformes extends Bird {
   };
 
   /** The longest run it makes on the water, in units; no water in the scene is as long as a real loon's runway. */
-  protected runUp = 28;
+  protected override runUp = 28;
 
   /**
    * In toward the shore along the water, off it, straight on low over the beach, round wide and level, and straight
@@ -334,7 +334,7 @@ export abstract class Podicipediformes extends Bird {
     },
   };
 
-  protected runUp = 10;
+  protected override runUp = 10;
 
   override *fly(): Script {
     const water = this.world.habitat.water;
@@ -759,7 +759,7 @@ export abstract class Suliformes extends Bird {
     },
   };
 
-  protected runUp = 8;
+  protected override runUp = 8;
 
   override *fly(): Script {
     yield* patter(this, this.runUp);
