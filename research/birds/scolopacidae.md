@@ -57,6 +57,12 @@ Description now: "Takes off calling, swings out over the water and back in a low
 - Verdict on the description: unsourced, not yet wrong. Every claim lacks a source so far. Per the brief, keep it while the browser and video search is open. If nothing turns up, the description PR drops the flock sentence (and Sanderling does not get `wheelTogether`). The Dunlin's flock-wheel sources [BW-DUNL, AU-DUNL, AUMAG] cover Dunlin only.
 - Proposed wording (only if browser and video find no support): "Takes off and flies off low along the beach, the white wing stripe flashing, then drops back to the sand a little way on." Even this needs a source for "low along the beach" before use; otherwise reduce to "Takes off, flashing a bold white wing stripe, and lands again farther along the beach."
 
+### Added 2026-12-21 (read through a page-summarizing fetch, for the Dunlin and Sanderling true-up)
+- Sanderling flock flight, sourced now: "They fly in tightly coordinated, often very large flocks that swoop low over the waves", and "land on the run in front of waves" [UCR]. "Flocks take flight when disturbed and fly quickly to a nearby area of shore to continue foraging"; flocks from a few birds to over 80, "tightly packed" [ADW-SAND]. Under threat from a falcon, a tight ball that careens erratically over the ocean (a search summary of the All About Birds life history page; page not read). So Sanderling gets `wheelTogether`. Still unsourced: calling on takeoff; the whole flock showing backs, then bellies.
+- Sanderling in flight: "a white wing stripe that is bordered by black" [ADW-SAND]. Winter food includes sand crabs, isopods and polychaete worms [ADW-SAND]. "Bicycling" action of the legs [WIKI-SAND].
+- Dunlin turns: "the entire flock will turn in a coordinated motion", which can create "a flash of color from light to dark"; no apparent leader; by day a "stitch feed method" of rapid probing [BK-DUNL]. Still unsourced: how low the flock flies; landing together.
+- Nothing was looked up for Western and Least Sandpipers; they keep the old `probe` and `wheel` descriptions.
+
 ### For the browser (All About Birds, Macaulay Library)
 - Dunlin walk-and-probe sequence (a search snippet says AAB describes probing the area around it, then walking forward) — https://www.allaboutbirds.org/guide/Dunlin/lifehistory
 - Dunlin flock: low over water? lands together after wheeling? — https://www.allaboutbirds.org/guide/Dunlin/lifehistory and ML video of Dunlin flocks wheeling (count the turns, height over water, ripple across the flock, landing).
@@ -77,6 +83,10 @@ Description now: "Takes off calling, swings out over the water and back in a low
 - [MA13] Martins, R.C., Catry, T., Santos, C.D., Palmeirim, J.M. & Granadeiro, J.P. 2013. Seasonal variations in the diet and foraging behaviour of Dunlins Calidris alpina in a South European estuary. PLoS ONE 8(12): e81174. https://pmc.ncbi.nlm.nih.gov/articles/PMC3849249/, accessed 2026-12-10
 - [NPS] National Park Service, Sanderling, https://www.nps.gov/articles/sanderling.htm, accessed 2026-12-10
 - [ILDNR] Illinois DNR, Wild About Birds: Sanderling, https://dnr.illinois.gov/education/wildaboutpages/wildaboutbirds/wildaboutbirdsshorebirds/family---scolopacidae/wabsanderling.html, accessed 2026-12-10
+- [UCR] Mark Chappell, University of California Riverside, Sanderlings in flight, https://faculty.ucr.edu/~chappell/INW/birds2/sanderlingsfly.shtml, accessed 2026-12-21
+- [ADW-SAND] Animal Diversity Web, Calidris alba, https://animaldiversity.org/accounts/Calidris_alba, accessed 2026-12-21
+- [BK-DUNL] BioKIDS (Animal Diversity Web), Calidris alpina, https://biokids.umich.edu/critters/Calidris_alpina/, accessed 2026-12-21
+- [WIKI-SAND] Wikipedia, Sanderling, https://en.wikipedia.org/wiki/Sanderling, accessed 2026-12-21
 - Not read (lead only): Potts, W.K. 1984. The chorus-line hypothesis of manoeuvre coordination in avian flocks. Nature 309:344-345, https://www.nature.com/articles/309344a0
 
 ## Spotted Sandpiper (Actitis macularius)
@@ -105,11 +115,18 @@ Description now: "Walks without stopping and pushes the bill in again and again,
 ### Teeter (`Actitis.teeter`) (audit: gaps 2; 🟡 1 rear half, 🟡 3 feeding/standing/alarmed)
 Description now: "The rear half pumps up and down about three times a second, whether feeding, standing or alarmed. Other sandpipers do not do this constantly; a bobbing tail at the water's edge is nearly enough to name it."
 - Rear half: "bobs the rear half of its body up and down in an odd teetering motion" [AU-SPSA]; "bobbing their rears up and down" [BW-SPSA]. MDC adds the head: "Teeters and nods as it walks, constantly bobbing its tail" [MDC-SPSA]. Drawable: the rear pumps; the front nods but less is said about it (amplitude ratio: no source found). Supports the ledger fix (rear moves more than the head).
+- Rate, 2026-12-23: the owner compared the app's 2.9 a second with a video and it matches. Kept.
 - Rate: "about three times a second": no source found. The only lead is "every second or two" from the 1919 Yosemite account via a search summary (not read; it conflicts with three per second). Needs video or the BOW full account.
 - When: while walking [AU-SPSA, MDC-SPSA]; "constantly" [MDC-SPSA]; "teetering along the water's edge" [BOW-SPSA]. While standing still or when alarmed: no source found. In flight it does not apply (no source either way).
 - Distinctiveness: "this can be a good way to identify them" [BW-SPSA]; "Bobbing behavior and stiff flight are good clues" [AU-SPSA]; common names "teeter-peep, teeter-bob" [BOW-SPSA]. "Other sandpipers do not do this constantly": no source compares directly.
 - Verdict on the description: incomplete. Rear half pumping: right [AU-SPSA, BW-SPSA]. "About three times a second": unsourced and possibly wrong (lead says every second or two). "Feeding, standing or alarmed": only walking/feeding and "constantly" are sourced. "Nearly enough to name it": right in substance [BW-SPSA, AU-SPSA]. Keep the unsourced parts while the browser and video search is open.
 - Proposed wording (if rate and alarm stay unsourced): "Bobs the rear half of its body up and down almost constantly as it walks the water's edge, nodding as it goes. The teetering, with its stiff, low flight, is enough to name it."
+
+### What the app uses (2026-12-21)
+- Teeter: "constantly raises and lowers its rear in a characteristic 'teetering' gait while walking and feeding" [ABC-SPSA], with [AU-SPSA, BW-SPSA, MDC-SPSA]. The rear and tail pump all the while it is on its feet; the head nods as it walks [MDC-SPSA].
+- Forage: "may probe into sand or mud with its bill, chase prey on foot or in mid-air, and glean insects off vegetation" [ABC-SPSA]; picking, plucking from shallow water, crouch, stalk, dash and flying insects [AU-SPSA, BW-SPSA]. ABC's "may probe" is not in the description.
+- Prey also: "midges, mayflies, flies and their aquatic larvae"; "grasshoppers, beetles, worms, snails, and small crustaceans" [ABC-SPSA].
+- Still unsourced: the bob rate (the app keeps 2.9 a second, from before) and teetering while alarmed. The Grinnell and Storer page still can't be fetched (nps.gov serves the landing page, npshistory.com resets the connection).
 
 ### For the browser (All About Birds, Macaulay Library)
 - Teeter: rate per second, rear vs head movement, does it teeter standing still and when alarmed; a search snippet says AAB calls it "almost constantly bobbing their tail end in a smooth motion" while foraging — https://www.allaboutbirds.org/guide/Spotted_Sandpiper/id and /lifehistory; ML clips of a standing and a walking bird (count bobs per second, how many clips agree).
@@ -121,4 +138,5 @@ Description now: "The rear half pumps up and down about three times a second, wh
 - [BW-SPSA] Seattle Audubon BirdWeb, Spotted Sandpiper, https://www.birdweb.org/birdweb/bird/spotted_sandpiper, accessed 2026-12-10
 - [AU-SPSA] Audubon Guide to North American Birds, Spotted Sandpiper, https://www.audubon.org/field-guide/bird/spotted-sandpiper, accessed 2026-12-10
 - [BOW-SPSA] Birds of the World, Spotted Sandpiper, introduction (free part), https://birdsoftheworld.org/bow/species/sposan/cur/introduction, accessed 2026-12-10
+- [ABC-SPSA] American Bird Conservancy, Spotted Sandpiper, https://abcbirds.org/birds/spotted-sandpiper/, accessed 2026-12-21
 - [MDC-SPSA] Missouri Department of Conservation, Field Guide: Spotted Sandpiper, https://mdc.mo.gov/node/219150, accessed 2026-12-10

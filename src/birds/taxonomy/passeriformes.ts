@@ -1,4 +1,4 @@
-import { Bird, rand } from '../core/Bird';
+import { clamp, Bird, rand } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants } from '../core/traits';
 
 export abstract class Passeriformes extends Bird {
@@ -33,20 +33,35 @@ export abstract class Passeriformes extends Bird {
     },
   };
 
+  /** Where it sings from: its usual perches unless a species sets its own. */
+  protected songPerches?: PerchKind[];
+  /** Songs in one stay on the perch. */
+  protected songs = 2;
+
   *sing(): Script {
-    yield* this.toPerch();
+    yield* this.toPerch(this.songPerches);
     const rest = this.restingPose();
     yield* this.poseTo({ pitch: rest.pitch + 0.25, neck: 1.2, head: 0.45 }, 0.25);
-    for (let phrase = 0; phrase < 2; phrase++) {
-      this.say(`♪ ${this.ecology.song ?? this.ecology.call}`, 2.6);
-      for (let i = 0; i < 6; i++) {
-        yield* this.poseTo({ beakOpen: 1, tailAngle: this.look.tailCock - 0.15 }, 0.1);
-        yield* this.poseTo({ beakOpen: 0.2, tailAngle: this.look.tailCock }, 0.14);
-      }
-      yield* this.poseTo({ beakOpen: 0 }, 0.1);
-      yield* this.wait(1);
-    }
+    yield* this.phrases(this.songs, 2.6, 1);
     yield* this.relax();
+  }
+
+  /** `n` songs from where it is, the words up for `seconds`, with a pause after each. */
+  protected *phrases(n: number, seconds: number, pause: number): Script {
+    for (let i = 0; i < n; i++) {
+      this.say(`♪ ${this.ecology.song ?? this.ecology.call}`, seconds);
+      yield* this.singNotes(6);
+      yield* this.wait(pause);
+    }
+  }
+
+  /** `n` notes of a song from a perch: the bill opens on each, the tail dipping with it. */
+  protected *singNotes(n: number): Script {
+    for (let i = 0; i < n; i++) {
+      yield* this.poseTo({ beakOpen: 1, tailAngle: this.look.tailCock - 0.15 }, 0.1);
+      yield* this.poseTo({ beakOpen: 0.2, tailAngle: this.look.tailCock }, 0.14);
+    }
+    yield* this.poseTo({ beakOpen: 0 }, 0.1);
   }
 }
 
@@ -305,7 +320,10 @@ export class CommonRaven extends Corvus {
 
   *barrelRoll(): Script {
     const dir = this.inward;
-    yield* this.flyTo({ x: this.mid - dir * 14, y: 36 }, { land: false });
+    // Far enough in from the edge of the scene to turn there.
+    yield* this.flyTo({ x: clamp(this.mid - dir * 14, 8, 92), y: 36 }, { land: false });
+    // If it comes out there flying away from the middle, it swings round first: it rolls the way it flies.
+    if (this.pose.facing !== dir) yield* this.swingRound(5);
     this.say('kraaak!', 1);
     const vx = dir * this.flight.cruiseSpeed * 2.2;
     this.pose.wings = 'open';
@@ -431,7 +449,7 @@ export abstract class Turdidae extends Passeriformes {
     note: 'Plump, upright, long-legged songbirds that feed on the ground and sing from the treetops at dawn and dusk.',
   };
 
-  // Strong, direct flight with barely a pause between wingbeats.
+  // Direct flight (research/birds/turdidae.md [AU]), the wings shut only briefly between bursts of beats.
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 11, flapRate: 9, flapDuty: 0.8, cyclePeriod: 0.6 };
   static override ecology: Partial<Ecology> = { gait: 'run', groundSpeed: 9, posture: 0.35 };
   static override look: Partial<Look> = { build: 0.6, legLength: 0.2, beakShape: 'thin', beakLength: 0.55, tailLength: 0.55 };
@@ -442,14 +460,17 @@ export abstract class Turdus extends Turdidae {
     rank: 'genus',
     name: 'Turdus',
     common: 'True thrushes',
-    note: 'The lawn thrushes: American Robin here, Blackbird in Europe. All hunt worms the same stop-and-start way.',
+    note: 'The robin’s genus. The American Robin hunts in the run-and-stop pattern typical of thrushes that feed on the ground.',
   };
+
+  // Quick, flicking wingbeats followed by short, closed-wing glides (research/birds/turdidae.md [NG]).
+  static override flight: Partial<FlightProfile> = { flapDuty: 0.7, cyclePeriod: 0.8 };
 
   static override behaviors: BehaviorTable<Turdus> = {
     forage: {
       eats: { yard: 'worms', beach: 'grassBugs' },
       label: 'Run, stop and stab',
-      cue: 'Runs a few steps, stops dead and stands tall, cocks its head to one side, then stabs at a worm in the lawn, or at an insect in the beach grass. The head tilt is the bird looking, not listening: its eyes are on the sides of its head.',
+      cue: 'Makes short runs or hops over open ground, stops dead and stands tall, cocks its head to one side, then stabs its bill into the soil for a worm, or at an insect on the ground. The tilt brings one eye to bear on the ground, since its eyes are on the sides of its head. It hunts mainly by sight, but experiments show it can also hear prey in the soil.',
     },
   };
 
@@ -457,29 +478,55 @@ export abstract class Turdus extends Turdidae {
     return this.wormHunt();
   }
 
+  /**
+   * Down short of the food, then three short legs to it on foot, two run and one hopped, with a stop after each: bolt
+   * upright and still, then the head cocked to turn one eye to the ground. At the last stop it looks with one eye and
+   * then the other (research/birds/turdidae.md [WC]) before it stabs.
+   */
   *wormHunt(): Script {
-    yield* this.toGround(10);
-    // One worm, run up to in short dashes with a stop to look after each.
+    // Three hops are 1.35 body lengths (see moveOnGround).
+    const stand = yield* this.toGroundShort(this.size * 1.35 * 3);
     const x0 = this.pos.x;
-    const spot = this.foodSpot(7).x;
-    for (let i = 1; i <= 3; i++) {
-      yield* this.moveOnGround(x0 + ((spot - x0) * i) / 3);
-      yield* this.poseTo({ pitch: 0.55, neck: 1.2 }, 0.08);
-      yield* this.wait(rand(0.4, 0.8));
-      yield* this.poseTo({ pitch: 0.15, neck: 0.5, head: -0.6 }, 0.15);
-      yield* this.wait(rand(0.5, 0.9));
+    const hopped = Math.floor(Math.random() * 3);
+    let side = Math.random() < 0.5 ? 1 : -1;
+    // The bill tips with it: down with the near eye down, up a little with the far eye down.
+    const cock = () => this.poseTo({ headTilt: 0.7 * (side *= -1), head: side > 0 ? -0.6 : 0.35 }, 0.12);
+    for (let i = 0; i < 3; i++) {
+      yield* this.poseTo({ pitch: 0.15, neck: this.restingPose().neck, head: 0, headTilt: 0 }, 0.08);
+      const x = x0 + ((stand - x0) * (i + 1)) / 3;
+      if (i === hopped) yield* this.moveOnGround(x, 1, false, 'hop');
+      else yield* this.moveOnGround(x, 1.6);
+      yield* this.poseTo({ pitch: 0.75, neck: 1.3, head: 0 }, 0.08);
+      yield* this.wait(rand(0.6, 1));
+      // The animal shows, and it turns an eye to it.
+      if (i === 2) this.reveal({ x: this.pos.x + this.pose.facing * this.groundReach, y: 0 });
+      yield* cock();
+      yield* this.wait(rand(0.6, 0.9));
+      if (i === 2) {
+        yield* cock();
+        yield* this.wait(rand(0.6, 0.9));
+      }
     }
-    yield* this.peck(1, 1.1);
-    yield* this.poseTo({ pitch: -0.4, neck: -0.6, head: -1.1 }, 0.08);
+    // The stab, straight from the look: into the soil for a worm, onto an insect.
+    const worm = this.world.prey?.kind === 'worms';
+    const jab = { ...this.peckPose(1, 0), headTilt: 0 };
+    yield* this.reachDown(jab, 0.12);
+    if (worm) {
+      // On into the soil beside the worm, which shows above it, and out again with the worm in the bill.
+      this.aimAt({ x: this.billTip().x, y: 0 });
+      yield* this.reachDown(jab, 0.05, undefined, 0.5);
+      yield* this.wait(0.12);
+      yield* this.poseTo({ pitch: -0.25, neck: -0.9, head: -0.8, crouch: 0.2 }, 0.1);
+    }
+    this.takeOrHide(true);
     this.hold(this.pose.carry);
     // Tug of war.
-    for (let i = 0; i < 3; i++) {
-      yield* this.poseTo({ pitch: 0.1 + i * 0.15, neck: 0.3 + i * 0.3, head: -0.5 + i * 0.25 }, 0.25);
-      yield* this.wait(0.15);
-    }
-    yield* this.poseTo({ head: 0.5 }, 0.12);
-    this.hold(null);
-    yield* this.relax();
+    if (worm)
+      for (let i = 0; i < 3; i++) {
+        yield* this.poseTo({ pitch: 0.1 + i * 0.15, neck: 0.3 + i * 0.3, head: -0.5 + i * 0.25, crouch: 0 }, 0.25);
+        yield* this.wait(0.15);
+      }
+    yield* this.swallow();
   }
 }
 
@@ -511,114 +558,6 @@ export class AmericanRobin extends Turdus {
     female: { head: '#55504a', breast: '#d07a46', belly: '#d07a46' },
     // Juvenile: a pale, black-spotted breast and a speckled back.
     juvenile: { breast: '#d8a070', belly: '#e0b890', spots: '#3a2e24' },
-  };
-}
-
-// ================================================================== Paridae
-
-export abstract class Paridae extends Passeriformes {
-  static override taxon: Taxon = {
-    rank: 'family',
-    name: 'Paridae',
-    common: 'Chickadees and titmice',
-    note: 'Tiny, round, restless acrobats that never sit still, with strong feet for hanging at any angle. The core of every winter mixed flock.',
-  };
-
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 7, agility: 0.85, flapRate: 25, flapDuty: 0.5, cyclePeriod: 0.34 };
-  static override ecology: Partial<Ecology> = { flockSize: 6, perches: ['branch', 'twig', 'shrub'] };
-  static override look: Partial<Look> = { build: 0.75, headSize: 1.15, beakLength: 0.3, tailLength: 0.55 };
-
-  static override behaviors: BehaviorTable<Paridae> = {
-    forage: {
-      eats: 'leafBugs',
-      label: 'Glean upside down',
-      cue: 'Flits to the very tip of a twig and swings underneath it to pick caterpillars and insect eggs from the buds. Few other birds this size feed hanging by their feet.',
-    },
-    seedHammer: {
-      eats: 'seedHeads',
-      label: 'Hammer open a seed',
-      feeding: true,
-      cue: 'Takes one seed and leaves. On a branch it pins the seed under both feet and hammers it open with its bill; it never sits on a seed head cracking seeds like a finch.',
-    },
-    feedTogether: {
-      eats: 'leafBugs',
-      label: 'Move through the trees together',
-      cue: 'Winter flocks work through the trees together, birds spread out a little, calling back and forth as they hang from twigs and pick insects from the bark, then drift on to the next tree.',
-      feeding: true,
-      flock: true,
-    },
-  };
-
-  override forage(): Script {
-    return this.hangGlean();
-  }
-
-  *hangGlean(): Script {
-    // Under the twig tip, the head curled up to the leaf.
-    const reach = { neck: 0.2, head: -0.8 };
-    for (let visit = 0; visit < 2; visit++) {
-      const leaf = this.pieceInReach(reach, true);
-      if (!leaf) break;
-      yield* this.reachFor(leaf, reach, { hang: true, bites: Math.ceil(rand(2, 4)), hold: 0.5 });
-      yield* this.wait(rand(0.3, 0.6));
-      yield* this.poseTo({ rotation: 0 }, 0.18);
-      yield* this.wait(0.2);
-    }
-    yield* this.toPerch(['branch']);
-    yield* this.relax();
-  }
-
-  *seedHammer(): Script {
-    // Onto a seed head, take one seed, and off to a branch to hammer it open.
-    yield* this.travelTo(this.preySpot(this.findPerch(['shrub']) ?? this.groundSpot(this.pos.x, 8)));
-    yield* this.peck(1);
-    this.hold(this.pose.carry);
-    yield* this.wait(0.2);
-    yield* this.toPerch(['branch']);
-    this.hold(null);
-    for (let i = 0; i < 3; i++) {
-      for (let hit = 0; hit < 5; hit++) {
-        yield* this.poseTo({ pitch: -0.5, neck: -0.9, head: -1.4 }, 0.05);
-        yield* this.poseTo({ pitch: -0.2, neck: -0.2, head: -0.9 }, 0.05);
-      }
-      this.world.burst('chip', this.pos.x, this.pos.y, 2);
-      yield* this.relax(0.1);
-      yield* this.lookAround(0.5);
-    }
-    yield* this.relax();
-  }
-}
-
-export abstract class Poecile extends Paridae {
-  static override taxon: Taxon = {
-    rank: 'genus',
-    name: 'Poecile',
-    common: 'Chickadees',
-    note: 'Dark cap, dark bib, white cheek. The call names the bird, and more “dee” notes on the end mean a more dangerous predator nearby.',
-  };
-
-  static override look: Partial<Look> = { head: '#f4f1ea', throat: '#1d1a18', beak: '#111111', legs: '#4a4f57' };
-}
-
-export class ChestnutBackedChickadee extends Poecile {
-  static override taxon: Taxon = {
-    rank: 'species',
-    name: 'Poecile rufescens',
-    common: 'Chestnut-backed Chickadee',
-    note: 'The chickadee of wet Pacific conifer forest. Rich chestnut back and flanks and a dark brown cap. Its call is higher, faster and buzzier than a Black-capped’s.',
-  };
-
-  static override ecology: Partial<Ecology> = {
-    // Alaska's chickadees roam in winter groups of six to 12 (Alaska Department of Fish and Game).
-    flockSize: 12, call: 'tsick-a-zee-zee', song: 'thin, buzzy chips (no whistled song)', presence: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3] };
-
-  static override look: Partial<Look> = {
-    length: 0.12,
-    body: '#8a4b2a',
-    belly: '#ece7dd',
-    cap: '#3b2a22',
-    wing: '#6b6e72',
-    tail: '#5d6064',
   };
 }
 
@@ -657,7 +596,9 @@ export abstract class Sittidae extends Passeriformes {
   *creepDown(): Script {
     const trunk = this.findTrunk();
     if (!trunk?.climb) return;
-    const [bottom, top] = trunk.climb;
+    const [foot, top] = trunk.climb;
+    // Along with a flock, not far down out of its room.
+    const bottom = this.box ? Math.max(foot, this.box.y[0] - this.size - 2) : foot;
     yield* this.flyToTrunk(trunk, top - 1, false);
     for (let step = 0; this.pos.y > bottom + 2; step++) {
       const y0 = this.pos.y;

@@ -2,9 +2,9 @@
  * Yard birds from three orders: woodpeckers (extending Picidae), pigeons and
  * doves, swifts (extending Apodiformes) and nighthawks.
  */
-import { Bird, clamp, drawnFlapRate, rand, type Pose } from '../core/Bird';
+import { Bird, clamp, drawnFlapRate, MIN_GAP, rand, type Pose } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Vec } from '../core/traits';
-import type { Trunk, World } from '../core/World';
+import { STAGE, type Trunk, type World } from '../core/World';
 import { GALL_TOP, WELL } from '../core/food';
 import { Flock } from '../core/Flock';
 import { Picidae } from './piciformes';
@@ -579,6 +579,7 @@ export abstract class Columbidae extends Columbiformes {
   };
 
   static override look: Partial<Look> = {
+    crop: true,
     build: 0.7,
     neckLength: 0.1,
     legLength: 0.1,
@@ -609,6 +610,7 @@ export abstract class Columbidae extends Columbiformes {
       cue: 'The flock walks and pecks together for fallen seed, heads bobbing, and claps up all at once when startled.',
       feeding: true,
       flock: true,
+      leaves: true,
       weight: 2,
     },
     wheelTogether: {
@@ -625,11 +627,20 @@ export abstract class Columbidae extends Columbiformes {
 
   override *forage(): Script {
     yield* this.toGround();
-    for (let i = 0; i < 4; i++) {
-      yield* this.moveOnGround(this.foodSpot(5).x);
+    yield* this.walkAndPeck(4);
+    yield* this.relax();
+  }
+
+  /** How far it walks between bouts of pecking, at most and at least. */
+  protected stroll: [number, number] = [6, 2];
+
+  /** `rounds` of a walk over to another spot on the food and three quick pecks. */
+  protected *walkAndPeck(rounds: number): Script {
+    for (let i = 0; i < rounds; i++) {
+      // Far enough each time for the nodding walk to show.
+      yield* this.moveOnGround(this.foodSpot(...this.stroll).x);
       for (let j = 0; j < 3; j++) yield* this.peck(1, 0.8);
     }
-    yield* this.relax();
   }
 
   *clapOff(): Script {
@@ -643,6 +654,89 @@ export abstract class Columbidae extends Columbiformes {
     yield* this.relax();
   }
 
+  /** Beats at takeoff whose upstroke brings the wings together over the back (a pigeon's clap); 0 for a dove. */
+  protected claps = 0;
+
+  /** `flight` from the ground or a perch, the wings meeting over the back on its first beats (see claps). */
+  protected *clapUp(flight: Script<unknown>): Script {
+    if (!this.claps) return void (yield* flight);
+    const secs = this.claps / drawnFlapRate(this.flight.flapRate);
+    let aloft = 0;
+    yield* this.alongside(flight, (dt) => {
+      if (this.airborne && (aloft += dt) < secs && this.pose.flap > 0) this.pose.flap = Math.min(1.3, this.pose.flap * 2.2);
+    }, { after: true });
+  }
+
+  /** Head up with a start, and the sound of its wings as it goes. */
+  private *startle(heard = true): Script {
+    yield* this.poseTo({ neck: 1.4, neckExt: 1.3 }, 0.1);
+    if (heard) this.say(this.wingSound, 1.6);
+  }
+
+  /** Startled off the ground, away fast and straight. */
+  protected *startleOff(): Script {
+    yield* this.toGround(8, true);
+    yield* this.lookAround(0.65);
+    yield* this.startle();
+    yield* this.clapUp(this.flyOver(this.findPerch(undefined, 'far') ?? this.groundSpot(this.mid + this.inward * 35, 8), { speed: 1.3 }));
+    yield* this.relax();
+  }
+
+  /**
+   * Spread over all the seed three deep (see depth), each bird walking to and fro over its own stretch and pecking, so no
+   * two stand on one spot. Then one takes fright and the rest go up after it within a moment, off past the edge of the scene, and come back later.
+   */
+  override *feedTogether(): Script {
+    const f = this.flock;
+    const seed = this.world.site('fallenSeed');
+    if (!f || !seed) return yield* this.forage();
+    const lead = f.birds[0] === this;
+    if (lead) {
+      f.away = false;
+      f.moveTo((seed.x[0] + seed.x[1]) / 2);
+    }
+    const n = f.birds.length;
+    const place = this.placeIn();
+    // Every bird's room has moved before any sets off, and with it the seed it can reach.
+    yield* this.wait(0.05 + this.stagger);
+    this.feedOn('fallenSeed');
+    const home = seed.x[0] + ((seed.x[1] - seed.x[0]) * place) / (n - 1);
+    this.depthTo = this.rowDepth(place);
+    // Its stretch either side of home, clear of the next bird in its own row.
+    const walk = Math.min(2.2, ((1.5 * (seed.x[1] - seed.x[0])) / (n - 1)) - MIN_GAP * this.size * 0.6);
+    if (!this.onGround || Math.abs(home - this.pos.x) > 4) yield* this.flyOver({ x: home, y: 0 }, { ease: true });
+    let way = place % 2 ? 1 : -1;
+    // On foot, to and fro, until it is in its row.
+    while (Math.abs(this.depth - this.depthTo) > 0.1) yield* this.moveOnGround(home + (way = -way) * walk, 1, true);
+    const feed = function* (this: Columbidae): Script {
+      yield* this.moveOnGround(home + (way = -way) * walk, 1, true);
+      yield* this.peck(1, 0.8);
+      yield* this.peck(1, 0.8);
+      yield* this.peck(1, 0.8);
+    }.bind(this);
+    for (let i = 0; i < 4; i++) yield* feed();
+    yield* this.regroup(feed);
+    const out: 1 | -1 = f.center().x < STAGE.width / 2 ? 1 : -1;
+    if (lead) f.away = true;
+    if (!lead) yield* this.wait(rand(0.25, 0.5));
+    this.depthTo = 0;
+    yield* this.startle(lead);
+    yield* this.clapUp(this.flyTo({ x: out > 0 ? STAGE.width + 15 : -15, y: rand(11, 19) }, { land: false, speed: 1.4 }));
+    yield* this.untilAllOff(f);
+    // Back from the edge they left by, to a row of their own places, the far ones first.
+    const [lo, hi] = this.world.habitat.land;
+    const half = Flock.half(this.size);
+    const c = out > 0 ? hi - half : lo + half;
+    yield* this.wait(0.5 + 0.15 * (out > 0 ? place : n - 1 - place));
+    if (f.away) {
+      f.away = false;
+      f.moveTo(c);
+    }
+    const [a, b] = [Math.max(lo, c - half), Math.min(hi, c + half)];
+    yield* this.flyTo({ x: a + ((b - a) * place) / (n - 1), y: 0 }, { ease: true });
+    yield* this.relax();
+  }
+
   *displayFlight(): Script {
     const dir = this.inward;
     const top = { x: this.within(this.pos.x + dir * 8), y: this.displayHeight };
@@ -653,15 +747,26 @@ export abstract class Columbidae extends Columbiformes {
     yield* this.relax();
   }
 
-  /** Loops over the scene on one shared path, then down together where it started. */
+  /**
+   * Up together and round in circles, one way and then the other, seen from the side: undersides showing on the near half
+   * of each and backs on the far half, the whole flock turning as one, then down together where it started.
+   */
   *wheelTogether(): Script {
     const f = this.flock;
     if (!f) return yield* this.fly();
-    const r = Math.sqrt(f.birds.length) * this.size * 0.6;
     const home = f.course.from;
-    const loop = [{ x: 30, y: 14 }, { x: 55, y: 22 }, { x: 78, y: 16 }, { x: 60, y: 10 }, { x: 35, y: 18 }, { x: 60, y: 24 }, { x: 75, y: 14 }];
-    yield* this.flyAsOne(loop.length, (j) => loop[j], { x: r * 1.3, y: r * 0.5 }, 1.4);
-    yield* this.flyTo(this.groundSpot(home, f.reach / 2));
+    const box = this.box!;
+    const spread = { x: 7, y: 4.5 };
+    const h = (box.y[0] + box.y[1]) / 2 + 3;
+    const [lo, hi] = [box.x[0] + spread.x - 4, box.x[1] - spread.x + 4];
+    const row = this.rowSpot(...this.world.habitat.land, 0.7, undefined, home, 1).x;
+    // Out first to the side with more room, and round three and a half times.
+    const first = f.center().x < (lo + hi) / 2 ? hi : lo;
+    const turns = Array.from({ length: 7 }, (_, i) => ({ x: i % 2 ? lo + hi - first : first, y: h }));
+    const through = yield* this.wheelThrough(turns, { speed: 0.9, spread, ripple: 0.15, round: { height: 5, across: 3 } });
+    // All down within a moment of each other.
+    const speed = Math.hypot(row - this.pos.x, this.pos.y) / (this.cruise * Math.max(0.3, through + 1.2 - this.world.time));
+    yield* this.flyTo({ x: row, y: 0 }, { ease: true, speed: clamp(speed, 0.6, 1.4) });
     yield* this.relax();
   }
 }
@@ -854,23 +959,128 @@ export abstract class Columba extends Columbidae {
   };
 
   static override behaviors: BehaviorTable<Columba> = {
+    // research/birds/columbidae.md, Rock Pigeon.
+    forage: {
+      label: 'Walk and peck seeds',
+      cue: 'Walks over open ground pecking up seeds, its head jerking back and forth with every step.',
+      eats: 'fallenSeed',
+    },
+    clapOff: {
+      label: 'Burst into flight',
+      cue: 'Startled, it takes off with a loud clatter of clapping wings and flies away fast and straight on steady wingbeats.',
+    },
+    displayFlight: {
+      label: 'Display flight',
+      cue: 'A male flies out from his perch with a few loud claps of his wings, struck together over his back, then glides with the wings held up in a deep V and the tail a little spread.',
+    },
+    feedTogether: {
+      eats: 'fallenSeed',
+      label: 'Feed as a flock',
+      cue: 'The flock walks and pecks together for fallen seed, heads bobbing. When something startles one bird, the clap of its wings as it takes off sends the rest up after it.',
+      feeding: true,
+      flock: true,
+      leaves: true,
+      weight: 2,
+    },
+    wheelTogether: {
+      label: 'Wheel around together',
+      cue: 'The flock circles overhead close together, every bird turning at once, now one way and now the other, and the white undersides of the wings flash.',
+      flock: true,
+    },
     strut: {
       label: 'Strut and bow',
-      cue: 'A male puffs his throat, fans his tail, bows low and spins on the spot, cooing, and follows the female around. A dove does not do this on the ground.',
+      cue: 'A male puffs out his throat, spreads his tail, bows low and turns in circles, cooing, and follows the female around.',
     },
   };
 
+  protected override claps = 5;
+
+  override clapOff(): Script {
+    return this.startleOff();
+  }
+
+  /** Off a perch on clapping wings, then a long glide on wings held up in a V. */
+  override *displayFlight(): Script {
+    yield* this.toPerch(['branch', 'post']);
+    const dir = this.inward;
+    const [lo, hi] = this.box?.x ?? [8, 92];
+    const room = dir > 0 ? hi - this.pos.x : this.pos.x - lo;
+    const out = Math.min(14, room / 3);
+    const top = { x: this.pos.x + dir * out, y: Math.min(this.sky, Math.max(this.pos.y + 7, this.displayHeight)) };
+    this.say(this.wingSound, 1.4);
+    yield* this.clapUp(this.flyTo(top, { land: false }));
+    // Down to a perch well ahead, or to the ground if there is none.
+    const ahead = this.world.habitat.perches
+      .filter((q) => (q.kind === 'branch' || q.kind === 'post') && (q.x - top.x) * dir > 18 && q.y < top.y - 2 && this.inBox(q))
+      .sort((p, q) => Math.abs(p.x - top.x) - Math.abs(q.x - top.x))[0];
+    const glide = { glide: true, speed: 0.75, hold: { flap: 0.7, wingTilt: 0.2, tailFan: 0.5 } };
+    if (ahead) yield* this.flyTo(ahead, glide);
+    else yield* this.flyTo({ x: this.world.clampLand(this.within(top.x + dir * Math.min(45, room - out), 14)), y: 0 }, glide);
+    yield* this.relax();
+  }
+
+  /**
+   * To a female, a flockmate or one that flies in: throat and neck swollen and tail spread, he bows low with a coo and
+   * turns a full circle on the spot. She walks off a little way each time, and he hurries after her and starts again.
+   */
   *strut(): Script {
-    yield* this.toGround();
-    const p = this.pose;
-    this.say("coo-roo-c'too-coo", 2.5);
-    for (let i = 0; i < 3; i++) {
-      p.facing = p.facing === 1 ? -1 : 1;
-      yield* this.poseTo({ pitch: -0.25, neck: 1.2, tailFan: 1, tailAngle: 0.5 }, 0.2);
-      yield* this.poseTo({ pitch: 0.4, neckExt: 1.3 }, 0.15);
-      yield* this.wait(0.2);
-      yield* this.moveOnGround(this.world.clampLand(this.pos.x + p.facing * 3), 1.3);
+    yield* this.toGround(8, true);
+    const S = this.size;
+    const him = this;
+    // In the open, clear of the shrub: toward the side with more room, starting farther back if it is short.
+    const { land, brush } = this.world.habitat;
+    const box = this.box?.x ?? land;
+    let [lo, hi] = [Math.max(land[0], box[0]) + 3, Math.min(land[1], box[1]) - 3];
+    if (brush && brush.x[1] > lo && brush.x[0] < hi) {
+      const here = this.pos.x < (brush.x[0] + brush.x[1]) / 2 && brush.x[0] - lo > 3 * S;
+      if (here || hi - brush.x[1] > 3 * S) [lo, hi] = this.clearOfBrush([lo, hi], 0.5, here ? -Infinity : Infinity);
     }
+    const side = hi - this.pos.x > this.pos.x - lo ? 1 : -1;
+    const step = Math.min(1.4 * S, (hi - lo - 1.5 * S) / 2);
+    const back = 1.5 * S + 2 * step;
+    const from = side > 0 ? clamp(this.pos.x, lo, hi - back) : clamp(this.pos.x, lo + back, hi);
+    // In a flock the pair is a step nearer to us than the rest, so no bird stands on another.
+    const row = this.flock ? 0.35 * S : 0;
+    this.depthTo = row;
+    // Exactly there: a step short for a flockmate in the way would put her walk past the end of the flock's room.
+    if (Math.abs(from - this.pos.x) > 15) yield* this.flyOver({ x: from, y: 0 }, { ease: true });
+    else if (Math.abs(from - this.pos.x) > 0.3) yield* this.moveOnGround(from, 1, true);
+    let goal = this.pos.x + side * 1.5 * S;
+    let over = false;
+    const until = this.world.time + 25;
+    const [hen] = this.joinedBy(1, function* (b): Script {
+      b.depthTo = row;
+      if (!b.onGround) yield* b.flyTo({ x: goal, y: 0 }, { ease: true });
+      while (!over && him.current === b.current && b.world.time < until) {
+        if (Math.abs(b.pos.x - goal) > 0.3) yield* b.moveOnGround(goal, 1, true);
+        // Always, or a goal she cannot reach would keep her at it without a frame passing.
+        yield* b.wait(0.1);
+      }
+      b.depthTo = 0;
+      yield* b.relax();
+    }, { edge: () => side, variants: ['adult'] });
+    const near = () => !hen || (hen.onGround && Math.abs(hen.pos.x - goal) < 0.5);
+    for (let t = 0; t < 5 && !near(); t += 0.1) yield* this.wait(0.1);
+    const show = { throat: 1, neck: 1.25, neckExt: 1.15, head: -0.45, tailFan: 1, tailAngle: 0.45, pitch: 0.35 };
+    for (let i = 0; i < 3; i++) {
+      if (hen) this.pose.facing = hen.pos.x > this.pos.x ? 1 : -1;
+      yield* this.poseTo(show, 0.3);
+      this.say("coo-roo-c'too-coo", 1.8);
+      yield* this.poseTo({ pitch: -0.5, crouch: 0.4, neck: -0.25, head: -0.5, tailAngle: 0.1 }, 0.3);
+      yield* this.wait(0.45);
+      yield* this.poseTo({ ...show, crouch: 0 }, 0.3);
+      yield* this.turnRound(2, 1.3);
+      if (i === 2) break;
+      // She is off, and he after her.
+      goal += side * step;
+      yield* this.wait(0.35);
+      yield* this.moveOnGround(goal - side * 1.5 * S, 1.3, true);
+      for (let t = 0; t < 2 && !near(); t += 0.1) yield* this.wait(0.1);
+    }
+    over = true;
+    this.depthTo = 0;
+    yield* this.relax(0.4);
+    if (!this.flock) yield* this.partyLeaves();
     yield* this.relax();
   }
 }
@@ -880,23 +1090,33 @@ export class RockPigeon extends Columba {
     rank: 'species',
     name: 'Columba livia',
     common: 'Rock Pigeon',
-    note: 'Slate-gray with a green and purple neck, two black bars on the wing and a white rump; feral birds are often spotted or white. Resident around farms and buildings near Gardiner and Sequim, less so in the woods of the Miller Peninsula. Flocks wheel together over buildings and fields before landing.',
+    note: 'Slate-gray with a green and purple neck, two black bars on the wing and a white rump; feral birds come in many other colors. Resident around farms and buildings near Gardiner and Sequim, less so in the woods of the Miller Peninsula. Lives in flocks, usually of 50 to 500 birds, depending on the food.',
   };
 
-  static override flight: Partial<FlightProfile> = { flapRate: 6 };
+  // 18 m/s: homing pigeons on GPS (PLoS Comput. Biol. 2022, doi:10.1371/journal.pcbi.1009772).
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 18, flapRate: 6 };
 
-  static override ecology: Partial<Ecology> = { flockSize: 20, scenes: { beach: 2 },
+  static override ecology: Partial<Ecology> = {
+    // The head goes about 5 cm forward at each step, a sixth of the bird's length (Michael Land, in Live Science).
+    headBob: 1.3,
+    // Flocks of 50 to 500, depending on the food (Gibbs et al. 2010, in Wikipedia).
+    flockSize: 50,
+    scenes: { beach: 2 },
     call: "coo-roo-c'too-coo",
     presence: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
   };
 
   static override look: Partial<Look> = {
     length: 0.33,
+    // Narrow when shut, so that a tail 'slightly spread' in the glide (oiseaux-birds) shows.
+    tailShape: 'square',
     body: '#8e949c',
     belly: '#9ca2aa',
     head: '#6f7480',
     neck: '#5d8a7a',
     wing: '#8e949c',
+    // "In flight, shows contrasty white underwings" (Audubon).
+    underwing: '#f0f1f2',
     wingBar: '#2c2c30',
     tail: '#6a6e76',
     beak: '#3a3a3a',
@@ -904,9 +1124,9 @@ export class RockPigeon extends Columba {
     eye: '#d86a1c',
   };
 
-  // Mostly a short flapping circuit, not a long glide.
-  protected override wingSound = 'clatter (wings smack together)';
-  protected override displayHeight = 20;
+  protected override stroll: [number, number] = [10, 5];
+  protected override wingSound = 'clap-clap-clap\u00a0(wings)';
+  protected override displayHeight = 26;
 }
 
 // ----------------------------------------------------------- Streptopelia
@@ -984,23 +1204,104 @@ export abstract class Zenaida extends Columbidae {
     rank: 'genus',
     name: 'Zenaida',
     common: 'Zenaida doves',
-    note: 'Slender New World doves with a long pointed tail. They feed on open ground and sunbathe in full view on the ground and on wires.',
+    note: 'Slender New World doves with a long pointed tail. They feed on the ground and sunbathe there too, often a few side by side.',
   };
 
   static override behaviors: BehaviorTable<Zenaida> = {
     sunLean: {
       label: 'Sunbathe',
-      cue: 'Tips over onto one side on open ground, one wing lifted and the feathers fluffed, and stays like that for a minute with the eyes half shut. It can look injured; it is not.',
+      cue: 'Lies belly down on open ground, fluffs its feathers and lets both wings droop outward to bare its back and rump to the sun, eyes nearly closed as if dozing.',
     },
+    // research/birds/columbidae.md (Audubon, Mass Audubon, Pennsylvania Game Commission, National Park Service, Coleman
+    // 2008). The family's cues are about pigeons.
+    forage: {
+      label: 'Walk and peck seeds',
+      cue: 'Walks along the ground with its head bobbing, picking up seeds in quick bouts of pecking and never scratching for them. Once its crop is full it flies up to a perch to rest and digest.',
+      eats: 'fallenSeed',
+    },
+    clapOff: {
+      label: 'Burst into flight',
+      cue: 'Startled, it springs off the ground with a sharp whistle from its wings and flies off fast and straight.',
+    },
+    displayFlight: {
+      label: 'Display flight',
+      cue: 'A courting male flies up from his perch with noisy wingbeats, then sails down in long, wide circles over his mate on stiff, fully spread wings, bowed a little below the body.',
+    },
+    feedTogether: {
+      eats: 'fallenSeed',
+      label: 'Feed as a flock',
+      cue: 'The flock walks and pecks together for fallen seed, heads bobbing. Startled, the birds go up in a rush of whistling wings and fly off fast.',
+      feeding: true,
+      flock: true,
+      leaves: true,
+      weight: 2,
+    },
+    // No source for a dove flock wheeling: its flight is direct.
+    wheelTogether: null,
   };
 
+  /** Belly on the ground, both wings lying out on it to either side, the back bared (BirdNote). */
   *sunLean(): Script {
-    yield* this.toGround();
-    this.pose.wings = 'open';
-    yield* this.poseTo({ roll: 0.6, flap: -0.6, crouch: 0.4 }, 0.5);
-    yield* this.wait(rand(3, 5));
+    yield* this.toGround(8, true);
+    yield* this.poseTo({ crouch: 1, pitch: 0.05, neck: 0.6 }, 0.5);
+    yield* this.poseTo({ puff: 1 }, 0.4);
+    yield* this.poseTo({ drape: 1, bank: -1, tailFan: 0.4 }, 0.8);
+    yield* this.poseTo({ eyeShut: 0.8, neck: 0.4 }, 0.4);
+    yield* this.wait(rand(6, 8));
+    yield* this.poseTo({ eyeShut: 0, drape: 0, bank: 0, tailFan: 0 }, 0.4);
     yield* this.relax(0.4);
   }
+
+  /** Fills its crop, then goes up to rest and digest (Audubon). */
+  override *forage(): Script {
+    yield* super.forage();
+    yield* this.toPerch();
+    yield* this.poseTo({ puff: 0.4, neck: 0.7 }, 0.4);
+    yield* this.wait(rand(2, 3));
+    yield* this.relax();
+  }
+
+  override clapOff(): Script {
+    return this.startleOff();
+  }
+
+  /** Wings held straight out to either side and bowed: seen a little from the side, the near one long below the body. */
+  static readonly SAIL = { flap: -0.2, wingTilt: 0.35, sweep: -0.4 };
+
+  /** Up over his mate, a flockmate or a bird drawn on the ground, and down round two circles, each seen from the side as a sweep out one way and back, then the other. */
+  override *displayFlight(): Script {
+    const f = this.flock;
+    // Not from a treetop: there is no sky left above it to climb into.
+    yield* this.toPerch(['branch', 'post']);
+    const near = f?.birds.filter((b) => b !== this).sort((a, b) => Math.abs(a.pos.x - this.pos.x) - Math.abs(b.pos.x - this.pos.x))[0];
+    const [lo, hi] = this.box?.x ?? [8, 92];
+    let mate = near;
+    if (!mate) {
+      // In the open, not in under the shrub.
+      const spot = { x: this.world.clampLand(this.besideBrush(this.pos.x + this.inward * 18, 3 / this.size)), y: 0 };
+      let here = false;
+      [mate] = this.joinedBy(1, function* (b): Script {
+        yield* b.flyTo(spot);
+        here = true;
+        for (;;) yield* b.lookAround(1);
+      }, { variants: [], edge: () => (spot.x < STAGE.width / 2 ? -1 : 1) });
+      while (!here) yield* this.lookAround(0.3);
+    }
+    const x = clamp(mate.pos.x, Math.min(lo + 10, this.mid), Math.max(hi - 10, this.mid));
+    const width = clamp(Math.min(x - lo, hi - x), 6, 16);
+    this.say(this.wingSound, 1.5);
+    yield* this.flyTo({ x, y: Math.min(this.sky, Math.max(this.displayHeight, this.pos.y + 14)) }, { land: false, speed: 1.1 });
+    const drop = Math.max(0, this.pos.y - 10) / 4;
+    const bowed = () => {
+      // The near wing reaching out toward us, the far one just showing past the back, both tips low.
+      if (this.airborne) Object.assign(this.pose, Zenaida.SAIL);
+    };
+    for (let i = 0; i < 4; i++) yield* this.alongside(this.swingRound(width, true, 0.75, drop), bowed, { after: true });
+    yield* this.toPerch();
+    yield* this.partyLeaves();
+    yield* this.relax();
+  }
+
 }
 
 export class MourningDove extends Zenaida {
@@ -1031,7 +1332,10 @@ export class MourningDove extends Zenaida {
     head: '#bba58e',
     cap: '#8d96a2',
     breast: '#d4b49c',
-    spots: '#2a2a2a',
+    // Black spots on the wing, pointed wings, white along the edge of the tail (Audubon).
+    wingSpots: '#2a2a2a',
+    wingShape: 'pointed',
+    tailEdge: '#f0eeea',
     eyeRing: '#6fa8d8',
     wing: '#9a8a78',
     tail: '#7f7366',
@@ -1039,8 +1343,8 @@ export class MourningDove extends Zenaida {
     legs: '#c4506a',
   };
 
-  // The wing feathers whistle at every takeoff and again in the display.
-  protected override wingSound = 'wooo-ee-ooo (whistling wings)';
+  // The wing feathers whistle at takeoff (Audubon, Coleman 2008).
+  protected override wingSound = 'whistling\u00a0wings';
   protected override displayHeight = 30;
 }
 
@@ -1297,8 +1601,12 @@ export abstract class Caprimulgidae extends Caprimulgiformes {
     braking: 0.3,
     glide: 0.7,
     flapRate: 5,
-    flapDuty: 0.55,
-    cyclePeriod: 0.7,
+    // Uneven, fast-slow bursts of beats between short glides [AU, AU-NJ, MDC in research/birds/caprimulgidae.md].
+    flapDuty: 0.65,
+    cyclePeriod: 1,
+    flapJitter: 0.7,
+    // Set wings are drawn a little raised, so the long bent wing shows from the side in a glide.
+    setWing: 0.4,
   };
 
   static override look: Partial<Look> = {
@@ -1311,17 +1619,20 @@ export abstract class Caprimulgidae extends Caprimulgiformes {
     beakShape: 'cone',
     beakLength: 0.3,
     tailShape: 'forked',
+    wingShape: 'angled',
+    gape: 0.9,
+    mouth: '#4a2a2a',
   };
 
   static override behaviors: BehaviorTable<Caprimulgidae> = {
     forage: {
-      eats: 'swarm',
+      eats: 'skySwarm',
       label: 'Hawk insects',
-      cue: 'Erratic and high, in loose bounding turns on long, pointed, slightly bent wings. Wings are quicker and more irregular than a gull’s, and the bird twists to chase each insect.',
+      cue: 'Erratic and high, in jerky, bounding zigzags on long, pointed, angled wings. Quick wingbeats come in uneven fast-slow bursts between short glides, and the bird darts after each insect to scoop it up in its wide mouth.',
     },
     roostStill: {
       label: 'Roost on a branch',
-      cue: 'Sits lengthwise along a limb, not across it as other birds do, eyes nearly shut. It is nearly invisible and almost never seen this way.',
+      cue: 'Squats lengthwise along a limb, not across it as most birds do, head sunk into the shoulders and wingtips over the tail, eyes squeezed nearly shut. It looks like part of the branch.',
     },
   };
 
@@ -1330,17 +1641,15 @@ export abstract class Caprimulgidae extends Caprimulgiformes {
   }
 
   *hawkInsects(): Script {
-    for (let i = 0; i < 7; i++) {
-      yield* this.sweepTo(this.preySpot({ x: this.within(this.pos.x + rand(-22, 22)), y: rand(22, 42) }), { speed: rand(0.9, 1.3) });
-    }
-    yield* this.toPerch();
+    yield* this.zigzagHunt(9);
+    yield* this.gaping(this.toPerch(), null);
     yield* this.relax();
   }
 
   *roostStill(): Script {
-    yield* this.toPerch(undefined, 'any');
-    yield* this.poseTo({ crouch: 0.5, neck: 0.6 }, 0.5);
-    yield* this.wait(rand(3, 5));
+    yield* this.lieAlongLimb();
+    yield* this.poseTo({ neck: 0, neckExt: 0, headThrust: -0.35, eyeShut: 0.85 }, 0.6);
+    yield* this.wait(rand(4, 6));
     yield* this.relax();
   }
 }
@@ -1356,17 +1665,23 @@ export abstract class Chordeiles extends Caprimulgidae {
   static override behaviors: BehaviorTable<Chordeiles> = {
     boomDive: {
       label: 'Booming dive',
-      cue: 'The male climbs high, folds the wings and falls steeply, then turns up at the bottom with a deep whoosh from the wing feathers. The bird is a dot at the top of the dive, so watch the sky.',
+      cue: 'The male circles high on stiff, choppy wingbeats, then dives steeply toward the ground. Near the bottom he flexes the wings sharply downward and swoops back up, and air rushing through the wingtip feathers makes a deep whoosh.',
     },
   };
 
   *boomDive(): Script {
-    const dir = this.inward;
-    const x = (n: number) => this.within(this.pos.x + dir * n);
-    yield* this.flyTo({ x: x(8), y: 44 }, { land: false });
-    yield* this.flyTo({ x: x(20), y: 14 }, { land: false, speed: 2.2 });
+    // Over the open lawn left of the yard's shrub, with room to swoop up to the right.
+    const center = { x: rand(26, 30), y: this.sky - 4 };
+    this.stroke = { flapRate: 8, flapDepth: 0.45 };
+    // Two and a quarter times round, to the top of the circle, and straight over it into the dive at speed.
+    yield* this.soarCircles((4.5 * Math.PI * 7) / (this.cruise * 0.8), center, 7, { rise: 0, flapping: true, tall: 3 });
+    this.stroke = {};
+    // Down with the wings set, not beating; then they flex down as brakes and he swings up [AU, AU-MAG, NA].
+    const x = this.pos.x;
+    yield* this.flyTo({ x: x + 5, y: 7 }, { land: false, speed: 2.2, hold: { pitch: -1.35, flap: 0.5, sweep: 0.35 } });
     this.say('BWOOOM', 1.4);
-    yield* this.flyTo({ x: x(30), y: 30 }, { land: false, speed: 1.4 });
+    yield* this.flyTo({ x: x + 14, y: 12 }, { land: false, speed: 1.5, hold: { flap: -1.1 } });
+    yield* this.flyTo({ x: x + 24, y: 34 }, { land: false, speed: 1.2 });
     yield* this.toPerch();
     yield* this.relax();
   }
@@ -1388,7 +1703,7 @@ export class CommonNighthawk extends Chordeiles {
   static override look: Partial<Look> = {
     length: 0.24,
     body: '#4b4238',
-    belly: '#d8cdb8',
+    belly: '#a3957f',
     head: '#4b4238',
     throat: '#f5f3ee',
     spots: '#3a322a',

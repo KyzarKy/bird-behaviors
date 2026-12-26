@@ -2,7 +2,7 @@
 Sources used: BirdWeb [BW]; Audubon Guide [AU]; Birds of the World free intro [BOW]; Bent, Life Histories (quoting Townsend 1920, Mayr 1941, Saunders, Allen 1914, Brewster 1906, Chapman 1912, Fisher 1896) [BENT]; Nero 1956 Part II, Wilson Bulletin [NERO56]; Ehrlich, Dobkin & Wheye, Stanford Birds [EDW]; Animal Diversity Web [ADW]; Pierce & Byrd, MU Extension G9447 [MU]; CU Boulder A&S Magazine 2020 [CU]; Wilson Bull. 86(4):478-479 field note, search snippet only [WB86-snippet]. Full list at the end.
 Last researched: 2026-12-10, for roadmap item 2 (animations match descriptions).
 
-Scope: Red-winged Blackbird only (epauletDisplay, chorus, and every ❌/⛔ claim in ledger C.md; flight per the brief). walkForage matches; rollFeed has only a 🟡 (one lead noted below).
+Scope: Bullock's Oriole has its own section at the end; the rest is Red-winged Blackbird only (epauletDisplay, chorus, and every ❌/⛔ claim in ledger C.md; flight per the brief). walkForage matches; rollFeed has only a 🟡 (one lead noted below).
 
 Not found in any source read: wingbeat rate in numbers; how long a song-spread is held in seconds (only song length); how long a pre-roost gathering sings; whether chatter is "constant". Could not read: Nero 1956 Part I (the song-spread description, pp. 9-12; digitalcommons.usf.edu PDF 403, SORA redirects); Meanley 1965 roosting paper (BHL and pubs.usgs.gov 403); BOW full account (paywalled); EOL (403); KSU L857 (PDF text not extractable); WB86 field note (SORA redirect).
 
@@ -72,3 +72,34 @@ Description now: "Stands tall on a post, tail fanned, and spreads the shoulders 
 - [MU] R. A. Pierce II & R. Byrd, Controlling Nuisance Blackbirds in Roosts, MU Extension G9447, https://extension.missouri.edu/g9447, accessed 2026-12-10
 - [CU] CU Boulder A&S Magazine, "Conflict and vigilance among red-winged blackbirds", 2020-05-13, https://www.colorado.edu/asmagazine/2020/05/13/conflict-and-vigilance-among-red-winged-blackbirds, accessed 2026-12-10
 - [WB86-snippet] Wilson Bulletin 86(4):478-479, field note on a rolling blackbird flock, search snippet only, https://sora.unm.edu/sites/default/files/journals/wilson/v086n04/p0478-p0479.pdf, accessed 2026-12-10
+
+## Bullock's Oriole (Icterus bullockii)
+Last researched: 2026-12-22. Keys here: [AAB-BO] All About Birds, [BW-BO] BirdWeb, [AU-BO] Audubon guide, [AUM] Audubon magazine, [ADW-BO] Animal Diversity Web, [STAN-BO] Stanford Birds, [BN] BirdNote (links below).
+
+### Flight and company
+- Strong, direct flight [AAB-BO, AU-BO]. Now and then flies out after an insect in midair [BW-BO, AU-BO]. Wingbeat rate: no source found.
+- Usually feeds alone [BW-BO]; small loose flocks on migration [AAB-BO]. No source has it in ground-feeding flocks or noisy evening roosts, so the family's `rollFeed` and `chorus` are taken away.
+
+### Glean in the canopy (`Icterus.glean`)
+- Mainly in the tree canopy, gleaning from foliage; sometimes on the ground later in the breeding season [BW-BO]. Trees and shrubs, rarely the ground [AU-BO].
+- Gleans and probes, often upside down for long; short hops from branch to branch; beats caterpillars on a branch [AAB-BO].
+- Nectar at flowers [AU-BO, AAB-BO]; many caterpillars, some fruit [BW-BO].
+- Gaping: the closed bill is pushed into fruit and opened inside, the juice lapped with a brushy tongue [AAB-BO]. Not in the app.
+- Male's bow: hops branch to branch and bows about once a second, singing [AAB-BO]. Not in the app.
+- "Pauses to look around": no source found.
+
+### Weave the hanging nest (`Icterus.weaveNest`)
+- The female picks the site and weaves; the male may help [BW-BO, AU-BO, ADW-BO].
+- A hanging pouch, the rim firmly attached, at the tips of slender drooping branches, usually 10-25 ft up [AU-BO]; a "pendulous basket" on a thin branch, often gray-looking [BW-BO]. It hangs 4 to 8 inches below its rim [BN].
+- Plant fibers, bark strips, grass, hair; lined with fine grass and down [AU-BO, BW-BO]. About 6 days [BN], 4.5 to 15 [STAN-BO], one to two weeks for orioles [AUM].
+- Technique, orioles in general: long fibers wound round the branch first; then "rapid thrust-and-draw movements with its beak", an end poked through and drawn back out [AUM].
+- Her posture at the nest: not described in [AUM] or [BN]; no source found for hanging upside down there. The app draws her hanging as the bird does when feeding, and the description doesn't claim it.
+
+### Sources (accessed 2026-12-22)
+- [AAB-BO] https://www.allaboutbirds.org/guide/Bullocks_Oriole/lifehistory (read in the browser)
+- [BW-BO] https://www.birdweb.org/birdweb/bird/bullocks_oriole
+- [AU-BO] https://www.audubon.org/field-guide/bird/bullocks-oriole
+- [AUM] https://www.audubon.org/magazine/how-orioles-build-those-incredible-hanging-nests
+- [ADW-BO] https://animaldiversity.org/accounts/Icterus_bullockii/
+- [STAN-BO] https://web.stanford.edu/group/stanfordbirds/text/species/Northern_Oriole.html
+- [BN] https://birdnote.org/node/10765

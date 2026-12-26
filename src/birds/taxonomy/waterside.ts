@@ -3,6 +3,7 @@
  * One file because each order contributes a single species.
  */
 import { Bird, clamp, rand } from '../core/Bird';
+import { STAGE } from '../core/World';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
 
 // ========================================================= Accipitriformes
@@ -66,17 +67,23 @@ export abstract class Haliaeetus extends Accipitridae {
     note: 'Fish eagles of coasts and big water. They take fish from the surface with their feet and steal from Ospreys when they can.',
   };
 
-  // Bigger and heavier than a hawk: slower wingbeats, wider turns, longer glides.
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 14, power: 0.35, agility: 0.2, glide: 0.95, flapRate: 2.5, flapDuty: 0.15, cyclePeriod: 6 };
+  // Bigger and heavier than a hawk: slower wingbeats, wider turns, longer glides, wings held flat [BW].
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 14, power: 0.35, agility: 0.2, glide: 0.95, flapRate: 2.5, flapDuty: 0.15, cyclePeriod: 6, setWing: 0, fromBelow: 0.2, wingEase: 0.15 };
 
   static override behaviors: BehaviorTable<Haliaeetus> = {
     forage: {
       eats: 'baitfish',
       label: 'Snatch a fish',
       needs: 'water',
-      cue: 'A long, shallow glide low over the water, feet swung forward at the last second, and the fish is lifted off the surface. The eagle barely gets wet. An Osprey plunges in feet-first with a splash.',
+      cue: 'Swoops down from a high perch or cruises low over the water, thrusts its feet forward and snatches the fish off the surface, usually staying dry. A fish too heavy to lift gets towed to shore as the eagle rows with its wings. An Osprey plunges in feet-first with a splash.',
     },
   };
+
+  // The circle seen a little from the side, and low enough that the whole bird, wings raised, stays in the scene.
+  override *soar(): Script {
+    const y = 32, tall = 3;
+    yield* this.soarCircles(13, { x: 46, y }, 18, { tall, rise: STAGE.top - y - tall - 1.1 * this.size });
+  }
 
   override forage(): Script {
     return this.snatchFish();
@@ -85,22 +92,33 @@ export abstract class Haliaeetus extends Accipitridae {
   *snatchFish(): Script {
     const water = this.world.habitat.water;
     if (!water) return;
-    yield* this.toPerch();
+    // "Hunts from a high perch, swooping down" [AU]: from up in the snag, a glide down and out low over the water.
+    yield* this.toPerch(['treetop', 'snag']);
     const perch = { ...this.pos };
     yield* this.lookAround(1.5);
-    // Strike far enough from the perch for a run-up, toward whichever side has open water.
-    const dir = perch.x < water.from + 20 ? 1 : -1;
-    const strike = { x: perch.x < water.from ? water.from + 18 : perch.x + dir * 20, y: 0.8 };
+    const first = clamp(this.preySpot({ x: rand(76, 84), y: 0 }).x, 76, 84);
     // The fish it has spotted, just under the surface.
-    this.aimAt({ x: strike.x, y: -0.4 });
-    // From the bluff, come down to an approach height first. From a piling the glide starts at the perch.
-    if (Math.abs(strike.x - perch.x) > 22) yield* this.flyTo({ x: strike.x - dir * 22, y: 9 }, { land: false });
-    yield* this.flyTo(strike, { land: false, glide: true });
-    this.world.burst('splash', strike.x, 0, 5);
-    this.take(Infinity, strike);
-    yield* this.flyTo({ x: clamp(strike.x + dir * 12, water.from + 2, 97), y: 8 }, { land: false });
-    yield* this.flyTo(perch);
-    for (let i = 0; i < 3; i++) yield* this.peck(1, 1.2);
+    this.aimAtFish({ x: first, y: -0.4 }, 'fish', 1);
+    yield* this.flyTo({ x: water.from - 4, y: 6 }, { land: false, glide: true });
+    yield* this.snatchAt({ x: first, y: -0.2 });
+    // Up and away with it on strong beats, back to the perch to eat.
+    this.stroke = { flapDuty: 1 };
+    yield* this.flyTo({ x: first + 10, y: 10 }, { land: false, speed: 0.8, ease: true });
+    yield* this.flyTo(perch, { speed: 0.9 });
+    this.stroke = {};
+    yield* this.eatCatch(3);
+    yield* this.lookAround(1);
+    // "Also hunts by cruising very low over sea or land" [AU]: out along the water, round, and back toward the shore.
+    yield* this.flyTo({ x: water.from + 2, y: 5 }, { land: false });
+    // Another fish shows; it passes over and turns back for it.
+    const second = rand(71, 74);
+    this.aimAtFish({ x: second, y: -0.5 }, 'bigFish', -1);
+    yield* this.flyTo({ x: 90, y: 4.5 }, { land: false, speed: 0.8 });
+    yield* this.swingRound(5, true, 0.8);
+    yield* this.snatchAt({ x: second, y: -0.2 }, { speed: 0.8 });
+    // This one is too heavy to lift: it swims, "towing the meal to shore", "rowing" with its wings [ADFG].
+    yield* this.haulAshore(water.from - 5);
+    yield* this.eatCatch(4);
     yield* this.relax();
   }
 }
@@ -110,7 +128,7 @@ export class BaldEagle extends Haliaeetus {
     rank: 'species',
     name: 'Haliaeetus leucocephalus',
     common: 'Bald Eagle',
-    note: 'Nests around Discovery Bay and sits for hours on bluff-top snags. Adults are unmistakable. The voice is the surprise: a thin, chittering whinny, not the scream films dub in.',
+    note: 'Nests in tall trees around Discovery Bay and perches in trees beside the water. Adults are unmistakable. The voice is the surprise: a thin, chittering whinny, not the scream films dub in.',
   };
 
   static override ecology: Partial<Ecology> = { scenes: { yard: 2 }, habitat: 'beach', call: 'kleek-kik-ik-ik-ik (weak and squeaky)', presence: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3] };
@@ -158,7 +176,7 @@ export abstract class Alcedinidae extends Coraciiformes {
     rank: 'family',
     name: 'Alcedinidae',
     common: 'Kingfishers',
-    note: 'Plunge-divers. A kingfisher can hover, but only by working hard against its own weight: body hanging steeply, tail fanned, for a few seconds at a time. It cannot back up or stop instantly the way a hummingbird does.',
+    note: 'Plunge-divers. A kingfisher watches the water from a perch or a hover, then dives headfirst for fish.',
   };
 
   static override flight: Partial<FlightProfile> = {
@@ -169,8 +187,12 @@ export abstract class Alcedinidae extends Coraciiformes {
     hover: 0.55,
     glide: 0.2,
     flapRate: 7,
-    flapDuty: 0.75,
+    // Two or three strokes, then a short glide [PGC], at irregular intervals [TAS], uneven [SW].
+    flapBurst: [2, 3],
+    flapDuty: 0.5,
     cyclePeriod: 0.8,
+    // Set wings drawn a little raised, so the glide shows from the side.
+    setWing: 0.35,
   };
 
   static override ecology: Partial<Ecology> = { perches: ['post'], posture: 0.45 };
@@ -178,15 +200,15 @@ export abstract class Alcedinidae extends Coraciiformes {
 
   static override behaviors: BehaviorTable<Alcedinidae> = {
     forage: {
-      eats: 'minnows',
+      eats: 'baitfish',
       label: 'Plunge from a perch',
-      cue: 'Sits over the water staring down, bobs its head, then drops headfirst and goes right under. Back on the perch it beats the fish against the wood before swallowing it head first.',
+      cue: 'Sits over the water staring down, then drops headfirst and goes right under. Back on the perch it whacks the fish against the wood with sideways swings of the head, flips it into the air, and swallows it head first.',
     },
     hoverHunt: {
       eats: 'baitfish',
       label: 'Hover and plunge',
       feeding: true,
-      cue: 'With no perch handy it swings up and hovers 20 to 40 feet over the water, bill pointing straight down at a fish, body nearly vertical, then folds and drops. Compare the hummingbird’s level, effortless hover.',
+      cue: 'Hovers over the water on rapidly beating wings, watching for fish, head held dead still while the wings and tail work, then folds its wings and plunges headfirst.',
     },
   };
 
@@ -196,18 +218,22 @@ export abstract class Alcedinidae extends Coraciiformes {
 
   *plungeDive(): Script {
     yield* this.toPerch();
-    const perch = { ...this.pos };
-    const at = this.preySpot({ x: perch.x + (perch.x < 80 ? 6 : -6), y: 0 });
-    this.pose.facing = at.x > perch.x ? 1 : -1;
-    yield* this.poseTo({ head: -0.7 }, 0.2);
-    for (let i = 0; i < 3; i++) {
-      yield* this.poseTo({ neck: 1.3, tailAngle: 0.5 }, 0.1);
-      yield* this.poseTo({ neck: 0.8, tailAngle: 0 }, 0.12);
-      yield* this.wait(0.3);
+    // A post over water deep enough to go right under, if there is a free one.
+    const deep = (x: number) => this.world.floorY(x) < -this.size;
+    if (!deep(this.pos.x)) {
+      const post = this.findPerch(undefined, 'far');
+      if (post && deep(post.x)) yield* this.flyOver(post);
     }
-    yield* this.plungeAt(at.x);
+    const perch = { ...this.pos };
+    const f = perch.x > 80 ? -1 : 1;
+    const x = f < 0 ? this.pickFish(f, perch.x - 9, perch.x - 3) : this.pickFish(f, 76, 82);
+    this.pose.facing = f;
+    // Staring down at the fish.
+    yield* this.watchFish(x, f, this.poseTo({ head: -0.95, neck: 0.7 }, 0.2));
+    yield* this.watchFish(x, f, this.wait(rand(1.8, 2.6)));
+    yield* this.plungeAt(x, { ...this.dive, exit: perch.x });
     yield* this.flyTo(perch);
-    yield* this.subdue();
+    yield* this.eatFish();
     yield* this.relax();
   }
 
@@ -215,27 +241,25 @@ export abstract class Alcedinidae extends Coraciiformes {
     const water = this.world.habitat.water;
     if (!water) return;
     const home = this.findPerch(undefined, 'near') ?? { ...this.pos };
-    const x = this.preySpot({ x: water.from + rand(16, 24), y: 0 }).x;
-    yield* this.flyTo({ x: x - 5, y: 7 }, { land: false });
-    yield* this.flyTo({ x, y: 12 }, { land: false, speed: 0.6 });
-    yield* this.hoverFor(5, { aim: -1.1 });
-    yield* this.plungeAt(x + this.pose.facing);
+    const f = this.pos.x > 80 ? -1 : 1;
+    const x = this.pickFish(f, 76, 86);
+    yield* this.flyTo({ x: (this.pos.x + x) / 2, y: 11 }, { land: false });
+    // "Hovering high above the water" [SW]; no source gives a figure.
+    yield* this.flyTo({ x, y: 17 }, { land: false, speed: 0.6 });
+    yield* this.watchFish(x, f, this.hoverFor(5, { aim: -1.1, headStill: true }));
+    yield* this.plungeAt(x, { ...this.dive, exit: home.x });
     yield* this.flyTo(home);
-    yield* this.subdue();
+    yield* this.eatFish();
     yield* this.relax();
   }
 
-  /** Headfirst into the water. Comes up with a fish a little more than half the time. */
+  /** Wings folded, headfirst and right under [TAS, BW]. */
+  private readonly dive = { fold: { sweep: 1, raise: 0, pitch: -1.3, twist: 0, shut: true }, under: true };
 
-
-  /** Beat the fish on the perch, then swallow it. */
-  protected *subdue(): Script {
-    for (let i = 0; i < 4; i++) {
-      yield* this.poseTo({ head: 0.5, neck: 1.2 }, 0.1);
-      yield* this.poseTo({ head: -0.9, neck: 0.1 }, 0.07);
-    }
-    yield* this.poseTo({ head: 0.6, neck: 1.1 }, 0.15);
-    this.hold(null);
+  /** The fish whacked on the perch, flipped into the air and swallowed head first [PGC, MDC, RD]. */
+  protected *eatFish(): Script {
+    yield* this.whackCatch(5, { neck: 1.2, head: -1.5, headTurn: 2.2 });
+    yield* this.flipAndSwallow();
   }
 }
 
@@ -253,18 +277,38 @@ export abstract class Megaceryle extends Alcedinidae {
   static override behaviors: BehaviorTable<Megaceryle> = {
     patrol: {
       label: 'Patrol, rattling',
-      cue: 'Flies low and direct along the shore with oddly uneven wingbeats, rattling as it goes. You will hear this bird before you see it.',
+      cue: 'Flies low and direct along the shore in uneven bursts, two or three wingbeats then a short glide, rattling as it goes. You will often hear this bird before you see it.',
     },
   };
 
   *patrol(): Script {
-    const next = this.findPerch(undefined, 'far');
-    if (!next) return;
-    this.say(this.ecology.call, 3);
-    yield* this.flyTo({ x: (this.pos.x + next.x) / 2, y: 4 }, { land: false });
-    yield* this.flyTo(next);
+    yield* this.callThrough(this.shoreRun());
     yield* this.poseTo({ tailAngle: 0.5, crest: 1 }, 0.1);
     yield* this.relax(0.3);
+  }
+
+  /**
+   * One long run low along the shore, wingtips near the surface [PGC], between a post out on the water and the snag at
+   * the other end of the beach ("a high snag" [AU]). From the inner post it first goes out to the end of the water and turns.
+   */
+  private *shoreRun(): Script {
+    // Below its cruising speed, or the run would be over in a moment: the scene is short.
+    const low = { land: false, speed: 0.75 };
+    if (this.pos.x < 58) {
+      const post = this.findPerch(['post'], 'far');
+      yield* this.flyTo({ x: 46, y: 3.6 }, low);
+      yield* this.flyTo({ x: 80, y: 2.4 }, low);
+      return void (yield* post ? this.flyTo(post) : this.settle());
+    }
+    if (this.pos.x < 80) {
+      yield* this.flyTo({ x: 78, y: 2.4 }, low);
+      yield* this.flyTo({ x: 89, y: 2.4 }, low);
+      yield* this.swingRound(5);
+    }
+    yield* this.flyTo({ x: 72, y: 2.4 }, low);
+    yield* this.flyTo({ x: 46, y: 3.6 }, low);
+    const snag = this.findPerch(['snag'], 'near');
+    yield* snag ? this.flyTo(snag) : this.settle();
   }
 }
 
@@ -464,7 +508,7 @@ export abstract class Laridae extends Charadriiformes {
     gatherOverFish: {
       label: 'Gather over a school of fish',
       needs: 'water',
-      cue: 'When a school of small fish is pushed up to the surface, gulls come from all sides and hang over the spot in a noisy, wheeling crowd, each dropping to snatch at the water and climbing again.',
+      cue: 'When a school of small fish comes to the surface, birds fly in from all sides and hang over it in a noisy crowd, each dropping to snatch a fish and climbing again.',
       flock: true,
     },
   };
@@ -474,14 +518,8 @@ export abstract class Laridae extends Charadriiformes {
   }
 
   /**
-   * Over a school of fish: the fish show, leaping at the surface; the flock comes in from both sides; each drop comes up
-   * with a fish, swallowed out at the edge of the crowd. Off for the gulls whose research doesn't cover it yet.
-   */
-  protected schoolShows = false;
-
-  /**
-   * The crowd over a school of fish: everyone heads for the same patch of water, then hovers, drops to the surface
-   * and climbs again a few times. The patch comes from the flock's plan, so every bird goes to the same one.
+   * The crowd over a school of fish: everyone heads for the same patch of water, from both sides, then hovers, drops to
+   * the surface and climbs again with a fish a few times, swallowing it out at the edge of the crowd. The patch comes from the flock's plan, so every bird goes to the same one.
    */
   *gatherOverFish(): Script {
     const water = this.world.habitat.water;
@@ -490,37 +528,46 @@ export abstract class Laridae extends Charadriiformes {
     const x0 = water.from + 8 + u * Math.max(0, 88 - water.from - 8);
     this.flock?.moveTo(x0);
     const rank = this.flock?.station(this).rank ?? 0;
-    if (this.schoolShows && rank === 0) {
-      // Small fish flicking up out of the water over the school, the whole time the crowd is there.
+    const school = { gone: false };
+    if (rank === 0) {
+      // The school milling round just under the surface, and small fish flicking up out of the water over it, the
+      // whole time the crowd is there.
+      const swim = this.schoolOfFish(x0, school);
       let next = 0;
       this.others = (dt) => {
-        if ((next -= dt) > 0) return;
+        swim(dt);
+        if (school.gone || (next -= dt) > 0) return;
         next = rand(0.15, 0.4);
         this.world.emit('fish', clamp(x0 + rand(-4, 4), water.from + 2, 97), 0.1, { vx: rand(-1.5, 1.5), vy: rand(3, 5), gravity: 14, floor: 0, life: 0.7 });
       };
     }
     yield* this.wait(this.stagger * 1.5);
     // From all sides: every other bird swings round to come in over the school from the far side.
-    if (this.schoolShows && rank % 2) {
+    if (rank % 2) {
       const far = this.pos.x < x0 ? 1 : -1;
       yield* this.flyTo({ x: clamp(x0 + far * 14, water.from + 2, 97), y: rand(9, 13) }, { land: false });
     }
     yield* this.flyTo({ x: clamp(x0 + rand(-6, 6), water.from + 2, 97), y: rand(4, 11) }, { land: false });
-    for (let i = 0; i < 4; i++) {
+    // The first bird keeps at it until the rest have had theirs: the school stays as long as it does.
+    const more = () => rank === 0 && this.group.some((b) => b !== this && b.current === this.current && !b.met);
+    for (let i = 0; i < 4 || (i < 9 && more()); i++) {
+      // It drops and climbs back toward the middle of the school, so the crowd stays over it.
+      const dir = Math.abs(x0 - this.pos.x) > 1.5 ? (Math.sign(x0 - this.pos.x) as 1 | -1) : this.pose.facing;
       // It hangs where it is before each drop (as long as it can hover), so the drop starts from there, not from a
       // fast pass that has to swing round to come back down, and it turns round, if it has to, while it hangs.
+      this.pose.facing = dir;
       yield* this.hoverFor(rand(0.3, 0.8));
-      // It drops and climbs back toward the middle of the school, so the crowd stays over it. The climb swings up
-      // out of the drop as wide as the bird turns; a climb point any closer it would overshoot and loop back to.
+      // The climb swings up out of the drop as wide as the bird turns; a climb point any closer it would overshoot and loop back to.
       const x = this.pos.x;
-      const dir = Math.abs(x0 - x) > 1.5 ? Math.sign(x0 - x) : this.pose.facing;
-      const drop = x + dir * rand(0.5, 1.5);
+      const drop = clamp(x + dir * rand(0.5, 1.5), x0 - 7, x0 + 7);
       yield* this.flyTo({ x: clamp(drop, water.from + 2, 97), y: 0.5 }, { land: false, speed: 1.2 });
       // Up with a fish, swallowed out at the edge of the crowd.
-      if (this.schoolShows) this.hold('fish');
+      this.hold('fish');
       yield* this.flyTo({ x: clamp(drop + dir * (this.turnRadius + rand(0, 2)), water.from + 2, 97), y: rand(4, 9) }, { land: false });
-      if (this.schoolShows) this.hold(null);
+      this.hold(null);
     }
+    school.gone = true;
+    this.met++;
     yield* this.settle();
     yield* this.relax();
   }
@@ -650,7 +697,6 @@ export class GlaucousWingedGull extends Larus {
 
   // About 3.2 stamps per foot a second, in bouts of 4 s or more, no step back (O'Donnell 2008).
   protected override paddle = { hz: 3.2, seconds: 4, bouts: 2, stepBack: false };
-  protected override schoolShows = true;
 
   override *roostTogether(): Script {
     yield* super.roostTogether({ spacing: 1, loaf: true });

@@ -3,23 +3,28 @@
  * Expects a y-up context in stage units.
  * drawFoodBack goes under the bird. drawFoodFront goes over it: the cover that hides carrion.
  */
-import { GALL_TOP, WELL, type FoodKind } from '../birds/core/food';
-import { peekSpot, type FoodPatch, type Peek, type World } from '../birds/core/World';
+import { FOODS, GALL_TOP, GRASS_DEPTH, lookOf, REEF, reefTop, SEED_ROWS, STAND, WELL, type FoodKind } from '../birds/core/food';
+import { TAU } from '../birds/core/Bird';
+import { drawBigInsect } from './drawBird';
+import { disc, dot, oval } from './shapes';
+import { still } from './still';
+import { flockSpots, peekSpot, STAGE, type FoodPatch, type Peek, type World } from '../birds/core/World';
 
-const TAU = Math.PI * 2;
 type Ctx = CanvasRenderingContext2D;
 
 type Draw = (ctx: Ctx, f: FoodPatch, world: World) => void;
-const nothing: Draw = () => {};
 
 /**
  * How each food looks while it is on show. Keyed by every food, so a new one can't be forgotten.
  * Small animals that keep out of sight draw nothing here; they show in a peek, or as PREY while a bird hunts them.
  */
-const BACK: Record<FoodKind, Draw> = {
+const BACK: Partial<Record<FoodKind, Draw>> = {
   berries: (ctx, f) => units(ctx, f, (r) => disc(ctx, '#b3263a', 0.36 * r)),
   acorns: (ctx, f) => units(ctx, f, (r) => acorn(ctx, r)),
-  cones: (ctx, f) => units(ctx, f, (r) => oval(ctx, '#7a5532', 0.32 * r, 0.62 * r)),
+  // One a bird has taken a seed out of stays on the tree, its scales spread.
+  cones(ctx, f) {
+    for (const u of f.units) cone(ctx, u.x, u.y, u.gone);
+  },
   sap(ctx, f) {
     // Each well a small dark rectangle, wider than tall; sap beads at its foot until a bird has licked it.
     for (const u of f.units) {
@@ -38,6 +43,12 @@ const BACK: Record<FoodKind, Draw> = {
     ctx.strokeStyle = '#8a7a4a';
     ctx.lineWidth = 0.16;
     for (const u of f.units) line(ctx, u.x + 0.3, 0, u.x, u.y);
+    // A head a bird has picked at keeps its base, so a bird perched on it still has something under its feet.
+    for (const u of f.units)
+      if (u.gone) {
+        ctx.fillStyle = '#b49a5e';
+        dot(ctx, u.x, u.y, 0.32);
+      }
     units(ctx, f, (r) => {
       disc(ctx, '#b49a5e', 0.5 * r);
       disc(ctx, '#e6dcc0', 0.28 * r);
@@ -60,13 +71,21 @@ const BACK: Record<FoodKind, Draw> = {
       ctx.restore();
     }
   },
-  fallenSeed: (ctx, f) => units(ctx, f, (r) => oval(ctx, '#6b5536', 0.16 * r, 0.1 * r)),
-  lawnSeed: (ctx, f) => units(ctx, f, (r) => oval(ctx, '#6b5536', 0.16 * r, 0.1 * r)),
+  fallenSeed: seedRows,
+  lawnSeed: seedRows,
   // The flowers themselves are the nectar.
-  nectar: nothing,
   grass(ctx, f, world) {
     // Dune grass on the beach. The yard's lawn is already grass.
-    if (world.habitat.ground === 'sand') tufts(ctx, f.site.x[0], f.site.x[1], '#8fa65a', 3.2);
+    if (world.habitat.ground !== 'sand') return;
+    tufts(ctx, f.site.x[0], f.site.x[1], '#8fa65a', 3.2);
+    // Short grass in rows on toward the viewer, as deep as a flock grazes, each row set over from the one behind.
+    const rows = 5;
+    for (let i = 1; i <= rows; i++) {
+      ctx.save();
+      ctx.translate((i % 2) * 0.35, (-GRASS_DEPTH * i) / rows);
+      tufts(ctx, f.site.x[0], f.site.x[1], '#8fa65a', 1.2, 0.7);
+      ctx.restore();
+    }
   },
   eelgrass(ctx, f, world) {
     ctx.strokeStyle = '#3f7a4a';
@@ -94,7 +113,8 @@ const BACK: Record<FoodKind, Draw> = {
     const wide = (f.site.x[1] - f.site.x[0]) / 2 - 0.6;
     const tall = (f.site.spread ?? 3) - 0.4;
     ctx.fillStyle = 'rgba(40,40,40,0.55)';
-    for (let i = 0; i < 9; i++) {
+    const n = Math.round((wide / 4.4) * 9);
+    for (let i = 0; i < n; i++) {
       const x = mid + Math.sin(world.time * 0.7 + i * 2.1) * wide + Math.sin(world.time * 3.1 + i) * 0.6;
       const y = f.site.y + Math.cos(world.time * 0.9 + i * 1.7) * tall + Math.sin(world.time * 4 + i * 3) * 0.4;
       dot(ctx, x, y, 0.09);
@@ -118,12 +138,75 @@ const BACK: Record<FoodKind, Draw> = {
       ctx.restore();
     }
   },
+  mud(ctx, f, world) {
+    // A soft dark layer along the bottom, thinning out at either end, with pale-ended red larvae and seeds in it.
+    const [lo, hi] = [f.site.x[0] - 2, f.site.x[1] + 2];
+    ctx.fillStyle = '#5d5140';
+    ctx.beginPath();
+    ctx.moveTo(lo, world.floorY(lo));
+    ctx.quadraticCurveTo(lo + 1, world.floorY(lo + 1) + 0.35, lo + 3, world.floorY(lo + 3) + 0.25);
+    ctx.lineTo(hi - 3, world.floorY(hi - 3) + 0.25);
+    ctx.quadraticCurveTo(hi - 1, world.floorY(hi - 1) + 0.3, hi, world.floorY(hi));
+    ctx.lineTo(hi, world.floorY(hi) - 0.9);
+    ctx.lineTo(lo + 1, world.floorY(lo + 1) - 0.9);
+    ctx.closePath();
+    ctx.fill();
+    for (const u of f.units) {
+      if (u.gone) continue;
+      if (u.item === 'seed') {
+        ctx.save();
+        ctx.translate(u.x, u.y);
+        oval(ctx, '#d9c48a', 0.2, 0.13);
+        ctx.restore();
+        continue;
+      }
+      ctx.strokeStyle = '#d0563c';
+      ctx.lineWidth = 0.14;
+      ctx.beginPath();
+      ctx.moveTo(u.x - 0.32, u.y);
+      ctx.quadraticCurveTo(u.x - 0.1, u.y + 0.3, u.x + 0.05, u.y);
+      ctx.quadraticCurveTo(u.x + 0.2, u.y - 0.25, u.x + 0.35, u.y + 0.08);
+      ctx.stroke();
+    }
+  },
   // The mussel bed on the bottom of the shallows, for the diving ducks.
   shellfish: (ctx, f) =>
     units(ctx, f, (r) => {
       oval(ctx, '#27303d', 0.4 * r, 0.22 * r);
       oval(ctx, '#3a4558', 0.3 * r, 0.14 * r, 0.6, 0.1);
     }),
+  reef(ctx, f, world) {
+    still(ctx, 'reef', { x: [REEF[0].x - REEF[0].r - 0.5, 96], y: [STAGE.bottom, 2.5] }, (c) => reefRock(c, f, world));
+    // Weed on the low shoulder only, short tufts hanging over its edge.
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 0.3;
+    for (let x = 65.2, i = 0; x < 71.6; x += 0.45, i++) {
+      const y = reefTop(x);
+      const sway = 0.35 * Math.sin(world.time * 1.4 + x);
+      ctx.strokeStyle = i % 2 ? '#8fae3e' : '#a99a3c';
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x + sway * 0.5, y + 0.35, x + sway, y - 0.45);
+      ctx.stroke();
+    }
+    for (const u of f.units) {
+      if (u.gone) continue;
+      ctx.save();
+      ctx.translate(u.x, u.y);
+      if (u.item === 'crab') {
+        ctx.translate(0, -0.25);
+        ctx.scale(1.3, 1.3);
+        crab(ctx, 0);
+      } else if (u.item === 'snail') {
+        disc(ctx, '#a58d68', 0.27);
+        disc(ctx, '#d6c39c', 0.13, 0.05, 0.02);
+      } else {
+        oval(ctx, '#1b2233', 0.42, 0.22);
+        oval(ctx, '#46536b', 0.28, 0.1, 0.05, 0.05);
+      }
+      ctx.restore();
+    }
+  },
   wrack(ctx, f) {
     // A line of kelp and eelgrass left by the tide.
     ctx.lineWidth = 0.28;
@@ -151,29 +234,70 @@ const BACK: Record<FoodKind, Draw> = {
     ctx.ellipse((f.site.x[0] + f.site.x[1]) / 2, 0, 1.6, 0.7, 0, 0, Math.PI);
     ctx.fill();
   },
-  worms: nothing,
-  grassBugs: nothing,
-  litterBugs: nothing,
-  barkBugs: nothing,
-  leafBugs: nothing,
-  sandCritters: nothing,
-  minnows: nothing,
-  baitfish: nothing,
-  voles: nothing,
+  stemBugs(ctx, f) {
+    // The shaded back of the stand, and the cattail stalks a bird comes up to the top of.
+    const [lo, hi] = STAND.x;
+    tufts(ctx, lo, hi, '#3f6b35', STAND.h, 0.3, 0.4);
+    // A leaf arching over to each place an insect sits.
+    ctx.strokeStyle = '#6f9446';
+    ctx.lineWidth = 0.32;
+    for (const u of f.units) {
+      ctx.beginPath();
+      ctx.moveTo(u.x + 1, 0);
+      ctx.quadraticCurveTo(u.x + 1, u.y * 1.1, u.x - 0.5, u.y - 0.15);
+      ctx.stroke();
+    }
+    for (const s of STAND.stalks) {
+      ctx.strokeStyle = '#7d7a45';
+      ctx.lineWidth = 0.24;
+      line(ctx, s.x + 0.3, 0, s.x, s.y);
+      ctx.save();
+      ctx.translate(s.x + 0.05, s.y - 1.7);
+      oval(ctx, '#6e4524', 0.38, 1.1);
+      ctx.restore();
+    }
+  },
+  // Dune grass on the beach; the yard's lawn is already grass.
+  voles: (ctx, f, world) => BACK.grass!(ctx, f, world),
 };
 
+/** The rock itself (REEF), without the weed that sways on it or what lives there: one plain mass, darker where the waves wet it, with a crevice at each place its prey sits. */
+function reefRock(ctx: Ctx, f: FoodPatch, world: World) {
+  const rock = (color: string, top = Infinity) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    const [from, to] = [REEF[0].x - REEF[0].r, 95];
+    ctx.moveTo(from, world.floorY(from) - 0.2);
+    for (let x = from; x <= to; x += 0.1) ctx.lineTo(x, Math.max(world.floorY(x) - 0.2, Math.min(top, reefTop(x))));
+    for (let x = to; x >= from; x -= 1) ctx.lineTo(x, world.floorY(x) - 0.2);
+    ctx.fill();
+  };
+  rock('#9a9c98');
+  rock('#777b76', 0.75);
+  for (const [i, u] of f.units.entries()) {
+    if (u.x < 72) continue;
+    ctx.fillStyle = '#23282a';
+    ctx.beginPath();
+    ctx.ellipse(u.x, u.y - 0.05, 0.62, 0.26, ((i % 5) - 2) * 0.22, 0, TAU);
+    ctx.fill();
+  }
+}
+
 export function drawFoodBack(ctx: Ctx, world: World) {
-  for (const f of world.food) BACK[f.kind](ctx, f, world);
-  const q = world.prey;
-  const prey = q && PREY[q.kind];
-  if (q && prey) {
+  for (const f of world.food) (BACK[f.kind] ?? BACK[lookOf(f.kind)])?.(ctx, f, world);
+  for (const q of [world.prey, ...world.chased]) {
+    const prey = q && PREY[lookOf(q.kind)];
+    if (!q || !prey) continue;
     ctx.save();
-    ctx.translate(q.x, q.y);
-    prey(ctx, world.time, world);
+    ctx.translate(q.x, q.y - (q.depth ?? 0));
+    if (q.scale) ctx.scale(q.scale, q.scale);
+    // The same insect the bird will hold in its bill.
+    if (q.by?.look.bigInsects && FOODS[q.kind].item === 'insect') drawBigInsect(ctx, q.by.size);
+    else prey(ctx, world.time, world, q.facing);
     ctx.restore();
   }
   const p = world.peek;
-  const draw = p && PEEKS[p.kind];
+  const draw = p && PEEKS[lookOf(p.kind)];
   if (p && draw) {
     const t = p.t / p.seconds;
     ctx.save();
@@ -190,6 +314,10 @@ function drawFlock(ctx: Ctx, f: FoodPatch, world: World) {
   // 0 while settled; climbs to 1 as they burst away, and falls back to 0 as they drift in again.
   const away = f.away;
   if (away >= 1) return;
+  if (f.side) {
+    for (const q of flockSpots(f)) smallBird(ctx, q.x, q.y, q.face, sand, q.flying);
+    return;
+  }
   ctx.save();
   ctx.globalAlpha = 1 - away;
   for (const [dx, dy, face] of [[0.15, 0.2, 1], [0.5, 0.55, -1], [0.85, 0.3, 1]] as const) {
@@ -201,6 +329,12 @@ function drawFlock(ctx: Ctx, f: FoodPatch, world: World) {
 }
 
 export function drawFoodFront(ctx: Ctx, world: World) {
+  if (world.food.some((f) => f.kind === 'stemBugs')) {
+    // The near side of the stand, over a bird in it: it shows only between the blades.
+    const [lo, hi] = STAND.x;
+    tufts(ctx, lo - 0.4, hi + 0.2, '#55853f', STAND.h, 0.62, 0.36);
+    tufts(ctx, lo - 0.1, hi + 0.4, '#7a9a4c', STAND.h * 0.85, 0.83, 0.3);
+  }
   const carrion = world.food.find((f) => f.kind === 'carrion');
   if (!carrion) return;
   const [lo, hi] = carrion.site.x;
@@ -217,9 +351,9 @@ export function drawFoodFront(ctx: Ctx, world: World) {
 }
 
 /** A grass tussock: blades fanning up from the ground. */
-function tufts(ctx: Ctx, lo: number, hi: number, color: string, height: number, step = 0.45) {
+function tufts(ctx: Ctx, lo: number, hi: number, color: string, height: number, step = 0.45, width = 0.16) {
   ctx.strokeStyle = color;
-  ctx.lineWidth = 0.16;
+  ctx.lineWidth = width;
   for (let x = lo, i = 0; x < hi; x += step, i++) {
     const h = height * (0.55 + ((i * 7) % 5) * 0.1);
     const lean = (((i * 3) % 5) - 2) * 0.25;
@@ -239,6 +373,78 @@ function units(ctx: Ctx, f: FoodPatch, draw: (r: number) => void) {
     draw(1);
     ctx.restore();
   }
+}
+
+/**
+ * Grass and weed seed on the ground, caught in dead leaves and broken stems, thicker here and thinner there
+ * (research/birds/seeds.md). The seeds birds take lie in three rows as deep as a flock feeds (SEED_ROWS, Bird.depth),
+ * and one taken goes only from the row nearest the bird. The rest are scattered over the whole patch, as many at one end
+ * as at the other, and stay, so a feeding flock always has seed under it.
+ */
+function seedRows(ctx: Ctx, f: FoodPatch, world: World) {
+  const sand = world.habitat.ground === 'sand';
+  const colors = seedColors(sand);
+  const [a, b] = f.site.x;
+  still(ctx, `${f.kind} ${world.habitat.id}`, { x: [a - 2, b + 3], y: [STAGE.bottom, 4] }, (c) => seedLitter(c, f, sand));
+  f.units.forEach((u, n) => SEED_ROWS.forEach(({ x, depth }, row) => {
+    if (u.gone && Math.abs(depth - Math.min(u.depth ?? 0, 3.8)) < 0.95) return;
+    // Ragged, not ruled: a flock's depth goes by its size, so its birds don't stand exactly on the rows. The goose on the
+    // beach does work along the middle one (White-fronted Goose forage), and the back one lies at the edge of the ground.
+    const ragged = row === 0 ? 0 : sand && row === 1 ? 0.45 : 1.7;
+    const y = u.y - depth + (spread(n * 3 + row, 0.5698) - 0.5) * ragged;
+    oval(ctx, colors[Math.floor(spread(n * 3 + row + 1, 0.618) * colors.length)], 0.16, 0.1, u.x + x, y);
+  }));
+}
+
+const seedColors = (sand: boolean) => (sand ? ['#6b5536', '#4a3822'] : ['#4a3822', '#e0c98f', '#6b5536']);
+/** 0..1, scattered but the same every time. */
+const spread = (i: number, step: number) => (i * step) % 1;
+
+/** What never changes in a patch of seed: the dead grass, the leaves and broken stems, and the seed no bird takes. */
+function seedLitter(ctx: Ctx, f: FoodPatch, sand: boolean) {
+  const colors = seedColors(sand);
+  // Dead grass gone to seed, bent over the patch it dropped. The beach has its dune grass.
+  if (!sand && f.kind === 'fallenSeed')
+    for (const [tuft, n] of [[34.6, 4], [38.9, 3], [41.6, 5]])
+      for (let i = 0; i < n; i++) {
+        const lean = (i - (n - 1) / 2) * 0.55 + 0.35;
+        const h = 1.5 + 1.1 * spread(i + tuft, 0.7549);
+        const x = tuft + i * 0.12;
+        ctx.strokeStyle = '#a8925a';
+        ctx.lineWidth = 0.08;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.quadraticCurveTo(x + lean * 0.2, h * 0.8, x + lean, h);
+        ctx.stroke();
+        // The seed head: a loose spike along the end of the stem.
+        for (let k = 0; k < 5; k++) oval(ctx, k % 2 ? '#c9b071' : '#a3854a', 0.09, 0.13, x + lean * (1 - k * 0.09) + (k % 2 ? 0.08 : -0.08), h + 0.1 - k * 0.14);
+      }
+
+  /** `n` pieces to a unit of the patch's width, in gentle drifts, thinning out at the edges. */
+  const scatter = (n: number, from: number, draw: (i: number, x: number, y: number) => void) => {
+    const [a, b] = f.site.x;
+    for (let i = from; i < from + n * (b - a); i++) {
+      const x = a + (b - a) * spread(i, 0.7549);
+      const y = 0.12 - 4.9 * spread(i, 0.5698);
+      const drift = 0.62 + 0.2 * Math.sin(x * 1.13 + y * 0.8) + 0.18 * Math.sin(x * 0.47 - y * 1.3);
+      const edge = Math.min(1, (x - a + 0.4) / 1.5, (b - x + 0.4) / 1.5, (y + 5) / 1.2);
+      if (spread(i, 0.4142) < drift * edge) draw(i, x, y);
+    }
+  };
+  scatter(8, 1, (i, x, y) => {
+    const turn = spread(i, 0.382) * Math.PI;
+    if (sand || i % 2) {
+      ctx.strokeStyle = sand ? '#a8935f' : '#c2a868';
+      ctx.lineWidth = 0.07;
+      line(ctx, x, y, x + Math.cos(turn) * 0.6, Math.min(0.15, y + Math.sin(turn) * 0.18));
+    } else {
+      ctx.fillStyle = ['#a8763e', '#8c5a2b', '#c08a4a'][Math.floor(spread(i, 0.618) * 3)];
+      ctx.beginPath();
+      ctx.ellipse(x, y, 0.3 + 0.14 * spread(i, 0.236), 0.12, (turn - Math.PI / 2) * 0.4, 0, TAU);
+      ctx.fill();
+    }
+  });
+  scatter(8, 1000, (i, x, y) => oval(ctx, colors[Math.floor(spread(i, 0.618) * colors.length)], 0.1 + 0.05 * spread(i, 0.382), 0.08, x, y));
 }
 
 type PeekDraw = (ctx: Ctx, p: Peek, t: number, world: World) => void;
@@ -337,7 +543,7 @@ export const PEEKS: Partial<Record<FoodKind, PeekDraw>> = {
   },
 };
 
-type PreyDraw = (ctx: Ctx, time: number, world: World) => void;
+type PreyDraw = (ctx: Ctx, time: number, world: World, facing?: 1 | -1) => void;
 
 /**
  * The one animal a bird is hunting, drawn where it is (the context is already moved there) until the
@@ -382,6 +588,18 @@ export const PREY: Partial<Record<FoodKind, PreyDraw>> = {
     ctx.scale(2, 2);
     ant(ctx, time);
   },
+  // The one of the swarm a bird is going for: a fly, its wings a blur, a little larger than the dots around it.
+  swarm(ctx, time) {
+    const beat = 0.12 + 0.08 * Math.sin(time * 40);
+    ctx.fillStyle = 'rgba(120,130,140,0.6)';
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(side * 0.16, 0.12, 0.2, beat, side * 0.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#2b2724';
+    dot(ctx, 0, 0, 0.18);
+  },
   sandCritters(ctx, time) {
     ctx.translate(Math.sin(time * 1.5) * 0.4, 0);
     ctx.scale(2, 2);
@@ -393,8 +611,8 @@ export const PREY: Partial<Record<FoodKind, PreyDraw>> = {
     ctx.scale(3, 3);
     fly(ctx, time * 40);
   },
-  minnows: (ctx, time) => fish(ctx, time, 1),
-  baitfish: (ctx, time) => fish(ctx, time, 1.2),
+  minnows: (ctx, time, _w, facing) => fish(ctx, time, 1, facing),
+  baitfish: (ctx, time, _w, facing) => fish(ctx, time, 1.2, facing),
   voles(ctx, time) {
     ctx.translate(Math.sin(time * 1.2) * 0.4, 0.3);
     ctx.scale(2, 2);
@@ -407,10 +625,10 @@ export const PREY: Partial<Record<FoodKind, PreyDraw>> = {
   },
 };
 
-/** A small silver fish swimming, its tail beating. */
-function fish(ctx: Ctx, time: number, length: number) {
-  ctx.translate(Math.sin(time * 1.3) * 0.5, Math.sin(time * 2.1) * 0.15);
-  ctx.scale(Math.cos(time * 1.3) > 0 ? length : -length, length);
+/** A small silver fish, its tail beating: milling about, or with `facing` swimming straight that way. */
+function fish(ctx: Ctx, time: number, length: number, facing?: number) {
+  if (!facing) ctx.translate(Math.sin(time * 1.3) * 0.5, Math.sin(time * 2.1) * 0.15);
+  ctx.scale((facing ?? Math.cos(time * 1.3)) > 0 ? length : -length, length);
   const beat = Math.sin(time * 14) * 0.12;
   oval(ctx, '#c9d3da', 0.5, 0.16);
   oval(ctx, '#7f8e99', 0.42, 0.06, -0.02, 0.07);
@@ -531,24 +749,22 @@ function acorn(ctx: Ctx, r: number) {
   ctx.fill();
 }
 
-function disc(ctx: Ctx, color: string, r: number, x = 0, y = 0) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, TAU);
-  ctx.fill();
-}
-
-function oval(ctx: Ctx, color: string, rx: number, ry: number, x = 0, y = 0) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.ellipse(x, y, rx, ry, 0, 0, TAU);
-  ctx.fill();
-}
-
-function dot(ctx: Ctx, x: number, y: number, r: number) {
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, TAU);
-  ctx.fill();
+/** A hanging cone: rows of scales, overlapping down it; with `open`, pried apart, the dark gaps showing. */
+function cone(ctx: Ctx, x: number, y: number, open = false) {
+  oval(ctx, open ? '#3d2717' : '#7a5532', 0.42, 0.85, x, y);
+  const lift = open ? 0.32 : 0.12;
+  for (let i = 0; i < 5; i++) {
+    const up = y + 0.6 - i * 0.3, w = 0.42 * Math.sqrt(1 - (0.6 - i * 0.3) ** 2 / 0.8);
+    ctx.fillStyle = open ? '#a87b4c' : i % 2 ? '#8a623b' : '#6d4a2b';
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(x, up + 0.12);
+      ctx.lineTo(x + side * (w + lift * 0.8), up - lift * 0.4);
+      ctx.lineTo(x + side * w * 0.5, up - 0.2);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
 }
 
 function line(ctx: Ctx, x1: number, y1: number, x2: number, y2: number) {

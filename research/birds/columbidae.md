@@ -2,7 +2,7 @@
 Sources used: BirdWeb [BW]; Audubon Guide [AU]; All About Birds [AAB-LH], [AAB-ID] (read in the browser, 2026-12-10); Birds of the World free intro [BOW]; Peeters 1962, Condor 64:445-470 (read page by page in the browser) [PE62]; Grinnell & Storer 1924, Animal Life in the Yosemite [GS24]; Smithsonian National Zoo [NZ]; Stanford Birds / Birder's Handbook [STAN]. Full list at the end.
 Last researched: 2026-12-10, for roadmap item 2 (animations match descriptions).
 
-Species covered: Band-tailed Pigeon only (this pass). Rock Pigeon and Mourning Dove not researched here.
+Species covered: Band-tailed Pigeon, Mourning Dove and Rock Pigeon, each with its own list of sources.
 
 Not found in any source read: wingbeat rate in numbers, flight height in numbers, a "steep climb" at the start of the display flight in the primary account, a pale flash when a flock turns, a steady head-nod while walking. Neff 1947 (North American Fauna 58) and the FWS Eliza Island report were too large to fetch; Keppie & Braun 2000 (BOW full account) is behind a paywall.
 
@@ -164,6 +164,20 @@ Description now: "Tips over onto one side on open ground, one wing lifted and th
 - Feed as a flock: small flocks to feed and roost outside the nesting season [MD-PGC]; post-breeding flocks July-August [MD-BW]; flocks "of a few to 20 or more birds" [MD-PGC]. "Heads bobbing" and "claps up all at once": no Mourning Dove source found; startled doves take off with loud wing-whistles [MD-CO08], not claps.
 - Wheel around together: no source found for synchronized wheeling or flashing in this species.
 
+### Third pass and what the app uses (2026-12-21)
+- Walk: "walking with mincing steps and bobbing their heads as they look for food" [MD-MA]. This is the species source for the head bob the second pass lacked.
+- Flight: "fly straight and fast on whistling wings" [MD-MA].
+- Display: he starts from his perch and glides downward in a spiral with the wings held stiffly [MD-NPSM]. That page also has him clap his wings; [MD-AU] has "noisy wingbeats". The cue says noisy wingbeats.
+- Plumage: "mostly plain, with black spots on its wings"; "Long, pointed tail shows white spots along the edge in flight" [MD-AU]; tail "bordered in white" [MD-NPSM].
+- Do not scratch: also [MD-NC] and Celebrate Urban Birds ("don't scratch at the ground").
+- Sunbathing, Hauser 1957 (read this time): lists the Mourning Dove among species seen sunbathing, without describing its posture. The Common Ground-Dove spread its wings, partly fanned its tail, raised its body feathers, stayed 15 minutes and never leaned far to one side. A sunbathing bird draws others in to join it. So belly down with both wings out ([MD-BN]) stays; the lean and the raised wing have no species source.
+- Still not found: a flock wheeling together (the app no longer offers it for this species), where a flushed flock goes, a climb height for the display (the app's 30 units is a drawing choice).
+- App: every cue is a Zenaida override in `src/birds/taxonomy/yardbirds.ts`.
+- [MD-MA] Mass Audubon, Mourning Doves, https://www.massaudubon.org/nature-wildlife/birds/mourning-doves, accessed 2026-12-21
+- [MD-NPSM] National Park Service, Mississippi NRRA, Mourning Dove, https://www.nps.gov/miss/learn/nature/birdsmour.htm, accessed 2026-12-21
+- [MD-NC] N.C. Wildlife Resources Commission, Mourning Dove profile (PDF), https://ncwildlife.gov/media/1867/open, accessed 2026-12-21
+- Hauser, D. C. 1957. Some observations on sun-bathing in birds. Wilson Bulletin 69:78-90, https://archive.org/download/biostor-199807/biostor-199807.pdf, accessed 2026-12-21
+
 ### For the browser (All About Birds)
 - Sunbathing posture (one side vs belly down, one wing vs both, duration): https://www.allaboutbirds.org/guide/Mourning_Dove/lifehistory and /overview
 - Display flight: climb height, glide shape, tail spread, whether the display wing noise is a whistle: https://www.allaboutbirds.org/guide/Mourning_Dove/lifehistory
@@ -185,3 +199,76 @@ Description now: "Tips over onto one side on open ground, one wing lifted and th
 - [MD-BN] BirdNote, "Sunning with Doves", 2021-04-21, https://www.birdnote.org/node/11023, accessed 2026-12-10
 - Leads only (not cited as facts): Wikipedia, Mourning dove, https://en.wikipedia.org/wiki/Mourning_dove (points to Kaufman 1996, Alderfer 2006, Bastin 1952 Wilson Bull. 64:47); Naish, Tetrapod Zoology, Scientific American blog, "Sunbathing birds", https://www.scientificamerican.com/blog/tetrapod-zoology/httpblogsscientificamericancomtetrapod-zoology20110801sunbathing-birds/
 - Refused or unreadable: Missouri MDC field guide (no relevant text); NRCS leaflet PDF via mdwfp.com and govdocs copy (PDF not decodable / host not found); Hauser 1957 via SORA (redirect), archive.org (PDF not decodable), BHL parttext (403); Springer and PubMed for Coleman 2008 (login / cookie wall; Europe PMC worked).
+
+## Rock Pigeon (Columba livia)
+Researched 2026-12-22. Keys are prefixed RP-. "in Wikipedia" means the primary source was not read, only Wikipedia's report of it.
+Not found in any source read: wingbeat rate, bow depth in degrees, turn speed, how long a bout lasts, spacing on the ground, what a flock does after circling, a crouch before takeoff, a contrast with a robin's or a dove's behavior.
+
+### Flight
+- "The flight is fast and direct with steady wingbeats" [RP-OB]. "They fly with a steady and direct path" [RP-ADW]. Fast fliers, usually in flocks [RP-BW]. Glides often, wings held "in a very pronounced V shape" (Svensson et al., in Wikipedia) [RP-WP].
+- Homing pigeons in a flock: 18 m/s on average, nearest neighbor 1.3 m (SD 1.8) on any side [RP-PA].
+- "In flight, shows contrasty white underwings" [RP-AU]; the white underwing is conspicuous as a bird circles overhead [RP-WP].
+
+### Walk and peck seeds (`forage`)
+Description before: "Walks with a steady head-nod, pecking up seeds from the ground as it goes. Compare the stop-and-stab of a robin."
+- "Forages mostly by walking on the ground"; at times climbs in trees and shrubs for berries [RP-AU]. Feeds on open ground, early morning and mid-afternoon [RP-ADW].
+- "Pigeons generally walk or run while bobbing their heads forward and backward" [RP-ADW]; so too [RP-OB]. Head rhythm in walking, running and flying to a perch, not in takeoff from the ground (Davies & Green 1988: search summary only, a lead).
+- At each step the head goes about 5 cm forward against the body (Michael Land, in Live Science), five to eight bobs a second (Blaisdell, same): seen in a search summary only, the page refuses fetches [RP-LS].
+- Verdict: right; no source for the robin contrast.
+
+### Burst into flight (`clapOff`)
+Description before: "Crouches, then leaves the ground in one explosive takeoff with a noisy clap or whistle from the wings. Doves and pigeons all do it; the sound differs by species."
+- A startled bird takes off "with a noisy clapping sound that cues for other pigeons to take to flight"; louder the faster it beats (Davis 1975, in Wikipedia) [RP-WP].
+- Verdict: the clap is right; a crouch has no source. Away: fast, direct, steady wingbeats [RP-OB, RP-ADW].
+
+### Display flight (`displayFlight`)
+Description before: "Rises in a steep, noisy climb, then spreads the wings and tail and glides down on stiff, motionless wings. A courting bird does this in sight of a mate."
+- The male "flies out from the cliff with clapping wings", then glides with the tail slightly spread and the wings in a deep V [RP-OB].
+- After mating he may take off "loudly clapping his wings on the upstroke (behind him) for 3-5 wingbeats", then he glides with the wings up in a V [RP-BOMW16].
+- Wings are clapped mostly in display flights or after copulation (Lowther & Johnston 2020, in Wikipedia) [RP-WP].
+- Verdict: wrong on the steep climb and the flat, fully spread wings and tail.
+
+### Feed as a flock (`feedTogether`)
+Description before: "The flock walks and pecks together for fallen seed, heads bobbing, and claps up all at once when startled."
+- "Often feeds in flocks" [RP-AU]. Startle and clap: as in `clapOff` [RP-WP]. Some birds find food and others follow [RP-WP].
+- Verdict: right, but one bird goes first and its clap sends the rest.
+
+### Wheel around together (`wheelTogether`)
+Description before: "The flock lifts off together and circles in tight, synchronized loops, flashing as it turns, before swinging back down to land in a group."
+- "Collective circular motion is a common yet spectacular behavior of pigeon flocks"; near the home loft they circle in a highly synchronous state, changing the direction they circle in unpredictably, and a turn nearly always goes through the whole flock [RP-CIRC].
+- Close: nearest neighbor 1.3 m [RP-PA]. With a hawk after them, flocks "flash and flare" as they wheel [RP-BN]. White underwings: see Flight.
+- Verdict: right on the synchronized circles and the flash; no source for how it comes down.
+
+### Strut and bow (`strut`)
+Description before: "A male puffs his throat, fans his tail, bows low and spins on the spot, cooing, and follows the female around. A dove does not do this on the ground."
+- "spreads tail, puffs up chest, and struts about", often in circles around the female, bowing and cooing over and over [RP-AU].
+- Stands tall, inflates his crop, fans his tail, struts in a circle, then bows head and neck with a display coo, many times over while circling and moving round the female (Birds of the World, quoted in [RP-BOMW24]).
+- Approaches her fast, "often bowing and turning as he comes closer" (Riddle 1971, in Wikipedia) [RP-WP].
+- Neck inflated, neck and rump feathers raised, head up with the bill pointed down, spread tail lowered; may run around her; coo about once a second [RP-OB].
+- The bill "stays shut the whole time" he coos; the air "builds up in that poofy expanding crop" [RP-PS].
+- Throat inflated, showing the iridescent neck [RP-PBS, RP-DD]; turns in circles before the female, tail spread a little as he runs after her in short spurts [RP-DD].
+- The female: almost identical to the male, neck sheen "less intense and more restricted" (Gibbs et al., in Wikipedia) [RP-WP]; slightly smaller and duller [RP-OB].
+- Verdict: right for the male. "A dove does not do this on the ground" has no source.
+
+### Flock size
+- 50 to 500 birds, depending on the food (Gibbs et al., in Wikipedia) [RP-WP]; wild birds mainly in small groups, feral flocks up to several thousand [RP-OB].
+
+### Threat and drinking (not in the app)
+- Threat: bows and coos, throat inflated, walking in a circle [RP-AAB]. Drinks with the bill held in the water, without tipping the head back [RP-AAB, RP-WP].
+
+### Sources (Rock Pigeon), accessed 2026-12-22
+- [RP-AU] Audubon, https://www.audubon.org/field-guide/bird/rock-pigeon
+- [RP-BW] BirdWeb, https://www.birdweb.org/birdweb/bird/rock_pigeon
+- [RP-ADW] Animal Diversity Web, https://animaldiversity.org/accounts/Columba_livia/
+- [RP-OB] oiseaux-birds, https://www.oiseaux-birds.com/card-rock-dove.html
+- [RP-WP] Wikipedia, https://en.wikipedia.org/wiki/Rock_dove
+- [RP-AAB] All About Birds, https://www.allaboutbirds.org/guide/Rock_Pigeon/lifehistory (from notes/anim-audit/research-drafts/aab-remaining-7.md)
+- [RP-PBS] PBS Nature, https://www.pbs.org/wnet/nature/pigeon-dating-rituals-the-strut-the-coo-and-the-kiss/33573
+- [RP-BOMW16] Birds Outside My Window, https://www.birdsoutsidemywindow.org/2016/03/08/pigeon-applause/
+- [RP-BOMW24] the same, "Pigeons Conspicuously Court in Public", https://www.birdsoutsidemywindow.org/?p=310226
+- [RP-BN] BirdNote, https://birdnote.org/node/15512
+- [RP-DD] https://www.diamonddove.info/bird14%20Rock%20Dove.htm (hobbyist page)
+- [RP-PA] Self-organization of collective escape in pigeon flocks, PLoS Comput. Biol. 2022, doi:10.1371/journal.pcbi.1009772
+- [RP-CIRC] PMC5585366 (circular motion of pigeon flocks, four flocks of ten), read through Europe PMC, https://www.ebi.ac.uk/europepmc/webservices/rest/PMC5585366/fullTextXML
+- [RP-PS] Popular Science, excerpt from Rosemary Mosco, A Pocket Guide to Pigeon Watching, https://www.popsci.com/animals/pigeon-watching-rosemary-mosco-excerpt/
+- [RP-LS] Live Science, https://www.livescience.com/why-pigeons-bob-heads.html (search summary only)

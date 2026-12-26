@@ -21,6 +21,10 @@ Last researched: 2026-12-10, for roadmap item 2 (animations match descriptions).
 - Wingbeat rate in numbers: no source found. "Shallow" wingbeats in hunting flight: no source found (Audubon uses
   "fluttering with shallow wingbeats" only for the male's courtship display [AU]).
 
+### Look
+- "Female and immature brown above, male blue-gray above, all are streaked below. Dark tail is crossed by narrow whitish
+  bands"; "A scarce blackish form lives along northwest coast, seldom wanders elsewhere"; 10-14 in [AU, read 2026-12-21].
+
 ### Low chase (`lowChase`)
 Description now: "Streaks across open ground a few feet up on rapid, shallow wingbeats, following every jink of a
 small bird, with no ambush and no cover. A Sharp-shinned Hawk waits hidden and comes through trees; the Merlin runs
@@ -113,6 +117,9 @@ Note for the animation (from sources, not a fix): perch start is normal [SOD, AU
 - Macaulay Library video: a Merlin chasing a small bird low over open ground: wingbeat depth, glide before the grab,
   how closely it tracks each jink, chase length in seconds.
 - BOW full account (paywalled), Behavior > Foraging: hunting methods, flight height, wingbeat rate.
+
+### Merlin in Washington
+- The Black Merlin is a very rare breeder on the outer coast, around Hood Canal and Puget Sound, and generally does not migrate. Merlins are found throughout western Washington in winter and on migration (BirdWeb, https://www.birdweb.org/birdweb/bird/merlin, accessed 2026-12-23). Nothing read for the Miller Peninsula itself.
 
 ## Sources
 - [BW] Seattle Audubon BirdWeb, Merlin, https://www.birdweb.org/birdweb/bird/merlin, accessed 2026-12-10

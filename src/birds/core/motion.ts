@@ -1,0 +1,89 @@
+import type { Bird } from './Bird';
+import { STAGE } from './World';
+
+/**
+ * Watches how a bird moves from frame to frame for what no bird does, whatever the behavior. Read by the simulated tests
+ * (`birds.test.ts`, so every bird, scene and seed goes through it) and by the contact sheets.
+ *
+ * - `backward`: goes against the way it faces for longer than a turn takes. In the air, on foot or in the water. Climbing or
+ *   dropping almost straight (within about 14 degrees), a bird goes neither way.
+ * - `jump`: is somewhere else in the next frame, farther than it could have moved.
+ * - `stuck`: stays on one spot in midair, though its kind can't hover.
+ */
+export type FaultKind = 'backward' | 'jump' | 'stuck';
+export interface Fault {
+  kind: FaultKind;
+  behavior: string;
+  /** When it began, in seconds, how long it lasted, and how far it went, in body lengths. */
+  at: number;
+  seconds: number;
+  far: number;
+}
+
+/** A turn in the air still shows the old side for its first half (Bird.rollOver): under this many seconds it is a turn. */
+const TURN = 0.4;
+const STUCK = 1;
+
+export class MotionWatch {
+  readonly faults: Fault[] = [];
+  /** Seconds it was watched while in sight. */
+  seen = 0;
+  /** Going backward in the frame just watched, however briefly. */
+  back = false;
+  private was: { x: number; y: number; mode: string } | null = null;
+  private run: Fault | null = null;
+  private still: Fault | null = null;
+  private time = 0;
+
+  constructor(private readonly bird: Bird) {}
+
+  /** After each step of `dt` seconds. */
+  step(dt: number): void {
+    const b = this.bird;
+    this.time += dt;
+    const was = this.was;
+    // Out past the edge, down in a chimney or deep under water nobody sees it, and scripts put it where they need it.
+    const seen = b.pos.x >= 0 && b.pos.x <= STAGE.width && b.pose.murk < 0.5 && b.rim === null;
+    const mode = b.airborne ? 'air' : b.submerged || b.afloat ? 'water' : 'land';
+    this.was = seen ? { x: b.pos.x, y: b.pos.y, mode } : null;
+    this.back = false;
+    if (!seen || !was) return this.end();
+    this.seen += dt;
+    const dx = b.pos.x - was.x;
+    const dy = b.pos.y - was.y;
+    const far = Math.hypot(dx, dy);
+    const behavior = b.current ?? 'nothing';
+    const fault = (kind: FaultKind, size = 0): Fault => ({ kind, behavior, at: this.time, seconds: 0, far: size / b.size });
+    // Four times its top speed, and more than a hop.
+    if (far > 4 * b.cruise * dt + b.size * 0.8) this.faults.push(fault('jump', far));
+
+    // Hanging in the wind or hovering, a bird drifts either way: only a real pace counts.
+    this.back = was.mode === mode && -dx * b.pose.facing > (mode === 'air' ? Math.max(0.1 * b.cruise * dt, 0.25 * Math.abs(dy)) : 0.005 * b.size);
+    if (this.back) {
+      this.run ??= fault('backward');
+      this.run.seconds += dt;
+      this.run.far += Math.abs(dx) / b.size;
+    } else this.endRun();
+
+    // Down on the water after a plunge it is still in flight to the engine, but afloat to look at.
+    const up = mode === 'air' && was.mode === 'air' && b.pos.y > Math.max(0, b.world.floorY(b.pos.x)) + 0.3 * b.size;
+    if (up && b.flight.hover < 0.2 && far < 0.02 * b.cruise * dt) (this.still ??= fault('stuck')).seconds += dt;
+    else this.endStill();
+  }
+
+  /** Close what is still going on; call once after the last step. */
+  end(): void {
+    this.endRun();
+    this.endStill();
+  }
+
+  private endRun() {
+    if (this.run && this.run.seconds > TURN && this.run.far > 0.5) this.faults.push(this.run);
+    this.run = null;
+  }
+
+  private endStill() {
+    if (this.still && this.still.seconds > STUCK) this.faults.push(this.still);
+    this.still = null;
+  }
+}

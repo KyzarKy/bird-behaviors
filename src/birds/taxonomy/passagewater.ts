@@ -5,9 +5,12 @@
  * and families that none of those files has: coots, jaegers and pelicans.
  */
 import { Bird, clamp, rand } from '../core/Bird';
-import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
-import { Anatidae, Branta } from './waterfowl';
+import { type FoodKind, SEED_ROWS } from '../core/food';
+import type { BehaviorTable, DiveProfile, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
+import { SHELVE } from '../core/World';
+import { Anatidae, Branta, SPRING_CUE, TIGHT } from './waterfowl';
 import { Alcidae, Charadrius, Scolopacidae } from './shorebirds';
+import { RedTailedHawk } from './raptors';
 import { BaldEagle, Charadriiformes, Laridae, Pelecaniformes } from './waterside';
 
 type Feeding = 'dabble' | 'dive' | 'graze';
@@ -30,11 +33,12 @@ export abstract class Spatula extends Anatidae {
   static override behaviors: BehaviorTable<Spatula> = {
     flyTogether: {
       label: 'Spring up together',
-      cue: 'When startled, the whole flock springs straight up off the water at once, with no run, and climbs away in a tight bunch.',
+      cue: SPRING_CUE('tight bunch'),
     },
   };
 
-  protected override runUp = 2;
+  protected override springUp = 1;
+  protected override airSpread = TIGHT;
 }
 
 export class NorthernShoveler extends Spatula {
@@ -92,15 +96,17 @@ export class NorthernShoveler extends Spatula {
     const water = this.world.habitat.water;
     if (!water) return;
     yield* this.toWater();
-    const cx = clamp(this.pos.x, water.from + 5, 93);
-    yield* this.moveOnGround(cx);
+    yield* this.moveOnGround(clamp(this.pos.x, water.from + 5, 93));
+    // Where it got to: beside a flockmate it stops short of the spot.
+    const cx = this.pos.x;
+    const [lo, hi] = this.world.swimRange()!;
     const p = this.pose;
     yield* this.poseTo({ neck: 0.1, neckExt: 1.1, head: -0.7, pitch: -0.05 }, 0.3);
     for (let t = 0, a = 0; t < 7; ) {
       const dt = yield;
       t += dt;
       a += dt * 3;
-      this.pos.x = cx + 2.5 * Math.sin(a);
+      this.pos.x = clamp(cx + 2.5 * Math.sin(a), Math.min(lo, cx), Math.max(hi, cx));
       p.facing = Math.cos(a) >= 0 ? 1 : -1;
       p.stride = Math.sin(t * 10) * 0.5;
     }
@@ -113,7 +119,7 @@ export class NorthernShoveler extends Spatula {
 // ================================================================== Bay ducks
 
 export abstract class Aythya extends Anatidae {
-  protected override diveDepth = 5.5;
+  static override diving: Partial<DiveProfile> = { depth: 5.5 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Aythya',
@@ -146,7 +152,7 @@ export abstract class Aythya extends Anatidae {
 }
 
 export class GreaterScaup extends Aythya {
-  protected override diveDepth = 7.5;
+  static override diving: Partial<DiveProfile> = { depth: 7.5 };
   static override taxon: Taxon = {
     rank: 'species',
     name: 'Aythya marila',
@@ -231,7 +237,7 @@ export class LesserScaup extends Aythya {
 }
 
 export class RingNeckedDuck extends Aythya {
-  protected override diveDepth = 4;
+  static override diving: Partial<DiveProfile> = { depth: 4 };
   static override taxon: Taxon = {
     rank: 'species',
     name: 'Aythya collaris',
@@ -288,55 +294,206 @@ export class RingNeckedDuck extends Aythya {
 // ================================================================== Stifftails
 
 export abstract class Oxyura extends Anatidae {
-  protected override diveDepth = 3.5;
+  // Two to ten feet of water in the field [DU-D]; here as far out as gives a flock of 15 the bottom it needs.
+  static override diving: Partial<DiveProfile> = { depth: 8.5, strains: 1.6, surfacesClear: true, kicksTogether: true };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Oxyura',
     common: 'Stifftails',
-    note: 'Dumpy diving ducks with stiff, spiky tail feathers that are held cocked at rest. The feet sit far back, so they barely walk and rarely fly.',
+    note: 'Dumpy diving ducks with stiff, spiky tail feathers, often held cocked. The feet sit far back, so they barely walk and rarely fly.',
   };
 
   // Stub-winged: the heaviest takeoff run of any duck here.
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 13, power: 0.3, agility: 0.35, flapRate: 10 };
   static override ecology: Partial<Ecology> = { groundSpeed: 1.5 };
-  static override look: Partial<Look> = { build: 0.9, tailShape: 'fan', tailCock: 0.9, beakLength: 0.8 };
+  static override look: Partial<Look> = { build: 0.9, tailShape: 'pointed', tailCock: 0.5, beakLength: 0.8 };
 
   static override behaviors: BehaviorTable<Oxyura> = {
     forage: {
-      label: 'Sink and dive',
-      cue: 'Slides under without a jump and without much splash, the tail the last thing to go, and works the bottom for midge larvae, seeds and bits of weed. Unlike a scaup, it also dives to escape rather than flying.',
+      eats: 'mud',
+      label: 'Strain the mud',
+      needs: 'water',
+      cue: 'Dives at a slant to the bottom of shallow water, wings shut, kicking with both feet together, and strains mouthfuls of mud through its bill for midge larvae and seeds.',
+    },
+    slipAway: {
+      label: 'Slip away under water',
+      needs: 'water',
+      flock: 'either',
+      // It goes under from danger rather than fly [DAD, AOP], so a flock does this more often than it flies off (weight 2).
+      weight: 3,
+      cue: 'In danger it goes under rather than fly: it dives and swims off, or sinks slowly out of sight without a ripple.',
     },
     bubbleDisplay: {
       label: 'Bubble display',
-      cue: 'The drake cocks the tail up over the back, then pounds his bill against the inflated breast so that bubbles boil up around him. Given from late winter on.',
+      needs: 'water',
+      cue: 'Close beside a hen, the drake cocks his tail over his back, swells his neck and drums his bill on his breast, eight or nine blows in about a second, faster and faster until the water froths, and ends with a low croak. A display of the breeding season.',
     },
   };
 
   protected override feeding: Feeding = 'dive';
-  protected override diveTime = 2;
-  protected override diveSpan = 5;
+  // About 20 s in the field [ODA-D], shortened like every dive.
+  protected override diveTime = 2.6;
   protected override runUp = 10;
 
-  *bubbleDisplay(): Script {
-    if (!this.world.habitat.water) return;
-    yield* this.toWater();
-    this.say(this.ecology.call, 3);
-    for (let i = 0; i < 6; i++) {
-      yield* this.poseTo({ neck: 0.6, neckExt: 0.7, head: 0.3, tailAngle: 1.2 }, 0.12);
-      yield* this.poseTo({ neck: 0.2, head: -1.1 }, 0.07);
-      this.world.burst('splash', this.pos.x + this.pose.facing * this.size * 0.3, 0, 3);
-      yield* this.wait(0.12);
+  /** Each dive starts well short of the mud it ends in, so it goes down at a slant [AOP]. */
+  override *forage(): Script {
+    // It swims to the mud, not flies, unless it is ashore: reluctant to fly [AU-D].
+    if (!this.afloat) yield* this.toWater();
+    for (let i = 0; i < this.diveCount; i++) {
+      const [lo, hi] = this.mealRange() ?? this.world.swimRange()!;
+      // The mud it can reach: out to where the bottom is as deep as it dives.
+      const end = Math.min(hi, this.world.habitat.water!.from + this.diving.depth / SHELVE);
+      const dir = this.pos.x > (lo + end) / 2 ? -1 : 1;
+      if (!this.flock?.on) yield* this.moveOnGround(dir < 0 ? clamp(this.pos.x, lo + 7.4, end + 7) : clamp(this.pos.x, lo - 7, end - 7.4), 2);
+      yield* this.diveUnder(this.diveTime, dir * 7.4);
+      yield* this.lookAround(rand(0.6, 1.2));
     }
-    yield* this.relax(0.3);
+    yield* this.relax();
+  }
+
+  /** A hawk comes over, turns back and comes over again. The first time it dives and swims off, the second time it sinks where it is. In a flock they all do, from the one hawk. */
+  *slipAway(): Script {
+    const start = this.world.time;
+    const first = this.group[0] === this;
+    if (first) {
+      const clock = this.world.time;
+      let aim = this.pos.x + (this.pos.x > 82 ? -8 : 8);
+      const hawk = new RedTailedHawk(this.world, false);
+      this.flyOther(hawk, (t) => {
+        const { x, turn } = hawkAt(t);
+        // Low over the duck, wherever it has come up, each time.
+        if (turn > 0 && turn < 1) aim = this.pos.x;
+        return { x: Math.min(x, 118), y: 12 - 7 * Math.exp(-(((x - aim) / 13) ** 2)) };
+      }, 2, () => {
+        // Rolled edge-on as it turns about.
+        const { turn } = hawkAt(this.world.time - clock);
+        hawk.pose.roll = turn > 0 && turn < 1 ? 1.45 * (1 - Math.abs(2 * turn - 1) ** 3) : 0;
+      });
+    }
+    yield* this.goUnder(start + (first ? 0 : rand(0, 0.4)));
+  }
+
+  private *goUnder(start: number): Script {
+    const until = (t: number) => this.waitUntil(start + t);
+    yield* this.toWater();
+    if (this.pos.x < this.deepEnough + 4) yield* this.moveOnGround(this.inBoxX(this.deepEnough + 5), 2);
+    const rest = this.restingPose();
+    // Diving, it goes along the deep water, whichever way there is more of it.
+    const dx = this.inBoxX(this.pos.x + (this.pos.x > 82 ? -1 : 1) * rand(9, 12)) - this.pos.x;
+    for (const dives of [true, false]) {
+      // When the hawk comes over it, well along on its dive or where it sinks.
+      const over = dives ? (HAWK.from - this.pos.x - 0.8 * dx) / HAWK.speed : HAWK.back + (this.pos.x - HAWK.turnsAt) / HAWK.speed;
+      yield* until(over - 3.8);
+      // Head up, turned to it.
+      this.pose.facing = dives ? 1 : -1;
+      yield* this.poseTo({ neck: rest.neck + 0.3, neckExt: rest.neckExt + 0.3, head: 0.25 }, 0.2);
+      yield* until(over - (dives ? 1.8 : 2.2));
+      yield* this.poseTo({ neck: rest.neck, neckExt: rest.neckExt, head: 0 }, 0.15);
+      const under = dives ? this.diveUnder(3.4, dx) : this.sinkUnder(1.8, 1.6);
+      yield* this.alongside(under, () => (this.pose.murk = clamp((-this.pos.y - 1) / 2, 0, 1)), { after: true });
+      this.pose.murk = 0;
+    }
+    yield* this.relax();
+  }
+
+  /** The drake (this one, or for a hen one that comes to her) displays three times close beside a hen. */
+  *bubbleDisplay(): Script {
+    const range = this.world.swimRange();
+    if (!range) return;
+    yield* this.toWater();
+    const his = this.variant === 'adult';
+    const far = (b: Bird) => Math.abs(b.pos.x - this.pos.x) + (b.variant === 'female' === his ? 0 : 1000);
+    const near = 1.15 * this.size;
+    if (this.flock) {
+      const mate = this.flock.birds.filter((b) => b !== this && b.current === null && b.afloat).sort((a, b) => far(a) - far(b))[0] as this | undefined;
+      if (!mate) return yield* this.lookAround(1);
+      this.enlist(mate, his ? mate.watch(this) : mate.drumTo(this.pos.x));
+      return yield* his ? this.drumTo(mate.pos.x) : this.watch(mate);
+    }
+    // Alone, the other swims in from the edge of the scene, and off again when it is over.
+    const hers = his ? clamp(this.pos.x + near, 88, range[1]) : Math.min(this.pos.x, range[1] - near);
+    const [mate] = this.joinedBy(1, (b) => (his ? b.swimAcross(hers, 0, 3.6) : b.drumTo(hers, 3.6)), { variants: [his ? 'female' : 'adult'], swim: true });
+    if (his) yield* this.drumTo(hers, 2.4, () => Math.abs(mate.pos.x - hers) < 0.1);
+    else {
+      yield* this.moveOnGround(hers);
+      yield* this.watch(mate);
+    }
+    yield* this.partyLeaves(undefined, { swim: true });
+  }
+
+  /** Keeps her place until `drake` is done. */
+  private *watch(drake: this): Script {
+    const { current } = this;
+    while (drake.current === current) yield;
+    yield* this.relax();
+  }
+
+  /** Swims up to a hen at x `hen` (waiting until she is `here`), about 20 cm (half a body length) of water between them [CB], and displays to her. */
+  private *drumTo(hen: number, speed = 2.4, here = () => true): Script {
+    const [lo, hi] = this.world.swimRange()!;
+    const near = 1.15 * this.size;
+    let side = this.pos.x < hen ? -1 : 1;
+    if (hen + side * near < lo || hen + side * near > hi) side = -side;
+    yield* this.swimAcross(hen + side * near, 0, speed);
+    this.pose.facing = -side as 1 | -1;
+    while (!here()) yield;
+    for (let i = 0; i < 3; i++) {
+      yield* this.wait(0.6);
+      yield* this.drum(Math.random() < 0.4 ? 8 : 9);
+      yield* this.wait(0.5);
+    }
+    yield* this.relax();
+  }
+
+  /**
+   * Tail over the back, neck swollen, then `blows` of the bill on the breast at a quickening pace and a croak, all in
+   * about a second. The first blows only slosh the water; the later ones froth it at the breast [CB].
+   */
+  private *drum(blows: number): Script {
+    const p = this.pose;
+    const UP = { neck: 1.35, neckExt: 1.35, head: -0.95 };
+    const DOWN = { neck: 1.0, neckExt: 1.05, head: -2 };
+    yield* this.poseTo({ ...UP, tailAngle: 1.85, tailFan: 0.3, hunch: 0.5, throat: 1 }, 0.4);
+    for (let i = 0, t = 0; i < blows; i++) {
+      const gap = 0.13 - (0.07 * i) / (blows - 1);
+      for (; t < gap; t += yield) {
+        const k = (1 - Math.cos((2 * Math.PI * t) / gap)) / 2;
+        for (const key of ['neck', 'neckExt', 'head'] as const) p[key] = UP[key] + (DOWN[key] - UP[key]) * k;
+        // Each blow sends a wave through the breast.
+        p.throat = 1 - 0.3 * k;
+      }
+      t -= gap;
+      const breast = this.pos.x + p.facing * this.size * 0.3;
+      if (i < 3) this.world.emit('splash', breast + p.facing * rand(0.2, 0.6), 0.05, { vx: p.facing * 2, vy: 1.5, gravity: 25, life: 0.3, r: 0.15 });
+      else for (let n = 0; n < i; n++) this.world.emit('splash', breast + p.facing * rand(-0.7, 1.3), rand(-0.1, 0.25), { vx: p.facing * rand(0, 1), vy: 0, gravity: 0, life: rand(0.6, 1.3), r: rand(0.14, 0.3) });
+    }
+    // Head forward with the croak as the neck goes down, the tail farther over still.
+    this.say('a low croak', 0.9);
+    yield* this.poseTo({ neck: 0.5, neckExt: 1.3, head: 0, beakOpen: 0.25, tailAngle: 2.15 }, 0.1);
+    yield* this.wait(0.08);
+    yield* this.poseTo({ throat: 0, beakOpen: 0 }, 0.12);
+    yield* this.relax(0.4);
   }
 }
+
+/**
+ * The hawk's two passes (slipAway): in off the water from past the edge of the scene, over the ducks, about over the shore
+ * at `turnsAt` in `turn` seconds, and back over them; `back` is when it has turned. `from` leaves the ducks time to swim out.
+ */
+const HAWK = { from: 142, speed: 11, turnsAt: 45, turn: 1.6, back: (142 - 45) / 11 + 1.6 };
+const hawkAt = (t: number) => {
+  const { from, speed, turnsAt, turn, back } = HAWK;
+  const u = t - (back - turn);
+  return { x: u < 0 ? from - speed * t : u < turn ? turnsAt - speed * u + (speed * u * u) / turn : turnsAt + speed * (t - back), turn: clamp(u / turn, 0, 1) };
+};
+
 
 export class RuddyDuck extends Oxyura {
   static override taxon: Taxon = {
     rank: 'species',
     name: 'Oxyura jamaicensis',
     common: 'Ruddy Duck',
-    note: 'In winter plumage: gray-brown with a dark cap, a white cheek crossed by a faint line, and a gray-blue bill. The tail is cocked up at rest. Small groups on the bay and coastal ponds, November to March. Winter flocks often sleep through the day in tight rafts.',
+    note: 'In winter plumage: gray-brown with a dark cap, and a gray bill. The drake’s cheek is plain white; a dark line crosses the hen’s. The tail is often cocked up. Small groups on the bay and coastal ponds, November to March. Winter flocks often sleep through the day in tight rafts.',
   };
 
   static override ecology: Partial<Ecology> = {
@@ -349,21 +506,21 @@ export class RuddyDuck extends Oxyura {
     length: 0.38,
     neckLength: 0.15,
     headSize: 0.7,
-    tailLength: 0.35,
+    tailLength: 0.55,
     body: '#7a6e62',
     belly: '#d8d2c8',
     head: '#6a5e52',
     cap: '#2e2824',
-    throat: '#f2f0ea',
+    cheekPatch: '#f4f2ec',
     wing: '#5a5048',
     tail: '#2a2420',
-    beak: '#6a7e90',
+    beak: '#6e747a',
     legs: '#7a8088',
     eye: '#1a1a1a',
   };
   static override variants: Variants = {
     // The hen: like the drake but with a dark line across the pale cheek.
-    female: { cap: '#4a3e34', throat: '#c8c0b0', eyeLine: '#5a4e44' },
+    female: { cap: '#3a3028', cheekPatch: '#d6cfc0', cheekLine: '#3e342c' },
   };
 }
 
@@ -460,6 +617,7 @@ export abstract class Anser extends Anatidae {
   }
 
   *flyover(): Script {
+    if (this.flock?.away) return yield* this.travelInFormation(['off', 'pass'], this.altitude, 0.3);
     const dir = this.inward;
     this.say(this.ecology.call, 4);
     yield* this.flyTo({ x: this.mid, y: this.altitude }, { land: false });
@@ -528,7 +686,66 @@ export class GreaterWhiteFrontedGoose extends Anser {
     presence: [0, 0, 1, 2, 1, 0, 0, 0, 1, 2, 1, 0],
   };
 
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 14, flapRate: 4.5 };
+  // Cruising 17.8 m/s on average [PEN].
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 18, flapRate: 4.5 };
+
+  // Cues and their sources: research/birds/anatidae.md.
+  static override behaviors: BehaviorTable<GreaterWhiteFrontedGoose> = {
+    forage: {
+      eats: ['grass', 'fallenSeed', 'eelgrass'],
+      label: 'Feed',
+      cue: 'Walks over short grass with its head down, cropping new growth and picking up fallen seed. In shallow water it upends for weed like a dabbling duck, tail up and head straight down.',
+    },
+    flyover: {
+      label: 'Fly over, calling',
+      cue: 'A wavering line or a V crosses overhead, gabbling and laughing the whole way in high-pitched voices, and keeps going.',
+      flock: true,
+      leaves: 'gone',
+    },
+    feedWithLookouts: {
+      eats: 'grass',
+      label: 'Graze with lookouts',
+      cue: 'The flock grazes together, and at any moment some birds have stopped to look, neck stretched up, before they go back to feeding while others look up.',
+      feeding: true,
+      flock: true,
+    },
+    flyInFormation: {
+      label: 'Take off in a V, calling',
+      cue: 'The flock lifts off, climbs into wavering lines and Vs, and calls back and forth on the way.',
+      flock: true,
+      weight: 2,
+      leaves: true,
+    },
+  };
+
+  /** Ashore and on the water, starting where it is; a flock only where its room has the food. */
+  override *forage(): Script {
+    const afloat = this.afloat;
+    const wet = this.canReach('eelgrass');
+    if (wet && afloat) yield* this.upendFor('eelgrass');
+    if (this.canReach('grass')) {
+      this.feedOn('grass');
+      yield* this.travelTo(this.foodSpot(4));
+      yield* this.crop(this.grazeBites);
+    }
+    if (this.canReach('fallenSeed')) {
+      this.feedOn('fallenSeed');
+      // The middle row: at its feet, clear of the grass.
+      yield* this.crop(3, { row: SEED_ROWS[1] });
+    }
+    yield* this.relax(0.3);
+    if (wet && !afloat) yield* this.upendFor('eelgrass');
+  }
+
+  /** Tail up and head straight down. */
+  protected override get tipAngle(): number {
+    return 1.4;
+  }
+
+  private *upendFor(plants: FoodKind): Script {
+    this.feedOn(plants);
+    yield* this.tipUp(2, true);
+  }
 
   static override look: Partial<Look> = {
     length: 0.72,
@@ -559,7 +776,7 @@ export abstract class Gruiformes extends Bird {
 }
 
 export abstract class Rallidae extends Gruiformes {
-  protected override diveDepth = 2.5;
+  static override diving: Partial<DiveProfile> = { depth: 2.5 };
   // Tipping up it goes all the way, stern high, as a dabbler does [AU, NPS].
   protected override reach = 1.4;
   static override taxon: Taxon = {
@@ -1313,7 +1530,7 @@ export class ParasiticJaeger extends Stercorarius {
 // ================================================================== Murrelets
 
 export abstract class Synthliboramphus extends Alcidae {
-  protected override diveDepth = 7.5;
+  static override diving: Partial<DiveProfile> = { depth: 7.5 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Synthliboramphus',
@@ -1375,7 +1592,7 @@ export abstract class Synthliboramphus extends Alcidae {
     for (const [k, at] of [8, 15, 22].entries()) {
       if (k === skip) continue;
       const when = start + at + (k === 1 ? rand(0, 0.3) : rand(-2.5, 2.5));
-      yield* this.wait(Math.max(0, when - this.world.time));
+      yield* this.waitUntil(when);
       yield* this.diveUnder(this.diveTime, this.surfaceBeside(), this.diveLeap);
       yield* this.moveOnGround(home, 1, true);
     }

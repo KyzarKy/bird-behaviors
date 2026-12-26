@@ -3,7 +3,8 @@
 // The regex is matched against "Common name scene key", e.g. "Pewee" or "Creeper yard|Kingfisher beach hoverHunt".
 // Each sheet starts with a map of the whole scene: the bird's path (blue), the food's site (dashed orange box), every take (red X),
 // and where the hunted animal was drawn (green dots). The path turns magenta where the bird moves backward, against the way it
-// faces, on foot, on the water or under it.
+// faces, on foot, on the water or under it, or in the air for longer than a turn. The map's caption names what else no bird does (a
+// jump from one place to another, a stop in midair: src/birds/core/motion.ts), and meta.json lists it as `odd`.
 // --peek starts each behavior with the food showing in a peek (green ring on the map), to check that the bird goes for that one
 // and the animal doesn't jump somewhere else before it is taken.
 // After the map come up to 29 frames following the bird, always including the frame at each take. Each frame has the same overlays.
@@ -13,6 +14,8 @@
 // framed on the whole flock (with --close, on the first bird); the trace has every bird.
 // --seed=N picks the run (default 1): the same seed gives the same run, so a burst can be aimed from an earlier sheet.
 // Close-up, burst and seed runs get their own file names (-close, -burst, -s<N>) and don't overwrite the plain sheet.
+// --flock has a whole flock do a behavior that one bird or a flock can do (`flock: 'either'`); one bird does it otherwise.
+// --female shows the species' female plumage, where it has one (-female in the file name).
 // --close zooms in on the bird, about a third of the frame across, to judge its stance or pose.
 // --burst=t0:t1 fills the sheet with frames 0.1 s apart from t0 to t1 seconds, for rhythm (probing, drumming, wingbeats);
 // it implies --all.
@@ -27,10 +30,12 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
 
 const args = process.argv.slice(2);
-const bad = args.find((a) => a.startsWith('--') && !/^--(peek|all|close|seed=\d+|burst=[\d.]+:[\d.]+)$/.test(a));
-if (bad) throw new Error(`unknown option ${bad}: use --peek, --all, --close, --seed=N, --burst=t0:t1`);
+const bad = args.find((a) => a.startsWith('--') && !/^--(peek|all|close|female|flock|seed=\d+|burst=[\d.]+:[\d.]+)$/.test(a));
+if (bad) throw new Error(`unknown option ${bad}: use --peek, --all, --close, --female, --flock, --seed=N, --burst=t0:t1`);
 const withPeek = args.includes('--peek');
 const close = args.includes('--close');
+const female = args.includes('--female');
+const together = args.includes('--flock');
 const seed = Number(args.find((a) => a.startsWith('--seed='))?.slice(7) ?? 1);
 const burst = args.find((a) => a.startsWith('--burst='))?.slice(8).split(':').map(Number) ?? null;
 const all = args.includes('--all') || !!burst;
@@ -59,15 +64,16 @@ const meta = [];
 try {
 for (const [name, scene, key] of todo) {
   const res = await page.evaluate(
-    async ([name, scene, key, withPeek, burst, close, seed]) => {
+    async ([name, scene, key, withPeek, burst, close, seed, female, together]) => {
       const { SPECIES } = await import('/src/birds/taxonomy/index.ts');
       const { behaviorsOf } = await import('/src/birds/core/reflect.ts');
       const { HABITATS, World, STAGE, peekSpot } = await import('/src/birds/core/World.ts');
       const { foodsIn, FOODS } = await import('/src/birds/core/food.ts');
-      const { drawBird } = await import('/src/render/drawBird.ts');
+      const { drawBirds } = await import('/src/render/drawBird.ts');
       const { Flock } = await import('/src/birds/core/Flock.ts');
       const { seededRandom } = await import('/src/birds/core/seed.ts');
       const { runTraced } = await import('/src/birds/core/trace.ts');
+      const { MotionWatch } = await import('/src/birds/core/motion.ts');
       const { drawFoodBack, drawFoodFront } = await import('/src/render/drawFood.ts');
       const { drawBackdrop, drawForeground } = await import('/src/render/drawWorld.ts');
       // The same run every time for the same seed, so a burst window picked from one sheet catches the same moment in the
@@ -78,9 +84,9 @@ for (const [name, scene, key] of todo) {
       const spec = behaviorsOf(cls).find((b) => b.key === key).spec;
       const kinds = foodsIn(spec, scene);
       const kind = kinds[0] ?? null;
-      const bird = new cls(new World(HABITATS[scene]));
+      const bird = new cls(new World(HABITATS[scene]), true, female ? 'female' : 'adult');
       if (bird.missing(key)) return (Math.random = realRandom), null;
-      const flock = spec.flock ? new Flock(bird) : null;
+      const flock = spec.flock === true || (spec.flock && together) ? new Flock(bird) : null;
       if (flock) flock.grow();
       const birds = flock ? flock.birds : [bird];
       // --close zooms in until the bird is about a third of the frame across, to judge a stance or a pose.
@@ -95,7 +101,7 @@ for (const [name, scene, key] of todo) {
       let peekAt = null;
       let t = 0;
       const eat = bird.world.eat.bind(bird.world);
-      bird.world.eat = (k, at) => (takes.push([+t.toFixed(2), +at.x.toFixed(1), +at.y.toFixed(1)]), eat(k, at));
+      bird.world.eat = (k, at, by) => (takes.push([+t.toFixed(2), +at.x.toFixed(1), +(at.y - (by?.depth ?? 0)).toFixed(1)]), eat(k, at, by)); // where it is drawn: a bird nearer the viewer is lower
 
       // The food's site, the path so far and the takes so far, in world units (`px` is one screen pixel).
       const overlay = (ctx, px, upTo) => {
@@ -137,10 +143,7 @@ for (const [name, scene, key] of todo) {
       const scene_ = (ctx) => {
         drawBackdrop(ctx, bird.world);
         drawFoodBack(ctx, bird.world);
-        for (const b of birds) {
-          drawBird(ctx, b);
-          for (const o of b.party) drawBird(ctx, o);
-        }
+        drawBirds(ctx, birds);
         drawFoodFront(ctx, bird.world);
         drawForeground(ctx, bird.world);
       };
@@ -181,12 +184,16 @@ for (const [name, scene, key] of todo) {
         // the words up a while after, and a flock's would pile up, so the birds calling at that moment can't be told.
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.font = '600 9px sans-serif';
-        for (const b of birds) {
-          if (!b.pose.speech || b.pose.beakOpen < 0.2) continue;
+        for (const b of birds.flatMap((o) => [o, ...o.party])) {
+          // A call shows while the bill is open, or the crop swollen (a pigeon coos with its bill shut); a sound that is not its voice (a nighthawk's wing boom) for as long as it lasts.
+          const voice = [b.ecology.call, b.ecology.song].includes(b.pose.speech) || b.pose.speech?.startsWith('\u266a');
+          if (!b.pose.speech || (voice && b.pose.beakOpen < 0.2 && !(b.look.crop && b.pose.throat >= 0.5))) continue;
           const sung = b.pose.speech.startsWith('\u266a') || b.pose.speech === b.ecology.song;
-          const word = sung ? '\u266a' : b.pose.speech.split(/[ ,(!]/)[0];
+          const word = sung ? (b.pose.speech.match(/^\u266a+/)?.[0] ?? '\u266a') : b.pose.speech.replace(/^an? /, '').split(/[ ,(!]/)[0];
           const bw = ctx.measureText(word).width + 6;
-          const sx = W / 2 + (b.pos.x - cx) * k - bw / 2, sy = H / 2 - (b.pos.y + b.size * 0.9 - cy) * k - 12;
+          const mid = W / 2 + (b.pos.x - cx) * k;
+          // Kept whole at the edge of the frame while the bird is in it.
+          const sx = mid > 0 && mid < W ? Math.max(2, Math.min(W - bw - 2, mid - bw / 2)) : mid - bw / 2, sy = H / 2 - (b.pos.y + b.size * 0.9 - cy) * k - 12;
           ctx.fillStyle = 'rgba(255,255,255,0.9)';
           ctx.strokeStyle = 'rgba(0,0,0,0.4)';
           ctx.lineWidth = 1;
@@ -204,7 +211,7 @@ for (const [name, scene, key] of todo) {
 
       bird.update(1 / 60);
       if (withPeek && FOODS[kind]?.hidden) {
-        bird.world.stock([kind]);
+        bird.world.stock(bird.diet());
         const f = bird.world.food.find((f) => f.kind === kind);
         const u = f?.units[Math.floor(Math.random() * f.units.length)];
         if (f) {
@@ -214,14 +221,16 @@ for (const [name, scene, key] of todo) {
       }
       let peek = peekAt ? 'pending' : undefined;
       let backward = 0;
+      const watch = new MotionWatch(bird);
       let taken = 0;
       let x0 = bird.pos.x, before = 0;
       const { traces } = runTraced(bird, key, {
         flock,
         onStep: (now, frame) => {
           t = now;
+          if (frame > 0) watch.step(1 / 60);
           if (frame === 0) return void (burst || snap());
-          // Backward: against the way it faces, while walking, swimming or diving (not in the air, where it can hover and drift).
+          // Backward: against the way it faces, while walking, swimming or diving. In the air a turn does it for a moment: see below.
           const back = !bird.airborne && (bird.pos.x - x0) * bird.pose.facing < -0.01;
           if (back) backward += 1 / 60;
           x0 = bird.pos.x;
@@ -241,6 +250,13 @@ for (const [name, scene, key] of todo) {
         },
       });
       if (!burst) snap();
+      watch.end();
+      for (const f of watch.faults.filter((f) => f.kind === 'backward')) {
+        const during = path.filter((p) => p.t >= f.at - 1 / 60 && p.t <= f.at + f.seconds && !p.back);
+        for (const p of during) p.back = true;
+        backward += during.length / 60;
+      }
+      const odd = watch.faults.filter((f) => f.kind !== 'backward').map((f) => `${f.kind} at ${f.at.toFixed(1)}s`);
 
       // The whole scene, with the full path and every take.
       const map = document.createElement('canvas');
@@ -253,12 +269,13 @@ for (const [name, scene, key] of todo) {
       mctx.setTransform(mk, 0, 0, -mk, (W - STAGE.width * mk) / 2, H / 2 + ((STAGE.bottom + STAGE.top) / 2) * mk);
       scene_(mctx);
       overlay(mctx, 1 / mk, Infinity);
-      caption(mctx, `map: ${takes.length} take(s)${backward > 0.1 ? `, BACKWARD ${backward.toFixed(1)}s` : ''}${peek ? `, peek ${peek}` : ''}`);
+      caption(mctx, `map: ${takes.length} take(s)${backward > 0.1 ? `, BACKWARD ${backward.toFixed(1)}s` : ''}${odd.length ? `, ${odd.join(', ').toUpperCase()}` : ''}${peek ? `, peek ${peek}` : ''}`);
 
-      // 29 frames at most: take frames (up to 20, so a long run still shows its end), then evenly spaced fill.
+      // 29 frames at most: take frames (up to 14), then evenly spaced fill.
       const takeFrames = frames.filter((f) => f.take);
-      const keep = new Set(takeFrames.filter((_, i) => i % Math.ceil(takeFrames.length / 20) === 0));
-      for (let i = 0; keep.size < Math.min(29, frames.length) && i < 29; i++) keep.add(frames[Math.round((i * (frames.length - 1)) / 28)]);
+      const keep = new Set(takeFrames.filter((_, i) => i % Math.ceil(takeFrames.length / 14) === 0));
+      const fill = 29 - keep.size;
+      for (let i = 0; i < fill; i++) keep.add(frames[Math.round((i * (frames.length - 1)) / (fill - 1))]);
       const pick = [{ c: map }, ...frames.filter((f) => keep.has(f)).slice(0, 29)];
       const cols = 6, gridRows = Math.ceil(pick.length / cols);
       const sheet = document.createElement('canvas');
@@ -282,15 +299,15 @@ for (const [name, scene, key] of todo) {
       lines.forEach((l, i) => s.fillText(l, 6, 34 + 14 * i));
       pick.forEach(({ c }, i) => s.drawImage(c, (i % cols) * W, top + Math.floor(i / cols) * H));
       Math.random = realRandom;
-      return { url: sheet.toDataURL('image/png'), trace: { size: +bird.size.toFixed(2), length: bird.look.length, ...traces[0], birds: flock ? traces : undefined }, takes, secs: +t.toFixed(1), label: spec.label, kind, cue: spec.cue, backward: +backward.toFixed(1), peek };
+      return { url: sheet.toDataURL('image/png'), trace: { size: +bird.size.toFixed(2), length: bird.look.length, ...traces[0], birds: flock ? traces : undefined }, takes, secs: +t.toFixed(1), label: spec.label, kind, cue: spec.cue, odd, backward: +backward.toFixed(1), peek };
     },
-    [name, scene, key, withPeek, burst, close, seed],
+    [name, scene, key, withPeek, burst, close, seed, female, together],
   );
   if (!res) continue;
-  const file = `${name.replace(/[^A-Za-z]+/g, '')}-${scene}-${key}${close ? '-close' : ''}${burst ? '-burst' : ''}${seed !== 1 ? `-s${seed}` : ''}.png`;
+  const file = `${name.replace(/[^A-Za-z]+/g, '')}-${scene}-${key}${female ? '-female' : ''}${close ? '-close' : ''}${burst ? '-burst' : ''}${seed !== 1 ? `-s${seed}` : ''}.png`;
   writeFileSync(`${out}/${file}`, Buffer.from(res.url.split(',')[1], 'base64'));
   writeFileSync(`${out}/${file.replace(/png$/, 'trace.json')}`, JSON.stringify(res.trace));
-  meta.push({ file, name, scene, key, label: res.label, kind: res.kind, cue: res.cue, secs: res.secs, takes: res.takes, backward: res.backward, peek: res.peek });
+  meta.push({ file, name, scene, key, label: res.label, kind: res.kind, cue: res.cue, secs: res.secs, takes: res.takes, backward: res.backward, odd: res.odd, peek: res.peek });
   process.stdout.write('.');
 }
 // Merged with earlier runs into the same folder: a sheet's entry is replaced, the others kept.

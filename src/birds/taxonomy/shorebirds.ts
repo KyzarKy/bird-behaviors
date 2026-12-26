@@ -4,7 +4,8 @@
  * Larus are defined in waterside.ts and extended here.
  */
 import { clamp, rand, type Bird } from '../core/Bird';
-import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
+import { WAVE } from '../core/World';
+import type { BehaviorTable, DiveProfile, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
 import { Charadriiformes, Laridae, Larus } from './waterside';
 
 /** x where the water begins, or the end of the sand on a beach with no water. */
@@ -38,23 +39,84 @@ export abstract class Charadriidae extends Charadriiformes {
   };
 
   /** Metres-ish of stage between stops; the genus sets how far it runs each time. */
-  protected runLength = 4;
+  protected runLength = 14;
   protected runCount = 4;
 
   override forage(): Script {
     return this.runStopPeck();
   }
 
+  /** Bobs at each stop: the head hitched up and brought down, the body tipping with it. */
+  protected bobs = false;
+  /** On one stop of a run, trembles a foot on the ground to stir up what is hidden there. */
+  protected footStirs = false;
+
+  /**
+   * Runs, stops dead, looks, and stabs once at what it saw. A run is about a body length or more: with its food nearer
+   * than that, it first runs out along the patch, stops there to look, and runs again (they "run, pause, eat, run, and
+   * pause repeatedly", research/birds/charadriidae.md).
+   */
   *runStopPeck(): Script {
     yield* this.toGround();
-    const rest = this.restingPose();
+    const far = (x: number) => Math.abs(x - this.pos.x);
+    const least = this.size * 0.9;
     for (let i = 0; i < this.runCount; i++) {
-      yield* this.moveOnGround(this.foodSpot(this.runLength).x, 1.3);
-      yield* this.poseTo({ pitch: rest.pitch + 0.35, neck: rest.neck + 0.15, head: -0.35 }, 0.08);
-      yield* this.wait(rand(0.4, 0.9));
+      // A place a run away, if there is one. Drawn once: each draw may settle on an animal it saw, so of several the
+      // bird could run to one and have its eye on another.
+      const spot = () => this.foodSpot(this.runLength, least).x;
+      let x = spot();
+      const m = this.mealRange(true);
+      if (m && far(x) < least) {
+        const [lo, hi] = this.world.habitat.land;
+        const out = [Math.max(lo, m[0] - 4), Math.min(hi, m[1] + 4)].map((q) => clamp(q, this.pos.x - this.runLength, this.pos.x + this.runLength));
+        const away = this.inBoxX(far(out[0]) > far(out[1]) ? out[0] : out[1]);
+        if (far(away) > this.size) {
+          yield* this.dash(away);
+          yield* this.stopAndLook();
+          x = spot();
+        }
+      }
+      yield* this.dash(x);
+      // Where the bill will come down, unless it already has its eye on one.
+      const at = { x: this.pos.x + this.pose.facing * this.groundReach, y: this.restY(this.pos.x) };
+      yield* this.stopAndLook(this.footStirs && i === 1, () => void (this.takeLead() ?? this.reveal(at)));
       yield* this.peck(1, 1.1);
+      this.nextFood();
     }
     yield* this.relax();
+  }
+
+  /** A quick run, tilted forward. */
+  private *dash(x: number): Script {
+    yield* this.poseTo({ ...this.restingPose(), pitch: this.restingPose().pitch - 0.25 }, 0.08);
+    yield* this.moveOnGround(x, 1.8);
+  }
+
+  /** Stopped dead and drawn upright, looking; `seen` when it spots something. */
+  private *stopAndLook(stir = false, seen?: () => void): Script {
+    const rest = this.restingPose();
+    const p = this.pose;
+    const tall = { pitch: rest.pitch + 0.35, neck: rest.neck + 0.15, neckExt: 1, head: this.bobs ? 0 : -0.35 };
+    yield* this.poseTo(tall, 0.08);
+    yield* this.wait(rand(0.3, 0.6));
+    for (let k = 0; this.bobs && k < 2; k++) {
+      yield* this.poseTo({ pitch: rest.pitch + 0.5, neck: rest.neck + 0.4, neckExt: 2.2 }, 0.1);
+      yield* this.poseTo({ pitch: rest.pitch + 0.05, neck: rest.neck - 0.4, neckExt: 0.8 }, 0.1);
+      yield* this.poseTo(tall, 0.1);
+    }
+    if (stir) {
+      yield* this.poseTo({ pitch: rest.pitch - 0.1, neck: 0.5, head: -0.6 }, 0.15);
+      for (let t = 0; t < 1.3; ) {
+        t += yield;
+        // Reached out in front of the other and quivering, up off the ground and down on it.
+        p.kickNear = -0.75 + 0.1 * Math.sin(t * 50);
+        p.legUp = 0.14 + 0.14 * Math.sin(t * 50);
+      }
+      p.kickNear = p.legUp = 0;
+    }
+    seen?.();
+    // The prey is in view a moment before the stab.
+    yield* this.wait(rand(0.5, 0.7));
   }
 }
 
@@ -69,36 +131,68 @@ export abstract class Charadrius extends Charadriidae {
   static override behaviors: BehaviorTable<Charadrius> = {
     brokenWing: {
       label: 'Broken-wing display',
-      cue: 'Crouches, spreads the rusty tail, drags one wing and flutters it, calling, always moving away from the nest. When the intruder has followed far enough the bird flies off, healthy.',
+      cue: 'Crouches with its tail toward the intruder, spreads its tail down against the ground, beats one wing on the ground and waves the other over its back, calling. It runs a few feet, crouches and does it again, always moving away from the nest. When the intruder has followed far enough the bird flies off, healthy.',
     },
   };
 
-  // Short runs: it hunts small patches of gravel and stays near cover.
-  protected override runLength = 3;
-  protected override runCount = 5;
+  // Short runs, a few steps each.
+  protected override runLength = 12;
 
+  /**
+   * From its nest: up off the eggs, and three times a short run and then the act, facing away: down on its shanks, tail
+   * spread against the ground, the near wing reached out and beating on the ground and the far one waved over the back (Deane 1944).
+   * Then up and away on two good wings.
+   */
   *brokenWing(): Script {
-    yield* this.toGround();
-    const p = this.pose;
     const away = this.inward;
+    // Open ground on this side of any brush, with room for the three runs ahead of the nest.
+    const { land } = this.world.habitat;
+    let [lo, hi] = this.clearOfBrush(this.box?.x ?? land, 0.6);
+    [lo, hi] = [Math.max(lo, land[0]), Math.min(hi, land[1])];
+    const run = Math.min(this.size * 2, (hi - lo - 4) / 3);
+    const nest = away > 0 ? clamp(this.pos.x, lo + 2, hi - 3 * run - 2) : clamp(this.pos.x, lo + 3 * run + 2, hi - 2);
+    this.world.layEggs(nest, this);
+    yield* this.travelTo({ x: nest, y: 0 });
+    yield* this.moveOnGround(nest, 1, true);
+    const p = this.pose;
+    const rest = this.restingPose();
     p.facing = away;
-    this.say(this.ecology.call, 4);
-    p.wings = 'open';
-    yield* this.poseTo({ tailFan: 1, tailAngle: -0.2, crouch: 0.35, pitch: 0.05 }, 0.2);
+    yield* this.poseTo({ crouch: 1, pitch: 0.05 }, 0.3);
+    yield* this.wait(0.8);
     for (let i = 0; i < 3; i++) {
-      const x0 = this.pos.x;
-      const x1 = this.inBoxX(this.world.clampLand(x0 + away * 5));
-      yield* this.tween(1.1, (t) => {
-        this.pos.x = x0 + (x1 - x0) * t;
-        p.flap = -0.9 + 0.25 * Math.sin(t * 40);
-        p.stride = Math.sin(t * 30);
-      });
-      yield* this.wait(0.3);
+      // A few feet at a run, the wings hanging loose and the tail still spread after the first.
+      yield* this.poseTo({ crouch: 0.15, pitch: rest.pitch - 0.2, flap: -0.3, wingTilt: 0, sweep: 0, tailAngle: -0.1 }, 0.12);
+      yield* this.moveOnGround(this.pos.x + away * run, 1.6, true);
+      p.facing = away;
+      this.say(this.ecology.call, 1.6);
+      p.wings = 'open';
+      yield* this.poseTo({ tailFan: 1, tailAngle: -0.2, crouch: 0.75, pitch: 0.12, flap: 0.25, wingTilt: 0.5, sweep: 0.9 }, 0.15);
+      let down = false;
+      for (let t = 0; t < 1.6; ) {
+        t += yield;
+        const near = -0.5 + 0.35 * Math.sin(t * 32);
+        const far = 1 + 0.35 * Math.sin(t * 17);
+        p.flap = (near + far) / 2;
+        p.wingTilt = (far - near) / 2;
+        p.beakOpen = Math.max(0, Math.sin(t * 14));
+        // Each time it strikes, a little dust.
+        const tip = this.wingTip();
+        if (!down && tip.y <= 0) this.world.burst('dust', tip.x, 0, 2);
+        down = tip.y <= 0;
+      }
+      p.beakOpen = 0;
     }
-    p.stride = 0;
-    p.flap = 0;
+    p.sweep = 0;
     p.wings = 'folded';
-    yield* this.flyOver(this.groundSpot(this.pos.x + away * 15, 3));
+    yield* this.relax(0.15);
+    // Nothing wrong with it: up and off, out ahead and down at the far end of the land, a long way from the nest.
+    const x = this.pos.x;
+    const end = this.within(away > 0 ? land[1] - 3 : land[0] + 3, 4);
+    // Already near that end, it goes farther out first and comes back round to it.
+    const out = Math.abs(end - x) > 25 ? 14 : 26;
+    this.say(this.ecology.call, 2);
+    yield* this.flyTo({ x: this.within(x + away * out, 4), y: 13 }, { land: false, speed: 1.2 });
+    yield* this.flyOver({ x: end, y: 0 });
     yield* this.relax();
   }
 }
@@ -108,10 +202,30 @@ export class Killdeer extends Charadrius {
     rank: 'species',
     name: 'Charadrius vociferus',
     common: 'Killdeer',
-    note: 'Two black breast bands, an orange-red eyering and a rusty rump that flashes in flight. Nests on gravel above the beach at Gardiner and on the Miller Peninsula, and is loud about it.',
+    note: 'Two black breast bands, an orange-red eyering and a rusty rump that flashes in flight. Nests on gravel above the beach at Gardiner and on the Miller Peninsula, and is loud about it. Outside the nesting season it gathers in flocks of 10 to 100 or more.',
   };
 
   static override flight: Partial<FlightProfile> = { flapRate: 5.5 };
+
+  static override behaviors: BehaviorTable<Killdeer> = {
+    forage: {
+      eats: { yard: ['fieldBugs', 'worms'], beach: 'sandCritters' },
+      label: 'Run, stop, peck',
+      cue: 'Tilts forward and runs a few quick steps, stops dead with the head up and bobs, then stabs once at an insect or a worm in the grass, or a small crab on the sand. Sometimes it trembles one foot on the ground first, to stir up prey.',
+    },
+    roostTogether: {
+      label: 'Sleep in a flock',
+      cue: 'The flock rests close together on open ground, most of the birds crouched down asleep and some asleep standing on one foot. The sleepers open their eyes from time to time to look around, and one or two birds stay awake and watch.',
+      flock: true,
+    },
+  };
+
+  protected override bobs = true;
+  protected override footStirs = true;
+
+  override *roostTogether(): Script {
+    yield* super.roostTogether({ spacing: 0.8, sleep: true });
+  }
 
   static override ecology: Partial<Ecology> = {
     // Flocks of 10 to 100 or more outside the breeding season (Hinterland Who's Who).
@@ -130,8 +244,10 @@ export class Killdeer extends Charadrius {
     head: '#9c8468',
     throat: '#f6f4ee',
     band: '#25211e',
+    band2: '#25211e',
     wing: '#8a7456',
     wingBar: '#f6f4ee',
+    wingStripe: '#f6f4ee',
     tail: '#c8742e',
     beak: '#2a2a2a',
     legs: '#d8b8a0',
@@ -149,7 +265,7 @@ export abstract class Pluvialis extends Charadriidae {
   };
 
   // Long runs and long stands: it scans a wide patch of flat from a distance.
-  protected override runLength = 8;
+  protected override runLength = 18;
   protected override runCount = 3;
 }
 
@@ -476,6 +592,11 @@ export abstract class Scolopacidae extends Charadriiformes {
   /** Quick bill thrusts per probe. A picker uses one or two, a prober many. */
   protected probeStitch = 3;
   protected probeBouts = 3;
+  /**
+   * For a bird that stitches (Dunlin): it runs between stops, and at each works the bill up and down in the mud for
+   * `seconds`, one thrust every `gap` seconds and `into` units into it, before it finds something. Unset: a walk and `probeStitch` small thrusts.
+   */
+  protected stitch: { seconds: number; gap: [number, number]; lift: number; into: number; run: number } | null = null;
 
   override forage(): Script {
     return this.probe();
@@ -488,7 +609,18 @@ export abstract class Scolopacidae extends Charadriiformes {
     yield* this.travelTo({ x, y: this.world.floorY(x) });
     const rest = this.restingPose();
     for (let i = 0; i < this.probeBouts; i++) {
-      yield* this.moveOnGround(this.mealRange(true) ? this.foodSpot(4).x : clamp(this.pos.x + rand(-4, 2), centre - 6, centre + 2));
+      const st = this.stitch;
+      const next = () => (this.mealRange(true) ? this.foodSpot(st ? 8 : 4).x : clamp(this.pos.x + rand(-4, 2), centre - 6, centre + 2));
+      let to = next();
+      // A run, not a shuffle of a step.
+      for (let k = 0; st && k < 6 && Math.abs(to - this.pos.x) < this.size * 0.6; k++) to = next();
+      yield* this.moveOnGround(to, st?.run);
+      if (st) {
+        yield* this.jabBurst(st.seconds, this.peckPose(0.7), st.gap, st.lift, false, st.into);
+        this.takeOrHide(yield* this.glimpse(), 0.35);
+        yield* this.relax(0.12);
+        continue;
+      }
       yield* this.poseTo({ pitch: rest.pitch - 0.45, neck: -0.3, head: -1 }, 0.07);
       const shown = yield* this.glimpse();
       for (let k = 0; k < this.probeStitch * 2; k++) yield* this.poseTo({ neck: k % 2 ? -0.3 : -0.55 }, 0.04);
@@ -581,34 +713,43 @@ export abstract class Calidris extends Scolopacidae {
     },
   };
 
+  /** Alone: out over the water in one level swing, and down on another stretch of the shore. */
   *wheel(): Script {
     const edge = edgeOf(this.world.habitat.water);
+    // Down a good way from where it was, on whichever side there is more beach.
+    const land = this.groundSpot(this.pos.x > edge - 18 ? edge - 27 : edge - 9, 3);
     this.say(this.ecology.call, 2);
-    // In a flock, out only as far as the flock's room goes, and back a good way from there, so the arc keeps its
-    // swing instead of both ends meeting at the room's edge.
-    const out = Math.min(edge + 15, this.box?.x[1] ?? Infinity);
-    yield* this.flyTo({ x: out, y: 5 }, { land: false, speed: 1.3 });
-    yield* this.flyTo({ x: Math.min(edge - 8, out - 15), y: 3 }, { land: false, speed: 1.3 });
-    yield* this.flyTo(this.groundSpot(edge - 12, 6));
+    // In a flock, out only as far as the flock's room goes.
+    const out = Math.min(edge + 18, this.box?.x[1] ?? Infinity);
+    yield* this.wheelThrough([{ x: out, y: 6 }, { x: land.x, y: 4 }]);
+    yield* this.flyTo(land);
     yield* this.relax();
   }
 
-  /** The flock's flight: out low over the water and back in a few tight turns, every bird keeping its place. */
+  /** The flock's flight: out over the water, level turns back and forth there, all together, and back to the shore. */
   *wheelTogether(): Script {
     const f = this.flock;
     if (!f) return yield* this.wheel();
     const edge = edgeOf(this.world.habitat.water);
-    const r = Math.sqrt(f.birds.length) * this.size * 0.6;
+    f.moveTo(edge - 22);
+    // Spread along the shore, a little unevenly; birds that ran ahead of a wave stop above where it reaches.
+    const row = this.rowSpot(edge - 40, edge - (this.landingRun ? WAVE.reach + 1 : 5), 0.6, undefined, edge - 23, 1).x;
     if (f.station(this).rank === 0) this.say(this.ecology.call, 2);
-    yield* this.flyAsOne(
-      6,
-      (j) => [{ x: edge + 8, y: 4 }, { x: edge + 22, y: 7 }, { x: edge + 12, y: 3 }, { x: edge + 26, y: 5 }, { x: edge + 6, y: 4 }, { x: edge - 6, y: 3 }][j],
-      { x: r * 1.4, y: r * 0.5 },
-      1.1,
-    );
-    yield* this.flyTo(this.groundSpot(edge - 8, f.reach / 2));
+    const h = this.wheelHeight;
+    const turns = [{ x: edge + 24, y: h }, { x: edge + 10, y: h - 1 }, { x: edge + 25, y: h + 1 }, { x: edge + 11, y: h - 1 }, { x: edge + 23, y: h }, { x: edge - 23, y: h - 1 }];
+    const through = yield* this.wheelThrough(turns, { speed: 0.95, spread: { x: 13, y: 5.5 }, ripple: 0.3 });
+    // Landing on the run: down a few steps short of its place, and on up the beach.
+    const x = row + this.landingRun;
+    // Down within a moment of each other, the ones going farthest up the beach first, so none runs through birds already standing.
+    const speed = Math.hypot(x - this.pos.x, this.pos.y) / (this.cruise * (through + 0.75 + (0.6 * (row - edge + 40)) / 35 - this.world.time));
+    yield* this.flyTo({ x, y: 0 }, { speed: clamp(speed, 0.4, 1.6) });
+    yield* this.moveOnGround(row, 2, true);
     yield* this.relax();
   }
+  /** How high over the water the middle of the flock wheels. */
+  protected wheelHeight = 9;
+  /** How far it runs on as the flock lands (wheelTogether). */
+  protected landingRun = 0;
 }
 
 export class Sanderling extends Calidris {
@@ -629,9 +770,33 @@ export class Sanderling extends Calidris {
     forage: {
       eats: 'sandCritters',
       label: 'Chase the wave edge',
-      cue: 'Races down the wet sand after a wave slides back, stabs at the tiny crabs and worms it uncovered, and sprints back up the beach ahead of the next one, legs a blur. Other sandpipers keep away from the surf.',
+      cue: 'Races down the wet sand after a wave slides back, probes and picks for the sand crabs it uncovered, and sprints back up the beach ahead of the next one, over and over, like a clockwork toy. Dunlin and Western Sandpipers do it too.',
+    },
+    wheel: {
+      label: 'Flush and wheel',
+      cue: 'Disturbed, it takes off and flies fast and low over the waves to another stretch of shore nearby, showing a bold white stripe down each wing.',
+    },
+    wheelTogether: {
+      label: 'Wheel as a flock',
+      cue: 'The flock takes off and swoops low over the waves, turning in tight coordination, the bold white wing stripes flashing, and comes down on the run in front of the surf.',
+      flock: true,
+      weight: 2,
     },
   };
+
+  protected override landingRun = 6;
+  protected override wheelHeight = 7.5;
+
+  // Its flights are over the surf, so the waves run for them too.
+  override *wheel(): Script {
+    this.world.surfers.set(this, 1);
+    yield* super.wheel();
+  }
+
+  override *wheelTogether(): Script {
+    this.world.surfers.set(this, 1);
+    yield* super.wheelTogether();
+  }
 
   override forage(): Script {
     return this.chaseWaves();
@@ -639,11 +804,23 @@ export class Sanderling extends Calidris {
 
   *chaseWaves(): Script {
     const edge = edgeOf(this.world.habitat.water);
-    yield* this.travelTo({ x: this.world.clampLand(edge - 3), y: 0 });
+    const w = this.world;
+    w.surfers.set(this, 1);
+    // Just above the highest the waves reach. A step or two down the beach from the wash when it follows it.
+    const top = edge - WAVE.reach - rand(2.5, 5);
+    yield* this.travelTo({ x: w.clampLand(top), y: 0 });
+    const down = WAVE.up + WAVE.back * 0.5;
     for (let i = 0; i < 4; i++) {
-      yield* this.moveOnGround(edge + 1, 2);
+      // It turns to follow as the wave turns back.
+      while (w.waveTime < down || w.waveTime > down + 0.3) {
+        if (w.waveTime > WAVE.up && w.waveTime < down) this.pose.facing = 1;
+        yield;
+      }
+      yield* this.moveOnGround(edge - rand(3, 5), 2.4);
       yield* this.peck(1, 0.8);
-      yield* this.moveOnGround(edge - 7, 2.2);
+      while (w.waveTime > down && w.waveTime < WAVE.every - 0.55) yield* this.peck(1, 0.7, false);
+      while (w.waveTime > down) yield;
+      yield* this.moveOnGround(top, 2.6);
     }
     yield* this.relax();
   }
@@ -659,6 +836,7 @@ export class Sanderling extends Calidris {
     head: '#e8eaea',
     wing: '#9ea3a6',
     wingBar: '#f6f6f4',
+    wingStripe: '#ffffff',
     tail: '#8a8d8f',
     beak: '#171717',
     legs: '#171717',
@@ -671,16 +849,25 @@ export class Dunlin extends Calidris {
     rank: 'species',
     name: 'Calidris alpina',
     common: 'Dunlin',
-    note: 'A hunched, dull gray-brown sandpiper in winter, with a long bill that droops at the tip. The winter sandpiper flocks at Gardiner Beach and on the Discovery Bay flats, October to April. Winter flocks can be large and tight, flashing dark and white as they wheel low over the water together. The main wintering sites hold flocks of 5,000 or more; the Grays Harbor flock averages about 30,000.',
+    note: 'A hunched, dull gray-brown sandpiper in winter, with a long bill that droops at the tip. The winter sandpiper flocks at Gardiner Beach and on the Discovery Bay flats, October to April. Winter flocks can be large and tight, flashing dark and white as they wheel over the water together. The main wintering sites hold flocks of 5,000 or more; the Grays Harbor flock averages about 30,000.',
   };
 
   static override flight: Partial<FlightProfile> = { flapRate: 9 };
 
-  // The sources describe the wheeling for the Dunlin; the other Calidris here wait for a source.
+  // The sources describe flock wheeling for the Dunlin and the Sanderling; the other Calidris here wait for a source.
   static override behaviors: BehaviorTable<Dunlin> = {
+    forage: {
+      eats: 'sandCritters',
+      label: 'Probe the sand',
+      cue: 'Makes short runs over the wet sand, stopping to push the bill in several times a second in a rapid stitch, like a sewing machine, feeling for small clams, worms and tiny crustaceans. Compare where each species feeds: Western in the shallows, Dunlin at the edge, Least on the dry mud above.',
+    },
+    wheel: {
+      label: 'Flush and wheel',
+      cue: 'Flies off on rapid wingbeats, out over the water and round to the shore again, showing a white line down the middle of each upperwing and bright white underwings.',
+    },
     wheelTogether: {
       label: 'Wheel as a flock',
-      cue: 'The whole flock lifts at once and flies low and fast over the water, twisting and banking in unison, so the flock flashes dark backs, then white underwings, before it swings back in and lands together.',
+      cue: 'The whole flock lifts and flies out over the water, twisting and banking in unison. Each turn ripples through the birds, so the flock flashes dark backs, then white underwings, before it swings back in to the shore.',
       flock: true,
       weight: 2,
     },
@@ -693,10 +880,13 @@ export class Dunlin extends Calidris {
   };
 
   protected override feedOffset = -3;
-  protected override probeStitch = 6;
+  protected override probeBouts = 4;
+  protected override stitch = { seconds: 1, gap: [0.16, 0.22] as [number, number], lift: 0.5, into: 0.6, run: 1.8 };
 
   static override look: Partial<Look> = {
     length: 0.2,
+    underwing: '#fbfaf6',
+    wingStripe: '#f4f2ec',
     beakLength: 1.2,
     body: '#7d7a74',
     belly: '#f0eee8',
@@ -889,13 +1079,18 @@ export abstract class Actitis extends Scolopacidae {
 
   // Short glides on bowed wings between bursts of shallow, stiff beats, low over the water.
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 11, glide: 0.35, flapRate: 11, flapDuty: 0.7, cyclePeriod: 0.5, ceiling: 6 };
-  static override ecology: Partial<Ecology> = { flockSize: 1, perches: ['log', 'rock'], gait: 'walk', groundSpeed: 5, posture: 0.15 };
+  static override ecology: Partial<Ecology> = { flockSize: 1, perches: ['log', 'rock'], gait: 'walk', groundSpeed: 5, posture: 0.15, headBob: true, rearBob: 0.17 };
   static override look: Partial<Look> = { legLength: 0.22, tailLength: 0.35, wingSpan: 1.9, beakLength: 0.9 };
 
   static override behaviors: BehaviorTable<Actitis> = {
+    forage: {
+      eats: ['wrack', 'swarm', 'sandCritters'],
+      label: 'Pick, stalk and dash',
+      cue: 'Teeters along the shore, picking insects and small crabs off the ground and out of the shallows. On open flats it crouches low, stalks slowly, then dashes forward to grab one, and it snaps flying insects out of the air.',
+    },
     teeter: {
       label: 'Teeter',
-      cue: 'The rear half pumps up and down about three times a second, whether feeding, standing or alarmed. Other sandpipers do not do this constantly; a bobbing tail at the water’s edge is nearly enough to name it.',
+      cue: 'Bobs the rear half of its body and its tail up and down constantly as it walks along the water’s edge, nodding as it goes. The teetering is a good way to identify it.',
     },
   };
 
@@ -904,31 +1099,71 @@ export abstract class Actitis extends Scolopacidae {
     this.pose.flap *= 0.35;
   }
 
-  protected *teeterFor(seconds: number): Script {
-    const p = this.pose;
-    const rest = this.restingPose();
-    for (let t = 0; t < seconds; ) {
-      t += yield;
-      const s = Math.sin(t * 18);
-      p.pitch = rest.pitch - 0.1 + 0.22 * s;
-      p.tailAngle = rest.tailAngle + 0.3 * s;
-    }
-  }
-
+  /** Up and down the water's edge with short stops. The rear bobs all along (ecology.rearBob). */
   *teeter(): Script {
-    yield* this.toGround();
-    yield* this.teeterFor(4);
+    const edge = edgeOf(this.world.habitat.water);
+    for (let i = 0; i < 6; i++) {
+      // Between the wet sand and the shallows.
+      const x = i % 2 ? this.wadeMax() - rand(0, 0.5) : edge - rand(1.5, 2.5);
+      yield* this.travelTo({ x, y: this.restY(x) });
+      // The head held still, so that only the rear is seen to move.
+      yield* this.wait(rand(0.5, 0.9));
+    }
     yield* this.relax();
   }
 
+  /** Insects around the wrack and crabs on the flat, starting with whichever it is nearer (or saw). */
   override *forage(): Script {
-    yield* this.toGround();
-    for (let i = 0; i < 3; i++) {
-      yield* this.moveOnGround(this.foodSpot(5).x);
-      yield* this.teeterFor(1.2);
-      yield* this.peck(1, 0.8);
+    const flatFirst = this.meal?.kind === 'sandCritters';
+    if (flatFirst) yield* this.huntFlat();
+    yield* this.huntWrack(flatFirst);
+    if (!flatFirst) {
+      this.feedOn('sandCritters');
+      yield* this.huntFlat();
     }
-    yield* this.relax();
+  }
+
+  /** Picks insects off the wrack, then snaps one out of the air. */
+  private *huntWrack(goTo: boolean): Script {
+    if (goTo || this.meal?.kind !== 'wrack') this.feedOn('wrack');
+    yield* this.toGround();
+    for (let i = 0; i < 2; i++) {
+      yield* this.moveOnGround(this.foodSpot(6).x);
+      yield* this.peck();
+      // The insect goes down before the next.
+      yield* this.lookAround(0.7);
+    }
+    this.feedOn('swarm');
+    // Under the swarm, facing the middle of it.
+    const { x } = this.meal!.site;
+    const mid = (x[0] + x[1]) / 2;
+    yield* this.moveOnGround(clamp(this.pos.x, x[0], x[1]));
+    this.pose.facing = this.pos.x < mid ? 1 : -1;
+    yield* this.snapUp();
+  }
+
+  /** Stalks and dashes at a crab on the flat, picks another, and plucks one from the shallows. */
+  private *huntFlat(): Script {
+    yield* this.toGround();
+    // Too near for a stalk: off to the far end of the flat first.
+    const crab = this.foodSpot(20).x;
+    // One it saw too near the water to stand on that side of it is stalked from inland.
+    const seen = this.takeLead();
+    const inland = !!seen && seen.x + this.groundReach > this.world.habitat.land[1];
+    if (Math.abs(crab - this.pos.x) < 9 || (inland && this.pos.x > seen.x)) yield* this.moveOnGround(crab < 51 && !inland ? 57.5 : 42);
+    yield* this.stalkAndDash(20);
+    yield* this.lookAround(0.7);
+    yield* this.moveOnGround(this.foodSpot(5).x);
+    yield* this.peck();
+    yield* this.lookAround(0.5);
+    // One on the bottom of the shallows: it sees it, wades out to it and plucks it.
+    const x = this.wadeMax();
+    const at = x + this.groundReach;
+    this.reveal({ x: at, y: this.world.floorY(at) });
+    this.pose.facing = 1;
+    yield* this.wait(0.3);
+    yield* this.moveOnGround(x);
+    yield* this.seize(this.world.floorY(at));
   }
 }
 
@@ -1227,9 +1462,14 @@ export abstract class Hydroprogne extends Laridae {
     forage: {
       eats: 'baitfish',
       label: 'Hover and plunge',
-      cue: 'Patrols with the bill angled down, stops to hover for a moment over a fish, then folds and drops headfirst into the water. A gull never dives from the air like this.',
+      needs: 'water',
+      cue: 'Patrols high over the water with its bill angled down, stops to hover for a moment over a fish, then flexes its wings and drops headfirst, usually going right under. It swallows most fish in flight, soon after the catch.',
     },
   };
+
+  protected override holdsCrosswise = true;
+  /** It meets the fish head down, on the line of its dive. */
+  protected override sunkPose = { pitch: -1.3, head: -1.3 };
 
   override forage(): Script {
     return this.plungeDive();
@@ -1238,15 +1478,22 @@ export abstract class Hydroprogne extends Laridae {
   *plungeDive(): Script {
     const water = this.world.habitat.water;
     if (!water) return;
-    const x = this.preySpot({ x: water.from + rand(14, 24), y: 0 }).x;
-    yield* this.flyTo({ x: x - 6, y: 8 }, { land: false });
-    yield* this.flyTo({ x, y: 9 }, { land: false, speed: 0.7 });
-    yield* this.hoverFor(1.5, { aim: -1.1 });
-    yield* this.plungeAt(x + 1, { depth: 1 });
-    yield* this.flyTo({ x: x - 6, y: 6 }, { land: false });
-    yield* this.flyTo(this.findPerch() ?? this.groundSpot(water.from - 8, 6));
-    yield* this.poseTo({ head: 0.7, neck: 1.2 }, 0.15);
-    this.hold(null);
+    // Out along the water and back [ADW: usually along a shoreline], 3 to 30 m up (heights in the scene are relative),
+    // the bill down all the way [BOW, BW, AAB].
+    const f = -1;
+    const x = this.pickFish(f, water.from + 25, water.from + 30);
+    this.showAsHeld('fish', f);
+    const y = 18;
+    yield* this.flyTo({ x: water.from + 2, y: y - 2 }, { land: false });
+    yield* this.billDown(this.flyTo({ x: 93, y }, { land: false, speed: 0.5 }), -0.8);
+    yield* this.billDown(this.swingRound(3.5, false, 0.5), -0.8);
+    yield* this.billDown(this.flyTo({ x: x + 3.4, y }, { land: false, speed: 0.4 }), -0.8);
+    yield* this.watchFish(x, f, this.hoverFor(1.5, { aim: -1.1, settle: { x, y } }));
+    // "Flexes its wings and plunge-dives, usually submerging completely" [BOW]: bent and partly drawn in, not shut.
+    yield* this.plungeAt(x, { fold: { sweep: 0.6, raise: 0.5, pitch: -1.3, twist: 0, bend: 1 }, under: true });
+    yield* this.swallowInFlight(this.flyTo({ x: water.from + 6, y: 14 }, { land: false, speed: 0.45 }));
+    // On to the beach ahead of it to rest.
+    yield* this.flareDown(this.groundSpot(water.from - 13, 4));
     yield* this.relax();
   }
 }
@@ -1256,7 +1503,7 @@ export class CaspianTern extends Hydroprogne {
     rank: 'species',
     name: 'Hydroprogne caspia',
     common: 'Caspian Tern',
-    note: 'Gull-sized and white with a black cap, a thick coral-red bill with a dark tip, and dark undersides to the wingtips. Fishes over Discovery Bay and the Gardiner shallows from April to September. Often rests in small groups on beaches and spits.',
+    note: 'The largest tern, as big as many gulls: white with a black cap, a thick coral-red bill, sometimes dark at the tip, and dark undersides to the wingtips. Fishes over Discovery Bay and the Gardiner shallows from April to September. Often rests in small groups on beaches and spits.',
   };
 
   static override ecology: Partial<Ecology> = { flockSize: 8,
@@ -1286,7 +1533,7 @@ export class CaspianTern extends Hydroprogne {
 // ================================================================== Alcidae
 
 export abstract class Alcidae extends Charadriiformes {
-  protected override diveDepth = 8;
+  static override diving: Partial<DiveProfile> = { depth: 8 };
   static override taxon: Taxon = {
     rank: 'family',
     name: 'Alcidae',
@@ -1361,23 +1608,10 @@ export abstract class Alcidae extends Charadriiformes {
     yield* this.relax();
   }
 
-  /** Paddling slowly along the surface toward `dir` with the head dipped under the water, looking down. */
-  protected *swimPeering(dir: 1 | -1): Script {
-    const [lo, hi] = this.world.swimRange()!;
-    this.pose.facing = dir;
-    yield* this.poseTo({ neck: -0.35, head: -1.1, pitch: -0.1 }, 0.3);
-    const from = this.pos.x;
-    const to = clamp(from + dir * rand(1.5, 3), lo, hi);
-    yield* this.tween(rand(1, 1.6), (t) => {
-      this.pos.x = from + (to - from) * t;
-      this.pose.stride = Math.sin(t * 14);
-    });
-    this.pose.stride = 0;
-  }
 }
 
 export abstract class Cepphus extends Alcidae {
-  protected override diveDepth = 9;
+  static override diving: Partial<DiveProfile> = { depth: 9, stroke: 'both', surfaceReach: 10 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Cepphus',
@@ -1390,8 +1624,6 @@ export abstract class Cepphus extends Alcidae {
   protected override diveTime = 6;
   protected override diveReach = 12;
   protected override dives = 2;
-  protected override underwaterStroke = 'both' as const;
-  protected override surfaceReach = 10;
   protected override peerSwim = true;
 
   static override behaviors: BehaviorTable<Cepphus> = {
@@ -1526,7 +1758,7 @@ export class PigeonGuillemot extends Cepphus {
 }
 
 export abstract class Cerorhinca extends Alcidae {
-  protected override diveDepth = 10;
+  static override diving: Partial<DiveProfile> = { depth: 10 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Cerorhinca',
@@ -1593,7 +1825,7 @@ export class RhinocerosAuklet extends Cerorhinca {
 }
 
 export abstract class Brachyramphus extends Alcidae {
-  protected override diveDepth = 7;
+  static override diving: Partial<DiveProfile> = { depth: 7 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Brachyramphus',
@@ -1658,7 +1890,7 @@ export class MarbledMurrelet extends Brachyramphus {
 }
 
 export abstract class Uria extends Alcidae {
-  protected override diveDepth = 11;
+  static override diving: Partial<DiveProfile> = { depth: 11 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Uria',

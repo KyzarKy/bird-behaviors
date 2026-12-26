@@ -45,7 +45,7 @@ export function FieldView({ species, scene }: { species: SpeciesClass; scene: Ha
   const bird = flock.lead;
   const flocks = Flock.sizeOf(bird) > 1;
   // Flock behaviors only for a species seen in flocks.
-  const behaviors = useMemo(() => behaviorsOf(species).reverse().filter((b) => flocks || !b.spec.flock), [species, flocks]);
+  const behaviors = useMemo(() => behaviorsOf(species).reverse().filter((b) => flocks || b.spec.flock !== true), [species, flocks]);
   const [current, setCurrent] = useState<string | null>(null);
   const [lastKey, setLastKey] = useState<string | null>(null);
   // On phones the controls fold into a drawer, so the behaviors list peeks above the fold.
@@ -86,7 +86,8 @@ export function FieldView({ species, scene }: { species: SpeciesClass; scene: Ha
   const perform = (key: string) => {
     // On a narrow screen the buttons sit below the stage; bring it back into view.
     stageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    const together = !!behaviors.find((b) => b.key === key)?.spec.flock;
+    const kind = behaviors.find((b) => b.key === key)?.spec.flock;
+    const together = kind === 'either' ? flockOn : kind;
     if (together) {
       // A flock behavior brings the flock in to do it.
       if (!flockOn) setFlock(true);
@@ -203,7 +204,7 @@ export function FieldView({ species, scene }: { species: SpeciesClass; scene: Ha
                 </Button>
                 <p className="mt-1 px-1 text-muted-foreground text-xs">
                   {why(b.key) && <span className="block text-warning">{why(b.key)}</span>}
-                  {b.spec.flock && <Tag>Flock</Tag>} {b.spec.feeding && <Tag>Feeding</Tag>} <ClassLink cls={b.declaredIn} />
+                  {b.spec.flock === true && <Tag>Flock</Tag>} {b.spec.feeding && <Tag>Feeding</Tag>} <ClassLink cls={b.declaredIn} />
                   {b.implementedIn !== b.declaredIn && (
                     <>
                       , overridden in <ClassLink cls={b.implementedIn} />

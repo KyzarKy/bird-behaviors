@@ -2,8 +2,10 @@
  * Birds of prey: the rest of the hawks (Accipitriformes, extending waterside.ts),
  * New World vultures, falcons and owls. Each order is small here, so they share a file.
  */
-import { Bird, clamp, rand } from '../core/Bird';
-import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
+import { Bird, clamp, rand, type NumericPose } from '../core/Bird';
+import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
+import { AmericanRobin } from './passeriformes';
+import { HouseSparrow } from './seedeaters';
 import { Accipitridae, Accipitriformes } from './waterside';
 
 // ============================================================== Osprey
@@ -13,7 +15,7 @@ export abstract class Pandionidae extends Accipitriformes {
     rank: 'family',
     name: 'Pandionidae',
     common: 'Osprey',
-    note: 'One species, found on every continent but Antarctica. It eats only live fish. Spiny pads under the toes, an outer toe that swings backward and nostrils that close let it plunge feet-first and hold a slippery fish.',
+    note: 'One species, found on every continent but Antarctica. It eats almost nothing but fish. Spiny pads under the toes, an outer toe that swings backward and nostrils that close let it plunge feet-first and hold a slippery fish.',
   };
 
   static override flight: Partial<FlightProfile> = {
@@ -26,6 +28,8 @@ export abstract class Pandionidae extends Accipitriformes {
     flapRate: 4,
     flapDuty: 0.6,
     cyclePeriod: 3,
+    // Set wings held above horizontal [AU].
+    setWing: 0.35,
   };
 
   static override ecology: Partial<Ecology> = { perches: ['post', 'treetop'], gait: 'walk', groundSpeed: 2, posture: 0.5 };
@@ -35,9 +39,12 @@ export abstract class Pandionidae extends Accipitriformes {
       eats: 'baitfish',
       label: 'Hover and plunge',
       needs: 'water',
-      cue: 'Flies a slow search line 50 feet over the water, stops and hovers with the bill pointing down, then drops feet-first into a big splash and often goes in to the body. It climbs out, shakes like a dog in midair and carries the fish head-first. A Bald Eagle’s strike is a dry snatch from the surface.',
+      cue: 'Flies slowly 30 to 100 feet over the water, stops and hovers with its legs dangling, then dives. At the last second it throws its wings back and its feet forward and hits the water feet-first in a big splash, often going right under. It rises heavily, shakes like a dog in midair and carries the fish head-first, one foot ahead of the other. A Bald Eagle’s strike is a dry snatch from the surface.',
     },
   };
+
+  /** How high over the water it searches and hovers, in the scene. */
+  protected searchHeight = 32;
 
   override forage(): Script {
     return this.plungeDive();
@@ -46,17 +53,32 @@ export abstract class Pandionidae extends Accipitriformes {
   *plungeDive(): Script {
     const water = this.world.habitat.water;
     if (!water) return;
-    const x = clamp(this.preySpot({ x: water.from + rand(12, 26), y: 0 }).x, water.from + 6, 94);
-    const dir = this.pos.x < x ? 1 : -1;
-    yield* this.flyTo({ x: x - dir * 10, y: 15 }, { land: false });
-    yield* this.flyTo({ x, y: 14 }, { land: false, speed: 0.5 });
-    yield* this.hoverFor(2.5, { aim: -0.9 });
-    yield* this.plungeAt(x + dir * 2, { speed: 1.7, depth: 1 });
-    yield* this.flyTo({ x: x + dir * 6, y: 9 }, { land: false });
-    // A shake in the air to throw off the water, with the fish held head-first.
-    const p = this.pose;
-    yield* this.tween(0.6, (t) => (p.roll = 0.35 * Math.sin(t * Math.PI * 6)));
-    p.roll = 0;
+    // Where it goes in: at the fish, or out where the water is deep enough to go right under.
+    const x = clamp(this.preySpot({ x: water.from + rand(24, 26), y: 0 }).x, water.from + 24, water.from + 26);
+    // It comes back toward the shore to dive.
+    this.showAsHeld('fish', -1);
+    // The search: one slow pass over the water high up (30 to 100 ft [WM]; heights in the scene are relative), round in
+    // a level turn, and back to where it saw the fish.
+    const y = this.searchHeight;
+    yield* this.flyTo({ x: water.from + 4, y }, { land: false });
+    yield* this.flyTo({ x: 88, y }, { land: false, speed: 0.42 });
+    yield* this.swingRound(3.5, false, 0.42);
+    yield* this.flyTo({ x: x + 3, y: y - 1 }, { land: false, speed: 0.4 });
+    // Hangs there "fanning its wings and letting its legs dangle" [WM].
+    yield* this.hoverFor(2.5, { aim: -0.9, feet: 1 });
+    // Dives between 45 degrees and nearly vertical [WM]; "at the last second" the wings go back and the talons forward
+    // [POOLE-snippet]; "disappears completely beneath the water with a dramatic splash" [WM].
+    yield* this.plungeAt(x, {
+      speed: 1.7, depth: 4, splash: this.size * 1.3,
+      fold: { sweep: 0.4, raise: 0.55, pitch: -1, twist: 0 },
+      strike: { pitch: -0.1, neck: 0.1, head: -0.6, flap: 0.75, sweep: 0.9, feet: 2 },
+    });
+    // "Rises heavily from the water" [AU]: a moment laboring at the surface, slow deep beats, then the shake.
+    const dir = this.pose.facing;
+    yield* this.heaveOut({ x: this.pos.x + dir * 9, y: 12 });
+    this.stroke = { flapDuty: 1 };
+    yield* this.shakeOff(this.flyTo({ x: this.pos.x + dir * 12, y: 14 }, { land: false, speed: 0.45 }));
+    this.stroke = {};
     yield* this.toPerch();
     for (let i = 0; i < 3; i++) yield* this.peck(1, 1.2);
     yield* this.relax();
@@ -77,7 +99,7 @@ export class Osprey extends Pandion {
     rank: 'species',
     name: 'Pandion haliaetus',
     common: 'Osprey',
-    note: 'White below with a dark eye stripe and a brown necklace, and a kink at the wrist in flight. Summer only: arrives in April, fishes Discovery Bay and the Gardiner shoreline, and is gone by October.',
+    note: 'Dark above and white below, with a dark eye stripe and long, narrow wings kinked at the wrist in flight. The female has a streaked necklace. Summer only: arrives in late March or early April, fishes Discovery Bay and the Gardiner shoreline, and is mostly gone by October.',
   };
 
   static override ecology: Partial<Ecology> = { scenes: { yard: 1 },
@@ -92,6 +114,7 @@ export class Osprey extends Pandion {
     headSize: 0.6,
     tailLength: 0.3,
     wingSpan: 2.9,
+    wingShape: 'kinked',
     legLength: 0.15,
     body: '#4a382a',
     belly: '#f6f3ec',
@@ -278,14 +301,75 @@ export abstract class Accipiter extends Accipitridae {
     yield* this.eatCatch();
     yield* this.relax();
   }
+
+  /**
+   * The dash from hiding, over and over: out from behind the conifer and down, level at `height` toward the shrub, which stands
+   * between the hawk and the birds feeding on the ground past it (the flock, and nearest the shrub one that `quarry` makes),
+   * up over the top hugging it, and at that one feet first in a burst of speed as they all go up. The first `misses` slip
+   * past the feet, and it swings round back into cover; the last is carried off to a branch and eaten.
+   */
+  protected *dashFromCover(quarry: () => Bird, { misses = 2, height = 3.5 }: { misses?: number; height?: number } = {}): Script {
+    let caught = this.pos;
+    for (let i = 0; i <= misses; i++) {
+      yield* this.intoCover();
+      const [lo, hi] = this.mealRange() ?? [44, 56];
+      const dir = this.pos.x < (lo + hi) / 2 ? 1 : -1;
+      const [near, far] = dir > 0 ? [lo, hi] : [hi, lo];
+      this.pose.facing = dir;
+      if (this.meal) this.world.gather(this.meal.kind, dir, this);
+      const bird = quarry();
+      const prey = this.landQuarry(bird, { x: far + dir * 2.3, y: 0 }, dir);
+      yield* this.lookAround(i ? 2 : 3);
+      yield* this.poseTo({ pitch: 0.1, neck: 0.5, crouch: 0.3 }, 0.2);
+      this.hiding = false;
+      yield* this.flyTo({ x: this.pos.x + dir * 10, y: height }, { land: false });
+      yield* this.flyTo({ x: near - dir * 3, y: height }, { land: false, speed: 1.2 });
+      // They all go up as it comes over the shrub. Where the feet meet the one it is after, and where that one is by then.
+      this.startlePrey();
+      const strike = { feet: 2, pitch: 0.1, neck: 0.25 };
+      const tip = this.feetIn(strike, dir);
+      const meet = { x: far + dir * 2.7, y: height + 1.5 };
+      const mark = { x: meet.x - tip.x, y: meet.y - tip.y };
+      const miss = i < misses;
+      const mid = bird.size * 0.3;
+      const to = miss ? { x: meet.x + dir * 3, y: meet.y + 2.5 } : { x: meet.x, y: meet.y - mid };
+      const from = this.pos.x;
+      const rise = () => prey.rise(clamp((1.2 * (this.pos.x - from)) / (mark.x - from), 0, 1), to);
+      yield* this.alongside(this.flyTo({ x: near + dir * 4, y: height + 5 }, { land: false, speed: 1.3 }), rise, { after: true });
+      yield* this.alongside(this.flyTo(mark, { land: false, speed: 1.5, hold: strike }), rise, { after: true });
+      this.world.burst('leaf', meet.x, meet.y, 6, dir);
+      if (miss) {
+        // It slips out of reach over the feet, still thrown out as the hawk goes on under it.
+        prey.flee();
+        yield* this.flyTo({ x: mark.x + dir * 7, y: mark.y }, { land: false, speed: 1.1, hold: strike });
+        yield* this.flyTo({ x: mark.x + dir * 13, y: 13 }, { land: false });
+        yield* this.swingRound(5);
+      } else {
+        caught = this.footTip();
+        // The feet close on its back and it goes along in them for a moment.
+        yield* this.alongside(this.flyTo({ x: mark.x + dir * 5, y: mark.y + 0.5 }, { land: false, speed: 1.1, hold: strike }), () => {
+          const foot = this.footTip();
+          prey.rise(1, { x: foot.x, y: foot.y - mid });
+        }, { after: true });
+      }
+    }
+    // The bird is a bundle in the feet from here on, as big as its body was; the take is where they closed on it.
+    const { size } = this.party[0];
+    this.dismiss();
+    this.take(Infinity, caught, (2.7 * size) / this.size);
+    yield* this.toPerch(['branch']);
+    yield* this.eatCatch();
+    yield* this.relax();
+  }
 }
 
+// research/birds/accipitridae.md, Cooper's Hawk.
 export class CoopersHawk extends Accipiter {
   static override taxon: Taxon = {
     rank: 'species',
     name: 'Accipiter cooperii',
     common: 'Cooper’s Hawk',
-    note: 'Crow-sized, with a blue-gray back, a dark cap that stands out from a paler nape, and a long, rounded, white-tipped tail. Regular around Miller Peninsula yards wherever small birds gather, mostly outside the summer months.',
+    note: 'Crow-sized, with a blue-gray back, a dark cap that stands out from a paler nape, and a long, rounded, white-tipped tail. Regular around Miller Peninsula yards wherever birds gather, mostly outside the summer months.',
   };
 
   static override ecology: Partial<Ecology> = {
@@ -312,7 +396,18 @@ export class CoopersHawk extends Accipiter {
     juvenile: { body: '#6a5240', head: '#6a5240', cap: '#5a4434', wing: '#5e4838', tail: '#6a5848', breast: undefined, spots: '#6a4a34', eye: '#d8c040' },
   };
 
-  protected override dashSpan = 55;
+  static override behaviors: BehaviorTable<CoopersHawk> = {
+    forage: {
+      eats: 'flock',
+      label: 'Ambush dash',
+      cue: 'Waits out of sight in the trees, then comes across the yard fast and low, a few feet off the ground, with a shrub or hedge between it and the birds. They scatter as it bursts in, and most dashes miss. When one works, it grabs a bird in its feet, usually one about the size of a robin or a jay, and carries it off to eat. Compare its size, and how steady its flight is, with the other accipiter.',
+    },
+  };
+
+  // Two of three dashes miss, as accipiters' attacks do on average (Toland 1986: 33% succeed).
+  override forage(): Script {
+    return this.dashFromCover(() => new AmericanRobin(this.world, false));
+  }
 }
 
 export class SharpShinnedHawk extends Accipiter {
@@ -364,15 +459,24 @@ export abstract class Circus extends Accipitridae {
     note: 'Long-winged, long-tailed hawks that hunt by flying low over marsh and grass. An owl-like facial disc helps them locate prey by sound.',
   };
 
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 10, power: 0.35, agility: 0.5, braking: 0.3, glide: 0.7, flapRate: 3.2, flapDuty: 0.5, cyclePeriod: 3 };
+  static override flight: Partial<FlightProfile> = { 
+    cruiseSpeed: 10, power: 0.35, agility: 0.5, braking: 0.3, glide: 0.7, hover: 0.4, flapRate: 3.2, flapDuty: 0.3, cyclePeriod: 3,
+    // Glides often, the wings in a shallow V, tilting and rocking on them [ADFG-H, MDC-H, ADW-H] (research/birds/accipitridae.md).
+    setWing: 0.25, teeter: 0.4, wingEase: 0.15,
+  };
   static override ecology: Partial<Ecology> = { perches: ['post', 'log', 'rock'], groundSpeed: 2.5 };
   static override look: Partial<Look> = { build: 0.4, headSize: 0.7, tailLength: 0.6, tailShape: 'square', wingSpan: 2.3, legLength: 0.3 };
 
   static override behaviors: BehaviorTable<Circus> = {
+    // Slightly raised, rocking like a vulture [ADFG-H, MDC-H, RRP] (research/birds/accipitridae.md).
+    soar: {
+      label: 'Soar',
+      cue: 'Wide circles without flapping, the long wings raised a little above level in a shallow V, tilting and rocking from side to side. A Turkey Vulture rocks too, with its wings in a deeper V; a Bald Eagle’s are flat as a plank.',
+    },
     forage: {
       eats: 'voles',
       label: 'Quarter low over the ground',
-      cue: 'Glides back and forth a few feet above the grass with wings held in a shallow V, rocking from side to side and tipping to look down for voles. No other hawk flies this low and this slowly. It ends in a sudden drop onto one.',
+      cue: 'Glides back and forth a few feet above the grass with wings held in a shallow V, rocking from side to side as it looks and listens for voles. A Turkey Vulture holds its wings the same way but doesn’t hunt this low. When it finds one it hovers a moment, then drops feet-first into the grass.',
     },
   };
 
@@ -381,18 +485,21 @@ export abstract class Circus extends Accipitridae {
   }
 
   *quarter(): Script {
-    // Low back-and-forth over open ground, then a drop onto what it heard.
-    const [a, b] = this.mealRange(true) ?? (this.pos.x < 30 ? [this.pos.x, 52] : [8, this.pos.x]);
-    yield* this.quarterOver(a, b, 2.4, 2, 0.7);
-    yield* this.grab(this.preySpot(this.groundSpot(this.pos.x, 2)));
-  }
-
-  /** Low over the ground the wings are held up in a V and the bird rocks on them. */
-  protected override adjustFlightPose() {
-    const p = this.pose;
-    // flightPose parks set wings at exactly 0.12; raise them to the V.
-    if (p.flap === 0.12) p.flap = 0.55;
-    if (this.pos.y < 6) p.roll = 0.25 * Math.sin(this.airTime * 1.6);
+    // Low back-and-forth over open ground, head down, level round at each end; it hovers over what it heard and drops on it.
+    const [a, far] = this.mealRange(true) ?? (this.pos.x < 30 ? [this.pos.x, 52] : [8, this.pos.x]);
+    // The passes run on past a small patch of voles, long enough to show the glide.
+    const b = Math.max(far, this.world.clampLand(a + 36));
+    let t = 0;
+    const look = (dt: number) => {
+      if (this.airborne) t += dt;
+      this.pose.head = -Math.min(1, t * 2) * (0.6 + 0.2 * Math.sin(t * 1.9));
+    };
+    yield* this.alongside(this.quarterOver(a, b, 5, 2, 0.65, { glide: true, swing: 5 }), look, { after: true });
+    yield* this.alongside(this.swingRound(5, true, 0.6), look, { after: true });
+    const mark = this.preySpot(this.groundSpot(this.pos.x + this.pose.facing * 10, 2));
+    yield* this.alongside(this.flyTo({ x: mark.x, y: 8 }, { land: false, speed: 0.6 }), look, { after: true });
+    yield* this.hoverFor(1.4, { aim: -1 });
+    yield* this.grab(mark, 3, { pose: { pitch: 0.2, neck: 0.3, head: -0.8, flap: 0.6 }, mantle: 0.45, tear: { pitch: -0.6, neck: -1.6, head: -2.2, crouch: 0.3 } });
   }
 }
 
@@ -401,7 +508,7 @@ export class NorthernHarrier extends Circus {
     rank: 'species',
     name: 'Circus hudsonius',
     common: 'Northern Harrier',
-    note: 'A white rump patch above a long tail marks every plumage. Adult males are pale gray, females and young brown with a streaked buff belly. Winters over the marsh and grass at Gardiner and the head of Discovery Bay, October to March.',
+    note: 'A white rump patch above a long tail marks every plumage. Adult males are pale gray, females brown with a streaked buff belly, and juveniles brown with plain orange-brown underparts. Winters over the marsh and grass at Gardiner and the head of Discovery Bay, October to March.',
   };
 
   static override ecology: Partial<Ecology> = { scenes: { yard: 1 },
@@ -418,6 +525,7 @@ export class NorthernHarrier extends Circus {
     eyeRing: '#d8d4cb',
     wing: '#8e99a3',
     tail: '#d3d5d6',
+    rump: '#ffffff',
     beak: '#3a3a3a',
     legs: '#e8c040',
   };
@@ -550,9 +658,8 @@ export abstract class Cathartidae extends Cathartiformes {
     const rise = room * 0.35;
     const y = (box ? box.y[0] : 18) + 1 + k * (room - rise - 1);
     yield* this.wait(this.stagger * 2);
-    yield* this.soarCircles(12, { x: 48, y }, 10 + rand(0, 6), { rise });
-    // One by one from the top, gliding out the way it faces.
-    yield* this.wait((1 - k) * 2);
+    // One by one from the top, gliding out the way it faces: the lower ones circle on until their turn.
+    yield* this.soarCircles(12 + (1 - k) * 2, { x: 48, y }, 10 + rand(0, 6), { rise });
     const edge = this.pose.facing > 0 ? (box?.x[1] ?? 95) : (box?.x[0] ?? 5);
     yield* this.flyTo({ x: edge, y: this.pos.y - 3 }, { land: false, glide: true });
   }
@@ -663,7 +770,7 @@ export abstract class Falconidae extends Falconiformes {
     forage: {
       eats: 'flock',
       label: 'Stoop',
-      cue: 'Climbs, then folds the wings and falls at a small bird in a steep dive with a hard pull-out. How high it starts is the clue: a Peregrine from far above, a Merlin from a low rise, a kestrel from a hover only a few feet up.',
+      cue: 'Climbs, then folds the wings and falls at a small bird in a steep dive with a hard pull-out. How high it starts is the clue: a Peregrine from far above, a kestrel from a hover only a few feet up.',
     },
   };
 
@@ -746,7 +853,7 @@ export class Merlin extends Falco {
     rank: 'species',
     name: 'Falco columbarius',
     common: 'Merlin',
-    note: 'Pigeon-sized, compact and heavy-chested, with a faint moustache and a banded tail. The dark coastal form winters around the yards and fields of the Miller Peninsula from October to March.',
+    note: 'A small, compact falcon, streaked below, with narrow whitish bands across a dark tail. The scarce, blackish Northwest coast form winters around the yards and fields of the Miller Peninsula from October to March.',
   };
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 16, power: 0.8, agility: 0.8, glide: 0.3, flapRate: 7, flapDuty: 0.9 };
@@ -765,6 +872,8 @@ export class Merlin extends Falco {
     belly: '#cdbba8',
     head: '#4d4944',
     breast: '#8a6e58',
+    // "All are streaked below" (Audubon).
+    spots: '#4a3c30',
     eyeLine: '#3a3632',
     wing: '#45413c',
     tail: '#4d4944',
@@ -776,33 +885,54 @@ export class Merlin extends Falco {
     female: { body: '#6a5440', head: '#6a5440', wing: '#5e4a38', tail: '#6a5440' },
   };
 
-  protected override stoopHeight = 14;
-
+  // research/birds/falconidae.md, Merlin.
   static override behaviors: BehaviorTable<Merlin> = {
+    forage: {
+      eats: 'flock',
+      label: 'Stoop at a flock',
+      cue: 'Climbs high in plain view, then stoops at a flock of small birds and chases down one that gets separated. It seldom dives as steeply as a Peregrine.',
+    },
     lowChase: {
       eats: 'flock',
       label: 'Low chase',
       feeding: true,
-      cue: 'Streaks across open ground a few feet up on rapid, shallow wingbeats, following every jink of a small bird, with no ambush and no cover. A Sharp-shinned Hawk waits hidden and comes through trees; the Merlin runs the prey down in the open.',
+      cue: 'Drops from a low perch and streaks across open ground a few feet up on rapid wingbeats, then runs a small bird down in a level chase, swooping again and again as it jinks. A Sharp-shinned Hawk comes through the trees; the Merlin sprints after its prey in the open air.',
     },
   };
 
-  *lowChase(): Script {
-    yield* this.toPerch();
-    yield* this.lookAround(1);
-    const x0 = this.pos.x;
-    const mark = this.preySpot({ x: clamp(x0 + (x0 < 50 ? 55 : -55), 6, 94), y: 2 });
-    // Low and fast at the flock, which scatters; it stays on one bird through every turn.
-    this.startlePrey();
-    for (const [f, y] of [[0.35, 2.5], [0.7, 1.5]]) {
-      yield* this.flyTo({ x: x0 + (mark.x - x0) * f, y }, { land: false, speed: 1.4 });
-    }
-    yield* this.strikeAt({ x: mark.x, y: mark.y + 3 }, { speed: 1.6, hold: Infinity });
-    yield* this.flyTo({ x: clamp(this.pos.x + (mark.x > x0 ? 6 : -6), 6, 94), y: 18 }, { land: false });
-    // Plucks it on the perch and eats it.
-    yield* this.toPerch();
+  /** A sparrow breaks from the shrub over the open lawn, doubling back at each of `turns`, and is run down near the shrub again. */
+  private *chaseSparrow(turns: number[]): Script {
+    const [lo, hi] = this.mealRange() ?? [44, 56];
+    // One of the flock: the size and plain brown it is drawn with (smallBird in drawFood.ts).
+    const sparrow = new HouseSparrow(this.world, false, 'female');
+    const brown = '#7a5f45', pale = '#c9b89a';
+    Object.assign(sparrow.look, { body: brown, head: brown, cap: brown, wing: brown, tail: brown, belly: pale, breast: pale, eyeLine: undefined, wingBar: undefined });
+    sparrow.scale(0.65);
+    yield* this.runDown(sparrow, { x: lo + 0.15 * (hi - lo), y: 2.5 }, [...turns, lo - rand(0, 1.5)]);
+    // Up over the shrub to a perch to pluck and eat it.
+    yield* this.flyTo({ x: (lo + hi) / 2, y: 14 }, { land: false });
+    yield* this.toPerch(['post']);
     yield* this.eatCatch();
     yield* this.relax();
+  }
+
+  *lowChase(): Script {
+    yield* this.toPerch(['post']);
+    yield* this.lookAround(1);
+    // Down to just over the ground first, then along it.
+    yield* this.flyTo({ x: this.pos.x - 5, y: 3.5 }, { land: false });
+    yield* this.chaseSparrow([rand(14, 17), rand(31, 35), rand(17, 21)]);
+  }
+
+  override *stoop(): Script {
+    yield* this.toPerch(['post']);
+    // Up over the clearing one way and back the other, to well above everything.
+    yield* this.flyTo({ x: 40, y: 24 }, { land: false });
+    yield* this.flyTo({ x: 86, y: 42 }, { land: false });
+    yield* this.swingRound(5);
+    const flock = this.mealRange() ?? [44, 56];
+    yield* this.flyTo({ x: flock[1], y: 9 }, { land: false, speed: 1.4, hold: { sweep: 0.6, flap: 0.3 } });
+    yield* this.chaseSparrow([rand(18, 24)]);
   }
 }
 
@@ -912,6 +1042,7 @@ export abstract class Strigiformes extends Bird {
     build: 0.75,
     neckLength: 0.05,
     headSize: 1.3,
+    frontEyes: true,
     beakShape: 'hook',
     beakLength: 0.35,
     tailLength: 0.35,
@@ -923,12 +1054,12 @@ export abstract class Strigiformes extends Bird {
   static override behaviors: BehaviorTable<Strigiformes> = {
     headSwivel: {
       label: 'Swivel the head',
-      cue: 'The body stays put while the head turns far around, up to 270 degrees, and tilts or bobs to line up a sound. Owls cannot move their eyes, so this is how they look.',
+      cue: 'The body stays put while the head turns far around, up to 270 degrees either way, and bobs up and down to judge how far off something is. Owls cannot move their eyes, so this is how they look.',
     },
     forage: {
       eats: 'voles',
       label: 'Pounce from a perch',
-      cue: 'Sits motionless, stares down at a vole in the grass, then drops without a sound on spread wings with the feet thrust forward, and mantles over it. Normally a dusk and night hunt; shown here in daylight.',
+      cue: 'Sits quietly, stares down at a vole in the grass, then swoops without a sound on open wings. At the last moment it pulls its head back and throws its feet forward, talons spread. Mostly a dusk and night hunt; shown here in daylight.',
     },
   };
 
@@ -941,27 +1072,69 @@ export abstract class Strigiformes extends Bird {
 
   *headSwivel(): Script {
     yield* this.settle();
-    yield* this.poseTo({ neck: 1.45, head: 1, neckExt: 1.15 }, 0.35);
-    yield* this.wait(1);
-    yield* this.poseTo({ head: 0.4, neck: 1.1 }, 0.1);
-    yield* this.poseTo({ head: -0.3, neck: 0.9 }, 0.1);
-    yield* this.wait(0.4);
+    // 270 degrees round one way, back, and round the other [JHU] (research/birds/strigidae.md); the speed is ours.
+    yield* this.poseTo({ neck: 1.4, head: 0 }, 0.2);
+    for (const way of [-1, 1]) {
+      yield* this.poseTo({ headTurn: way * 1.5 * Math.PI }, 1.2);
+      yield* this.wait(0.7);
+      yield* this.poseTo({ headTurn: 0 }, 1.1);
+      yield* this.wait(0.3);
+    }
+    // Then bobs, looking at something out ahead.
+    for (let i = 0; i < 3; i++) {
+      yield* this.poseTo({ neck: 1.4, neckExt: 2.6 }, 0.22);
+      yield* this.poseTo({ neck: -0.3, neckExt: 1 }, 0.22);
+    }
     yield* this.relax(0.3);
   }
 
+  /** The perches it hunts from, if some serve better than the rest of those it uses. */
+  protected huntsFrom: PerchKind[] = this.ecology.perches;
+
   *pounce(): Script {
-    yield* this.toPerch();
+    // A perch with voles far enough out for a slanting glide down to them.
+    const m = this.mealRange();
+    const far = (y: number) => 0.85 * y;
+    yield* this.toPerchWhere((q) => !!m && Math.max(q.x - m[0], m[1] - q.x) > far(q.y) && Math.max(m[0] - q.x, q.x - m[1]) < 4, this.huntsFrom);
     const perch = { ...this.pos };
+    const mark = this.preySpot(this.groundSpot(perch.x + (perch.x < 50 ? 1 : -1) * this.pounceRange, 2), far(perch.y));
+    const dir = (this.pose.facing = mark.x > perch.x ? 1 : -1);
     yield* this.lookAround(1.5);
-    yield* this.poseTo({ neck: 0.3, head: -1, pitch: 0.3 }, 0.25);
-    yield* this.wait(0.6);
-    yield* this.grab(this.preySpot(this.groundSpot(perch.x + (perch.x < 50 ? 1 : -1) * this.pounceRange, 2)));
+    // Leans out and turns its face down to it.
+    yield* this.poseTo({ neck: 0, head: -1.3, pitch: 0.1 }, 0.25);
+    yield* this.wait(1.2);
+    // A stroke or two, then down on open wings, the head in line with the prey "until the last moment"; then it "pulls
+    // its head back, and thrusts its feet forward with the talons spread wide" [OP-HUNT] (research/birds/strigidae.md).
+    // From a low perch it sets its wings sooner and strikes from lower down, so it still glides.
+    const s = Math.min(1, perch.y / 20);
+    const y = Math.min(9, perch.y * 0.4 * s);
+    // Straight down onto one right under it, else short of it by the reach of the feet.
+    const under = Math.abs(mark.x - perch.x) < this.size * 0.7;
+    const x = mark.x - (under ? 0 : dir * this.size * 0.3);
+    let t = 0;
+    const trim = (dt: number) => {
+      if (!this.airborne || (t += dt) < 0.4 * s) return;
+      // The body flatter than its path, both wings spread to show either side of it, trimmed a little as it comes down.
+      const k = Math.min(1, (t - 0.4 * s) / 0.2), p = this.pose;
+      p.flap += (0.6 + 0.1 * Math.sin(t * 4.1) - p.flap) * k;
+      p.wingTilt = (0.28 + 0.08 * Math.sin(t * 2.7)) * k;
+      p.pitch += (-0.3 - p.pitch) * k;
+      p.head += (Math.atan2(mark.y - this.pos.y, Math.abs(mark.x - this.pos.x)) - p.head) * k;
+    };
+    yield* this.alongside(this.flyTo({ x: x + ((perch.x - x) * y) / perch.y, y }, { land: false, speed: 0.9 }), trim, { after: true });
+    this.pose.wingTilt = 0;
+    yield* this.grab(mark, 3, {
+      pose: { feet: under ? 1 : 1.5, pitch: 0.45, neck: 1.6, neckExt: 1.7, head: -0.5, headThrust: -0.6, flap: 0.6, tailFan: 0.7 },
+      mantle: 0.5, tear: this.tearPose,
+    });
+    // Off ahead and round in the air, back up to its perch.
+    yield* this.flyTo({ x: this.within(this.pos.x + dir * 6), y: 8 }, { land: false });
     yield* this.flyTo(perch);
     yield* this.relax();
   }
 
-  /** Glide down on set wings, land on the prey and mantle over it. */
-
+  /** The pose in which the bill reaches what is under its feet. */
+  protected tearPose: Partial<NumericPose> = { pitch: 0, neck: -1, head: -2.2 };
 }
 
 export abstract class Strigidae extends Strigiformes {
@@ -975,22 +1148,33 @@ export abstract class Strigidae extends Strigiformes {
   static override behaviors: BehaviorTable<Strigidae> = {
     hoot: {
       label: 'Hoot',
-      cue: 'Upright on a branch, leaning forward with the bill opening for each note. The rhythm names the species: a Barred Owl’s eight or nine notes in two phrases against a Great Horned Owl’s five deeper ones. Really a dusk-to-night behavior, shown in daylight.',
+      cue: 'Calls from a perch, and the rhythm names the species: a Barred Owl’s eight or nine notes in two phrases against a Great Horned Owl’s five deeper ones. Mostly heard from dusk to dawn; shown here in daylight.',
     },
   };
 
   /** Pause in seconds after each note. The count of notes is one more than the count of pauses. */
   protected hootGaps: number[] = [0.5, 0.5, 0.5];
 
+  /** The words of the call by the note they start at, where its phrases differ. */
+  protected hootWords: Record<number, string> = {};
+
   *hoot(): Script {
     yield* this.toPerch();
+    yield* this.hootOnce();
+  }
+
+  /** The whole call, once. */
+  protected *hootOnce(): Script {
     yield* this.poseTo({ pitch: 0.85, neck: 1.1 }, 0.3);
-    this.say(this.ecology.call, this.hootGaps.reduce((a, b) => a + b, 1.5));
-    for (const gap of [...this.hootGaps, 0]) {
+    const secs = this.hootGaps.reduce((a, b) => a + b + 0.25, 1.5);
+    this.say(this.ecology.call, secs);
+    for (const [i, gap] of [...this.hootGaps, 0].entries()) {
+      if (this.hootWords[i]) this.say(this.hootWords[i], secs);
       yield* this.poseTo({ beakOpen: 0.6, head: 0.25 }, 0.12);
       yield* this.poseTo({ beakOpen: 0, head: 0 }, 0.1);
       yield* this.wait(gap);
     }
+    this.pose.speech = null;
     yield* this.relax();
   }
 }
@@ -1040,6 +1224,48 @@ export class BarredOwl extends Strix {
 
   protected override hootGaps = [0.3, 0.3, 0.3, 0.8, 0.3, 0.3, 0.3, 0.3];
   protected override pounceRange = 8;
+
+  // research/birds/strigidae.md, Hoot.
+  static override behaviors: BehaviorTable<BarredOwl> = {
+    hoot: {
+      label: 'Hoot',
+      cue: 'Calls from a perch, eight or nine notes in two phrases: “who cooks for you, who cooks for you-all”. A mate often answers. Mostly heard from dusk to dawn, though a Barred Owl also calls by day.',
+    },
+  };
+
+  protected override hootWords = { 0: 'who-cooks-for-you', 4: 'who-cooks-for-you-all' };
+
+  /** Pairs "often call back and forth with their mates" [BW-B]: with no flock about, a mate flies in to a perch near by and answers. */
+  override *hoot(): Script {
+    if (this.flock?.on) return yield* super.hoot();
+    // A perch in a tree of its own, but not across the scene.
+    const partner = (p: Vec) => this.world.habitat.perches.find((q) => this.ecology.perches.includes(q.kind) && Math.abs(q.x - p.x) > 1.5 * this.size && Math.hypot(q.x - p.x, q.y - p.y) < 18);
+    yield* this.toPerchWhere((q) => !!partner(q));
+    const at = partner(this.pos);
+    if (!at) return yield* super.hoot();
+    // In from out of sight on the far side of its perch, so it lands facing this one.
+    const side = at.x > this.pos.x ? 1 : -1;
+    let landed = false, called = false, answered = false;
+    const [mate] = this.joinedBy(1, function* (b): Script {
+      yield* b.flyTo({ x: at.x, y: at.y });
+      landed = true;
+      while (!called) yield;
+      yield* b.hootOnce();
+      answered = true;
+      yield* b.wait(Infinity);
+    }, { variants: [], edge: () => side });
+    mate.pos.y = at.y + 4;
+    yield* this.hootOnce();
+    while (!landed) yield;
+    // Turns its head to it if it is behind.
+    if ((at.x - this.pos.x) * this.pose.facing < 0) yield* this.poseTo({ headTurn: 2.7 }, 0.6);
+    called = true;
+    while (!answered) yield;
+    yield* this.wait(0.6);
+    yield* this.relax(0.6);
+    yield* this.partyLeaves();
+    yield* this.relax();
+  }
 }
 
 export abstract class Bubo extends Strigidae {

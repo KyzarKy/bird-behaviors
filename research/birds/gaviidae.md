@@ -43,6 +43,10 @@ Description now: "Rides low with the face laid flat in the water, looking for fi
 - Surfacing distance, dive-time comparison with grebes/ducks, belly-skim landing, takeoff run duration — BOW full account, Behavior/Locomotion: https://birdsoftheworld.org/bow/species/comloo/cur/behavior (paywalled)
 - Peering posture and takeoff run on video: Macaulay Library, https://search.macaulaylibrary.org/catalog?taxonCode=comloo&mediaType=video (the AAB-ID peering clip is by Brian Sullivan, California, 2012-02-01); also wingbeat rate countable from a flight clip.
 
+## Pacific and Red-throated Loon (checked 2026-12-21)
+- Pacific: "May dip head into water repeatedly, looking for prey, before diving" [AU-PL]; used for its peering cue.
+- Dive times: no measured mean found for either in one web search (a search summary of an oiseaux-birds.com species card gives about 45 s for Pacific; page not read), so the app gives all loons the Common Loon's dive.
+
 ## Sources
 - [AAB-ID] All About Birds, Common Loon Identification, https://www.allaboutbirds.org/guide/Common_Loon/id, read in browser 2026-12-10
 - [AAB-LH] All About Birds, Common Loon Life History, https://www.allaboutbirds.org/guide/Common_Loon/lifehistory, read in browser 2026-12-10

@@ -60,7 +60,11 @@ export abstract class Galliformes extends Bird {
 
   *scratch(): Script {
     yield* this.toGround();
+    const back = this.size * 0.3;
     for (let bout = 0; bout < 3; bout++) {
+      // One step past the spot it will peck at, so stepping back brings its bill down on the food there.
+      const { x } = this.foodSpot(this.size * 1.4);
+      yield* this.moveOnGround(x + (Math.abs(x - this.pos.x) > 0.05 ? Math.sign(x - this.pos.x) : this.pose.facing) * back);
       for (const foot of ['kickNear', 'kickFar', 'kickNear'] as const) {
         yield* this.poseTo({ [foot]: -0.6, pitch: -0.1 }, 0.08);
         yield* this.poseTo({ [foot]: 1 }, 0.1);
@@ -70,37 +74,24 @@ export abstract class Galliformes extends Bird {
       // Step back to look at the scraped patch.
       const x0 = this.pos.x;
       yield* this.tween(0.25, (t) => {
-        this.pos.x = x0 - this.pose.facing * this.size * 0.3 * t;
+        this.pos.x = x0 - this.pose.facing * back * t;
         this.pose.stride = Math.sin(t * Math.PI * 2);
       });
       yield* this.peck(Math.ceil(rand(1, 4)));
-      yield* this.moveOnGround(this.foodSpot(this.size * 1.4).x);
     }
     yield* this.relax();
   }
 
+  /** Wing flicks a second in the dust: slower than a sparrow's, as its wings are bigger. */
+  protected dustFlicks = 3.5;
+
   *dustBathe(): Script {
-    yield* this.toGround();
-    yield* this.poseTo({ crouch: 1, pitch: -0.05 }, 0.5);
-    this.pose.wings = 'open';
-    for (let t = 0, puff = 0; t < 3; ) {
-      const dt = yield;
-      t += dt;
-      this.pose.flap = -0.15 + 0.3 * Math.sin(t * 22);
-      this.pose.pitch = 0.2 * Math.sin(t * 5);
-      this.pose.tailFan = 0.8;
-      if ((puff -= dt) < 0) {
-        puff = 0.25;
-        this.world.burst('dust', this.pos.x + rand(-1, 1) * this.size * 0.4, 0.3, 3);
-      }
-    }
-    this.pose.wings = 'folded';
-    yield* this.relax(0.4);
-    for (let i = 0; i < 5; i++) {
-      yield* this.poseTo({ pitch: 0.25, tailFan: 1 }, 0.05);
-      yield* this.poseTo({ pitch: 0, tailFan: 0.4 }, 0.05);
-    }
-    this.world.burst('dust', this.pos.x, this.size * 0.5, 6);
+    const soil = this.bareEarth();
+    const there = soil && this.onGround && this.pos.x > soil[0] && this.pos.x < soil[1];
+    // None in reach: the sand of the beach, or wherever its flock is.
+    if (!soil) yield* this.toGround();
+    else if (!there) yield* this.travelTo({ x: rand(...soil), y: 0 });
+    yield* this.bathe(this.pos.x, { flicks: this.dustFlicks });
     yield* this.relax();
   }
 
@@ -200,13 +191,29 @@ export abstract class Gallus extends Phasianidae {
       cue: 'Walks to the base of a perch, crouches and stares up at it, then goes up in one labored, flapping jump.',
     },
     feedTogether: {
-      eats: { yard: 'litterBugs', beach: 'wrack' },
+      eats: { yard: ['fallenSeed', 'litterBugs'], beach: 'wrack' },
       label: 'Scratch together',
       cue: 'The flock spreads out and works the ground together, each bird scratching backward with one foot and then the other and stepping back to look for insects and seeds, clucking softly to keep in touch.',
       feeding: true,
       flock: true,
     },
   };
+
+  /** The flock works one patch a run, all of it together: the nearest, or the next one if it is at that already. */
+  override *feedTogether(): Script {
+    const f = this.flock;
+    if (f?.on && this.foods.length > 1) {
+      // Worked out by every bird in the same step, before any moves, so they all come to the same one.
+      const here = f.birds.reduce((sum, b) => sum + b.pos.x, 0) / f.birds.length;
+      const patches = this.foods.map((kind) => ({ kind, x: this.world.site(kind)!.x })).sort((p, q) => Math.abs(p.x[0] + p.x[1] - 2 * here) - Math.abs(q.x[0] + q.x[1] - 2 * here));
+      const seen = this.world.peek?.held ? this.world.peek.kind : null;
+      const to = patches.find((p) => p.kind === seen) ?? patches.find((p) => here < p.x[0] || here > p.x[1]) ?? patches[0];
+      if (f.birds[0] === this) f.moveTo((to.x[0] + to.x[1]) / 2);
+      yield* this.wait(0.05);
+      this.feedOn(to.kind);
+    }
+    yield* super.feedTogether();
+  }
 
   *roost(): Script {
     const perch = this.findPerch(['post'], 'near');
@@ -358,9 +365,9 @@ export abstract class Callipepla extends Odontophoridae {
       const post = posts.sort((p, q) => Math.abs(p.x - seed.x[1]) - Math.abs(q.x - seed.x[1]))[0];
       if (post) f.moveTo(post.x + 2 - Flock.half(this.size));
     }
-    yield* this.wait(0.05);
-    if (f) this.feedOn('fallenSeed');
     const sentry = f?.birds.find((b) => b.variant === 'adult');
+    if (f && sentry !== this) yield* this.spreadOver('fallenSeed', f.birds.filter((b) => b !== sentry));
+    else yield* this.wait(0.05);
     if (sentry === this) yield* this.sentinel();
     else yield* this.scratch();
   }
@@ -423,7 +430,8 @@ export abstract class Callipepla extends Odontophoridae {
    */
   *sentinel(): Script {
     const post = this.findPerch(['post'], 'near');
-    if (!post) return;
+    // None free: it feeds with the others, not left standing by itself wherever it was.
+    if (!post) return yield* this.scratch();
     yield* this.flutterUpTo(post);
     for (let i = 0; i < 3; i++) {
       yield* this.lookAround(rand(1.2, 1.8));

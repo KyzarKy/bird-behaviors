@@ -4,7 +4,7 @@
  * Bird.diveUnder() and each family adds what happens around it.
  */
 import { Bird, clamp, rand } from '../core/Bird';
-import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
+import type { BehaviorTable, DiveProfile, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
 
 /**
  * The run across the surface before a heavy swimmer lifts off. It only touches
@@ -53,40 +53,41 @@ export abstract class Gaviiformes extends Bird {
   };
 
   static override ecology: Partial<Ecology> = { habitat: 'beach', perches: [], gait: 'walk', groundSpeed: 2.5, swims: true, posture: 0.03 };
-  static override look: Partial<Look> = { build: 0.75, neckLength: 0.3, legLength: 0.04, tailLength: 0.08, wingSpan: 1.5, headSize: 0.6, beakShape: 'dagger', beakLength: 1.3, legsTrail: true };
+  static override look: Partial<Look> = { build: 0.75, neckLength: 0.3, legLength: 0.04, tailLength: 0.08, wingSpan: 1.5, headSize: 0.6, beakShape: 'dagger', beakLength: 1.3, legsTrail: true, feetTrail: 0.13, draft: 0.3 };
 
   static override behaviors: BehaviorTable<Gaviiformes> = {
     fly: {
       label: 'Take off and fly',
-      cue: 'A long pattering run across the water, wings beating, before it lifts. Then fast, straight flight with the neck stretched out, a slight hump over the shoulders and the big feet trailing behind the short tail.',
+      cue: 'A long flapping, pattering run across the water before it lifts. Then fast, straight flight with the neck stretched out and the big feet trailing past the short tail like a wedge.',
     },
   };
 
-  protected runUp = 14;
+  /** The longest run it makes on the water, in units; no water in the scene is as long as a real loon's runway. */
+  protected runUp = 28;
 
+  /**
+   * In toward the shore along the water, off it, straight on low over the beach, round wide and level, and straight
+   * back to the water. In a flock all of it is in the flock's room.
+   */
   override *fly(): Script {
-    const water = this.world.habitat.water;
-    if (!water) return yield* super.fly();
-    yield* patter(this, this.runUp);
-    const dir = this.pos.x < 76 ? 1 : -1;
-    yield* this.flyOver({ x: clamp(this.pos.x + dir * rand(14, 28), water.from + 4, 94), y: 0 });
-    yield* this.relax();
+    if (!this.world.swimRange()) return yield* super.fly();
+    yield* this.offAndBack(this.runUp, { pitch: 0.25, neck: 0.3, head: 0 });
   }
 
   protected override adjustFlightPose() {
     this.pose.neck = 0.2;
-    this.pose.neckExt = 1.15;
+    this.pose.neckExt = 1.4;
     this.pose.head = -0.1;
   }
 }
 
 export abstract class Gaviidae extends Gaviiformes {
-  protected override diveDepth = 11;
+  static override diving: Partial<DiveProfile> = { depth: 11 };
   static override taxon: Taxon = {
     rank: 'family',
     name: 'Gaviidae',
     common: 'Loons',
-    note: 'The only family of loons. Solid bones and a long chase underwater: a loon looks before it dives, goes under without a splash and stays down for a minute or more.',
+    note: 'The only family of loons. Solid bones and a long chase underwater: a loon looks before it dives, goes under without a splash and chases its fish with its feet alone.',
   };
   static override ecology: Partial<Ecology> = { flockSize: 3 };
 
@@ -94,7 +95,7 @@ export abstract class Gaviidae extends Gaviiformes {
     forage: {
       eats: 'baitfish',
       label: 'Peer and dive',
-      cue: 'Rides low with the face laid flat in the water, looking for fish. Then it slides under, usually with no leap and hardly a ripple, and stays down far longer than a grebe or a duck, coming up a long way off. Compare how long each loon stays down.',
+      cue: 'Rides low, looking for fish with the head partly under the water. Then it slips under with hardly a ripple and chases the fish, swimming with its feet.',
     },
     feedTogether: {
       eats: 'baitfish',
@@ -105,23 +106,53 @@ export abstract class Gaviidae extends Gaviiformes {
     },
   };
 
-  protected diveTime = 3.5;
-  protected diveSpan = 12;
-  /** Seconds the face stays in the water looking before each dive. */
-  protected peekTime = 1.2;
-  protected dives = 3;
+  // Means of 40 s (breeding) to 104-111 s (wintering) in the field for Common Loons, shortened like every dive in the
+  // app (research/birds/gaviidae.md); no source compares the other loons.
+  protected diveTime = 6;
+  /** How far a chase goes under water before the fish doubles back. */
+  protected diveSpan = 13;
+  protected dives = 2;
+  /** Head dips before each dive, sitting still. 0: it looks as it swims slowly along, head forward. */
+  protected peerDips = 0;
 
   override forage(): Script {
     return this.peerDive();
   }
 
-  *peerDive(): Script {
+  /** Each in its own place in a row across the school, where it goes down and comes up, so no two birds merge. */
+  override *feedTogether(): Script {
+    const m = this.mealRange();
+    // Its place taken before anyone moves (see raftTogether).
+    const wet = this.world.swimRange();
+    if (!m || !wet || !this.flock?.on) return yield* this.peerDive();
+    const [lo, hi] = [Math.max(wet[0] + 4, this.box?.x[0] ?? 0), Math.min(wet[1], this.box?.x[1] ?? 100)];
+    const rank = this.placeIn();
+    // In three waves, every third bird along the row: one wave is down while the others look round and dip their heads,
+    // so the birds under water are few enough each to have their own stretch of it.
+    yield* this.peerDive(this.rowSpot(lo, hi, 0.9).x, rank);
+  }
+
+  *peerDive(home?: number, rank = 0): Script {
     if (!this.world.habitat.water) return;
-    yield* this.toWater();
-    for (let i = 0; i < this.dives; i++) {
-      yield* this.poseTo({ neck: 0.1, head: -1.3, pitch: -0.1 }, 0.25);
-      yield* this.wait(this.peekTime);
-      yield* this.diveUnder(this.diveTime, this.diveDx(this.diveSpan));
+    const m = this.mealRange();
+    const inFlock = !!this.flock?.on;
+    // Alone it starts at the near end of the fish, with the school ahead of it.
+    const x = home ?? (inFlock ? this.clearWater(m ? clamp(this.pos.x, ...m) : this.pos.x) : m ? m[0] + rand(0, 3) : null);
+    if (x === null) yield* this.toWater();
+    else if (this.afloat) yield* this.moveOnGround(x, 2, true);
+    else yield* this.flyOver({ x, y: 0 });
+    // The head pushed forward and partly under, bill in the water.
+    const peer = { neck: -0.4, neckExt: 1.15, head: -0.5, pitch: -0.05 };
+    // With the flock, a dive each, its wave going down as the last comes up.
+    if (home !== undefined) yield* this.lookAround((rank % 3) * (this.diveTime + 1.2));
+    for (let i = 0; i < (home === undefined ? this.dives : 1); i++) {
+      if (!this.peerDips) yield* this.swimPeering(this.chaseDir(), peer, [1.8, 2.4]);
+      for (let k = 0; k < this.peerDips; k++) {
+        yield* this.poseTo(peer, 0.25);
+        yield* this.wait(rand(0.5, 0.8));
+        if (k < this.peerDips - 1) yield* this.relax(0.25);
+      }
+      yield* this.chaseUnder(this.diveTime, inFlock ? 8 : this.diveSpan, inFlock ? (home ?? x!) : undefined, home === undefined ? undefined : { at: (rank + 0.5) / this.group.length, deep: rank % 2 === 1 });
       yield* this.swallowCatch();
       yield* this.relax(0.2);
     }
@@ -146,14 +177,24 @@ export class CommonLoon extends Gavia {
   };
 
   // BirdWeb and Audubon: "solitary while feeding, but they congregate in loose flocks at night."
-  static override behaviors: BehaviorTable<CommonLoon> = { feedTogether: null };
+  static override behaviors: BehaviorTable<CommonLoon> = {
+    fly: {
+      label: 'Take off and fly',
+      cue: 'A long flapping, pattering run across the water, often a hundred feet or more, before it lifts. Then fast, straight flight on steady, shallow wingbeats, the neck stretched out and the big feet trailing past the short tail like a wedge.',
+    },
+    forage: {
+      label: 'Peer and dive',
+      cue: 'Rides low and swims slowly with the head pushed forward and partly under the water, looking for fish. Then it slips under with hardly a ripple, chases the fish, swimming with its feet, and stays down a long time, often well over half a minute.',
+    },
+    feedTogether: null,
+  };
 
   static override ecology: Partial<Ecology> = { flockSize: 1,
     call: 'a tremolo laugh, ha-ha-ha-ha-ha (rare in winter); a mournful hoot',
     presence: [3, 3, 2, 2, 1, 1, 1, 0, 1, 2, 3, 3],
   };
 
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 20, flapRate: 4.3 };
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 20, flapRate: 4.3, flapDepth: 0.35 };
 
   static override look: Partial<Look> = {
     length: 0.81,
@@ -175,7 +216,7 @@ export class CommonLoon extends Gavia {
 }
 
 export class PacificLoon extends Gavia {
-  protected override diveDepth = 9.5;
+  static override diving: Partial<DiveProfile> = { depth: 9.5 };
   static override taxon: Taxon = {
     rank: 'species',
     name: 'Gavia pacifica',
@@ -190,12 +231,14 @@ export class PacificLoon extends Gavia {
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 21, flapRate: 4.8 };
 
-  // Between the other two loons: shorter, more frequent dives than a Common Loon, in loose groups.
-  protected override diveTime = 2.8;
-  protected override diveSpan = 10;
-  protected override peekTime = 0.8;
-  protected override dives = 4;
-  protected override runUp = 11;
+  // Audubon: "May dip head into water repeatedly, looking for prey, before diving."
+  static override behaviors: BehaviorTable<PacificLoon> = {
+    forage: {
+      label: 'Peer and dive',
+      cue: 'Rides low and dips its head into the water again and again, looking for fish. Then it slips under with hardly a ripple and chases the fish, swimming with its feet.',
+    },
+  };
+  protected override peerDips = 3;
 
   static override look: Partial<Look> = {
     length: 0.65,
@@ -217,7 +260,7 @@ export class PacificLoon extends Gavia {
 }
 
 export class RedThroatedLoon extends Gavia {
-  protected override diveDepth = 7;
+  static override diving: Partial<DiveProfile> = { depth: 7 };
   static override taxon: Taxon = {
     rank: 'species',
     name: 'Gavia stellata',
@@ -233,10 +276,7 @@ export class RedThroatedLoon extends Gavia {
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 20, power: 0.3, flapRate: 5.2 };
 
   // The lightest loon: a shorter run, and it can lift off from small water where the others cannot.
-  protected override diveTime = 2.2;
-  protected override diveSpan = 8;
-  protected override peekTime = 0.6;
-  protected override runUp = 6;
+  protected override runUp = 12;
 
   static override look: Partial<Look> = {
     length: 0.61,
@@ -313,7 +353,7 @@ export abstract class Podicipediformes extends Bird {
 }
 
 export abstract class Podicipedidae extends Podicipediformes {
-  protected override diveDepth = 5.5;
+  static override diving: Partial<DiveProfile> = { depth: 5.5 };
   static override taxon: Taxon = {
     rank: 'family',
     name: 'Podicipedidae',
@@ -365,11 +405,15 @@ export abstract class Podicipedidae extends Podicipediformes {
     const water = this.world.habitat.water;
     if (!water) return;
     yield* this.toWater();
-    yield* this.poseTo({ crouch: 0.8, pitch: 0.15, neckExt: 1.2 }, 0.9);
-    const dir = this.pos.x > 76 ? -1 : 1;
-    yield* this.moveOnGround(clamp(this.pos.x + dir * rand(6, 10), water.from + 3, 94), 0.8);
-    yield* this.lookAround(1);
-    yield* this.relax(0.8);
+    // Out where it has the depth for it.
+    if (this.pos.x < this.deepEnough) yield* this.moveOnGround(this.inBoxX(this.deepEnough + 1));
+    yield* this.wait(0.5);
+    yield* this.rideLow(1.8);
+    yield* this.wait(0.6);
+    const dir = this.pos.x > 80 ? -1 : 1;
+    yield* this.moveOnGround(clamp(this.pos.x + dir * rand(6, 10), this.deepEnough, 94), 0.8);
+    yield* this.wait(1);
+    yield* this.relax(1.2);
   }
 }
 
@@ -428,7 +472,7 @@ export class HornedGrebe extends Podiceps {
 }
 
 export class RedNeckedGrebe extends Podiceps {
-  protected override diveDepth = 7;
+  static override diving: Partial<DiveProfile> = { depth: 7 };
   static override taxon: Taxon = {
     rank: 'species',
     name: 'Podiceps grisegena',
@@ -473,19 +517,23 @@ export class RedNeckedGrebe extends Podiceps {
   };
 }
 
+/** A rush two birds share (Aechmophorus.rush): how many are in place, of how many and where the hindmost starts and ends. */
+interface Rush { ready: number; birds: number; from: number; to: number }
+
 export abstract class Aechmophorus extends Podicipedidae {
-  protected override diveDepth = 8;
+  static override diving: Partial<DiveProfile> = { depth: 8 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Aechmophorus',
     common: 'Large long-necked grebes',
-    note: 'The biggest North American grebes, with very long necks and long, thin bills. They spear fish instead of grabbing them, and pairs perform a rushing display in which both run upright across the water.',
+    note: 'The biggest North American grebes, with very long necks and long, thin bills. The neck can thrust the bill forward like a spear at a fish, and two birds or more perform a rushing display, running upright side by side across the water.',
   };
 
   static override behaviors: BehaviorTable<Aechmophorus> = {
     rush: {
       label: 'Rushing display',
-      cue: 'Rises upright, neck arched, and runs across the surface with the feet slapping and a wake behind, then dives. A pair does it side by side in perfect step. Nothing else on the bay runs on water like this.',
+      needs: 'water',
+      cue: 'Rises upright, neck curved and wings held back, and runs across the surface with its feet slapping, then tips forward and dives. Usually two birds or more rush side by side at the same speed. A display of the breeding season.',
     },
   };
 
@@ -493,26 +541,84 @@ export abstract class Aechmophorus extends Podicipedidae {
   protected override diveSpan = 9;
   protected override runUp = 14;
 
+  /** How long a rush lasts, in seconds: about 4, up to 7 (Clifton et al. 2015, research/birds/podicipedidae.md). */
+  protected rushSeconds = 4;
+
+  /** Two birds rush side by side: a flockmate with nothing to do, or alone one drawn for it. */
   *rush(): Script {
-    const water = this.world.habitat.water;
-    if (!water) return;
+    if (!this.world.habitat.water) return;
     yield* this.toWater();
-    const p = this.pose;
-    const dir = this.pos.x < 76 ? 1 : -1;
-    const x0 = this.pos.x;
-    const to = clamp(x0 + dir * 14, water.from + 3, 96);
-    p.facing = dir;
+    const gap = this.size * 0.5;
+    // The longest run the water leaves (a real one is 5-20 m): out from the shallows, ending where it is deep enough
+    // to dive on ahead, with room for both birds to part under water.
+    const [near, far] = this.world.swimRange()!;
+    const from = Math.max(near, this.box?.x[0] ?? 0);
+    const to = Math.max(this.deepEnough + 3, Math.min(far - this.partAhead, this.box?.x[1] ?? 100) - gap);
+    const run: Rush = { ready: 0, birds: 1, from, to };
     this.say(this.ecology.call, 2);
-    yield* this.poseTo({ neck: 1.3, neckExt: 1.2, pitch: 0.55, head: 0.3 }, 0.4);
-    const secs = 2.2;
-    yield* this.tween(secs, (t) => {
-      this.pos.x = x0 + (to - x0) * t;
-      p.stride = Math.sin(t * secs * 30);
-      if (Math.random() < 0.25) this.world.burst('splash', this.pos.x, 0, 1, -dir);
-    });
-    p.stride = 0;
-    yield* this.diveUnder(2, dir * 3);
+    // Each on its own side, so neither swims through the other.
+    let aside = 0;
+    const mates = this.joinedBy(1, (b) => {
+      if (b.pos.x < this.pos.x) aside = gap;
+      return b.rushAlong(run, gap - aside);
+    }, { variants: [], beside: true });
+    run.birds += mates.length;
+    yield* this.rushAlong(run, aside);
+    yield* this.partyLeaves(undefined, { swim: true });
+  }
+
+  /** One bird's part in a rush, `aside` ahead of the hindmost: swims to its place, rises, runs, tips forward and dives. */
+  protected *rushAlong(run: Rush, aside: number): Script {
+    if (!this.afloat) yield* this.toWater();
+    const p = this.pose;
+    yield* this.moveOnGround(run.from + aside, 2, true);
+    // Side by side facing the same way while one waits for the other, and round together: necks never cross.
+    p.facing = -1;
+    run.ready++;
+    for (let t = 0; run.ready < run.birds && t < 6; ) t += yield;
+    p.facing = 1;
+    // Up on its feet in the first strides, the whole body out of the water, wings held stiffly back, and the head and
+    // neck still from there on.
+    const rest = { ...p };
+    const UP = { neck: 1.35, neckExt: 1.05, neckCurve: 1, pitch: 1.05, head: 0.05, flap: 0.5, sweep: 0.75, patter: 1.35 };
+    const RISE = 0.35, TIP = 0.35;
+    const secs = this.rushSeconds;
+    const [x0, x1] = [run.from + aside, run.to + aside];
+    // Fast at once, steady, then slowing over the last quarter to under half the speed.
+    const pace = (u: number) => Math.min(1, u / 0.12, 1 - (0.6 * Math.max(0, u - 0.75)) / 0.25);
+    const whole = 0.94 - 0.075;
+    let gone = 0, steps = 0;
+    for (let t = 0; t < secs; ) {
+      const dt: number = yield;
+      t += dt;
+      const u = Math.min(1, t / secs);
+      gone += (pace(u) * dt) / secs / whole;
+      this.pos.x = x0 + (x1 - x0) * Math.min(1, gone);
+      // 20 steps a second at first, 16 through the run, 10 at the end.
+      const beat = ((u < 0.12 ? 20 : u < 0.75 ? 16 : 16 - 6 * ((u - 0.75) / 0.25)) / 8) * dt;
+      this.patterStep(this, (steps += beat), beat, 0);
+      const k = Math.min(1, t / RISE);
+      for (const key of Object.keys(UP) as (keyof typeof UP)[]) p[key] = rest[key] + (UP[key] - rest[key]) * k;
+      // Forward from upright over the last strides, into the dive.
+      const tip = Math.max(0, 1 - (secs - t) / TIP);
+      p.pitch -= 0.95 * tip;
+      p.neck -= 1.05 * tip;
+      p.patter *= 1 - 0.8 * tip;
+      p.flap *= 1 - tip;
+      p.neckCurve *= 1 - tip;
+    }
+    Object.assign(p, { stride: 0, patter: 0, flap: 0, sweep: 0, neckCurve: 0, wings: 'folded' });
+    // The one ahead slides on, not so deep; the hindmost goes down steeply.
+    yield* this.diveUnder(2, 3, 0, aside ? { ahead: this.partAhead, deep: 0.4 } : { ahead: 1, deep: 0.8 });
     yield* this.relax();
+  }
+
+  /** How far the bird ahead slides on under water as a rush ends, in units, so the two part. */
+  protected partAhead = 6;
+
+  /** At rest the long neck is drawn in, and each bird looks round now and then. */
+  override *raftTogether(): Script {
+    yield* super.raftTogether(false, { doze: true, neckIn: 0.45 });
   }
 }
 
@@ -521,7 +627,7 @@ export class WesternGrebe extends Aechmophorus {
     rank: 'species',
     name: 'Aechmophorus occidentalis',
     common: 'Western Grebe',
-    note: 'Long white neck and a black cap that runs down to the eye, with a greenish-yellow bill. Winter visitor to the bay and Strait, scattered flocks off Gardiner Beach from fall to spring, in smaller numbers than a few decades ago. Pairing displays start before spring. Highly gregarious, wintering in large flocks. Winter flocks in Bellingham Bay once numbered in the thousands; a few hundred winter on Lake Washington and in Elliott Bay.',
+    note: 'Long white neck and a black cap that reaches down past the eye (on the very similar Clark’s Grebe it stops above it), with a greenish-yellow bill. Winter visitor to the bay and Strait, scattered flocks off Gardiner Beach from fall to spring, in smaller numbers than a few decades ago. Highly gregarious, wintering in large flocks. Winter flocks in Bellingham Bay once numbered in the thousands; a few hundred winter on Lake Washington and in Elliott Bay.',
   };
 
   static override ecology: Partial<Ecology> = { flockSize: 30,
@@ -552,7 +658,7 @@ export class WesternGrebe extends Aechmophorus {
 }
 
 export abstract class Podilymbus extends Podicipedidae {
-  protected override diveDepth = 4;
+  static override diving: Partial<DiveProfile> = { depth: 4 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Podilymbus',
@@ -576,7 +682,7 @@ export abstract class Podilymbus extends Podicipedidae {
     if (!this.world.habitat.water) return;
     yield* this.toWater();
     for (let i = 0; i < this.dives; i++) {
-      yield* this.poseTo({ crouch: 0.8, pitch: 0.1, neckExt: 0.9 }, 1.1);
+      yield* this.rideLow(1.4, true);
       yield* this.wait(0.3);
       yield* this.diveUnder(this.diveTime, this.diveDx(this.diveSpan), 0);
       yield* this.swallowCatch();
@@ -678,7 +784,7 @@ export abstract class Suliformes extends Bird {
 }
 
 export abstract class Phalacrocoracidae extends Suliformes {
-  protected override diveDepth = 7.5;
+  static override diving: Partial<DiveProfile> = { depth: 7.5 };
   static override taxon: Taxon = {
     rank: 'family',
     name: 'Phalacrocoracidae',
@@ -870,7 +976,7 @@ export class DoubleCrestedCormorant extends Nannopterum {
 }
 
 export abstract class Urile extends Phalacrocoracidae {
-  protected override diveDepth = 10;
+  static override diving: Partial<DiveProfile> = { depth: 10 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Urile',
@@ -897,7 +1003,7 @@ export abstract class Urile extends Phalacrocoracidae {
 }
 
 export class PelagicCormorant extends Urile {
-  protected override diveDepth = 11;
+  static override diving: Partial<DiveProfile> = { depth: 11 };
   static override taxon: Taxon = {
     rank: 'species',
     name: 'Urile pelagicus',

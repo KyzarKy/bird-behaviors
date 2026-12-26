@@ -55,3 +55,6 @@ Description now: "Flies up from underfoot with a thin pi-pit and goes off in a d
 - [EDW] Ehrlich, Dobkin & Wheye 1988, Stanford Birds, American Pipit, https://web.stanford.edu/group/stanfordbirds/text/species/American_Pipit.html, accessed 2026-12-10
 - [GR-snippet] Grinnell & Storer 1924, Animal Life in the Yosemite, pipit account, https://www.nps.gov/parkhistory/online_books/grinnell/birds173.htm (text from web-search snippets; page fetch failed), accessed 2026-12-10
 - [KING-snippet] King 1981, pipit tail-wagging paper, North American Birds/American Birds v35 n5 pp778-788, https://sora.unm.edu/sites/default/files/journals/nab/v035n05/p00778-p00788.pdf (search snippet only; PDF redirects), accessed 2026-12-10
+
+## In the app
+- 2026-12-21: `forage`, `feedTogether` and `flushCalling` follow the proposed wordings above, with what has no source left out: "quickly", "short" steps, grasshoppers, a "loose" feeding flock, "all at once", "from underfoot", a "deep" bounce, a "high" circle, and the sparrow and Spotted Sandpiper contrasts. No source gives the pump rate (drawn 0.36 s a pump), the flush's height or the number of birds in a flock (drawn 15).

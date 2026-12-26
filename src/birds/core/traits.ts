@@ -17,7 +17,8 @@ export interface Vec {
 
 export type HabitatId = 'yard' | 'beach';
 /** `snag`: a bare, broken-off limb of a dead tree, where vultures roost and sun. */
-export type PerchKind = 'treetop' | 'branch' | 'snag' | 'twig' | 'shrub' | 'post' | 'rock' | 'log' | 'flower';
+/** `cover`: behind a conifer's crown, for a bird hiding there (Bird.intoCover). */
+export type PerchKind = 'treetop' | 'branch' | 'bough' | 'cover' | 'snag' | 'twig' | 'shrub' | 'post' | 'rock' | 'log' | 'flower' | 'roost';
 /** Something a bird holds in its bill or feet. */
 export type Item =
   | 'worm'
@@ -26,7 +27,10 @@ export type Item =
   /** A mussel's meat, snipped out of its shell (the shell stays where it was). */
   | 'meat'
   | 'crab'
+  | 'snail'
   | 'fish'
+  /** One too heavy for the bird to lift (see Bird.haulAshore). */
+  | 'bigFish'
   | 'insect'
   | 'caterpillar'
   | 'grasshopper'
@@ -35,10 +39,18 @@ export type Item =
   | 'berry'
   | 'cone'
   | 'grass'
+  /** A long, dry plant fiber for a nest. */
+  | 'fiber'
   | 'weed'
   | 'vole'
   /** A small bird, drawn only as a vague dark shape. */
   | 'prey';
+
+/**
+ * A fish carried in the feet against one in the bill (0.3 of the bird long): about a third of the bird long (8 inches
+ * for an Osprey, which takes 5-16 [BW]), and one too heavy to lift, over half the bird's length.
+ */
+export const HELD_FISH = { fish: 1.35, bigFish: 2.2 };
 
 /**
  * The parameters Bird.flyTo() and Bird.hoverFor() read. Two birds with the
@@ -61,12 +73,22 @@ export interface FlightProfile {
   flapRate: number;
   /** How far the wings swing in a beat, as a share of a full beat (unset: 1). A swift's stiff wings flap from the hand, in a short, shallow beat. */
   flapDepth?: number;
+  /** 0 steady .. 0.8: how unevenly it beats, bursts of beats running fast and slow by turns, and the glides between them longer and shorter. */
+  flapJitter?: number;
+  /**
+   * Counted bursts instead of a steady cycle: the fewest and most beats in one, each burst beating at its own speed and
+   * followed by a glide of its own length, about `cyclePeriod * (1 - flapDuty)` seconds. For a bird flying on its own,
+   * not in unison.
+   */
+  flapBurst?: [number, number];
   /** Fraction of each flap/rest cycle spent flapping. 1 is continuous flapping. */
   flapDuty: number;
   /** Seconds per flap/rest cycle. */
   cyclePeriod: number;
   /** What the wings do between flap bursts: closed (bounding) or held out (gliding). */
   restPose: 'folded' | 'spread';
+  /** How deep a closed-wing bird's bounds go: a factor on how fast it drops between bursts, and climbs back in them (unset: 1). */
+  boundDepth?: number;
   /** Seconds of flight before it must land. */
   endurance: number;
   /** Highest it will fly, in stage units. */
@@ -76,11 +98,43 @@ export interface FlightProfile {
    * soarCircles shows the banking cycle; about 0.55 is a raised V (a vulture's dihedral).
    */
   setWing?: number;
+  /** Set wings drawn as if seen a little from below and ahead: the near one this much up and slanting back, the far one as much down and forward (PLANK in drawBird), so level wings (setWing 0) show as one long straight line, not edge-on. */
+  fromBelow?: number;
+  /** Seconds the wings take to ease between beating and set, either way (unset: at once). */
+  wingEase?: number;
   /** How far it tips from side to side on set wings, as `wingTilt` (0 steady). The rocking is irregular, as if unsteady. */
   teeter?: number;
 }
 
 /** How the bird lives when it is not flying. */
+/** How a bird that dives does it (Bird.diveUnder, Bird.chaseUnder). */
+export interface DiveProfile {
+  /** How deep it dives, in stage units. It works the water from half this down to this, so a deep diver is seen going deep. */
+  depth: number;
+  /** How it swims under water: paddling with its feet (grebes, loons), flying with its wings, or both (guillemots). */
+  stroke: 'feet' | 'wings' | 'both';
+  /** Wingbeats a second under water, for a bird that flies there. */
+  flapHz: number;
+  /** How far it keeps those wings folded back as it flies there: 0 spread (auks), about 0.6 half open (a Long-tailed Duck's), and then open from the moment it goes under. */
+  fold: number;
+  /** How much of the way down it makes at the start of a dive: 1 sinks steadily, above 1 is out of sight fast and levels off along the bottom, for a long dive. */
+  quickUnder: number;
+  /** Units it swims along on a dive before the food is at its bill, where there is food that far off: a long dive keeps going instead of hanging in one place. */
+  bottomRun: number;
+  /** How far past its catch it swims before it comes up, in units: far for a bird that surfaces well away. */
+  surfaceReach: number;
+  /** Bobs up out of the water as it surfaces and rocks to rest, like a float let go under water (a Harlequin Duck). */
+  buoyant: boolean;
+  /** In a flock, comes up from a dive (Bird.diveUnder) only where there is room among the birds on the water (Bird.clearWater). */
+  surfacesClear: boolean;
+  /** Times it wrenches (Bird.pryLoose) at what it takes under water before it comes loose: shellfish pried out of a crevice. */
+  pries: number;
+  /** Seconds it strains the mud on the bottom through its bill on a dive (Bird.strainMud), in place of picking one thing up. */
+  strains: number;
+  /** Kicks with both feet together under water, not in turn (a Ruddy Duck). */
+  kicksTogether: boolean;
+}
+
 export interface Ecology {
   habitat: HabitatId;
   /** Perch types it uses, most preferred first. Empty means it lives on the ground. */
@@ -89,8 +143,14 @@ export interface Ecology {
   gait: 'walk' | 'hop' | 'run' | 'none';
   /** Stage units per second on foot. */
   groundSpeed: number;
+  /** For a hopper, the length and height of one hop in body lengths. Unset: a short one, 0.45 by 0.12. */
+  hop?: [number, number];
   /** Pigeon-style head thrust while walking. */
-  headBob: boolean;
+  headBob: boolean | number;
+  /** How far the tail is pumped down and up, in radians either way, all the while it is on the ground (see Bird.wagTail): pipits and wagtails. Unset: it isn't. */
+  tailWag?: number;
+  /** How far the rear half of the body is pumped up and down, in radians of body angle either way, all the while it is on its feet (see Bird.bobRear): the teetering sandpipers. Unset: it isn't. */
+  rearBob?: number;
   /**
    * Other scenes it turns up in, each with the most it is ever seen there
    * (0..3, as in `presence`). Its own `habitat` always counts as 3.
@@ -133,23 +193,40 @@ export interface Look {
   wingSpan: number;
   /** 1 is typical for a songbird. */
   headSize: number;
+  /** Both eyes face forward, as an owl's: a turned head (`Pose.headTurn`) shows the face from the front, and its plain back. */
+  frontEyes?: boolean;
   /** Multiple of head diameter. */
   beakLength: number;
+  /** What it holds in its bill, drawn this many times the usual size for a bird its length (1 if unset): a shrike takes big prey. */
+  itemScale?: number;
   /** How far the tongue reaches past the bill tip, in meters, from a source (`Pose.tongue` 1 is this far). */
   tongueReach?: number;
   /** Colour of the inside of the mouth, shown in the gape when the bill opens (a guillemot's scarlet). Unset: not drawn. */
   mouth?: string;
-  /** Outline of the open wing: unset is the broad default; 'pointed' is long and tapering to a point swept back (a large gull's). */
-  wingShape?: 'pointed';
+  /** A wide mouth split far back under the eye (a nightjar's): how far it opens, in radians, up and down each. Drawn in the `mouth` colour. Unset: only the bill opens. */
+  gape?: number;
+  /** Outline of the open wing: unset is the broad default; 'pointed' is long and tapering to a point swept back (a large gull's);
+   * 'angled' is long and pointed with a bend at the wrist (a nighthawk's), `wingBar` crossing its outer part, and folds
+   * back over the tail; 'kinked' is the same bend with a blunt, fingered tip (an Osprey's), folded like the default. */
+  wingShape?: 'pointed' | 'angled' | 'kinked';
   /** Color of a throat pouch under the bill, for a pelican. */
   pouch?: string;
-  beakShape: 'cone' | 'stout' | 'thin' | 'needle' | 'dagger' | 'hook' | 'chisel';
-  tailShape: 'square' | 'fan' | 'pointed' | 'forked';
+  /** Pose.throat swells a round crop in front of the neck (pigeons), not the whole neck and breast. */
+  crop?: boolean;
+  /** Size of a fish held in the bill, as a multiple of the usual 0.38 of the bird's length; the fish it chases is drawn as big. */
+  catchSize?: number;
+  beakShape: 'cone' | 'stout' | 'thin' | 'needle' | 'dagger' | 'hook' | 'chisel' | 'crossed';
+  /** 'plumes' is a short pointed tail with its long middle feathers drawn out to a thin point (a Long-tailed Duck drake's). */
+  tailShape: 'square' | 'fan' | 'pointed' | 'forked' | 'plumes';
   /** Resting tail angle above horizontal, radians. */
   tailCock: number;
   crest: 'none' | 'pointed' | 'plume' | 'comb' | 'shaggy' | 'peak' | 'fan';
   /** Legs trail behind in flight instead of tucking. */
   legsTrail: boolean;
+  /** How far big feet stick out past the tail in flight, in body lengths, drawn as a wedge (loons); 0 draws thin legs, if they trail. */
+  feetTrail: number;
+  /** How much deeper than most swimmers it sits in the water, as a share of its body's half-depth (loons ride low). */
+  draft: number;
   body: string;
   belly: string;
   head: string;
@@ -157,6 +234,12 @@ export interface Look {
   tail: string;
   /** A pale band across the end of the tail (a Band-tailed Pigeon's), widest when the tail is spread. Unset: none. */
   tailBand?: string;
+  /** The outer tail feathers, down both edges of the tail (a pipit's white), widest when the tail is spread. Unset: like the rest. */
+  tailEdge?: string;
+  /** Only the outer tips of the tail (a Bewick's Wren's small white corners), widest when the tail is spread. Unset: like the rest. */
+  tailCorners?: string;
+  /** Insects it holds in the bill are drawn as a sizable beetle or spider, legs and all, not a speck (a bird whose cue shows what it does with one). */
+  bigInsects?: boolean;
   beak: string;
   legs: string;
   eye: string;
@@ -165,15 +248,31 @@ export interface Look {
   throat?: string;
   breast?: string;
   band?: string;
+  /** A second breast band in front of the first (a Killdeer's). */
+  band2?: string;
   spots?: string;
+  /** A few dark spots on the folded wing (a Mourning Dove's). `spots` are on the underparts. */
+  wingSpots?: string;
   eyeLine?: string;
+  /** A patch on the side of the head, behind and below the eye. */
+  cheek?: string;
+  /** A large pale patch from the bill back over the cheek, below the eye, and a line across it (a Ruddy Duck's). */
+  cheekPatch?: string;
+  cheekLine?: string;
+  /** A broad mask over the eye and cheek, from the bill to the back of the head (a yellowthroat's), and the pale border along its top. */
+  mask?: string;
+  maskEdge?: string;
   eyeRing?: string;
   wingBar?: string;
+  /** A stripe down the length of the open wing's upper side, seen only in flight (many sandpipers). `wingBar` is on the folded wing. */
+  wingStripe?: string;
   /** A shoulder patch on the wing (a Red-winged Blackbird's red), shown as much as `Pose.epaulet` says. */
   epaulet?: string;
   /** The edge along the bottom of `epaulet` (its yellow), the part that shows when the patch is hidden. */
   epauletEdge?: string;
   underwing?: string;
+  /** A patch above the base of the tail that contrasts with the back (a harrier's white rump). */
+  rump?: string;
   /** Underside of the flight feathers, when paler than the wing linings: drawn as the open wing's trailing half (two-toned underwing). */
   flightFeathers?: string;
 }
@@ -203,15 +302,21 @@ export interface BehaviorSpec {
   /** What a birder should watch for. */
   cue: string;
   /** Something the scene must have for the behavior to make sense. */
-  needs?: 'water' | 'rocks' | 'bark';
+  needs?: 'water' | 'rocks' | 'bark' | 'grass';
   /** Relative odds of the bird choosing this on its own. Defaults to 1. */
   weight?: number;
   /** Finding, catching, handling or eating food. Shown as a tag, since many labels don't say so. */
   feeding?: boolean;
-  /** Done by the whole flock together. Listed only for species seen in flocks; picking it turns the Flock setting on. */
-  flock?: boolean;
-  /** A flock behavior that takes the flock off past the edge of the scene for a while before it comes back (see Bird.flyTogether). */
-  leaves?: boolean;
+  /**
+   * Done by the whole flock together. Listed only for species seen in flocks; picking it turns the Flock setting on.
+   * `'either'`: one bird does it alone, and in a flock the whole flock does.
+   */
+  flock?: boolean | 'either';
+  /**
+   * A flock behavior that takes the flock off past the edge of the scene for a while before it comes back (see
+   * Bird.flyTogether). `'gone'`: it ends out there, the flock passing on, and the next turn brings birds in from the other edge.
+   */
+  leaves?: boolean | 'gone';
   /**
    * The food it goes after, if it differs by scene then per scene. A list means any of them: each run it goes to the
    * one where it is (in the flock's room, nearest; see Bird.nearestFood), and a script may move on to another with
@@ -234,6 +339,7 @@ export interface TaxonStatics {
   taxon: Taxon;
   flight: Partial<FlightProfile>;
   ecology: Partial<Ecology>;
+  diving: Partial<DiveProfile>;
   look: Partial<Look>;
   behaviors: object;
   /** Read from the species itself only (see variantsOf), since plumage colors are species-specific. */

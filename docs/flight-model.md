@@ -1,6 +1,6 @@
 # The flight model
 
-`Bird.flyTo()` in [Bird.ts](../src/birds/core/Bird.ts) is the only flight routine. It steers the bird toward a target each frame, and every quantity it uses comes from the bird's `FlightProfile`.
+`Bird.flyTo()` in [flight.ts](../src/birds/core/bird/flight.ts) is the only flight routine. It steers the bird toward a target each frame, and every quantity it uses comes from the bird's `FlightProfile`.
 
 | Parameter | What it controls |
 | --- | --- |
@@ -20,12 +20,12 @@ Any class may declare a partial `static flight` table. An instance merges those 
 | | hover | braking | glide | flapDuty | Set mostly by |
 | --- | --- | --- | --- | --- | --- |
 | Anna's Hummingbird | 1 | 1 | 0.05 | 1 | `Trochilidae` |
-| Belted Kingfisher | 0.55 | 0.35 | 0.2 | 0.75 | `Alcedinidae` |
+| Belted Kingfisher | 0.55 | 0.35 | 0.2 | 0.5, bursts of 2-3 beats | `Alcedinidae` |
 | Bald Eagle | 0 | 0.25 | 0.95 | 0.15 | `Accipitridae`, `Haliaeetus` |
 | Northern Flicker | 0 | 0.5 | 0.1 | 0.45, wings shut | `Picidae` |
 | Chicken | 0 | 0.3 | 0.1 | 1 | `Galliformes`, `Chicken` |
 
-The hummingbird arrives at a flower at full speed and stops. The kingfisher has to swing up into its hover and can only hold it for seconds. The flicker's path rises and falls because its wings are shut for more than half of each cycle. None of that is special-cased; it follows from the numbers.
+The hummingbird arrives at a flower at full speed and stops. The kingfisher holds its hover for a few seconds, then dives. The flicker's path rises and falls because its wings are shut for more than half of each cycle. None of that is special-cased; it follows from the numbers.
 
 ## What is simplified
 
