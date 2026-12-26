@@ -319,6 +319,8 @@ export abstract class Oxyura extends Anatidae {
       label: 'Slip away under water',
       needs: 'water',
       flock: 'either',
+      // It goes under from danger rather than fly [DAD, AOP], so a flock does this more often than it flies off (weight 2).
+      weight: 3,
       cue: 'In danger it goes under rather than fly: it dives and swims off, or sinks slowly out of sight without a ripple.',
     },
     bubbleDisplay: {

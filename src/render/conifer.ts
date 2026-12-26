@@ -13,7 +13,7 @@ export function trunk(ctx: Ctx, t: Habitat['trunks'][number]) {
   ctx.fill();
 }
 
-/** The tree again, just as the scene has it, to hide what is behind it: its twigs are all inside the boughs. */
+/** The tree again, just as the scene has it, to hide what is behind it. */
 export function conifer(ctx: Ctx, { trunks, boughs = [] }: Habitat) {
   for (const t of trunks) if (t.x === boughs[0]?.x) trunk(ctx, t);
   for (const b of boughs) bough(ctx, b);

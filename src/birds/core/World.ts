@@ -57,7 +57,7 @@ export interface Habitat {
   trunks: Trunk[];
   /** x1, y1, x2, y2, thickness */
   limbs: [number, number, number, number, number][];
-  /** Twigs in a crown's leaves, as limbs: small birds land on them (Bird.mobbedBy). The boughs hide them. */
+  /** Twigs in a crown's leaves, as limbs: small birds land on them (Bird.mobbedBy). Not drawn: they are in among the boughs. */
   twigs?: [number, number, number, number, number][];
   foliage: { x: number; y: number; r: number; color: string; front?: boolean }[];
   /**

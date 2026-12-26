@@ -71,13 +71,6 @@ export function drawBackdrop(ctx: Ctx, world: World) {
     ctx.stroke();
   }
   for (const n of world.nests) hangingNest(ctx, n, world.time);
-  for (const [x1, y1, x2, y2, w] of h.twigs ?? []) {
-    ctx.lineWidth = w;
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.stroke();
-  }
   for (const f of h.foliage) if (f.front && !h.boughs) blob(ctx, f);
   for (const b of h.boughs ?? []) bough(ctx, b);
 
