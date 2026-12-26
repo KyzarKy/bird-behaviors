@@ -389,6 +389,7 @@ export abstract class HuntingBird extends SwimmingBird {
     const bank = (b: Bird, vx: number, vy: number) => {
       const k = Math.min(1, Math.abs(vx) / speed);
       b.pose.roll = edgeOn(k);
+      if (vx) b.pose.facing = vx > 0 ? 1 : -1;
       b.pose.pitch = clamp(Math.atan2(vy, Math.max(Math.abs(vx), speed * 0.8)) * 0.7, -0.6, 0.6);
     };
     this.startlePrey();

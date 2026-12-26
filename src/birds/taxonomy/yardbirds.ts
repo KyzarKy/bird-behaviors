@@ -989,7 +989,7 @@ export abstract class Columba extends Columbidae {
     },
     strut: {
       label: 'Strut and bow',
-      cue: 'A male puffs out his throat, spreads his tail, bows low and circles the female, cooing, and follows the female around.',
+      cue: 'A male puffs out his throat, spreads his tail, bows low and circles the female, cooing, and follows her around.',
     },
   };
 
@@ -1039,7 +1039,7 @@ export abstract class Columba extends Columbidae {
     const side = hi - this.pos.x > this.pos.x - lo ? 1 : -1;
     // How far from her he keeps, beside her and behind or in front of her.
     const beside = 1.3 * S, past = 0.4 * S;
-    const step = Math.min(2.4 * S, hi - lo - 2 * beside);
+    const step = Math.min(2.2 * S, hi - lo - 2 * beside);
     const back = 2 * beside + step;
     const from = side > 0 ? clamp(this.pos.x, lo, hi - back) : clamp(this.pos.x, lo + back, hi);
     // Nearer to us than the line the rest stand on, so there is room to pass behind her; in a flock a step more, so no bird stands on another.
@@ -1050,12 +1050,12 @@ export abstract class Columba extends Columbidae {
     else if (Math.abs(from - this.pos.x) > 0.3) yield* this.moveOnGround(from, 1, true);
     let goal = this.pos.x + side * beside;
     let over = false;
-    const until = this.world.time + 25;
+    const until = this.world.time + 30;
     const [hen] = this.joinedBy(1, function* (b): Script {
       b.depthTo = row;
       if (!b.onGround) yield* b.flyTo({ x: goal, y: 0 }, { ease: true });
       while (!over && him.current === b.current && b.world.time < until) {
-        if (Math.abs(b.pos.x - goal) > 0.3) yield* b.moveOnGround(goal, 1, true);
+        if (Math.abs(b.pos.x - goal) > 0.3) yield* b.moveOnGround(goal, 1.4, true);
         // Always, or a goal she cannot reach would keep her at it without a frame passing.
         yield* b.wait(0.1);
       }
@@ -1073,7 +1073,7 @@ export abstract class Columba extends Columbidae {
       yield* this.wait(0.45);
       yield* this.poseTo({ ...show, crouch: 0 }, 0.3);
       // Behind her to her other side, and in front of her back again.
-      const pace = this.ecology.groundSpeed * 1.4;
+      const pace = this.ecology.groundSpeed * 2.2;
       yield* this.tween((2.2 * beside) / pace, (t) => {
         const a = Math.PI * (i + t);
         this.pos.x = goal - side * beside * Math.cos(a);
@@ -1086,7 +1086,7 @@ export abstract class Columba extends Columbidae {
       // She is off, and he after her.
       goal += side * step;
       yield* this.wait(0.35);
-      yield* this.moveOnGround(goal - side * beside, 1.4, true);
+      yield* this.moveOnGround(goal - side * beside, 1.6, true);
       for (let t = 0; t < 2 && !near(); t += 0.1) yield* this.wait(0.1);
     }
     over = true;
