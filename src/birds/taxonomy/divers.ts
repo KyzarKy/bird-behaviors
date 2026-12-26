@@ -38,7 +38,7 @@ export abstract class Gaviiformes extends Bird {
     rank: 'order',
     name: 'Gaviiformes',
     common: 'Loons',
-    note: 'Big fish-eaters with the legs set so far back that they cannot stand or walk, only shove themselves along on the belly. Dense bones make them ride low and dive deep, and they need a long run on the water to take off.',
+    note: 'Big fish-eaters with the legs set so far back that they cannot stand or walk, only shove themselves along on the belly. Dense bones make them ride low and dive deep, and nearly all of them need a long run on the water to take off.',
   };
 
   static override flight: Partial<FlightProfile> = {
@@ -112,6 +112,8 @@ export abstract class Gaviidae extends Gaviiformes {
   /** How far a chase goes under water before the fish doubles back. */
   protected diveSpan = 13;
   protected dives = 2;
+  /** Whether it goes into its deeper dives with the neck arched and a plunge, not slipping under (see chaseUnder). */
+  protected plungesDeep = false;
   /** Head dips before each dive, sitting still. 0: it looks as it swims slowly along, head forward. */
   protected peerDips = 0;
 
@@ -152,7 +154,8 @@ export abstract class Gaviidae extends Gaviiformes {
         yield* this.wait(rand(0.5, 0.8));
         if (k < this.peerDips - 1) yield* this.relax(0.25);
       }
-      yield* this.chaseUnder(this.diveTime, inFlock ? 8 : this.diveSpan, inFlock ? (home ?? x!) : undefined, home === undefined ? undefined : { at: (rank + 0.5) / this.group.length, deep: rank % 2 === 1 });
+      const deep = (home === undefined ? i : rank) % 2 === 1;
+      yield* this.chaseUnder(this.diveTime, inFlock ? 8 : this.diveSpan, inFlock ? (home ?? x!) : undefined, home === undefined ? undefined : { at: (rank + 0.5) / this.group.length, deep }, this.plungesDeep ? deep : undefined);
       yield* this.swallowCatch();
       yield* this.relax(0.2);
     }
@@ -237,6 +240,10 @@ export class PacificLoon extends Gavia {
       label: 'Peer and dive',
       cue: 'Rides low and dips its head into the water again and again, looking for fish. Then it slips under with hardly a ripple and chases the fish, swimming with its feet.',
     },
+    feedTogether: {
+      label: 'Feed together',
+      cue: 'Flocks feed together where small fish gather, each bird dipping its head to look before it dives.',
+    },
   };
   protected override peerDips = 3;
 
@@ -275,8 +282,20 @@ export class RedThroatedLoon extends Gavia {
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 20, power: 0.3, flapRate: 5.2 };
 
-  // The lightest loon: a shorter run, and it can lift off from small water where the others cannot.
-  protected override runUp = 12;
+  static override behaviors: BehaviorTable<RedThroatedLoon> = {
+    fly: {
+      label: 'Take off and fly',
+      cue: 'Lifts off the water more easily than any other loon, often with hardly a run, and is the only loon that can take off from land. Then fast, very straight flight on quick wings, the neck stretched out and the feet trailing. It lands with a heavy splash and slides to a stop.',
+    },
+    forage: {
+      label: 'Peer and dive',
+      cue: 'Rides low, looking for fish with the head partly under the water. Then it slips under with hardly a ripple, or for a deep dive arches its neck and plunges. It chases the fish, swimming with its feet.',
+    },
+  };
+
+  protected override runUp = 3;
+  protected override skid = 9;
+  protected override plungesDeep = true;
 
   static override look: Partial<Look> = {
     length: 0.61,
@@ -286,12 +305,13 @@ export class RedThroatedLoon extends Gavia {
     beakShape: 'thin',
     beakLength: 1.2,
     cap: '#59616a',
-    head: '#c4c9cd',
+    head: '#eceeee',
+    neck: '#d5d9dc',
     throat: '#f4f4f2',
     body: '#4a5057',
     belly: '#f6f6f4',
-    spots: '#e6e8ea',
     wing: '#444a50',
+    wingSpots: '#e6e8ea',
     tail: '#444a50',
     beak: '#6a7075',
     legs: '#3f4448',
@@ -330,25 +350,23 @@ export abstract class Podicipediformes extends Bird {
   static override behaviors: BehaviorTable<Podicipediformes> = {
     fly: {
       label: 'Take off and fly',
-      cue: 'Grebes fly only when they must. A long patter over the surface on lobed feet, then fast, whirring flight low over the water with the neck stretched, a hunched look and the feet trailing. White secondaries show in flight on some.',
+      cue: 'Seldom flies. It runs a long way over the surface, beating the water with wings and feet, before it lifts. Then fast, straight flight on small, very rapid wings, the neck stretched out in front and the feet trailing behind.',
     },
   };
 
-  protected override runUp = 10;
+  protected override runUp = 22;
 
+  /** As a loon does: a long run in along the water, straight on low over the beach, round and back to the water. */
   override *fly(): Script {
-    const water = this.world.habitat.water;
-    if (!water) return yield* super.fly();
-    yield* patter(this, this.runUp);
-    const dir = this.pos.x < 76 ? 1 : -1;
-    yield* this.flyOver({ x: clamp(this.pos.x + dir * rand(12, 24), water.from + 4, 94), y: 0 });
-    yield* this.relax();
+    if (!this.world.swimRange()) return yield* super.fly();
+    yield* this.offAndBack(this.runUp, { pitch: 0.25, neck: 0.3, head: 0 });
   }
 
+  /** Stretched out, the head a little low. */
   protected override adjustFlightPose() {
-    this.pose.neck = 0.2;
-    this.pose.neckExt = 1.25;
-    this.pose.head = -0.2;
+    this.pose.neck = -0.05;
+    this.pose.neckExt = 1.35;
+    this.pose.head = -0.15;
   }
 }
 
@@ -358,7 +376,7 @@ export abstract class Podicipedidae extends Podicipediformes {
     rank: 'family',
     name: 'Podicipedidae',
     common: 'Grebes',
-    note: 'The only family of grebes. A grebe hunts in short dives from the surface and controls how high it floats by squeezing air out of its plumage.',
+    note: 'The only family of grebes. A grebe hunts in dives from the surface and controls how high it floats by squeezing air out of its plumage.',
   };
   static override ecology: Partial<Ecology> = { flockSize: 4 };
 
@@ -366,7 +384,7 @@ export abstract class Podicipedidae extends Podicipediformes {
     forage: {
       eats: 'baitfish',
       label: 'Leap and dive',
-      cue: 'A quick glance below, then a forward jump that arches the body out of the water and a head-first plunge after a small fish. The dive is short and the bird comes up not far away. A loon slips under with no arch and stays down longer.',
+      cue: 'Springs up and forward so the whole body makes an arc, and goes in bill first with the wings held tight, after a small fish. It stays under for half a minute or more.',
     },
     sinkLow: {
       label: 'Sink low',
@@ -383,6 +401,8 @@ export abstract class Podicipedidae extends Podicipediformes {
   protected diveTime = 2;
   protected diveSpan = 7;
   protected diveLeap = 1.1;
+  /** How much of the full leap each dive of a bout has, in turn. */
+  protected leaps = [1];
   protected dives = 4;
 
   override forage(): Script {
@@ -395,7 +415,7 @@ export abstract class Podicipedidae extends Podicipediformes {
     for (let i = 0; i < this.dives; i++) {
       yield* this.poseTo({ neck: 0.3, head: -1, pitch: -0.05 }, 0.2);
       yield* this.wait(rand(0.2, 0.5));
-      yield* this.diveUnder(this.diveTime, this.diveDx(this.diveSpan), this.diveLeap);
+      yield* this.diveUnder(this.diveTime, this.diveDx(this.diveSpan), this.diveLeap * this.leaps[i % this.leaps.length]);
       yield* this.swallowCatch();
     }
     yield* this.relax();
@@ -418,6 +438,8 @@ export abstract class Podicipedidae extends Podicipediformes {
 }
 
 export abstract class Podiceps extends Podicipedidae {
+  // Half a minute to nearly a minute under in the field, shortened like every dive: down fast, and on after the fish.
+  static override diving: Partial<DiveProfile> = { quickUnder: 4, bottomRun: 3, surfaceReach: 5 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Podiceps',
@@ -435,7 +457,17 @@ export class HornedGrebe extends Podiceps {
   };
 
   // BirdWeb: "Less gregarious than the similar Eared Grebe"; Audubon: it "seldom gathers in large flocks."
-  static override behaviors: BehaviorTable<HornedGrebe> = { raftTogether: null };
+  static override behaviors: BehaviorTable<HornedGrebe> = {
+    fly: {
+      label: 'Take off and fly',
+      cue: 'Seldom flies. It runs a long way over the surface, beating the water with wings and feet, before it lifts. Then fast, straight flight on small, very rapid wings, the neck stretched out in front and the feet trailing behind. White patches show in the wings.',
+    },
+    forage: {
+      label: 'Leap and dive',
+      cue: 'Springs up and forward so the whole body makes an arc, and goes in bill first with the wings held tight, after a small fish or shrimp. Some dives have only half a jump, or none. It stays under for half a minute or more.',
+    },
+    raftTogether: null,
+  };
 
   static override ecology: Partial<Ecology> = { flockSize: 1,
     call: 'a rattling trill, krrrrr (mostly summer); silent in winter',
@@ -444,11 +476,9 @@ export class HornedGrebe extends Podiceps {
 
   static override flight: Partial<FlightProfile> = { flapRate: 8.5 };
 
-  // Small, shallow and close to shore: short dives and many of them.
-  protected override diveTime = 1.6;
-  protected override diveSpan = 5;
-  protected override dives = 5;
-  protected override runUp = 8;
+  protected override diveTime = 4.2;
+  protected override diveSpan = 6;
+  protected override leaps = [1, 0.5, 1, 0];
 
   static override look: Partial<Look> = {
     length: 0.33,
@@ -458,14 +488,16 @@ export class HornedGrebe extends Podiceps {
     beakShape: 'cone',
     beakLength: 0.7,
     cap: '#2c2e30',
-    head: '#2c2e30',
-    throat: '#f2f2f0',
-    eyeRing: '#f2f2f0',
+    head: '#f2f2f0',
+    neck: '#f2f2f0',
     body: '#34373a',
     belly: '#f4f4f2',
     wing: '#34373a',
+    flightFeathers: '#f4f4f2',
+    wingTip: '#34373a',
     tail: '#34373a',
     beak: '#3a3c3e',
+    beakBands: [{ color: '#e8e6e0', from: 0.7, to: 1 }],
     legs: '#4a4f54',
     eye: '#b02020',
   };
@@ -481,7 +513,17 @@ export class RedNeckedGrebe extends Podiceps {
   };
 
   // BirdWeb: "Washington's wintering Red-necked Grebes are solitary."
-  static override behaviors: BehaviorTable<RedNeckedGrebe> = { raftTogether: null };
+  static override behaviors: BehaviorTable<RedNeckedGrebe> = {
+    fly: {
+      label: 'Take off and fly',
+      cue: 'Seldom flies. It runs a long way over the surface, beating the water with wings and feet, before it lifts. Then fast, straight flight low over the water on small, very rapid wings, the neck stretched out in front and the feet trailing behind. White patches show in the wings.',
+    },
+    forage: {
+      label: 'Leap and dive',
+      cue: 'When nothing hurries it, leaps clear of the water in a curving plunge and goes straight down with its wings closed, after a small fish. It stays under for half a minute to nearly a minute.',
+    },
+    raftTogether: null,
+  };
 
   static override ecology: Partial<Ecology> = { flockSize: 1,
     call: 'a loud, braying series, ah-ah-ah-kerr (summer); mostly silent in winter',
@@ -491,10 +533,9 @@ export class RedNeckedGrebe extends Podiceps {
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 18, flapRate: 6.5 };
 
   // The bigger bird dives deeper and farther, with fewer dives.
-  protected override diveTime = 2.6;
+  protected override diveTime = 5;
   protected override diveSpan = 9;
   protected override dives = 3;
-  protected override runUp = 12;
 
   static override look: Partial<Look> = {
     length: 0.47,
@@ -510,8 +551,11 @@ export class RedNeckedGrebe extends Podiceps {
     body: '#4a4e51',
     belly: '#eceeee',
     wing: '#43474a',
+    flightFeathers: '#eceeee',
+    wingTip: '#43474a',
     tail: '#43474a',
-    beak: '#d6b43a',
+    beak: '#3a3a38',
+    beakBands: [{ color: '#d6b43a', from: 0, to: 0.5 }],
     legs: '#4a4f54',
     eye: '#2a2420',
   };
@@ -530,6 +574,14 @@ export abstract class Aechmophorus extends Podicipedidae {
   };
 
   static override behaviors: BehaviorTable<Aechmophorus> = {
+    fly: {
+      label: 'Take off and fly',
+      cue: 'Grebes fly only when they must. A long patter over the surface on lobed feet, then fast, whirring flight low over the water with the neck stretched, a hunched look and the feet trailing. White secondaries show in flight on some.',
+    },
+    forage: {
+      label: 'Leap and dive',
+      cue: 'A quick glance below, then a forward jump that arches the body out of the water and a head-first plunge after a small fish. The dive is short and the bird comes up not far away. A loon slips under with no arch and stays down longer.',
+    },
     rush: {
       label: 'Rushing display',
       needs: 'water',
@@ -540,6 +592,21 @@ export abstract class Aechmophorus extends Podicipedidae {
   protected override diveTime = 2.4;
   protected override diveSpan = 9;
   protected override runUp = 14;
+
+  override *fly(): Script {
+    const water = this.world.habitat.water;
+    if (!water) return yield* super.fly();
+    yield* patter(this, this.runUp);
+    const dir = this.pos.x < 76 ? 1 : -1;
+    yield* this.flyOver({ x: clamp(this.pos.x + dir * rand(12, 24), water.from + 4, 94), y: 0 });
+    yield* this.relax();
+  }
+
+  protected override adjustFlightPose() {
+    this.pose.neck = 0.2;
+    this.pose.neckExt = 1.25;
+    this.pose.head = -0.2;
+  }
 
   /** How long a rush lasts, in seconds: about 4, up to 7 (Clifton et al. 2015, research/birds/podicipedidae.md). */
   protected rushSeconds = 4;
@@ -658,37 +725,44 @@ export class WesternGrebe extends Aechmophorus {
 }
 
 export abstract class Podilymbus extends Podicipedidae {
-  static override diving: Partial<DiveProfile> = { depth: 4 };
+  static override diving: Partial<DiveProfile> = { depth: 4, quickUnder: 4, bottomRun: 3, surfaceReach: 5 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Podilymbus',
     common: 'Thick-billed grebes',
-    note: 'Brown, thick-billed grebes of ponds and marshes. They often sink out of sight instead of leaping into a dive.',
+    note: 'Brown, thick-billed grebes of ponds and marshes. Now and then they sink out of sight instead of diving.',
   };
 
   static override behaviors: BehaviorTable<Podilymbus> = {
     forage: {
-      label: 'Sink out of sight',
-      cue: 'No leap. The body settles lower and lower as it squeezes air out of its plumage, until only the head is above water, then it goes straight down after a small fish and comes up close by, often near cover. Most other grebes jump.',
+      label: 'Dive',
+      cue: 'Tips forward and goes under head first, then hunts small fish and shrimps under water. In a hurry it plunges and is gone in a flash.',
     },
+    sinkAway: {
+      label: 'Sink out of sight',
+      needs: 'water',
+      cue: 'Now and then, when something worries it, lets the air out of its body and feathers and sinks where it sits, until only the head shows and then nothing, with hardly a ripple. It comes up again with little more than its head out of the water.',
+      weight: 0.75,
+    },
+    raftTogether: null,
   };
 
-  protected override diveTime = 2.4;
-  protected override diveSpan = 2;
-  protected override diveLeap = 0;
+  protected override diveTime = 4;
+  protected override diveSpan = 5;
+  protected override diveLeap = 0.3;
   protected override dives = 3;
 
-  override *leapDive(): Script {
-    if (!this.world.habitat.water) return;
+  /** Down until only the head shows, a wait like that, and under; up again some way off, only the head out, and at last riding high. */
+  *sinkAway(): Script {
+    if (!this.world.swimRange()) return;
     yield* this.toWater();
-    for (let i = 0; i < this.dives; i++) {
-      yield* this.rideLow(1.4, true);
-      yield* this.wait(0.3);
-      yield* this.diveUnder(this.diveTime, this.diveDx(this.diveSpan), 0);
-      yield* this.swallowCatch();
-      yield* this.wait(rand(0.4, 1));
-    }
-    yield* this.relax();
+    const out = this.inBoxX(this.deepEnough + 5);
+    if (this.pos.x < out) yield* this.moveOnGround(out, 1.5);
+    yield* this.rideLow(1.6, true);
+    yield* this.wait(rand(1, 2));
+    yield* this.sinkUnder(0.9, 2.5, this.inBoxX(this.pos.x + (this.pos.x > 80 ? -1 : 1) * rand(6, 9)) - this.pos.x);
+    yield* this.wait(rand(1.5, 2.5));
+    yield* this.relax(1.2);
   }
 }
 

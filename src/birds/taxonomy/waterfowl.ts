@@ -14,6 +14,13 @@ type Feeding = 'dabble' | 'dive' | 'graze';
 /** Half the width and height of a flock in the air (see Anatidae.airSpread), for the ducks that fly in a tight bunch. */
 export const TIGHT = { x: 9, y: 4.5 };
 
+/** One dabbling duck's takeoff. */
+export const SPRINGS_UP = {
+  label: 'Take off from the water',
+  needs: 'water' as const,
+  cue: 'Springs almost straight up off the water with no run, wings smacking the surface on the first beat.',
+};
+
 /** How a flock of dabbling ducks takes off. Mallards, pintails and wigeon fly in loose groups, teal and shovelers in small tight bunches. */
 export const SPRING_CUE = (flock: string) =>
   `The flock springs almost straight up off the water with no run, wings smacking the surface, and climbs away in a ${flock}.`;
@@ -71,7 +78,7 @@ export abstract class Anatidae extends Anseriformes {
     takeoffRun: {
       label: 'Take off from the water',
       needs: 'water',
-      cue: 'Dabbling ducks spring almost straight up. Diving ducks, geese and swans have to patter along the surface, flapping hard, before they lift. The heavier a bird is for its wings, the longer the run.',
+      cue: 'Patters along the surface, flapping hard, before it lifts.',
     },
   };
 
@@ -492,6 +499,7 @@ export abstract class Anas extends Anatidae {
       label: 'Spring up together',
       cue: SPRING_CUE('loose group'),
     },
+    takeoffRun: SPRINGS_UP,
     courtGroup: {
       label: 'Court in a group',
       needs: 'water',
@@ -950,6 +958,7 @@ export abstract class Mareca extends Anatidae {
       label: 'Spring up together',
       cue: SPRING_CUE('loose group, twisting and turning'),
     },
+    takeoffRun: SPRINGS_UP,
   };
 
   protected override springUp = 1;

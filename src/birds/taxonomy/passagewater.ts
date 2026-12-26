@@ -8,7 +8,7 @@ import { Bird, clamp, edgeOn, LANE, rand, TAU } from '../core/Bird';
 import { type FoodKind, SEED_ROWS } from '../core/food';
 import type { BehaviorTable, DiveProfile, Ecology, FlightProfile, Formation, Look, Script, Taxon, Variants } from '../core/traits';
 import { SHELVE } from '../core/World';
-import { Anatidae, Branta, SPRING_CUE, TIGHT } from './waterfowl';
+import { Anatidae, Branta, SPRING_CUE, SPRINGS_UP, TIGHT } from './waterfowl';
 import { Alcidae, Charadrius, Scolopacidae } from './shorebirds';
 import { RedTailedHawk } from './raptors';
 import { BaldEagle, Charadriiformes, Laridae, Pelecaniformes } from './waterside';
@@ -41,6 +41,7 @@ export abstract class Spatula extends Anatidae {
       label: 'Spring up together',
       cue: SPRING_CUE('tight bunch, weaving'),
     },
+    takeoffRun: SPRINGS_UP,
   };
 
   protected override springUp = 1;
@@ -414,12 +415,14 @@ export class RingNeckedDuck extends Aythya {
     wingBar: '#9aa0a8',
     tail: '#1c1c1e',
     beak: '#6e7a88',
+    // White at the base, a white ring near the tip, and the tip black.
+    beakBands: [{ color: '#f6f6f2', from: 0, to: 0.24 }, { color: '#f6f6f2', from: 0.62, to: 0.78 }, { color: '#1c1c1e', from: 0.78, to: 1 }],
     legs: '#6a7078',
     eye: '#e8c020',
   };
   static override variants: Variants = {
     // The hen: gray-brown with a white eye ring, a paler face and a dark eye.
-    female: { head: '#7a6e62', breast: '#6e5e50', band: undefined, body: '#6e5e50', belly: '#d8d2c8', wing: '#4e4640', eye: '#6a4a32', eyeRing: '#e8e4dc' },
+    female: { beakBands: undefined, head: '#7a6e62', breast: '#6e5e50', band: undefined, body: '#6e5e50', belly: '#d8d2c8', wing: '#4e4640', eye: '#6a4a32', eyeRing: '#e8e4dc' },
   };
 
   // Shallow dives for plants and seeds. 10 to 30 s in the field [DU-DIVE], shortened.

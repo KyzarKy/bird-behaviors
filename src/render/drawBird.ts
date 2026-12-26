@@ -381,9 +381,24 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
       ctx.closePath();
     }, false);
   }
+  // One half of the bill, and the bands across it.
+  const half = (outline: () => void) => {
+    shape(ctx, k.beak, outline);
+    if (!k.beakBands) return;
+    ctx.save();
+    ctx.beginPath();
+    outline();
+    ctx.clip();
+    for (const { color, from, to } of k.beakBands) {
+      ctx.fillStyle = color;
+      ctx.fillRect(len * from, -depth, len * (to - from), depth * 2);
+    }
+    ctx.restore();
+    shape(ctx, 'transparent', outline);
+  };
   ctx.save();
   ctx.rotate(gape);
-  shape(ctx, k.beak, () => {
+  half(() => {
     ctx.moveTo(0, depth / 2);
     if (k.beakShape === 'hook') {
       ctx.quadraticCurveTo(len * 0.9, depth / 2, len, -depth * 0.4);
@@ -434,7 +449,7 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
     ctx.translate(0, p.jaw * depth * 0.6);
     ctx.rotate(p.jaw * 0.2);
   }
-  shape(ctx, k.beak, () => {
+  half(() => {
     if (k.beakShape === 'crossed') {
       // Its tip curves up past the upper one's, on the side nearer us.
       ctx.moveTo(0, 0);
