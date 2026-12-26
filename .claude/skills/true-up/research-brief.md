@@ -30,4 +30,4 @@ Description now: "<text>"
 ### For the browser
 ## Sources
 ```
-Reply in under 200 words: birds covered, descriptions that are wrong, movements several of these birds share, and what stays open.
+Reply in under 200 words: birds covered, how many descriptions hold up and which don't, any movements these birds have in common, and what stays open. If our descriptions are right, say so: that is as useful as a correction.
