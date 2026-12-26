@@ -5,7 +5,7 @@
  */
 import { clamp, rand, type Bird } from '../core/Bird';
 import { WAVE } from '../core/World';
-import type { BehaviorTable, DiveProfile, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
+import type { BehaviorTable, DiveProfile, Ecology, FlightProfile, Formation, Item, Look, Script, Taxon, Variants, Vec } from '../core/traits';
 import { Charadriiformes, Laridae, Larus } from './waterside';
 
 /** x where the water begins, or the end of the sand on a beach with no water. */
@@ -1532,13 +1532,16 @@ export class CaspianTern extends Hydroprogne {
 
 // ================================================================== Alcidae
 
+/** How a flock of auks that have to run to get up flies off together (Bird.travelInFormation): one behind another, with no signal and no calls. */
+const OFF_IN_TURN: Formation = { height: 4.5, signal: [{}, {}], wave: 0.08, silent: true };
+
 export abstract class Alcidae extends Charadriiformes {
-  static override diving: Partial<DiveProfile> = { depth: 8 };
+  static override diving: Partial<DiveProfile> = { depth: 8, stroke: 'wings', surfacesClear: true, surfaceReach: 8 };
   static override taxon: Taxon = {
     rank: 'family',
     name: 'Alcidae',
     common: 'Auks',
-    note: 'Cold-water diving birds that use short wings to fly under water. In the air the same wings must beat very fast, so the flight is low, direct and whirring, and takeoff takes a long run.',
+    note: 'Cold-water diving birds that use short wings to fly under water. In the air the same wings must beat very fast, so the flight is direct and whirring, low over the water.',
   };
 
   static override flight: Partial<FlightProfile> = {
@@ -1559,36 +1562,112 @@ export abstract class Alcidae extends Charadriiformes {
     forage: {
       eats: 'baitfish',
       label: 'Dive for fish',
-      cue: 'Peers under the surface, then slips under and flies with its wings. It stays down for many seconds and comes up some way off. Loons and grebes dive with their feet instead.',
+      cue: 'Slips under and flies through the water with its wings. It stays down for many seconds and comes up some way off. Loons and grebes swim down mostly with their feet.',
     },
     fly: {
       label: 'Fly to a new spot',
-      cue: 'Fast, low and direct over the water, with wingbeats so quick they whir. It turns wide, lands on the water with a skid and never perches.',
+      cue: 'Fast, low and direct over the water on small wings that beat very rapidly.',
     },
     raftTogether: {
       label: 'Raft together',
       needs: 'water',
-      cue: 'Flocks rest together in loose rafts on open water, preening and dozing.',
+      cue: 'Flocks rest together in loose rafts on open water.',
       flock: true,
     },
   };
 
   protected diveTime = 2.5;
   protected diveReach = 8;
-  protected diveLeap = 0;
   protected dives = 3;
 
   override forage(): Script {
     return this.dive();
   }
 
+  /** None: an auk that needs a run to get up (murre, auklet) sets its own. */
+  protected override runUp = 0;
+
+  /** Whether it swings round wide in the air to go back the way it came from, instead of turning round on the water before it goes. */
+  protected swingsWide = false;
+
+  // Low and direct over the water to a new spot, toward the side with more water, after a run that way for one that
+  // needs it. In a flock, to a clear place at least two body lengths off, or with none it stays on the water; one already up comes down where there is room.
   override *fly(): Script {
     const spot = this.waterSpot();
-    if (spot) yield* this.flyOver(spot);
+    const range = this.world.swimRange();
+    if (!spot || !range) return yield* super.fly();
+    const room = (d: number) => (d === 1 ? range[1] - this.pos.x : this.pos.x - range[0]);
+    if (this.flock?.on) {
+      const [lo, hi] = [Math.max(range[0], this.box?.x[0] ?? 0), Math.min(range[1], this.box?.x[1] ?? 100)];
+      const clear = Array.from({ length: Math.max(0, Math.floor((hi - lo) / 0.5)) }, (_, i) => lo + i * 0.5).filter((x) => Math.abs(x - this.pos.x) >= this.size * 2 && this.clearWater(x) === x);
+      if (!clear.length && this.afloat) return yield* this.lookAround(rand(2, 4));
+      spot.x = clear.length ? clear[Math.floor(Math.random() * clear.length)] : this.clearWater(spot.x);
+    } else {
+      const to = room(1) >= room(-1) ? 1 : -1;
+      const far = to === 1 ? range[1] - 1 : range[0] + 1;
+      const near = this.pos.x + to * this.size * 3;
+      spot.x = to === 1 ? clamp(spot.x, Math.min(near, far), far) : clamp(spot.x, far, Math.max(near, far));
+    }
+    this.claim = spot;
+    const dir = spot.x >= this.pos.x ? 1 : -1;
+    const f = this.pose.facing;
+    if (this.runUp && this.afloat) yield* this.runOffLow(spot.x);
+    else if (this.swingsWide && dir !== f) {
+      const ahead = room(f);
+      const out = Math.min(this.size, ahead / 3);
+      yield* this.flyTo({ x: this.pos.x + f * out, y: this.size * 0.8 }, { land: false });
+      const width = Math.min(ahead - out - 1, this.size * 1.8);
+      if (width > 0.3) yield* this.swingRound(width);
+    }
+    yield* this.flyTo(spot);
     yield* this.relax();
   }
 
-  /** Before each dive it swims a little way with its head under, looking, instead of peering from where it sits. */
+  protected formation = OFF_IN_TURN;
+
+  override *flyTogether(): Script {
+    if (!this.runUp || !this.flock?.away) return yield* super.flyTogether();
+    yield* this.travelInFormation(['up', 'back'], this.formation);
+  }
+
+  /** Off the water toward x with a run of `runUp`, or half the way if that is less, then level and low most of the way there. */
+  protected *runOffLow(x: number): Script {
+    const go = x - this.pos.x;
+    const run = Math.min(this.runUp, Math.abs(go) / 2);
+    if (run < 1) return;
+    yield* this.runOff(this.pos.x + Math.sign(go) * run, 0.3 + 0.08 * run, { pitch: 0.2 });
+    // Barely up, it levels off at once.
+    this.vel.y = 2;
+    yield* this.flyTo({ x: x - Math.sign(go) * Math.min(9, (Math.abs(go) - run) / 2), y: this.size * 0.3 }, { land: false });
+  }
+
+  /** Off out of the scene to `out`, past its edge, gone a moment, and back in from there to the water with an empty bill. */
+  protected *offAndHome(out: Vec): Script {
+    // The whole flock, or one bird on its own.
+    const f = this.flock?.away ? this.flock : null;
+    yield* this.flyTo(out, { land: false, exit: true, speed: 1.2 });
+    this.hold(null);
+    this.vel = { x: 0, y: 0 };
+    this.pose.facing = out.x > 50 ? -1 : 1;
+    if (f) yield* this.untilAllOff(f);
+    yield* this.wait(1.5 + 2 * (f?.delay(this) ?? 0));
+    if (f) {
+      f.depart();
+      f.away = false;
+    }
+    const spot = f?.destination(this) ?? this.waterSpot();
+    if (!spot) return;
+    if (!f && this.flock?.on) spot.x = this.clearWater(spot.x);
+    this.claim = spot;
+    yield* this.flyTo(spot);
+    yield* this.relax();
+  }
+
+  override *raftTogether(splash = false, opts: Parameters<Bird['raftTogether']>[1] = { loose: true, doze: true }): Script {
+    yield* super.raftTogether(splash, opts);
+  }
+
+  /** Before each dive it swims a little way with its head under, looking. */
   protected peerSwim = false;
 
   *dive(): Script {
@@ -1598,11 +1677,8 @@ export abstract class Alcidae extends Charadriiformes {
       const m = this.mealRange();
       const dir = (m ? (m[0] + m[1]) / 2 > this.pos.x : this.pos.x <= 78) ? 1 : -1;
       if (this.peerSwim) yield* this.swimPeering(dir);
-      else {
-        yield* this.poseTo({ head: -0.8, neck: 0.7 }, 0.2);
-        yield* this.wait(rand(0.3, 0.8));
-      }
-      yield* this.diveUnder(this.diveTime, dir * this.diveReach, this.diveLeap);
+      else yield* this.wait(rand(0.3, 0.8));
+      yield* this.diveUnder(this.diveTime, dir * this.diveReach);
       if (this.pose.carry) yield* this.wait(0.9);
     }
     yield* this.relax();
@@ -1625,6 +1701,8 @@ export abstract class Cepphus extends Alcidae {
   protected override diveReach = 12;
   protected override dives = 2;
   protected override peerSwim = true;
+  // "Slide sideways for a while before completing its direction change" (UPS in research/birds/alcidae.md).
+  protected override swingsWide = true;
 
   static override behaviors: BehaviorTable<Cepphus> = {
     forage: {
@@ -1644,29 +1722,6 @@ export abstract class Cepphus extends Alcidae {
       cue: 'On the water near the nest cliffs in spring, hunches with the tail a little raised and the wings slightly out, throws the head back and whistles with the bill open, showing the scarlet mouth. Mates whistle in duets, and a male chases or circles his mate on the water, sometimes after her underwater.',
     },
   };
-
-  // Low and direct over the water to the new spot, toward the side with more water. Going back the way it faces, it
-  // first swings round wide and level (as wide as the water ahead allows).
-  override *fly(): Script {
-    const spot = this.waterSpot();
-    const range = this.world.swimRange();
-    if (!spot || !range) return yield* super.fly();
-    const f = this.pose.facing;
-    const room = (d: number) => (d === 1 ? range[1] - this.pos.x : this.pos.x - range[0]);
-    const dir: 1 | -1 = room(1) >= room(-1) ? 1 : -1;
-    const far = dir === 1 ? range[1] - 1 : range[0] + 1;
-    const near = this.pos.x + dir * this.size * 3;
-    spot.x = dir === 1 ? clamp(spot.x, Math.min(near, far), far) : clamp(spot.x, far, Math.max(near, far));
-    if (dir !== f) {
-      const ahead = room(f);
-      const out = Math.min(this.size, ahead / 3);
-      yield* this.flyTo({ x: this.pos.x + f * out, y: this.size * 0.8 }, { land: false });
-      const width = Math.min(ahead - out - 1, this.size * 1.8);
-      if (width > 0.3) yield* this.swingRound(width);
-    }
-    yield* this.flyTo(spot);
-    yield* this.relax();
-  }
 
   override *raftTogether(): Script {
     yield* super.raftTogether(false, { spacing: 1.6, mates: 0.3, doze: true });
@@ -1771,12 +1826,31 @@ export abstract class Cerorhinca extends Alcidae {
   protected override diveReach = 9;
   protected override dives = 2;
 
+  // Takeoff "clumsy and laborious" (AU in research/birds/alcidae.md).
+  protected override runUp = 9;
+  protected override formation: Formation = { ...OFF_IN_TURN, shapes: ['bunch', 'bunch'] };
+
   static override behaviors: BehaviorTable<Cerorhinca> = {
+    flyTogether: {
+      label: 'Fly off together',
+      cue: 'One after another they run along the surface to get up, and the flock flies off fast.',
+      leaves: true,
+    },
+    fly: {
+      label: 'Fly to a new spot',
+      cue: 'Takeoff looks clumsy and laborious, with a run along the surface. Once up it is fast, low and direct over the water on small wings that beat very rapidly.',
+    },
     carryFishHome: {
       eats: 'baitfish',
       label: 'Carry fish to the colony',
       feeding: true,
-      cue: 'Surfaces with several small fish held crosswise in the bill and flies straight out toward the colony on Protection Island, low and fast. It does not eat them.',
+      cue: 'Comes up with several small fish, often five or six, held crosswise in the bill. It does not eat them: they are for the chick on Protection Island. It waits on the water until dark, away from the gulls, then flies in fast.',
+      leaves: true,
+    },
+    raftTogether: {
+      label: 'Raft together',
+      needs: 'water',
+      cue: 'In winter, flocks may rest through the night on coastal bays, and fly out to feed by day.',
     },
   };
 
@@ -1784,12 +1858,22 @@ export abstract class Cerorhinca extends Alcidae {
     if (!this.world.habitat.water) return;
     yield* this.toWater();
     yield* this.diveUnder(3, this.diveDx(9));
-    // A bill full of fish, carried home to the burrow.
+    if (!this.pose.carry) return yield* this.relax();
+    // A bill full of fish, carried home to the burrow. It sits on the water with them, waiting for dark (SEAQ), drifting
+    // in from the end of the bay, which leaves room for its run.
     this.hold(this.pose.carry);
-    yield* this.wait(0.6);
-    // Off low and fast toward the colony, out past the end of the bay.
-    yield* this.flyTo({ x: 97, y: 2.5 }, { land: false, speed: 1.3 });
-    this.hold(null);
+    yield* this.lookAround(rand(2, 3));
+    const x = Math.min(this.pos.x, this.world.swimRange()![1] - this.runUp - 12);
+    yield* this.moveOnGround(this.flock?.on ? this.clearWater(x) : x, 0.6, true);
+    yield* this.lookAround(rand(2, 3));
+    // Off fast toward the colony, out past the end of the bay.
+    yield* this.runOffLow(this.pos.x + this.runUp * 2);
+    yield* this.offAndHome({ x: 114, y: 4 });
+  }
+
+  /** What it carries home is a whole load, not one fish. */
+  protected override hold(item: Item | null, seconds?: number, underfoot?: boolean) {
+    super.hold(item === 'fish' && this.current === 'carryFishHome' ? 'fishes' : item, seconds, underfoot);
   }
 }
 
@@ -1798,7 +1882,7 @@ export class RhinocerosAuklet extends Cerorhinca {
     rank: 'species',
     name: 'Cerorhinca monocerata',
     common: 'Rhinoceros Auklet',
-    note: 'Dusky gray with a stout orange bill, a small horn at its base, and white plumes on the face in summer. Protection Island at the mouth of Discovery Bay holds one of the largest colonies in the world; the birds come in at dusk with fish, March to September.',
+    note: 'Dusky gray with a stout orange bill, a small horn at its base, and white plumes on the face in summer. Protection Island at the mouth of Discovery Bay holds one of the largest colonies in the world; the birds come in after dark with fish, March to September.',
   };
 
   static override flight: Partial<FlightProfile> = { flapRate: 8 };
@@ -1825,7 +1909,8 @@ export class RhinocerosAuklet extends Cerorhinca {
 }
 
 export abstract class Brachyramphus extends Alcidae {
-  static override diving: Partial<DiveProfile> = { depth: 7 };
+  // Dives too quickly to see how (BENT in research/birds/alcidae.md).
+  static override diving: Partial<DiveProfile> = { depth: 7, quickUnder: 2.5 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Brachyramphus',
@@ -1834,27 +1919,36 @@ export abstract class Brachyramphus extends Alcidae {
   };
 
   // Commutes to the forest, so unlike the other auks it climbs well above the water.
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 20, power: 0.4, flapRate: 10, ceiling: 20 };
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 20, power: 0.4, flapRate: 10, ceiling: 30 };
 
-  protected override diveTime = 1.8;
+  // A mean of 44 s in the field (TH89), shortened like every dive.
+  protected override diveTime = 3.5;
   protected override diveReach = 6;
-  protected override diveLeap = 0.3;
 
   static override behaviors: BehaviorTable<Brachyramphus> = {
     dawnFlight: {
       label: 'Dawn flight inland',
-      cue: 'Leaves the water at first light, climbs and flies fast and straight over the land, calling in flight. No other auk does this. It returns to the bay later.',
+      cue: 'Before sunrise it leaves the water, often in a pair, climbs high and flies fast over the land, calling keer, keer. It is on its way to the old forest, where it nests high in a tree, as no other auk does. It returns to the bay later.',
+      flock: 'either',
+      leaves: true,
+    },
+    fly: {
+      label: 'Fly to a new spot',
+      cue: 'Rises quickly and easily off the water, then flies very fast, low and straight on small wings that beat very rapidly.',
+    },
+    raftTogether: {
+      label: 'Rest in pairs',
+      needs: 'water',
+      cue: 'Rests on calm water near shore in pairs, sometimes several pairs scattered near each other.',
     },
   };
 
   *dawnFlight(): Script {
     if (!this.world.habitat.water) return;
+    yield* this.wait(this.stagger);
     this.say(this.ecology.call, 2.5);
-    yield* this.flyTo({ x: rand(8, 14), y: 16 }, { land: false, speed: 1.2 });
-    yield* this.wait(0.2);
-    const spot = this.waterSpot();
-    if (spot) yield* this.flyTo(spot);
-    yield* this.relax();
+    // Off high over the beach, out of sight inland.
+    yield* this.offAndHome({ x: -14, y: 27 });
   }
 }
 
@@ -1863,12 +1957,13 @@ export class MarbledMurrelet extends Brachyramphus {
     rank: 'species',
     name: 'Brachyramphus marmoratus',
     common: 'Marbled Murrelet',
-    note: 'A small, dumpy alcid, black above and white below in winter and mottled brown in summer, with a thin bill. Scarce but regular on Discovery Bay and the strait; look for singles and pairs off Gardiner Beach, especially in summer.',
+    note: 'A small, dumpy alcid, black above and white below in winter and mottled brown in summer, with a thin bill. Scarce but regular on Discovery Bay and the strait; look for singles and pairs off Gardiner Beach, especially in summer. At times a few pairs gather, up to 17 birds.',
   };
 
   static override ecology: Partial<Ecology> = {
-    // Mostly singles and pairs at sea, with groups of 3 to 17 (Evans Mack et al. 2004, Northwestern Naturalist).
-    flockSize: 17,
+    // In pairs, not in large flocks (AU, BW, TH89 in research/birds/alcidae.md); at times groups of 3 to 17 (Evans Mack
+    // et al. 2004, Northwestern Naturalist).
+    flockSize: 2,
     call: 'keer! keer! (fast and gull-like, given in flight)',
     presence: [1, 1, 1, 2, 2, 2, 2, 2, 1, 1, 1, 1],
   };
@@ -1890,7 +1985,8 @@ export class MarbledMurrelet extends Brachyramphus {
 }
 
 export abstract class Uria extends Alcidae {
-  static override diving: Partial<DiveProfile> = { depth: 11 };
+  // Goes under with its wings half spread, and flies with them partly extended (BENT, BN in research/birds/alcidae.md).
+  static override diving: Partial<DiveProfile> = { depth: 11, fold: 0.5, quickUnder: 2.5 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Uria',
@@ -1900,15 +1996,36 @@ export abstract class Uria extends Alcidae {
 
   protected override diveTime = 3.5;
   protected override diveReach = 12;
-  protected override diveLeap = 0.6;
   protected override dives = 2;
+  // "Patters along the surface to rise" (BENT, ADW).
+  protected override runUp = 11;
+  // Files (Loomis, in BENT).
+  protected override formation: Formation = { ...OFF_IN_TURN, shapes: ['line', 'line'] };
 
   static override behaviors: BehaviorTable<Uria> = {
+    flyTogether: {
+      label: 'Fly off together',
+      cue: 'One after another they patter along the surface to get up, and string out in a line low over the water.',
+      leaves: true,
+    },
+    forage: {
+      label: 'Dive for fish',
+      cue: 'Opens its wings halfway as it goes under, then flies through the water after small fish. It stays down for many seconds and comes up some way off.',
+    },
+    fly: {
+      label: 'Fly to a new spot',
+      cue: 'Patters along the surface to get up, then flies fast and straight on quick, steady wingbeats, the head held a little low.',
+    },
     wingFlap: {
       label: 'Stand up and flap',
-      cue: 'Rises almost upright on the water, flaps the wings for a few seconds, and settles back down. The only auk that does this after diving.',
+      cue: 'Rises up on the water, flaps its wings to shake the water off, and settles back down.',
     },
   };
+
+  /** Head and neck carried a little below the level of the body (BENT). */
+  protected override adjustFlightPose() {
+    this.pose.neck = -0.25;
+  }
 
   *wingFlap(): Script {
     if (!this.world.habitat.water) return;

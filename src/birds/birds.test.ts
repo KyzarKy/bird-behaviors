@@ -213,7 +213,7 @@ describe('simulation', () => {
   // Every behavior of every species must run to completion and keep the bird on stage.
   for (const cls of SPECIES) {
     for (const scene of (Object.keys(HABITATS) as HabitatId[]).filter((h) => inScene(cls, h)))
-    for (const { key } of behaviorsOf(cls)) {
+    for (const { key, spec } of behaviorsOf(cls)) {
       it(`${cls.taxon.common} (${scene}): ${key}`, () => {
         const bird = make(cls, scene);
         bird.update(1 / 60);
@@ -226,13 +226,15 @@ describe('simulation', () => {
           watch.step(1 / 60);
           const { x, y } = bird.pos;
           const t = () => (frames / 60).toFixed(1);
-          holds(Number.isFinite(x + y) && x >= 0 && x <= 100 && y > -DEEP - 1 && y < 54, () => `off stage at ${t()}s, x=${x}, y=${y}`);
+          // One that leaves the scene (BehaviorSpec.leaves) goes past its edge, and is back at the end.
+          holds(Number.isFinite(x + y) && (!!spec.leaves || (x >= 0 && x <= 100)) && y > -DEEP - 1 && y < 54, () => `off stage at ${t()}s, x=${x}, y=${y}`);
           // Never head first into the ground or the seabed. A bill may probe in; the head stays out.
           const head = bird.headPoint();
           holds(head.y - head.r * 0.5 >= bird.world.floorY(head.x) - 0.05, () => `head in the ground at ${t()}s, x=${head.x.toFixed(1)}, y=${head.y.toFixed(2)}`);
           holds(wadesInDepth(bird), () => `wading over its legs at ${t()}s, x=${x.toFixed(1)}, ${(-y).toFixed(2)} deep`);
           if (++frames > 60 * 90) throw new Error(`${key} did not finish within 90 simulated seconds`);
         }
+        expect(bird.pos.x >= 0 && bird.pos.x <= 100, 'not back on stage').toBe(true);
         expect(oddMoves([watch], bird), 'moves as no bird does').toEqual([]);
       });
     }
@@ -329,6 +331,7 @@ describe('auto mode', () => {
       const bird = make(cls);
       bird.auto = true;
       const seen = new Set<string>();
+      const leaving = new Set<string | null>(behaviorsOf(cls).filter((b) => b.spec.leaves).map((b) => b.key));
       const flips = flipCounter(60);
       const watch = new MotionWatch(bird);
       for (let frames = 0; frames < 60 * 120; frames++) {
@@ -337,7 +340,7 @@ describe('auto mode', () => {
         watch.step(1 / 60);
         if (bird.current) seen.add(bird.current);
         holds(flips(bird, frames) < 3, () => `${bird.current}: facing flips back and forth in the air, ${at(frames, 60)}`);
-        holds(bird.pos.x >= 0 && bird.pos.x <= 100 && bird.pos.y > -DEEP - 1, () => `${bird.current}: off stage at x=${bird.pos.x}, y=${bird.pos.y}, ${at(frames, 60)}`);
+        holds((leaving.has(bird.current) || (bird.pos.x >= 0 && bird.pos.x <= 100)) && bird.pos.y > -DEEP - 1, () => `${bird.current}: off stage at x=${bird.pos.x}, y=${bird.pos.y}, ${at(frames, 60)}`);
         // Its head stays under the top of the scene (wingtips at the top of a beat may go past).
         const head = bird.headPoint();
         holds(head.y + head.r < STAGE.top, () => `${bird.current}: its head goes out the top of the scene, ${at(frames, 60)}`);
@@ -391,14 +394,15 @@ describe('flocks', () => {
           for (const { key, spec } of behaviorsOf(cls).filter((x) => x.spec.flock && !f.lead.missing(x.key))) {
             const leaves = !!spec.leaves;
             // A bird still out past the edge from a behavior that left the scene and was cut short (a V crossing)
-            // flies back in: it has 5 seconds to be on stage, and stays on it from then.
+            // flies back in: it has 5 seconds to be on stage, and stays on it from then. Not one sent off on another flight
+            // that leaves: it finishes that, and has to be back when it ends (below).
             const out = new Set(f.birds.filter((b) => b.pos.x < 0 || b.pos.x > 100));
             f.perform(key);
             expect(f.birds.every((b) => b.current === key), `${key}: not everyone joins in`).toBe(true);
             for (let frames = 0; frames < 30 * 60 && f.birds.some((b) => b.current === key); frames++) {
               f.update(1 / 30);
               for (const b of out) if (b.pos.x >= 0 && b.pos.x <= 100) out.delete(b);
-              if (frames === 30 * 5) expect(out.size, `${key}: a bird left out past the edge`).toBe(0);
+              if (frames === 30 * 5 && !leaves) expect(out.size, `${key}: a bird left out past the edge`).toBe(0);
               // A behavior that leaves the scene goes past its edges, and is back on stage once it ends.
               for (const b of f.birds) holds((leaves || out.has(b) || (b.pos.x >= 0 && b.pos.x <= 100)) && b.pos.y > -DEEP - 1 && b.pos.y < STAGE.top, () => `${key}: off stage, ${at(frames)}`);
             }
@@ -1106,7 +1110,7 @@ describe('food in the scene', () => {
           bird.update(1 / 60);
           others = Math.max(others, bird.party.length);
           // A shrike's vole is only a bundle from the moment it is caught (Laniidae.hold).
-          held ||= kinds.some((k) => bird.pose.carry === FOODS[k].item || (k === 'voles' && bird.pose.carry === 'prey'));
+          held ||= kinds.some((k) => bird.pose.carry === FOODS[k].item || (k === 'voles' && bird.pose.carry === 'prey') || (k === 'baitfish' && bird.pose.carry === 'fishes'));
           track.push(bird.billTip().x);
           // A diver swallows each catch before it goes under for the next.
           if (bird.submerged && !under) expect(bird.pose.carry, 'dives again still holding its last catch').toBeNull();

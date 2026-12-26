@@ -3,7 +3,7 @@
  * unrelated orders that all hunt by going under, so the dive itself is
  * Bird.diveUnder() and each family adds what happens around it.
  */
-import { Bird, clamp, rand } from '../core/Bird';
+import { Bird, MIN_GAP, clamp, rand } from '../core/Bird';
 import type { BehaviorTable, DiveProfile, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
 
 /**
@@ -850,6 +850,12 @@ export abstract class Suliformes extends Bird {
     this.pose.head = 0.15;
   }
 
+  /** Drawn in, a long neck more, so that the bill is on the breast and not in the air ahead of it. */
+  protected override get preenNeck() {
+    const { build, neckLength } = this.look;
+    return { neck: 0.7, neckExt: Math.min(1, (0.17 + 0.4 * build) / neckLength) };
+  }
+
   /** Upright on a perch, flat and low with the bill tilted up on the water. */
   protected override restingPose() {
     return this.afloat ? { ...super.restingPose(), pitch: 0.05, head: 0.2 } : super.restingPose();
@@ -862,7 +868,7 @@ export abstract class Suliformes extends Bird {
 }
 
 export abstract class Phalacrocoracidae extends Suliformes {
-  static override diving: Partial<DiveProfile> = { depth: 7.5 };
+  static override diving: Partial<DiveProfile> = { depth: 7.5, surfacesClear: true };
   static override taxon: Taxon = {
     rank: 'family',
     name: 'Phalacrocoracidae',
@@ -874,12 +880,12 @@ export abstract class Phalacrocoracidae extends Suliformes {
   static override behaviors: BehaviorTable<Phalacrocoracidae> = {
     dryWings: {
       label: 'Spread wings to dry',
-      cue: 'Stands on a post or rock facing the wind with both wings held out and drooping, and stays like that for minutes. No gull or duck does this; it identifies a cormorant at a distance. Note how long each species holds the pose.',
+      cue: 'After fishing, stands upright on a rock or piling with both wings held half open to dry, and may stay like that for a long time.',
     },
     forage: {
       eats: 'baitfish',
       label: 'Dive for fish',
-      cue: 'Swims low with the bill tilted up, gives a small forward surge and a hop, then goes under. Compare a loon, which slips under without the hop. After a dive it often swims to a perch to dry.',
+      cue: 'Swims low, then dives from the surface and paddles down with its feet, mostly after fish near the bottom. After a bout of fishing it often goes to a rock or piling to dry its wings.',
     },
     feedTogether: {
       eats: 'baitfish',
@@ -890,7 +896,7 @@ export abstract class Phalacrocoracidae extends Suliformes {
     },
     dryTogether: {
       label: 'Dry wings side by side',
-      cue: 'After fishing, the flock perches together on pilings or rocks, every one holding its wings spread out to dry.',
+      cue: 'After fishing, the flock gathers on rocks or pilings, many of them with their wings held half open to dry.',
       flock: true,
     },
   };
@@ -900,21 +906,19 @@ export abstract class Phalacrocoracidae extends Suliformes {
   protected dives = 3;
   /** Seconds it holds the wings out. */
   protected dryTime = 6;
-  /**
-   * Whether it goes to a perch to dry its wings after fishing alone. If so, a run is two bouts with
-   * drying after the second (owner decision 10: a "sometimes" shows as some rounds of one animation; the drying comes
-   * last because a bird stays at its food from the first catch to the last).
-   */
-  protected dryAfter = false;
 
   override forage(): Script {
     return this.fishDive();
   }
 
+  /**
+   * Alone, two bouts, with its wings dried on a perch after the second (owner decision 10: a "sometimes" shows as some
+   * rounds of one animation; the drying comes last because a bird stays at its food from the first catch to the last).
+   */
   *fishDive(): Script {
     if (!this.world.habitat.water) return;
     // A bird fishing with the flock stays with it.
-    const rounds = this.dryAfter && !this.flock?.on ? 2 : 1;
+    const rounds = this.flock?.on ? 1 : 2;
     for (let round = 0; round < rounds; round++) {
       yield* this.fishBout();
       // A rest on the water between bouts; the drying after the last.
@@ -927,8 +931,12 @@ export abstract class Phalacrocoracidae extends Suliformes {
   private *fishBout(): Script {
     yield* this.toWater();
     for (let i = 0; i < this.dives; i++) {
-      yield* this.moveOnGround(this.foodSpot(4).x, 0.8);
-      yield* this.diveUnder(this.diveTime, this.diveDx(this.diveSpan), 0.5);
+      const { x } = this.foodSpot(4);
+      if (this.flock?.on) yield* this.moveOnGround(this.clearWater(x), 0.8, true);
+      else yield* this.moveOnGround(x, 0.8);
+      // Afloat a moment first: one just down from the air would go straight on under.
+      yield* this.wait(0.5);
+      yield* this.diveUnder(this.diveTime, this.diveDx(this.diveSpan));
       if (this.pose.carry) {
         this.hold(this.pose.carry);
         yield* this.poseTo({ neck: 1.3, head: 0.6 }, 0.2);
@@ -944,9 +952,21 @@ export abstract class Phalacrocoracidae extends Suliformes {
     yield* this.spreadWings();
   }
 
-  /** Side by side on the pilings or rocks, a few to each, then wings out. */
+  /** Side by side on the pilings or rocks, a few to each, then wings out: three birds in four, the rest only stand there. */
   *dryTogether(): Script {
-    if (!(yield* this.perchInRows(['post', 'rock', 'log', 'branch'], 4, 0.7))) return yield* this.dryWings();
+    const idle = this.placeIn() % 4 === 2;
+    if (!(yield* this.perchInRows(['post', 'rock', 'log', 'branch'], 4, 0.7))) {
+      // No seat left: up on the rocks beside the others, where there is room.
+      const { rockTop } = this.world;
+      const spots = Array.from({ length: 200 }, (_, i) => i * 0.5).map((x) => ({ x, y: rockTop.call(this.world, x) })).filter((q) => q.y > 1 && this.clearOf(q, MIN_GAP));
+      const spot = spots.sort((a, b) => Math.abs(a.x - this.pos.x) - Math.abs(b.x - this.pos.x))[0];
+      if (!spot) return yield* this.dryWings();
+      this.claim = spot;
+      yield* this.wait(this.stagger * 1.5);
+      // It may be a step outside the flock's room, which would set it down on the sand.
+      yield* this.flyTo(spot, { exit: true });
+    }
+    if (idle) return yield* this.lookAround(this.dryTime);
     yield* this.spreadWings();
   }
 
@@ -961,7 +981,10 @@ export abstract class Phalacrocoracidae extends Suliformes {
     if (!water) return;
     yield* patter(this, this.runUp);
     const x = this.pos.x > 76 ? water.from + 8 : 92;
-    yield* this.flyTo({ x: (this.pos.x + x) / 2, y: height }, { land: false });
+    // Down to it soon, off a rock or piling, and level from there.
+    const go = x - this.pos.x;
+    yield* this.flyTo({ x: this.pos.x + go * 0.3, y: height }, { land: false });
+    yield* this.flyTo({ x: x - go * 0.15, y: height }, { land: false });
     yield* this.flyTo({ x, y: 0 });
     yield* this.relax();
   }
@@ -995,8 +1018,6 @@ export abstract class Nannopterum extends Phalacrocoracidae {
       leaves: true,
     },
   };
-
-  protected override dryAfter = true;
 
   /** The neck rises a little from the body and bends at the head: a crook just behind it (AU, BW). */
   protected override adjustFlightPose() {
@@ -1065,7 +1086,7 @@ export abstract class Urile extends Phalacrocoracidae {
   static override behaviors: BehaviorTable<Urile> = {
     skimLow: {
       label: 'Skim the waves',
-      cue: 'Flies in a straight, fast line a few feet above the water, neck stretched out, wings beating steadily. Compare the Double-crested Cormorant, which crosses the bay high and in a V.',
+      cue: 'Flies straight and low over the water, neck stretched out, wings beating steadily.',
     },
   };
 
@@ -1090,7 +1111,13 @@ export class PelagicCormorant extends Urile {
   };
 
   // BirdWeb: "Feeding is a solitary activity." It still dries its wings with the others.
-  static override behaviors: BehaviorTable<PelagicCormorant> = { feedTogether: null };
+  static override behaviors: BehaviorTable<PelagicCormorant> = {
+    forage: {
+      label: 'Dive for fish',
+      cue: 'Swims low, then dives from the surface and paddles down with its feet to hunt small fish and shrimps near the bottom, often around rocks. It fishes alone. Afterwards it goes to a rock or piling to dry its wings.',
+    },
+    feedTogether: null,
+  };
 
   static override ecology: Partial<Ecology> = { flockSize: 6,
     perches: ['rock', 'post'],
@@ -1130,6 +1157,27 @@ export class BrandtsCormorant extends Urile {
     common: 'Brandt’s Cormorant',
     note: 'The stocky black cormorant of the open coast, with a buff band across the throat and short tail. Not resident at Discovery Bay; seen on the Strait from late summer through winter on rocks and over the water, often in long, low lines.',
   };
+
+  static override behaviors: BehaviorTable<BrandtsCormorant> = {
+    feedTogether: {
+      label: 'Fish together',
+      cue: 'Often fishes in flocks. Where a school gathers, many birds crowd the water, long necks up, and dive again and again.',
+    },
+    // Its best mark: "long lines low over the water" (AU, BW in research/birds/phalacrocoracidae.md).
+    skimLow: {
+      label: 'Skim the waves',
+      cue: 'Flies straight and low over the water, neck stretched out, wings beating steadily. Flocks string out in long lines.',
+      flock: 'either',
+      leaves: true,
+      weight: 2,
+    },
+  };
+
+  override *skimLow(): Script {
+    if (!this.flock?.away) return yield* super.skimLow();
+    // Out across the scene in a line and back in one, down on the water.
+    yield* this.travelInFormation(['up', 'back'], { height: 5, shapes: ['line', 'line'], wave: 0.08, silent: true });
+  }
 
   static override ecology: Partial<Ecology> = { flockSize: 15,
     perches: ['rock', 'post'],

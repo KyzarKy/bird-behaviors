@@ -1696,7 +1696,8 @@ export class ParasiticJaeger extends Stercorarius {
 // ================================================================== Murrelets
 
 export abstract class Synthliboramphus extends Alcidae {
-  static override diving: Partial<DiveProfile> = { depth: 7.5 };
+  // Up again near its place: a flock dives as a raft (feedRounds).
+  static override diving: Partial<DiveProfile> = { depth: 7.5, surfaceReach: 1.5 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Synthliboramphus',
@@ -1708,7 +1709,6 @@ export abstract class Synthliboramphus extends Alcidae {
 
   protected override diveTime = 2.2;
   protected override diveReach = 7;
-  protected override diveLeap = 0.2;
 
   static override behaviors: BehaviorTable<Synthliboramphus> = {
     scurry: {
@@ -1759,7 +1759,7 @@ export abstract class Synthliboramphus extends Alcidae {
       if (k === skip) continue;
       const when = start + at + (k === 1 ? rand(0, 0.3) : rand(-2.5, 2.5));
       yield* this.waitUntil(when);
-      yield* this.diveUnder(this.diveTime, this.surfaceBeside(), this.diveLeap);
+      yield* this.diveUnder(this.diveTime, this.surfaceBeside());
       yield* this.moveOnGround(home, 1, true);
     }
   }

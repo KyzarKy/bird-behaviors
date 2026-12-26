@@ -32,6 +32,8 @@ export type Item =
   | 'fish'
   /** One too heavy for the bird to lift (see Bird.haulAshore). */
   | 'bigFish'
+  /** Several small ones in a row, crosswise in the bill (a Rhinoceros Auklet's load for its chick). */
+  | 'fishes'
   | 'insect'
   | 'caterpillar'
   | 'grasshopper'
@@ -317,7 +319,7 @@ export interface Taxon {
 export const PLACES = { soil: 'bare soil' } as const;
 export type PlaceKind = keyof typeof PLACES;
 
-/** How a flock of geese or swans flies off in formation (see Bird.travelInFormation). */
+/** How a flock of geese, swans or cormorants flies off in formation (see Bird.travelInFormation). */
 export interface Formation {
   /** In stage units. */
   height: number;
@@ -325,6 +327,10 @@ export interface Formation {
   shapes?: ['V' | 'line' | 'bunch', 'V' | 'line' | 'bunch'];
   /** What tells the others it is about to go: it moves between these two poses, faster and faster. Then they run and lift off one behind another; without it they lift off within a second. */
   signal?: [Partial<NumericPose>, Partial<NumericPose>];
+  /** How far the line wavers up and down, in body lengths either way; 0.22 unless set. */
+  wave?: number;
+  /** No calling back and forth as they fly. */
+  silent?: boolean;
 }
 
 export interface BehaviorSpec {
@@ -343,8 +349,8 @@ export interface BehaviorSpec {
    */
   flock?: boolean | 'either';
   /**
-   * A flock behavior that takes the flock off past the edge of the scene for a while before it comes back (see
-   * Bird.flyTogether). `'gone'`: it ends out there, the flock passing on, and the next turn brings birds in from the other edge.
+   * It takes the flock, or the one bird that does it, off past the edge of the scene for a while before it comes back
+   * (see Bird.flyTogether). `'gone'`: it ends out there, the flock passing on, and the next turn brings birds in from the other edge.
    */
   leaves?: boolean | 'gone';
   /**

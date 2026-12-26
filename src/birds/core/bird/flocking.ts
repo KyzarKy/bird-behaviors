@@ -805,7 +805,7 @@ export abstract class FlockingBird extends HuntingBird {
    * Waiting to go with the flock: from the first pose of `signal` to the second and back, calling, faster and faster up
    * to the world time `go`, and at that pace on to `until`.
    */
-  protected *signalLeaving(signal: [Partial<NumericPose>, Partial<NumericPose>], go: number, until = go): Script {
+  protected *signalLeaving(signal: [Partial<NumericPose>, Partial<NumericPose>], go: number, until = go, silent = false): Script {
     const [up, sign] = signal;
     let next = this.world.time + rand(0, 1.2);
     for (;;) {
@@ -814,7 +814,7 @@ export abstract class FlockingBird extends HuntingBird {
       const times = Math.round(left / (0.26 + 0.18 * clamp(go - this.world.time, 0, 4)));
       if (left < 0.2) break;
       const beat = times < 2 ? left / 2 : 0.13 + 0.09 * clamp(go - this.world.time, 0, 4);
-      if (this.world.time >= next) {
+      if (!silent && this.world.time >= next) {
         this.say(this.ecology.call, 0.9);
         next += rand(1.2, 1.8);
       }
@@ -837,7 +837,7 @@ export abstract class FlockingBird extends HuntingBird {
   }
 
   /**
-   * A flock behavior with `leaves`, for geese: `trips` across the sky in formation, then a landing. Every bird must
+   * A flock behavior with `leaves`, for geese and cormorants: `trips` across the sky in formation, then a landing. Every bird must
    * start it in the same step: each trip is flown by the world's clock, so all are in the same shape at the same moment.
    * - `up` (first): off the ground or the water and climbing the long way across, forming a V as they go, out of sight at the edge.
    *   A flock already in the air goes on the way it is flying.
@@ -845,11 +845,11 @@ export abstract class FlockingBird extends HuntingBird {
    * - `pass`: back in from that edge and across at `height`, from the second of the `shapes` (a wavering line) into the first (a V), and out at the far side.
    *   Last for a behavior whose flock is then `gone` (BehaviorSpec.leaves).
    * - `back` (last): in from the edge farther from where they land, a wavering line, each bird dropping out of it over its place.
-   * They call back and forth all the way. `speed` is a share of cruising speed. `shapes` are the ones they fly in going and
+   * They call back and forth all the way, unless `silent`. `speed` is a share of cruising speed. `shapes` are the ones they fly in going and
    * coming back. With `signal` they lift off one behind another, each giving it (see signalLeaving) until its turn, then
    * running with beating wings to where the one before it took off.
    */
-  protected *travelInFormation(trips: ('up' | 'off' | 'pass' | 'back')[], { height, shapes = ['V', 'line'], signal }: Formation, speed = 0.4): Script {
+  protected *travelInFormation(trips: ('up' | 'off' | 'pass' | 'back')[], { height, shapes = ['V', 'line'], signal, wave: sway = 0.22, silent }: Formation, speed = 0.4): Script {
     const f = this.flock;
     if (!f?.away) return yield* this.fly();
     const n = f.birds.length;
@@ -902,7 +902,7 @@ export abstract class FlockingBird extends HuntingBird {
       const at = (now: number) => {
         const t = now - begins;
         const rank = Math.ceil(k / 2);
-        const wave = size * 0.22 * Math.sin(1.9 * t - k * 0.6);
+        const wave = size * sway * Math.sin(1.9 * t - k * 0.6);
         const places = {
           V: { back: rank * step.v, up: (k % 2 ? 1 : -1) * rank * step.v * 0.3 },
           line: { back: k * step.line, up: (k - (n - 1) / 2) * slant + wave },
@@ -916,7 +916,7 @@ export abstract class FlockingBird extends HuntingBird {
       };
       if (first && signal && !this.airborne) {
         const left = this.world.time;
-        yield* this.signalLeaving(signal, left, left + k * 0.35);
+        yield* this.signalLeaving(signal, left, left + k * 0.35, silent);
         yield* this.runOff(lift, run(this.pos.x), { ...signal[0], pitch: 0.2, beakOpen: 0 });
       } else if (first && !this.airborne) {
         yield* this.wait(this.stagger * 0.7);
@@ -945,7 +945,7 @@ export abstract class FlockingBird extends HuntingBird {
         const x = first ? this.pos.x + dir * clamp((q.x + gap.x * w - this.pos.x) * dir, 0.3 * v * dt, 2.2 * v * dt) : q.x;
         const y = Math.max(this.restY(x) + 0.4, q.y + gap.y * w);
         this.follow({ x, y }, dt, { turn: 3 });
-        if (now >= next) {
+        if (!silent && now >= next) {
           this.say(this.ecology.call, 1);
           open = now + 0.8;
           next += 3 + rand(-0.15, 0.15);

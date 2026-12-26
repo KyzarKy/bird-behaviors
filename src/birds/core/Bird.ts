@@ -359,9 +359,9 @@ export abstract class Bird extends FlockingBird {
    * the water as it bunches up. Listed by swimming birds. `opts` loosen it: `spacing` and `mates` (body lengths
    * between birds, and between the two of a pair; see rowSpot), `inshore` (units out from the waterline it rests
    * within), `doze` (rests in bouts of dozing, head sunk and bill drooping, between short looks round) and `neckIn` (how far
-   * the neck stays out at rest, for a long-necked bird that draws it in: Pose.neckExt).
+   * the neck stays out at rest, for a long-necked bird that draws it in: Pose.neckExt). `loose`: unevenly spaced, facing either way.
    */
-  *raftTogether(splash = false, opts: { spacing?: number; mates?: number; inshore?: number; doze?: boolean; neckIn?: number; splashes?: number; then?: () => Script } = {}): Script {
+  *raftTogether(splash = false, opts: { spacing?: number; mates?: number; inshore?: number; doze?: boolean; neckIn?: number; splashes?: number; loose?: boolean; then?: () => Script } = {}): Script {
     const water = this.world.habitat.water;
     if (!water || !this.ecology.swims) return yield* this.relax();
     // Its place in the row, taken before anyone moves: every bird sorts the same positions, so no two take one spot.
@@ -369,10 +369,11 @@ export abstract class Bird extends FlockingBird {
     const box = this.box?.x ?? [0, 100];
     const lo = Math.max(water.from + 5, box[0]);
     const hi = Math.min(opts.inshore ? water.from + opts.inshore : 95, box[1]);
-    const spot = this.rowSpot(lo, Math.max(lo, hi), opts.spacing ?? 0.6, opts.mates).x;
+    const spot = this.rowSpot(lo, Math.max(lo, hi), opts.spacing ?? 0.6, opts.mates, undefined, opts.loose ? 1 : 0).x;
     yield* this.toWater();
     // Exactly there: rowSpot keeps it clear of the others, and a step aside would land on a neighbour's spot.
     yield* this.moveOnGround(spot, 1, true);
+    if (opts.loose && Math.random() < 0.5) this.pose.facing = this.pose.facing === 1 ? -1 : 1;
     for (let k = 0; splash && k < (opts.splashes ?? 3); k++) {
       this.world.burst('splash', this.pos.x, 0, 4, this.pose.facing);
       yield* this.wait(rand(0.2, 0.5));
