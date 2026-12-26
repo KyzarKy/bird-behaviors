@@ -6712,7 +6712,7 @@ describe('Bay ducks, Bufflehead and Common Goldeneye', () => {
         expect(pairs.length).toBeGreaterThan(10);
       }));
 
-  it('a duck that dives from a lane farther out leaves it as it goes under, and is drawn cut at its own waterline till then', () => {
+  it('a duck that dives from a lane farther out is drawn cut at its own waterline till it is out of it', () => {
     withRandom(seededRandom(1), () => {
       const f = new Flock(new (SPECIES.find((c) => c.taxon.common === 'Common Goldeneye')!)(new World(HABITATS.beach)));
       f.grow();
@@ -6734,7 +6734,6 @@ describe('Bay ducks, Bufflehead and Common Goldeneye', () => {
       }
       expect(cut, 'frames cut at its own waterline').toBeGreaterThan(3);
       expect(under).toBe(90);
-      expect(b.depth, 'out of its lane 1.5 s after it goes under').toBeGreaterThan(-0.05);
     });
   });
 
@@ -6836,6 +6835,7 @@ describe('Bay ducks, Bufflehead and Common Goldeneye', () => {
         const after = rows.findIndex((r, i) => i >= down && r.state === 'under');
         expect(after, 'dives too').toBeGreaterThan(down);
         expect((after - down) / 30, 'at once').toBeLessThan(1.5);
+        expect(rows[after + 45].depth, 'out of its lane on the water within 1.5 s').toBeGreaterThan(-0.05);
         const last = rows.slice(up).findIndex((r) => r.neck > 2.5) + up;
         expect(last, 'displays there').toBeGreaterThan(up);
         expect(Math.abs(rows[last].x - hen[last].x) / size, 'comes up round her').toBeLessThan(1.7);
