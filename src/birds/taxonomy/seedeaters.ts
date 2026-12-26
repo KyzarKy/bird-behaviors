@@ -1406,6 +1406,7 @@ export abstract class Passeridae extends Passeriformes {
       cue: 'Hops about on the ground in a group, picking up fallen grass and weed seed and squabbling over it. A bird threatens another with its body level, head pushed forward, wings half open and tail up, then lifts the wings, fans the tail and opens its bill. Never far from buildings.',
     },
     dustBath: {
+      at: 'soil',
       label: 'Dust-bathe',
       cue: 'Scrapes a hollow in dry, bare soil with its feet, settles in belly first, and flicks dust over its back with its wings. Then it shakes hard and the dust flies. Several bathe together, and the shallow hollows remain.',
     },
@@ -1607,13 +1608,26 @@ export abstract class Passeridae extends Passeriformes {
     return false;
   }
 
+  /** To the middle of the bare patch, with room for company on both sides, unless others are bathing there already. */
+  protected override placeSpot(range: [number, number]): number {
+    return this.othersAtIt ? super.placeSpot(range) : (range[0] + range[1]) / 2;
+  }
+
+  /** Whether a flockmate is doing the same behavior already. */
+  private get othersAtIt(): boolean {
+    return !!this.flock?.birds.some((b) => b !== this && b.current === this.current);
+  }
+
   /** Several at a bare patch, a hollow each. */
   *dustBath(): Script {
     const w = this.world;
     const step = this.size * 1.35;
-    // With no bare earth in reach, or too little for them all, bare ground of their own making.
-    const [a, b] = this.bareEarth() ?? [0, 0];
-    const mid = b - a > step ? (a + b) / 2 : this.inBoxX(this.pos.x);
+    // One that comes to others already bathing takes a spot beside them, and brings no more.
+    if (this.othersAtIt) {
+      yield* this.bathe(this.pos.x);
+      return yield* this.relax();
+    }
+    const mid = this.placeSpot(this.placeRange('soil'));
     let bathing = 0;
     this.joinedBy(2, function* (o, i): Script {
       bathing++;

@@ -45,6 +45,7 @@ export abstract class Galliformes extends Bird {
       cue: 'One foot at a time rakes backward, then the bird steps back and picks at what it uncovered: seeds, insects, a fallen berry. Compare the towhee, which kicks with both feet at once.',
     },
     dustBathe: {
+      at: 'soil',
       label: 'Dust bathe',
       cue: 'Settles into a scrape on its belly and shuffles its wings to throw dust through the feathers, then stands and shakes.',
     },
@@ -86,11 +87,6 @@ export abstract class Galliformes extends Bird {
   protected dustFlicks = 3.5;
 
   *dustBathe(): Script {
-    const soil = this.bareEarth();
-    const there = soil && this.onGround && this.pos.x > soil[0] && this.pos.x < soil[1];
-    // None in reach: the sand of the beach, or wherever its flock is.
-    if (!soil) yield* this.toGround();
-    else if (!there) yield* this.travelTo({ x: rand(...soil), y: 0 });
     yield* this.bathe(this.pos.x, { flicks: this.dustFlicks });
     yield* this.relax();
   }

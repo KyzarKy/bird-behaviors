@@ -162,7 +162,12 @@ export interface FoodSite {
   onBark?: boolean;
   /** The food lies along the seabed, at whatever depth the bottom is: a piece's y is its height above the bottom. */
   onBottom?: boolean;
+  /** A flock's room has to take in all of it, as it does for a hidden animal without places of its own (see needsAll). */
+  whole?: boolean;
 }
+
+/** Whether a flock's room has to take in all of a site: a hidden animal could show anywhere along it. */
+export const needsAll = (site: FoodSite, { hidden }: Partial<FoodSpec> = {}): boolean => !!site.whole || (!!hidden && !site.units);
 
 /** Every food a behavior goes after in a scene, the one it starts on first. */
 export function foodsIn(spec: BehaviorSpec, habitat: HabitatId): FoodKind[] {

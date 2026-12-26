@@ -1,4 +1,4 @@
-import type { FoodKind, FoodSite, FoodSpec } from '../food';
+import { needsAll, type FoodKind, type FoodSite, type FoodSpec } from '../food';
 import { resolveTraits, variantsOf, type BirdClass } from '../reflect';
 import type { DiveProfile, Ecology, FlightProfile, Item, Look, Script, Variant, Vec } from '../traits';
 import { Flock, type Box } from '../Flock';
@@ -215,16 +215,17 @@ export abstract class BirdBody {
   /**
    * The part of `site` in the box: what a bird in a flock feeds from. Null if too little of it is there, or it is
    * too high or low, or too narrow for a run through it (food taken on the wing), or the food is a hidden animal
-   * that could show anywhere along the site (it has no places of its own) and the site is not all in the box.
+   * that could show anywhere along the site (it has no places of its own) and the site is not all in the box. A place
+   * (World.place) has to be all in it too, so there is room for several birds.
    */
-  protected boxSite(site: FoodSite, { hidden, onWing }: Partial<FoodSpec> = {}): FoodSite | null {
+  protected boxSite(site: FoodSite, spec: Partial<FoodSpec> = {}): FoodSite | null {
     const b = this.box;
     if (!b) return site;
     const lo = Math.max(site.x[0], b.x[0]);
     const hi = Math.min(site.x[1], b.x[1]);
     const y = site.onBottom ? -DEEP : site.y;
     // No slack above: the box's top already leaves just the room a bird's head takes in the frame.
-    if (hi - lo < (onWing ? 10 : 3) || y < b.y[0] - 3 || y > b.y[1] || (hidden && !site.units && (lo > site.x[0] || hi < site.x[1]))) return null;
+    if (hi - lo < (spec.onWing ? 10 : 3) || y < b.y[0] - 3 || y > b.y[1] || (needsAll(site, spec) && (lo > site.x[0] || hi < site.x[1]))) return null;
     const stand: [number, number] | undefined = site.stand && [Math.max(lo, site.stand[0]), Math.min(hi, site.stand[1])];
     if (stand && stand[1] - stand[0] < 2) return null;
     const units = site.units?.filter((u) => u.x >= lo && u.x <= hi && u.y <= b.y[1]);

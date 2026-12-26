@@ -34,17 +34,19 @@ export abstract class FeedingBird extends PerchingBird {
     if (this.meal && here.length > 1) this.feedOn(here[(here.indexOf(this.meal.kind) + 1) % here.length]);
   }
 
-  /** Whether `key` goes after food that is not in the box. */
+  /** Whether `key` goes to food or a place that is not in the box. */
   protected outOfBox(key: string): boolean {
-    return !!this.foodOutOfBox(key);
+    return !!this.siteOutOfBox(key);
   }
 
   /**
-   * The food `key` goes after, if too little of it is in the box to feed from (see boxSite). For a behavior that
-   * lists several, only if none of them is: then the first.
+   * The place `key` happens at or the food it goes after, if too little of it is in the box (see boxSite). For a
+   * behavior that lists several foods, only if none of them is: then the first.
    */
-  foodOutOfBox(key: string): FoodSite | null {
+  siteOutOfBox(key: string): FoodSite | null {
     const spec = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec;
+    const place = spec?.at && this.world.place(spec.at);
+    if (place && !this.boxSite(place)) return place;
     const sites = (spec ? foodsIn(spec, this.world.habitat.id) : []).map((kind) => [kind, this.world.site(kind)] as const);
     if (sites.some(([kind, site]) => !site || this.boxSite(site, FOODS[kind]))) return null;
     return sites[0]?.[1] ?? null;

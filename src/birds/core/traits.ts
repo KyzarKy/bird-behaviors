@@ -297,6 +297,10 @@ export interface Taxon {
   note: string;
 }
 
+/** Named places in a scene that aren't food, each with what the field notes call it (see World.place). */
+export const PLACES = { soil: 'bare soil' } as const;
+export type PlaceKind = keyof typeof PLACES;
+
 export interface BehaviorSpec {
   label: string;
   /** What a birder should watch for. */
@@ -323,6 +327,8 @@ export interface BehaviorSpec {
    * `Bird.feedOn`. The scene shows every food listed while this bird is in it.
    */
   eats?: FoodKind | FoodKind[] | Partial<Record<HabitatId, FoodKind | FoodKind[]>>;
+  /** The place it happens at. The bird gets there first (Bird.startAt), and a flock's room has to take it in, as with food. */
+  at?: PlaceKind;
 }
 
 /**

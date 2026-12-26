@@ -1,5 +1,5 @@
 import { FOODS, type FoodKind } from '../food';
-import type { PerchKind, Script, Vec } from '../traits';
+import type { PerchKind, PlaceKind, Script, Vec } from '../traits';
 import { STAGE, type Perch, type Trunk } from '../World';
 import { TAU, SHARE_GAP, clamp, rand, ease, faceRoll, angleDiff, drawLength, type NumericPose, type PerchPick } from './measures';
 import { FlyingBird } from './flight';
@@ -9,17 +9,27 @@ export abstract class PerchingBird extends FlyingBird {
   // From the layers above.
   protected abstract peckPose(depth?: number, low?: number | null): Partial<NumericPose>;
 
-  /** The x range of bare earth there is for this bird to dust-bathe in, in the scene or, in a flock, the room it keeps to; null if none. */
-  protected bareEarth(): [number, number] | null {
-    const [from, to] = this.world.habitat.land;
+  /** The x range of a place this bird can stand in: in the scene or, in a flock, the room it keeps to if the place is in it. */
+  protected placeRange(kind: PlaceKind): [number, number] {
+    const site = this.world.place(kind);
+    if (!site) throw new Error(`no ${kind} in the ${this.world.habitat.id}`);
+    const [from, to] = (this.boxSite(site) ?? site).x;
     const edge = this.size * 0.3;
-    // ponytail: the first patch that will do; pick the nearest once a scene has several.
-    for (const s of this.world.habitat.soil ?? []) {
-      const lo = Math.max(s.from, from, this.box?.x[0] ?? from) + edge;
-      const hi = Math.min(s.to, to, this.box?.x[1] ?? to) - edge;
-      if (lo < hi) return [lo, hi];
-    }
-    return null;
+    return [from + edge, to - edge];
+  }
+
+  /** Where in a place it goes: anywhere in it, as clear of its flockmates as there is room for. */
+  protected placeSpot([from, to]: [number, number]): number {
+    let x = rand(from, to);
+    for (let k = 0; k < 20 && !this.clearOf({ x, y: 0 }, 0.5 - k * 0.025); k++) x = rand(from, to);
+    return x;
+  }
+
+  /** `script`, once the bird is at the place it happens at (see BehaviorSpec.at): it goes there unless it already stands there. */
+  protected *startAt(kind: PlaceKind, script: Script): Script {
+    const range = this.placeRange(kind);
+    if (!this.onGround || this.pos.x <= range[0] || this.pos.x >= range[1]) yield* this.travelTo({ x: this.placeSpot(range), y: 0 }, true);
+    yield* script;
   }
 
   /** Whether there is some of `kind` where this bird can feed: in the scene, and in a flock in the room it keeps to. */
@@ -217,12 +227,12 @@ export abstract class PerchingBird extends FlyingBird {
   protected footRange = 30;
 
   /** Get to `target` by whichever means suits the distance. */
-  protected *travelTo(target: Vec): Script {
+  protected *travelTo(target: Vec, exact = false): Script {
     if (target.y <= 0.05 && target.x > this.wadeMax()) target = { x: this.wadeMax(), y: this.restY(this.wadeMax()) };
     const gait = this.ecology.gait;
     const span = Math.abs(target.x - this.pos.x);
     const onFoot = this.onGround && target.y <= 0.05 && gait !== 'none' && span < (gait === 'hop' ? 10 : this.footRange);
-    if (onFoot || (!(yield* this.flyOver(target)) && target.y <= 0.05)) yield* this.moveOnGround(target.x);
+    if (onFoot || (!(yield* this.flyOver(target)) && target.y <= 0.05)) yield* this.moveOnGround(target.x, 1, exact);
   }
 
   /**

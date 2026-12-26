@@ -1,7 +1,7 @@
 import { EXTRAS, FOOD_SITES, FOODS, LEDGE, lookOf, type FoodKind, type FoodSite, type Piece } from './food';
 import type { Bird } from './Bird';
 import { recorder } from './record';
-import type { HabitatId, Item, PerchKind, Vec } from './traits';
+import type { HabitatId, Item, PerchKind, PlaceKind, Vec } from './traits';
 
 /**
  * Stage coordinates: x runs 0..100 left to right, y is height above the
@@ -50,7 +50,7 @@ export interface Habitat {
   water?: { from: number };
   /** x range of leaf litter. */
   litter?: [number, number];
-  /** Bare earth, where birds dust-bathe (Bird.bareEarth), round the foot of a tree, out to the edge of its crown (the dripline): x of the trunk, x range, and how far toward the viewer it reaches. */
+  /** Bare earth, where birds dust-bathe (World.place), round the foot of a tree, out to the edge of its crown (the dripline): x of the trunk, x range, and how far toward the viewer it reaches. */
   soil?: { x: number; from: number; to: number; depth: number }[];
   /** Low brush under a shrub, x range and height: a tangle of stems drawn over the birds (drawForeground), so a bird under it shows only between the stems. */
   brush?: { x: [number, number]; h: number };
@@ -301,13 +301,13 @@ export class World {
   stock(kinds: FoodKind[]) {
     const sites = FOOD_SITES[this.habitat.id];
     this.food = [...new Set([...EXTRAS[this.habitat.id], ...kinds])].flatMap((kind) => {
-      const site = sites[kind] && this.place(sites[kind]);
+      const site = sites[kind] && this.onTrunks(sites[kind]);
       return site ? [{ kind, site, units: (site.units ?? []).map((u) => ({ ...u, y: site.onBottom ? this.floorY(u.x) + u.y : u.y, gone: false })), flushed: false, away: 0, side: 0 as const, gathered: false, moved: 0 }] : [];
     });
   }
 
   /** Food in the bark goes on every climbable trunk: places every 2 up its bark, to the top (a bill clinging at the top of the climb reaches there), and the x range across them. */
-  private place(site: FoodSite): FoodSite {
+  private onTrunks(site: FoodSite): FoodSite {
     const trunks = this.habitat.trunks.filter((t) => t.climb);
     if (!site.onBark || !trunks.length) return site;
     const units: Vec[] = [];
@@ -320,6 +320,14 @@ export class World {
 
   site(kind: FoodKind | null): FoodSite | null {
     return this.food.find((f) => f.kind === kind)?.site ?? null;
+  }
+
+  /** Where a named place is, on dry land, read from what is drawn there; null in a scene without one. */
+  place(kind: PlaceKind): FoodSite | null {
+    // ponytail: the first patch, and no wider than a flock's room (34 for chickens), which has to take in all of it. Pick
+    // the nearest once a scene has several, and take a part of one that is wider.
+    const o = this.habitat[kind]?.[0];
+    return o ? { x: [this.clampLand(o.from), this.clampLand(o.to)], y: 0, whole: true } : null;
   }
 
   /** A bird took some at `at`: the nearest piece within reach goes, and so does the animal it was after. */

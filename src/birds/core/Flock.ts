@@ -1,6 +1,6 @@
 import { clamp, MIN_GAP, rand } from './bird/measures';
 import type { Bird } from './Bird';
-import { FOODS, foodsIn } from './food';
+import { FOODS, foodsIn, needsAll, type FoodSpec } from './food';
 import { behaviorsOf, variantsOf, type SpeciesClass } from './reflect';
 import type { PerchKind, Variant, Vec } from './traits';
 import { STAGE } from './World';
@@ -19,7 +19,7 @@ export const JUVENILE_SCALE = 0.82;
 
 /** The camera's zoom on a flock. It holds this zoom and only pans, so the whole flock has to fit in one frame of this size. */
 export const FLOCK_ZOOM = 2;
-/** A place over food a flock may move to (see Flock.stops): the middle of the food's site, the x range it covers, and whether a room needs all of it (one hidden animal, which could show anywhere along it: see Bird.boxSite). */
+/** A place a flock may move to (see Flock.stops), over food or a named place: the middle of its site, the x range it covers, and whether a room needs all of it (see needsAll). */
 export type Stop = Vec & { span: [number, number]; whole: boolean };
 /** How far past the land or water a flock is on a stop may be (see stops): food in the shallows, for a bird on the shore. */
 const STOP_SLACK = 5;
@@ -260,9 +260,9 @@ export class Flock {
     this.comeIn();
     this.seats = null;
     this.planMove();
-    // A flock that feeds together does it at the food: with too little of it in the room, the room moves over it.
-    const food = this.lead.foodOutOfBox(key);
-    if (food) this.area = this.anchor({ x: (food.x[0] + food.x[1]) / 2, y: food.y }, undefined, true);
+    // A flock that feeds together does it at the food, or at its place: with too little of it in the room, the room moves over it.
+    const site = this.lead.siteOutOfBox(key);
+    if (site) this.area = this.anchor({ x: (site.x[0] + site.x[1]) / 2, y: site.y }, undefined, true);
     // One that takes place on the water does it there: a room mostly ashore (a flock grazing) moves out over it.
     const wet = this.lead.world.swimRange();
     const spec = behaviorsOf(this.lead.constructor as SpeciesClass).find((b) => b.key === key)?.spec;
@@ -502,10 +502,10 @@ export class Flock {
   }
 
   /**
-   * The middle of each food the birds' own behaviors go to (not the flock's) on the ground or the water (anywhere for
+   * The middle of each food and place (BehaviorSpec.at) the birds' own behaviors go to (not the flock's) on the ground or the water (anywhere for
    * birds that never perch: food up in the trees a perched flock finds by itself), on the land or water it is on, or
    * the other (see stopRanges): places it may move to (see planMove), so in a flock every behavior of
-   * its own comes up now and then. A bird's own behavior only starts with its food in the room (see Bird.choose).
+   * its own comes up now and then. A bird's own behavior only starts with its food or place in the room (see Bird.choose).
    */
   stops(): Stop[] {
     const lead = this.lead;
@@ -514,12 +514,14 @@ export class Flock {
     const table = behaviorsOf(lead.constructor as SpeciesClass);
     const out: Stop[] = [];
     for (const { key } of lead.autoOptions()) {
-      for (const kind of foodsIn(table.find((b) => b.key === key)!.spec, id)) {
-        const site = lead.world.site(kind);
+      const { spec } = table.find((b) => b.key === key)!;
+      const sites = foodsIn(spec, id).map((kind) => ({ site: lead.world.site(kind), food: FOODS[kind] as FoodSpec | undefined }));
+      if (spec.at) sites.push({ site: lead.world.place(spec.at), food: undefined });
+      for (const { site, food } of sites) {
         const x = site && (site.x[0] + site.x[1]) / 2;
         // At ground or water level (anywhere for birds that never perch), and not out past where a bird that doesn't swim can wade.
         const level = site && (site.y <= 0.5 || !lead.ecology.perches.length) && site.x[0] <= lead.wadeMax();
-        if (site && x !== null && level && ranges.some((r) => x >= r[0] - STOP_SLACK && x <= r[1] + STOP_SLACK)) out.push({ x, y: site.y, span: site.x, whole: !!FOODS[kind].hidden && !site.units });
+        if (site && x !== null && level && ranges.some((r) => x >= r[0] - STOP_SLACK && x <= r[1] + STOP_SLACK)) out.push({ x, y: site.y, span: site.x, whole: needsAll(site, food) });
       }
     }
     return out;
