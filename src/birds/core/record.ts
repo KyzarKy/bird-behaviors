@@ -24,6 +24,8 @@ export interface BirdFrame {
   /** Down on the water though it is no swimmer (Bird.rowing), and the rim it is drawn above (Bird.rim). Missing in older recordings. */
   rowing?: boolean;
   rim?: Vec | null;
+  /** Behind the conifer (Bird.behind). Missing in older recordings. */
+  behind?: boolean;
   pose: Pose;
   current: string | null;
 }
@@ -110,7 +112,7 @@ export const recorder = {
       birds: [...new Set(birds)].map((b) => {
         if (!ids.has(b)) ids.set(b, next++);
         const species = (b.constructor as unknown as { taxon: { name: string } }).taxon.name;
-        return { id: ids.get(b)!, species, variant: b.variant, size: b.size, depth: b.depth, pos: { ...b.pos }, airborne: b.airborne, rowing: b.rowing, rim: b.rim && { ...b.rim }, pose: { ...b.pose }, current: b.current };
+        return { id: ids.get(b)!, species, variant: b.variant, size: b.size, depth: b.depth, pos: { ...b.pos }, airborne: b.airborne, rowing: b.rowing, rim: b.rim && { ...b.rim }, behind: b.behind, pose: { ...b.pose }, current: b.current };
       }),
     });
     // Trimmed now and then rather than every frame.

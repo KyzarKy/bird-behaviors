@@ -369,12 +369,15 @@ export abstract class SwimmingBird extends FeedingBird {
     const neck = leap ? 0.95 : p.neck;
     const pitch = leap ? 0 : p.pitch;
     const head = leap ? 0 : p.head;
+    // One already riding low (rideLow) goes on from the depth it is at.
+    const low = p.heave < 0 ? this.frame.cy - this.frame.b * 0.85 : 0;
+    if (low) (p.heave = 0), (this.pos.y = low);
     yield* this.tween(0.3, (t) => {
       p.pitch = pitch + (-0.9 - pitch) * t;
       p.neck = neck + (0.15 - neck) * t;
       // Half-open wings are out already as it goes under.
       if (wings && this.diving.fold) Object.assign(p, { wings: 'open', sweep: this.diving.fold, flap: (1 - this.diving.fold) * Math.sin(Math.PI * t) });
-      this.pos.y = leap * Math.sin(Math.PI * t) - 0.3 * t;
+      this.pos.y = low + leap * Math.sin(Math.PI * t) - 0.3 * t;
       // Already sliding on, at the speed it keeps on the way down.
       if (on && !food) this.pos.x = from.x + ((bodyX - from.x) * 0.3 * t) / (0.3 + seconds * 0.6);
     });
@@ -715,6 +718,43 @@ export abstract class SwimmingBird extends FeedingBird {
       }
     });
     p.beakOpen = 0;
+  }
+
+  /**
+   * A school of small fish just under the surface round x0, milling about, as long as the behavior lasts: returns what
+   * moves them, for `others`. They come into view over a second, and go down out of it once `school.gone`.
+   */
+  protected schoolOfFish(x0: number, school: { gone: boolean }, count = 28): (dt: number) => void {
+    const fish = Array.from({ length: count }, () => ({
+      p: this.world.emit('fish', x0, -1, { by: this.me, life: Infinity, floor: -Infinity, r: 0.01 }),
+      at: rand(0, TAU), turns: rand(0.7, 1), wide: rand(1.2, 7), deep: rand(-0.7, 0.4), size: rand(5.5, 7.5),
+    }));
+    let shown = 0;
+    return (dt) => {
+      shown = clamp(shown + (school.gone ? -dt : dt), 0, 1);
+      for (const f of fish) {
+        f.at += f.turns * dt;
+        f.p.x = clamp(x0 + f.wide * Math.cos(f.at), this.world.habitat.water!.from + 3, 97);
+        f.p.y = Math.max(this.world.floorY(f.p.x) + 0.3, -1.6 + f.deep + 0.55 * Math.sin(f.at) - 2 * (1 - shown));
+        // An item's head is at its top: a quarter turn, and it swims level the way it is going.
+        f.p.turn = Math.sin(f.at) > 0 ? Math.PI / 2 : -Math.PI / 2;
+        f.p.r = f.size * Math.max(0.01, shown);
+      }
+    };
+  }
+
+  /**
+   * Settles lower where it floats, over `secs`, as a grebe does by squeezing the air out of its plumage: until the back
+   * is awash with the head up on the neck, or with `headOnly` until just the head is left above the water. It rides that
+   * low (Pose.heave) until relax(), and a dive goes on down from there.
+   */
+  protected *rideLow(secs: number, headOnly = false): Script {
+    const p = this.pose;
+    const up: Partial<NumericPose> = headOnly ? { pitch: 0, neck: 1.1, neckExt: 0.9, head: 0 } : { pitch: 0, neck: 1.25, neckExt: 1.2, head: 0 };
+    const saved = { ...p };
+    const { b, cy, hy, hr } = Object.assign(p, up, { heave: 0 }) && this.frame;
+    Object.assign(p, saved);
+    yield* this.poseTo({ ...up, heave: -cy - (headOnly ? Math.max(b * 1.1, hy - hr * 0.3) : b) }, secs);
   }
 
   /** Sinks level where it floats, over `secs`, without a ripple, stays under for `stay` and comes up again as quietly. */

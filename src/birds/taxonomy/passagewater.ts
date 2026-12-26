@@ -318,6 +318,7 @@ export abstract class Oxyura extends Anatidae {
     slipAway: {
       label: 'Slip away under water',
       needs: 'water',
+      flock: 'either',
       cue: 'In danger it goes under rather than fly: it dives and swims off, or sinks slowly out of sight without a ripple.',
     },
     bubbleDisplay: {
@@ -348,13 +349,11 @@ export abstract class Oxyura extends Anatidae {
     yield* this.relax();
   }
 
-  /** A hawk comes over, turns back and comes over again. The first time it dives and swims off, the second time it sinks where it is. */
+  /** A hawk comes over, turns back and comes over again. The first time it dives and swims off, the second time it sinks where it is. In a flock they all do, from the one hawk. */
   *slipAway(): Script {
     const start = this.world.time;
-    // One hawk for the flock: the birds with nothing else to do go under with the one that called it up.
-    if (!this.group.some((b) => b !== this && b.current === this.current)) {
-      const mates = this.flock?.birds.filter((b) => b !== this && b.current === null && b.afloat) ?? [];
-      for (const b of mates as this[]) this.enlist(b, b.goUnder(start + rand(0, 0.4)));
+    const first = this.group[0] === this;
+    if (first) {
       const clock = this.world.time;
       let aim = this.pos.x + (this.pos.x > 82 ? -8 : 8);
       const hawk = new RedTailedHawk(this.world, false);
@@ -369,7 +368,7 @@ export abstract class Oxyura extends Anatidae {
         hawk.pose.roll = turn > 0 && turn < 1 ? 1.45 * (1 - Math.abs(2 * turn - 1) ** 3) : 0;
       });
     }
-    yield* this.goUnder(start);
+    yield* this.goUnder(start + (first ? 0 : rand(0, 0.4)));
   }
 
   private *goUnder(start: number): Script {

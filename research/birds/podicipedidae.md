@@ -24,6 +24,12 @@ Description now: "Rises upright, neck arched, and runs across the surface with t
 
 - Added 2026-12-23: "A display of the breeding season." [AAB]
 
+### Sink low (`Podicipedidae.sinkLow`, all grebes)
+- Western Grebe: getting ready to go under, it flattens its feathers, squeezing the air out, and slowly sinks, often until only the top of the head with the eyes shows [SPOK, search snippet; a newspaper column].
+- Pied-billed Grebe: "gradual sinking" to any depth, with more or less of the body, or neck and head, above the water, by letting air out of the plumage and the air sacs [FP, quoting Birds of North America; search snippet]. Used now and then, mostly when it has no need to hurry [FP].
+- Horned and Red-necked Grebe: no source found that names them.
+- In the app since 2026-12-25 the bird really settles (Bird.rideLow); before, the pose it used did nothing on the water.
+
 ### Raft together (`raftTogether`) (audit: matches)
 - Highly gregarious at all seasons; winters in flocks [AU, BW].
 - Forms large roosting flocks by day, resting; they disperse at dusk (wintering thesis off Vancouver Island, search summary only: https://yorkspace.library.yorku.ca/xmlui/handle/10315/14819; the PDF is a scan and was not readable).
@@ -49,4 +55,6 @@ Description now: "Rises upright, neck arched, and runs across the surface with t
 - [WP] https://en.wikipedia.org/wiki/Western_grebe, 2026-12-22
 - [ST] https://web.stanford.edu/group/stanfordbirds/text/species/Western_Grebe.html, 2026-12-22
 - [OL] https://www.oceanlight.com/log/western-grebes-and-clarks-grebes-rushing-on-lake-hodges.html, 2026-12-22
+- [SPOK] https://spokesman.com/stories/2007/sep/08/elegant-western-grebes, 2026-12-25 (search snippet only)
+- [FP] https://featheredphotography.com/blog/2015/10/22/pied-billed-grebe-a-unique-and-entertaining-way-of-diving/, 2026-12-25 (search snippet only)
 - [NG] National Geographic, URL above, 2026-12-22

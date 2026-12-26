@@ -65,6 +65,7 @@ export class Playback {
     bird.airborne = b.airborne;
     bird.rowing = b.rowing ?? false;
     bird.rim = b.rim ?? null;
+    bird.behind = b.behind ?? false;
     bird.current = b.current;
     Object.assign(bird.pose, b.pose);
     return bird;

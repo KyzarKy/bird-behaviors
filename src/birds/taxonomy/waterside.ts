@@ -508,7 +508,7 @@ export abstract class Laridae extends Charadriiformes {
     gatherOverFish: {
       label: 'Gather over a school of fish',
       needs: 'water',
-      cue: 'When a school of small fish is pushed up to the surface, gulls come from all sides and hang over the spot in a noisy, wheeling crowd, each dropping to snatch at the water and climbing again.',
+      cue: 'When a school of small fish comes to the surface, birds fly in from all sides and hang over it in a noisy crowd, each dropping to snatch a fish and climbing again.',
       flock: true,
     },
   };
@@ -518,14 +518,8 @@ export abstract class Laridae extends Charadriiformes {
   }
 
   /**
-   * Over a school of fish: the fish show, leaping at the surface; the flock comes in from both sides; each drop comes up
-   * with a fish, swallowed out at the edge of the crowd. Off for the gulls whose research doesn't cover it yet.
-   */
-  protected schoolShows = false;
-
-  /**
-   * The crowd over a school of fish: everyone heads for the same patch of water, then hovers, drops to the surface
-   * and climbs again a few times. The patch comes from the flock's plan, so every bird goes to the same one.
+   * The crowd over a school of fish: everyone heads for the same patch of water, from both sides, then hovers, drops to
+   * the surface and climbs again with a fish a few times, swallowing it out at the edge of the crowd. The patch comes from the flock's plan, so every bird goes to the same one.
    */
   *gatherOverFish(): Script {
     const water = this.world.habitat.water;
@@ -534,23 +528,29 @@ export abstract class Laridae extends Charadriiformes {
     const x0 = water.from + 8 + u * Math.max(0, 88 - water.from - 8);
     this.flock?.moveTo(x0);
     const rank = this.flock?.station(this).rank ?? 0;
-    if (this.schoolShows && rank === 0) {
-      // Small fish flicking up out of the water over the school, the whole time the crowd is there.
+    const school = { gone: false };
+    if (rank === 0) {
+      // The school milling round just under the surface, and small fish flicking up out of the water over it, the
+      // whole time the crowd is there.
+      const swim = this.schoolOfFish(x0, school);
       let next = 0;
       this.others = (dt) => {
-        if ((next -= dt) > 0) return;
+        swim(dt);
+        if (school.gone || (next -= dt) > 0) return;
         next = rand(0.15, 0.4);
         this.world.emit('fish', clamp(x0 + rand(-4, 4), water.from + 2, 97), 0.1, { vx: rand(-1.5, 1.5), vy: rand(3, 5), gravity: 14, floor: 0, life: 0.7 });
       };
     }
     yield* this.wait(this.stagger * 1.5);
     // From all sides: every other bird swings round to come in over the school from the far side.
-    if (this.schoolShows && rank % 2) {
+    if (rank % 2) {
       const far = this.pos.x < x0 ? 1 : -1;
       yield* this.flyTo({ x: clamp(x0 + far * 14, water.from + 2, 97), y: rand(9, 13) }, { land: false });
     }
     yield* this.flyTo({ x: clamp(x0 + rand(-6, 6), water.from + 2, 97), y: rand(4, 11) }, { land: false });
-    for (let i = 0; i < 4; i++) {
+    // The first bird keeps at it until the rest have had theirs: the school stays as long as it does.
+    const more = () => rank === 0 && this.group.some((b) => b !== this && b.current === this.current && !b.met);
+    for (let i = 0; i < 4 || (i < 9 && more()); i++) {
       // It drops and climbs back toward the middle of the school, so the crowd stays over it.
       const dir = Math.abs(x0 - this.pos.x) > 1.5 ? (Math.sign(x0 - this.pos.x) as 1 | -1) : this.pose.facing;
       // It hangs where it is before each drop (as long as it can hover), so the drop starts from there, not from a
@@ -559,13 +559,15 @@ export abstract class Laridae extends Charadriiformes {
       yield* this.hoverFor(rand(0.3, 0.8));
       // The climb swings up out of the drop as wide as the bird turns; a climb point any closer it would overshoot and loop back to.
       const x = this.pos.x;
-      const drop = x + dir * rand(0.5, 1.5);
+      const drop = clamp(x + dir * rand(0.5, 1.5), x0 - 7, x0 + 7);
       yield* this.flyTo({ x: clamp(drop, water.from + 2, 97), y: 0.5 }, { land: false, speed: 1.2 });
       // Up with a fish, swallowed out at the edge of the crowd.
-      if (this.schoolShows) this.hold('fish');
+      this.hold('fish');
       yield* this.flyTo({ x: clamp(drop + dir * (this.turnRadius + rand(0, 2)), water.from + 2, 97), y: rand(4, 9) }, { land: false });
-      if (this.schoolShows) this.hold(null);
+      this.hold(null);
     }
+    school.gone = true;
+    this.met++;
     yield* this.settle();
     yield* this.relax();
   }
@@ -695,7 +697,6 @@ export class GlaucousWingedGull extends Larus {
 
   // About 3.2 stamps per foot a second, in bouts of 4 s or more, no step back (O'Donnell 2008).
   protected override paddle = { hz: 3.2, seconds: 4, bouts: 2, stepBack: false };
-  protected override schoolShows = true;
 
   override *roostTogether(): Script {
     yield* super.roostTogether({ spacing: 1, loaf: true });

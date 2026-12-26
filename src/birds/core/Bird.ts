@@ -172,6 +172,7 @@ export abstract class Bird extends FlockingBird {
     this.walkingTo = null;
     this.depthTo = 0;
     this.stretch = null;
+    this.hiding = false;
     const spec = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec;
     this.foods = spec ? foodsIn(spec, this.world.habitat.id) : [];
     // Feeding ends any peek, and none start until it is over. An animal of a kind the bird eats that
@@ -200,7 +201,7 @@ export abstract class Bird extends FlockingBird {
   /** What auto mode can pick from in this scene, with each behavior's relative odds. Flock behaviors are the flock's to pick (see Flock). */
   autoOptions(): { key: string; weight: number }[] {
     return behaviorsOf(this.constructor as BirdClass)
-      .filter((b) => !b.spec.flock && !this.missing(b.key))
+      .filter((b) => (!b.spec.flock || (b.spec.flock === 'either' && !this.flock?.on)) && !this.missing(b.key))
       .map((b) => ({ key: b.key, weight: b.spec.weight ?? 1 }));
   }
 
@@ -239,6 +240,7 @@ export abstract class Bird extends FlockingBird {
     if (this.ecology.rearBob) this.unbob();
     const done = this.script.next(dt).done;
     this.rollOver(dt);
+    if (this.clearOfCrown) this.behind = this.hiding;
     const drift = (this.airborne ? 4 : this.pose.stride ? 1.5 : 0) * dt;
     this.depth += clamp(this.depthTo - this.depth, -drift, drift);
     if (this.ecology.tailWag) this.wagTail(dt, this.ecology.tailWag);

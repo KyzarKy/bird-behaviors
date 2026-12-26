@@ -111,6 +111,7 @@ Verdict, claim by claim:
 - "They fly in a loose, flexible fashion, and dip, rock, bounce, and wheel buoyantly"; "When gliding, harriers hold their wings slightly above the horizontal in a shallow 'V'" [ADFG-H].
 - "typically fly slow and low to the ground, gliding often, and sometimes seeming to hover" [ADW-H]. Tags "Flap/Glide, Soaring" [AU-H]. So it flaps and glides; the V belongs to the glides [ADFG-H, ADW-H].
 - Males "fly lower and faster than females" [AU-H].
+- Soaring: wings in "a slight dihedral", rocking in the wind like a Turkey Vulture [RRP]. A Turkey Vulture's V is the more pronounced of the two; a Bald Eagle's wings are flat (search summary, 2026-12-25). In the app since 2026-12-25: Circus has a soar cue of its own that says so. The shared cue the Red-tailed, Rough-legged, Cooper's and Sharp-shinned Hawks still have names only the eagle and the vulture.
 - Wings "Fingered, Long, Rounded" [AU-H]; white rump "obvious during flight" [ADW-H].
 - Wingbeat rate and flight speed in numbers: no source found.
 
@@ -177,6 +178,7 @@ Verdict, claim by claim:
 - [TPF-C] https://peregrinefund.org/explore-raptors-species/hawks/coopers-hawk ; [TPF-H] https://peregrinefund.org/explore-raptors-species/hawks/northern-harrier, accessed 2026-12-22
 - [ADW-C] https://animaldiversity.org/accounts/Accipiter_cooperii/ ; [ADW-H] https://animaldiversity.org/accounts/Circus_cyaneus/, accessed 2026-12-22
 - [ADFG-H] Alaska Dept. of Fish and Game, https://www.adfg.alaska.gov/static/education/wns/northern_harrier.pdf, accessed 2026-12-22
+- [RRP] Raptor Resource Project, https://raptorresource.org/2019/06/28/identifying-birds-of-prey-in-flight, 2026-12-25 (search snippet only)
 - [MASS-H] MassWildlife, https://www.mass.gov/info-details/northern-harrier, accessed 2026-12-22
 - [TOL] Toland 1986, "Hunting success of some Missouri raptors", Wilson Bull. 98(1):116-125, https://archive.org/download/biostor-233387/biostor-233387.pdf, accessed 2026-12-22
 - [DIN] Dinets 2025, "Street smarts", Frontiers in Ethology, https://doi.org/10.3389/fetho.2025.1539103 (one bird; read through a fetch summary), accessed 2026-12-22

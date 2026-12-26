@@ -5,6 +5,7 @@
  * Expects a y-up context scaled to stage units.
  */
 import { clamp, TAU, type Bird, wingReach } from '../birds/core/Bird';
+import { conifer } from './conifer';
 import { HELD_FISH, type Item, type Look } from '../birds/core/traits';
 
 const OUTLINE = 'rgba(0,0,0,0.35)';
@@ -798,9 +799,13 @@ function drawTail(ctx: Ctx, k: Look, a: number, b: number, angle: number, fan: n
   ctx.restore();
 }
 
-/** Every bird of a flock and the others in its story, those farther off first. */
+/** Every bird of a flock and the others in its story, those farther off first: any behind the conifer, then the tree over them, then the rest. */
 export function drawBirds(ctx: Ctx, birds: Bird[]) {
-  for (const b of [...birds].sort((p, q) => p.depth - q.depth)) {
+  const behind = birds.filter((b) => b.behind);
+  for (const b of behind) drawBird(ctx, b);
+  if (behind.length) conifer(ctx, behind[0].world.habitat);
+  for (const b of behind) for (const other of b.party) drawBird(ctx, other);
+  for (const b of birds.filter((b) => !b.behind).sort((p, q) => p.depth - q.depth)) {
     if (b.afloat && b.depth < 0) {
       // Farther out on the water than the edge of it we look in at: what is above its own waterline, then the rest dim
       // under the surface. Tipped up out there, its head is under a surface we look at from above.
@@ -1172,34 +1177,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   }
 
   ctx.restore();
-  if (p.leaves > 0) drawLeaves(ctx, bird);
   if (p.cover > 0.4 && p.cover < 1) drawLeavesAround(ctx, bird);
-}
-
-/** Sprays of the tree's own leaves over a bird hiding in it (Pose.leaves), where the tree is, with gaps its face, breast, wing and tail show through, so what is seen of it is its own size. */
-function drawLeaves(ctx: Ctx, bird: Bird) {
-  const { perches, foliage } = bird.world.habitat;
-  const far = (q: { x: number; y: number }) => Math.hypot(q.x - bird.pos.x, q.y - bird.pos.y);
-  const at = perches.filter((q) => q.kind === 'cover').sort((p, q) => far(p) - far(q))[0];
-  if (!at) return;
-  const mid = { x: at.x, y: at.y + bird.size * 0.4 };
-  const crown = [...foliage].sort((p, q) => Math.hypot(p.x - mid.x, p.y - mid.y) - p.r - (Math.hypot(q.x - mid.x, q.y - mid.y) - q.r))[0];
-  const R = bird.size * 0.62;
-  ctx.save();
-  ctx.globalAlpha = Math.min(1, bird.pose.leaves);
-  // Forward of and above the perch, and how wide, in body lengths.
-  const gaps = [[0.29, 0.69, 0.13], [0.12, 0.36, 0.09], [-0.1, 0.4, 0.1], [-0.36, 0.2, 0.1]];
-  for (let i = 0; i < 130; i++) {
-    // Evenly over a disc (a sunflower's spiral), drooping outward to either side.
-    const r = R * Math.sqrt((i + 0.5) / 130), a = i * 2.4;
-    const x = mid.x + r * Math.cos(a), y = mid.y + r * Math.sin(a);
-    if (gaps.some(([gx, gy, gr]) => Math.hypot(x - at.x - bird.pose.facing * bird.size * gx, y - at.y - bird.size * gy) < bird.size * gr)) continue;
-    ctx.fillStyle = i % 4 ? crown.color : '#326240';
-    ctx.beginPath();
-    ctx.ellipse(x, y, bird.size * 0.13, bird.size * 0.055, -0.5 * Math.sign(Math.cos(a)), 0, TAU);
-    ctx.fill();
-  }
-  ctx.restore();
 }
 
 /** The leaves round the gap a bird in a shrub shows through (Pose.cover): over the edge of the gap, and across its breast. None outside the shrub. */

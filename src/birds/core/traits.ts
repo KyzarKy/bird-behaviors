@@ -17,7 +17,7 @@ export interface Vec {
 
 export type HabitatId = 'yard' | 'beach';
 /** `snag`: a bare, broken-off limb of a dead tree, where vultures roost and sun. */
-/** `cover`: in among a tree's leaves, for a bird hiding there (Bird.intoCover). */
+/** `cover`: behind a conifer's crown, for a bird hiding there (Bird.intoCover). */
 export type PerchKind = 'treetop' | 'branch' | 'bough' | 'cover' | 'snag' | 'twig' | 'shrub' | 'post' | 'rock' | 'log' | 'flower' | 'roost';
 /** Something a bird holds in its bill or feet. */
 export type Item =
@@ -307,8 +307,11 @@ export interface BehaviorSpec {
   weight?: number;
   /** Finding, catching, handling or eating food. Shown as a tag, since many labels don't say so. */
   feeding?: boolean;
-  /** Done by the whole flock together. Listed only for species seen in flocks; picking it turns the Flock setting on. */
-  flock?: boolean;
+  /**
+   * Done by the whole flock together. Listed only for species seen in flocks; picking it turns the Flock setting on.
+   * `'either'`: one bird does it alone, and in a flock the whole flock does.
+   */
+  flock?: boolean | 'either';
   /**
    * A flock behavior that takes the flock off past the edge of the scene for a while before it comes back (see
    * Bird.flyTogether). `'gone'`: it ends out there, the flock passing on, and the next turn brings birds in from the other edge.

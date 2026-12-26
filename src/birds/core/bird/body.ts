@@ -118,6 +118,17 @@ export abstract class BirdBody {
   /** Where it stands while its flock feeds spread over a patch (see spreadOver): x of the middle of its own stretch, and how far to either side. */
   protected stretch: { x: number; reach: number } | null = null;
 
+  /** Behind the conifer (Habitat.boughs), which is drawn over it. Changes only where the bird is clear of the crown (see update), so it never jumps from one side to the other. */
+  behind = false;
+
+  /** Whether it is making for the far side of the conifer, or staying there (see intoCover). */
+  protected hiding = false;
+
+  /** Whether no part of the bird is across the conifer's crown. */
+  protected get clearOfCrown(): boolean {
+    return (this.world.habitat.boughs ?? []).every((o) => Math.abs(this.pos.x - o.x) > o.half + this.size * 0.9);
+  }
+
   /** The rim of an opening the bird has gone into, such as a hollow tree's broken top: drawn only above it. Null outside. */
   rim: Vec | null = null;
 
@@ -285,7 +296,6 @@ export abstract class BirdBody {
       eyeShut: 0,
       cover: this.pose?.cover ?? 0,
       legUp: 0,
-      leaves: 0,
     };
   }
 

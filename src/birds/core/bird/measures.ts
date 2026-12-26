@@ -181,8 +181,6 @@ export interface Pose {
   cover: number;
   /** 0 both feet down .. 1 one leg drawn up into the belly feathers, standing on the other (a resting shorebird). */
   legUp: number;
-  /** 0 in view .. 1 the leaves round the nearest `cover` perch drawn over it, so it shows only between them (Bird.intoCover). */
-  leaves: number;
   carry: Item | null;
   /** How far what the bill holds has been turned over in it, in radians (a finch working a seed). */
   carryTurn: number;

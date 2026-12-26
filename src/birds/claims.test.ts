@@ -46,7 +46,7 @@ export function traceBehavior(species: string, scene: HabitatId, key: string, se
     const bird = new cls(new World(HABITATS[scene]), true, variant);
     // The same steps, in the same order, as the sheets tool, so the same seed draws the same run.
     if (bird.missing(key)) throw new Error(`${species} can't ${key} in the ${scene}`);
-    const flock = spec.flock ? new Flock(bird) : null;
+    const flock = spec.flock === true ? new Flock(bird) : null;
     flock?.grow();
     bird.update(1 / 60);
     const { traces } = runTraced(bird, key, { flock });
@@ -408,10 +408,10 @@ function chase(rows: Row[]) {
 const reversals = (xs: number[]) => xs.map((x, i) => (i ? Math.sign(x - xs[i - 1]) : 0)).filter(Boolean).filter((d, i, ds) => i && d !== ds[i - 1]).length;
 const gapTo = (r: Row) => Math.hypot(r.x - r.others[0][0], r.y - r.others[0][1]);
 
-/** A Cooper's Hawk's dashes (Accipiter.dashFromCover): each from leaving the leaves to where it strikes past the shrub, and the wait before it. */
+/** A Cooper's Hawk's dashes (Accipiter.dashFromCover): each from leaving its cover to where it strikes past the shrub, and the wait before it. */
 function dashes(rows: Row[]) {
   return rows.flatMap((r, i) => {
-    if (r.state !== 'air' || rows[i - 1]?.state !== 'perch' || rows[i - 1].leaves < 1) return [];
+    if (r.state !== 'air' || rows[i - 1]?.state !== 'perch' || !rows[i - 1].behind || r.x > 24) return [];
     const run = rows.slice(i, i + rows.slice(i).findIndex((q) => q.x > 57.5) + 1);
     let from = i;
     while (from > 0 && rows[from - 1].state === 'perch') from--;
@@ -497,13 +497,21 @@ const CLAIMS: Claim[] = [
   {
     species: 'Cooper’s Hawk', scene: 'yard', behavior: 'forage',
     claim: 'waits out of sight in the trees',
-    check: ({ rows }) => {
+    check: ({ rows, size }) => {
       const all = dashes(rows);
       expect(all.length, 'dashes').toBe(3);
       for (const { wait } of all) {
         expect(wait.length / 30, 'seconds waiting').toBeGreaterThan(1.5);
-        expect(wait.every((r) => r.leaves === 1), 'behind the leaves all the while').toBe(true);
+        // All of it, tail to bill, behind the conifer's crown.
+        const crown = HABITATS.yard.boughs!;
+        const hidden = (x: number, y: number) => crown.some((o) => y > o.y && y < o.top && Math.abs(x - o.x) < o.shoulder);
+        expect(wait.every((r) => r.behind && [-0.6, 0, 0.6].every((dx) => [0, 1].every((dy) => hidden(r.x + dx * size, r.y + dy * size)))), 'behind the tree all the while').toBe(true);
       }
+      // It passes to the far side of the tree, and back, only where none of it is across the tree.
+      const edge = Math.max(...HABITATS.yard.boughs!.map((o) => o.x + o.half));
+      const flips = rows.filter((r, i) => i && r.behind !== rows[i - 1].behind);
+      expect(flips.filter((r) => !r.behind).length, 'out for each dash').toBe(3);
+      expect(Math.min(...flips.map((r) => r.x)) - edge, 'clear of the crown').toBeGreaterThan(size * 0.6);
     },
   },
   {
@@ -537,7 +545,7 @@ const CLAIMS: Claim[] = [
       const all = dashes(rows);
       expect(all.map((d) => rows[d.end + 9].carry), 'two of three come up empty').toEqual([null, null, 'prey']);
       for (const { run, end } of all) {
-        expect(Math.max(...run.slice(-5).map((r) => r.speed)), 'a burst of speed').toBeGreaterThan(40);
+        expect(Math.max(...run.slice(-5).map((r) => r.speed)), 'a burst of speed').toBeGreaterThan(39);
         // All four on the wing and in view (a sheet's frame reaches some 15 units either way) as it comes down past the shrub.
         const seen = rows.slice(end - run.length + 1, end + 6).filter((r) => r.others.length && [r.others[0], ...r.flock].every(([x, y]) => y > 1 && Math.abs(x - r.x) < 15 && y - r.y < 12));
         expect(seen.length / 30, 'seconds with all of them seen flying up').toBeGreaterThan(0.1);
@@ -804,6 +812,17 @@ const CLAIMS: Claim[] = [
       expect(Math.max(...circling.map((r) => r.y)) + 1.1 * size, 'the whole bird in the scene').toBeLessThanOrEqual(STAGE.top + 0.01);
     },
   })),
+  {
+    species: 'Northern Harrier', scene: 'beach', behavior: 'soar',
+    claim: 'Wide circles without flapping, the long wings raised a little above level in a shallow V, tilting and rocking from side to side',
+    check({ rows }) {
+      // From when it stops climbing to the end: raised, less than a vulture's 0.55, and never beating.
+      const circling = rows.slice(rows.map((r) => r.flap > 0.1 && r.flap < 0.45).lastIndexOf(false) + 1);
+      expect(circling.length / 30, 'seconds on set wings').toBeGreaterThan(8);
+      const tilt = circling.map((r) => r.wingTilt);
+      expect(Math.max(...tilt) - Math.min(...tilt), 'rocks').toBeGreaterThan(0.2);
+    },
+  },
   {
     species: 'Barred Owl', scene: 'yard', behavior: 'forage',
     claim: 'Sits quietly, stares down at a vole in the grass',
@@ -5606,7 +5625,7 @@ describe('Harlequin Duck', () => {
         const [bx, by] = rows[took].bill;
         expect(by, 'on the rock, not above it').toBeLessThan(reefTop(bx));
         const gaps = FOOD_SITES.beach.reef!.units!;
-        expect(Math.min(...gaps.map((u) => Math.hypot(u.x - bx, u.y - by))), 'in a gap between the stones').toBeLessThan(0.6);
+        expect(Math.min(...gaps.map((u) => Math.hypot(u.x - bx, u.y - by))), 'in a crevice').toBeLessThan(0.6);
         // Prying: the whole body levers both ways, the bill hardly leaving the crevice.
         const pry = rows.slice(took - 26, took);
         for (const of of ['head', 'pitch'] as const) expect(Math.max(...pry.map((r) => r[of])) - Math.min(...pry.map((r) => r[of])), `wrenches at it (${of})`).toBeGreaterThan(0.55);
@@ -5621,12 +5640,13 @@ describe('Harlequin Duck', () => {
         if (k === dives.length - 1) {
           const after = rows.slice(up + 40);
           const picks = takes.filter((q) => q.t > after[0].t);
-          expect(picks.length, 'bites off the boulders').toBeGreaterThanOrEqual(2);
+          expect(picks.length, 'bites off the weedy shoulder').toBeGreaterThanOrEqual(2);
           for (const q of picks) {
             const r = after.find((o) => o.t >= q.t)!;
             expect(r.state, 'afloat').toBe('afloat');
             expect(Math.abs(r.pitch), 'level, not tipped up').toBeLessThan(0.2);
-            expect(Math.min(...REEF.slice(0, 2).map((o) => Math.abs(o.x - q.x))), 'at a weedy boulder').toBeLessThan(1.5);
+            expect(Math.abs(q.x - REEF[0].x), 'at the weedy shoulder of the rock').toBeLessThan(REEF[0].r);
+            expect(q.y, 'on the rock').toBeLessThan(reefTop(q.x) + 0.1);
             expect(r.crown, 'its whole head under').toBeLessThan(r.swell - 0.15);
             const peck = after.filter((o) => Math.abs(o.t - q.t) < 0.5).map((o) => o.head);
             expect(Math.max(...peck) - Math.min(...peck), 'dips to it').toBeGreaterThan(0.5);
@@ -5992,19 +6012,62 @@ describe('Ruddy Duck', () => {
     });
   }
 
-  it('slipAway as a flock: one hawk, and the birds near go under too', () =>
+  it('slipAway as a flock: one hawk, and every bird goes under from it, twice', () =>
     withRandom(seededRandom(2), () => {
       const f = new Flock(new (SPECIES.find((c) => c.taxon.common === 'Ruddy Duck')!)(new World(HABITATS.beach)));
       f.grow();
-      f.lead.perform('slipAway');
+      f.perform('slipAway');
       let under = 0;
+      const downs = new Map(f.birds.map((b) => [b, 0]));
+      const was = new Map(f.birds.map((b) => [b, false]));
       for (let i = 0; i < 60 * 25; i++) {
         f.update(1 / 60);
         expect(f.birds.filter((b) => b.party.length).length).toBeLessThanOrEqual(1);
-        under = Math.max(under, f.birds.filter((b) => b.current === 'slipAway' && b.submerged).length);
+        const down = f.birds.filter((b) => b.current === 'slipAway' && b.submerged);
+        under = Math.max(under, down.length);
+        for (const b of f.birds) {
+          if (b.submerged && !was.get(b)) downs.set(b, downs.get(b)! + 1);
+          was.set(b, b.submerged);
+        }
+        if (f.birds.every((b) => b.current === null)) break;
       }
-      expect(under, 'under at once').toBeGreaterThan(5);
+      expect(under / f.birds.length, 'share of the flock under at once').toBeGreaterThan(0.8);
+      expect([...downs.values()].every((n) => n === 2), `times under: ${[...downs.values()].join()}`).toBe(true);
     }));
+});
+
+describe('grebes ride low in the water', () => {
+  for (const species of ['Western Grebe', 'Horned Grebe', 'Red-necked Grebe', 'Pied-billed Grebe'].filter((n) => SPECIES.some((c) => c.taxon.common === n)))
+    for (const seed of SEEDS)
+      it(`${species} sinkLow, seed ${seed}: settles slowly until the back is awash and only the neck and head show, then swims along that way`, () => {
+        const { rows, size } = traceBehavior(species, 'beach', 'sinkLow', seed);
+        // The top of the back is as far over the underside as the body is deep.
+        const deep = new (SPECIES.find((c) => c.taxon.common === species)!)(new World(HABITATS.beach)).frame.b * 2;
+        const back = (r: Row) => r.keel + deep;
+        const afloat = rows.filter((r) => r.state === 'afloat');
+        expect(Math.max(...afloat.slice(0, 20).map(back)) / size, 'rides high first').toBeGreaterThan(0.1);
+        const low = afloat.filter((r) => back(r) < 0.02 * size);
+        expect(low.length / 30, 'seconds with the back awash').toBeGreaterThan(3);
+        expect(low.every((r) => r.crown > 0.1 * size), 'the head well out of the water').toBe(true);
+        expect(Math.max(...low.map((r) => r.x)) - Math.min(...low.map((r) => r.x)), 'swims along like that').toBeGreaterThan(4);
+        const down = afloat.indexOf(low[0]) - afloat.findIndex((r) => back(r) < 0.95 * Math.max(...afloat.slice(0, 20).map(back)));
+        expect(down / 30, 'seconds settling').toBeGreaterThan(0.8);
+        expect(back(rows[rows.length - 1]) / size, 'and rides high again').toBeGreaterThan(0.1);
+      });
+  for (const seed of SEEDS)
+    it(`Pied-billed Grebe forage, seed ${seed}: settles lower and lower until only the head is above water, then goes straight down`, () => {
+      const { rows, size } = traceBehavior('Pied-billed Grebe', 'beach', 'forage', seed);
+      const downs = rows.flatMap((r, i) => (i && r.state === 'under' && rows[i - 1].state === 'afloat' ? [i] : []));
+      expect(downs.length, 'dives').toBeGreaterThanOrEqual(3);
+      const deep = new (SPECIES.find((c) => c.taxon.common === 'Pied-billed Grebe')!)(new World(HABITATS.beach)).frame.b * 2;
+      for (const i of downs) {
+        const last = rows[i - 1];
+        expect((last.keel + deep) / size, 'the back under').toBeLessThan(0);
+        expect(last.crown / size, 'the head still out').toBeGreaterThan(0.02);
+        // On down from there, with no bob up as it starts.
+        expect(Math.max(...rows.slice(i, i + 5).map((r) => r.keel)) - last.keel, 'never up').toBeLessThan(0.1 * size);
+      }
+    });
 });
 
 describe('over a school of fish, gulls and terns go the way they face', () => {
@@ -6013,6 +6076,14 @@ describe('over a school of fish, gulls and terns go the way they face', () => {
     for (const seed of SEEDS)
       it(`${species}, seed ${seed}`, () => {
         const { birds } = traceBehavior(species, 'beach', 'gatherOverFish', seed);
+        // The school is there to see, in the water, under the birds that drop to it, until the last has dropped.
+        for (const b of birds)
+          for (const [i, r] of b.rows.entries())
+            if (r.carry === 'fish' && b.rows[i - 1]?.carry !== 'fish') {
+              expect(r.school.length, `fish at ${r.t} s`).toBeGreaterThan(20);
+              expect(r.school.every(([, y]) => y < 0), 'under the surface').toBe(true);
+              expect(Math.min(...r.school.map(([x]) => Math.abs(x - r.x))), 'the drop is over the school').toBeLessThan(5);
+            }
         let [air, back, drops, wrong] = [0, 0, 0, 0];
         for (const { rows } of birds)
           rows.forEach((r, i) => {

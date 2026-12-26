@@ -1032,7 +1032,7 @@ export abstract class Histrionicus extends Anatidae {
     forage: {
       eats: 'reef',
       label: 'Dive in the surf',
-      cue: 'Dives again and again into the surf close to shore, over wave-pounded rocks, and pries mussels, snails and small crabs out of the crevices, popping back up like a float. In the shallows it swims with just its head under, picking food off weedy boulders.',
+      cue: 'Dives again and again into the surf close to shore, over wave-pounded rocks, and pries mussels, snails and small crabs out of the crevices, popping back up like a float. In the shallows it swims with just its head under, picking food off weedy rocks.',
     },
     haulOut: {
       label: 'Haul out on a rock',

@@ -1,6 +1,6 @@
 import { FOODS, type FoodKind } from '../food';
 import type { PerchKind, Script, Vec } from '../traits';
-import type { Perch, Trunk } from '../World';
+import { STAGE, type Perch, type Trunk } from '../World';
 import { TAU, SHARE_GAP, clamp, rand, ease, faceRoll, angleDiff, drawLength, type NumericPose, type PerchPick } from './measures';
 import { FlyingBird } from './flight';
 
@@ -285,13 +285,20 @@ export abstract class PerchingBird extends FlyingBird {
     else yield* this.settle(move);
   }
 
-  /** Flies in among a tree's leaves (a `cover` perch), which hide it (Pose.leaves) until it leaves; an ordinary perch where there is none. */
+  /**
+   * Flies round behind the conifer to a `cover` perch, where the crown hides it (see behind) until it flies out from
+   * there with `hiding` off; an ordinary perch where there is none. One in front of the crown comes out from it first.
+   */
   protected *intoCover(): Script {
-    const here = this.world.habitat.perches.find((q) => q.kind === 'cover' && Math.hypot(q.x - this.pos.x, q.y - this.pos.y) < 3);
-    const spot = here ?? this.findPerch(['cover'], 'near');
+    const spot = this.world.habitat.perches.find((q) => q.kind === 'cover');
     if (!spot) return yield* this.toPerch();
-    yield* this.flyTo(spot, { hold: { leaves: 1 } });
-    this.pose.leaves = 1;
+    if (!this.behind && !this.clearOfCrown) {
+      const side = spot.x < STAGE.width / 2 ? 1 : -1;
+      const edge = Math.max(...this.world.habitat.boughs!.map((o) => o.half)) + this.size;
+      yield* this.flyTo({ x: spot.x + side * (edge + 4), y: Math.max(this.pos.y, 8) }, { land: false });
+    }
+    this.hiding = true;
+    yield* this.flyTo(spot);
   }
 
   /**

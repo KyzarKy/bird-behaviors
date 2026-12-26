@@ -405,11 +405,15 @@ export abstract class Podicipedidae extends Podicipediformes {
     const water = this.world.habitat.water;
     if (!water) return;
     yield* this.toWater();
-    yield* this.poseTo({ crouch: 0.8, pitch: 0.15, neckExt: 1.2 }, 0.9);
-    const dir = this.pos.x > 76 ? -1 : 1;
-    yield* this.moveOnGround(clamp(this.pos.x + dir * rand(6, 10), water.from + 3, 94), 0.8);
-    yield* this.lookAround(1);
-    yield* this.relax(0.8);
+    // Out where it has the depth for it.
+    if (this.pos.x < this.deepEnough) yield* this.moveOnGround(this.inBoxX(this.deepEnough + 1));
+    yield* this.wait(0.5);
+    yield* this.rideLow(1.8);
+    yield* this.wait(0.6);
+    const dir = this.pos.x > 80 ? -1 : 1;
+    yield* this.moveOnGround(clamp(this.pos.x + dir * rand(6, 10), this.deepEnough, 94), 0.8);
+    yield* this.wait(1);
+    yield* this.relax(1.2);
   }
 }
 
@@ -678,7 +682,7 @@ export abstract class Podilymbus extends Podicipedidae {
     if (!this.world.habitat.water) return;
     yield* this.toWater();
     for (let i = 0; i < this.dives; i++) {
-      yield* this.poseTo({ crouch: 0.8, pitch: 0.1, neckExt: 0.9 }, 1.1);
+      yield* this.rideLow(1.4, true);
       yield* this.wait(0.3);
       yield* this.diveUnder(this.diveTime, this.diveDx(this.diveSpan), 0);
       yield* this.swallowCatch();

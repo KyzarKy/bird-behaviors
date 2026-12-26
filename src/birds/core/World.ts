@@ -648,8 +648,8 @@ export const HABITATS: Record<HabitatId, Habitat> = {
       { kind: 'treetop', x: 12, y: 44 },
       { kind: 'treetop', x: 32, y: 34 },
       { kind: 'branch', x: 21, y: 22.8 },
-      // Low in the fir's crown, near the trunk.
-      { kind: 'cover', x: 13, y: 12.6 },
+      // Behind the fir's crown, near the trunk: the boughs hide all of a hawk there.
+      { kind: 'cover', x: 13, y: 15 },
       // Halfway out along its low bough, where a small owl roosts and hunts from.
       { kind: 'bough', x: 16.4, y: 12.5 },
       { kind: 'branch', x: 37, y: 27.3 },

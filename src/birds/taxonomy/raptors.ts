@@ -303,7 +303,7 @@ export abstract class Accipiter extends Accipitridae {
   }
 
   /**
-   * The dash from hiding, over and over: out of the leaves and down, level at `height` toward the shrub, which stands
+   * The dash from hiding, over and over: out from behind the conifer and down, level at `height` toward the shrub, which stands
    * between the hawk and the birds feeding on the ground past it (the flock, and nearest the shrub one that `quarry` makes),
    * up over the top hugging it, and at that one feet first in a burst of speed as they all go up. The first `misses` slip
    * past the feet, and it swings round back into cover; the last is carried off to a branch and eaten.
@@ -321,8 +321,9 @@ export abstract class Accipiter extends Accipitridae {
       const prey = this.landQuarry(bird, { x: far + dir * 2.3, y: 0 }, dir);
       yield* this.lookAround(i ? 2 : 3);
       yield* this.poseTo({ pitch: 0.1, neck: 0.5, crouch: 0.3 }, 0.2);
+      this.hiding = false;
       yield* this.flyTo({ x: this.pos.x + dir * 10, y: height }, { land: false });
-      yield* this.flyTo({ x: near - dir * 3, y: height }, { land: false, speed: 1.2, hold: { leaves: 0 } });
+      yield* this.flyTo({ x: near - dir * 3, y: height }, { land: false, speed: 1.2 });
       // They all go up as it comes over the shrub. Where the feet meet the one it is after, and where that one is by then.
       this.startlePrey();
       const strike = { feet: 2, pitch: 0.1, neck: 0.25 };
@@ -467,6 +468,11 @@ export abstract class Circus extends Accipitridae {
   static override look: Partial<Look> = { build: 0.4, headSize: 0.7, tailLength: 0.6, tailShape: 'square', wingSpan: 2.3, legLength: 0.3 };
 
   static override behaviors: BehaviorTable<Circus> = {
+    // Slightly raised, rocking like a vulture [ADFG-H, MDC-H, RRP] (research/birds/accipitridae.md).
+    soar: {
+      label: 'Soar',
+      cue: 'Wide circles without flapping, the long wings raised a little above level in a shallow V, tilting and rocking from side to side. A Turkey Vulture rocks too, with its wings in a deeper V; a Bald Eagle’s are flat as a plank.',
+    },
     forage: {
       eats: 'voles',
       label: 'Quarter low over the ground',

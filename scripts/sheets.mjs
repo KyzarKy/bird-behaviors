@@ -14,6 +14,7 @@
 // framed on the whole flock (with --close, on the first bird); the trace has every bird.
 // --seed=N picks the run (default 1): the same seed gives the same run, so a burst can be aimed from an earlier sheet.
 // Close-up, burst and seed runs get their own file names (-close, -burst, -s<N>) and don't overwrite the plain sheet.
+// --flock has a whole flock do a behavior that one bird or a flock can do (`flock: 'either'`); one bird does it otherwise.
 // --female shows the species' female plumage, where it has one (-female in the file name).
 // --close zooms in on the bird, about a third of the frame across, to judge its stance or pose.
 // --burst=t0:t1 fills the sheet with frames 0.1 s apart from t0 to t1 seconds, for rhythm (probing, drumming, wingbeats);
@@ -29,11 +30,12 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
 
 const args = process.argv.slice(2);
-const bad = args.find((a) => a.startsWith('--') && !/^--(peek|all|close|female|seed=\d+|burst=[\d.]+:[\d.]+)$/.test(a));
-if (bad) throw new Error(`unknown option ${bad}: use --peek, --all, --close, --female, --seed=N, --burst=t0:t1`);
+const bad = args.find((a) => a.startsWith('--') && !/^--(peek|all|close|female|flock|seed=\d+|burst=[\d.]+:[\d.]+)$/.test(a));
+if (bad) throw new Error(`unknown option ${bad}: use --peek, --all, --close, --female, --flock, --seed=N, --burst=t0:t1`);
 const withPeek = args.includes('--peek');
 const close = args.includes('--close');
 const female = args.includes('--female');
+const together = args.includes('--flock');
 const seed = Number(args.find((a) => a.startsWith('--seed='))?.slice(7) ?? 1);
 const burst = args.find((a) => a.startsWith('--burst='))?.slice(8).split(':').map(Number) ?? null;
 const all = args.includes('--all') || !!burst;
@@ -62,7 +64,7 @@ const meta = [];
 try {
 for (const [name, scene, key] of todo) {
   const res = await page.evaluate(
-    async ([name, scene, key, withPeek, burst, close, seed, female]) => {
+    async ([name, scene, key, withPeek, burst, close, seed, female, together]) => {
       const { SPECIES } = await import('/src/birds/taxonomy/index.ts');
       const { behaviorsOf } = await import('/src/birds/core/reflect.ts');
       const { HABITATS, World, STAGE, peekSpot } = await import('/src/birds/core/World.ts');
@@ -84,7 +86,7 @@ for (const [name, scene, key] of todo) {
       const kind = kinds[0] ?? null;
       const bird = new cls(new World(HABITATS[scene]), true, female ? 'female' : 'adult');
       if (bird.missing(key)) return (Math.random = realRandom), null;
-      const flock = spec.flock ? new Flock(bird) : null;
+      const flock = spec.flock === true || (spec.flock && together) ? new Flock(bird) : null;
       if (flock) flock.grow();
       const birds = flock ? flock.birds : [bird];
       // --close zooms in until the bird is about a third of the frame across, to judge a stance or a pose.
@@ -299,7 +301,7 @@ for (const [name, scene, key] of todo) {
       Math.random = realRandom;
       return { url: sheet.toDataURL('image/png'), trace: { size: +bird.size.toFixed(2), length: bird.look.length, ...traces[0], birds: flock ? traces : undefined }, takes, secs: +t.toFixed(1), label: spec.label, kind, cue: spec.cue, odd, backward: +backward.toFixed(1), peek };
     },
-    [name, scene, key, withPeek, burst, close, seed, female],
+    [name, scene, key, withPeek, burst, close, seed, female, together],
   );
   if (!res) continue;
   const file = `${name.replace(/[^A-Za-z]+/g, '')}-${scene}-${key}${female ? '-female' : ''}${close ? '-close' : ''}${burst ? '-burst' : ''}${seed !== 1 ? `-s${seed}` : ''}.png`;

@@ -278,6 +278,7 @@ Description now: "Slides under without a jump and without much splash, the tail 
 - At the bottom: strains mud through the bill [AU-D, BW-D]. [LEAD: bill and body at about 35 to 45 degrees to the bottom, sweeping in short side-to-side arcs, bill opening and closing fast, both feet kicking together, Tome & Wrubleski 1988, Condor 90:168.]
 - Food: midge larvae, small crustaceans [DU-Y]; seeds and roots of water plants [AU-D].
 - Escape: "dives or swims away from danger rather than flying" [DAD]; also [AOP]. Scaup comparison: no source found.
+- Whether a whole flock goes under together from a hawk: no source found (searched 2026-12-25). In the app every bird of the flock does what one does alone.
 - "The tail the last thing to go": no source found.
 - Verdict: right on food and escape; the smooth slide is mixed up with sinking; the tail and scaup phrases are open.
 - Proposed wording: "Dives at a slant, kicking with both feet, and strains the mud on the bottom through its bill for midge larvae and seeds. In danger it dives and swims off instead of flying, or sinks slowly out of sight without a ripple."
