@@ -248,6 +248,8 @@ export interface Look {
   eye: string;
   neck?: string;
   cap?: string;
+  /** The cap is two patches, on the forehead and the nape, the head's own color between them (a Surf Scoter's). */
+  capParted?: boolean;
   throat?: string;
   breast?: string;
   band?: string;
@@ -268,6 +270,8 @@ export interface Look {
   mask?: string;
   maskEdge?: string;
   eyeRing?: string;
+  /** A small comma under and behind the eye (a White-winged Scoter's). */
+  eyeMark?: string;
   wingBar?: string;
   /** A stripe down the length of the open wing's upper side, seen only in flight (many sandpipers). `wingBar` is on the folded wing. */
   wingStripe?: string;

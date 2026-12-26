@@ -478,6 +478,12 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
       else ctx.arc(0, 0, hr, 0.35, Math.PI);
       ctx.closePath();
     }, false);
+    if (k.capParted) shape(ctx, k.head, () => {
+      ctx.moveTo(hr * 0.5, 0);
+      ctx.arc(0, 0, hr, 1, 2.3);
+      ctx.lineTo(-hr * 0.6, -hr * 0.1);
+      ctx.closePath();
+    }, false);
   }
   if (k.throat && !k.pouch && p.throat > 0) {
     // A gorget flared: its feathers stand out from the chin in a bib below the head, longest at the back corner.
@@ -576,6 +582,7 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
   const eye = Math.max(hr * 0.17, 0.07);
   // Inside the outline, its ring too.
   const eyeY = Math.min(hr * 0.2 + slide, hr * 0.6);
+  if (k.eyeMark) shape(ctx, k.eyeMark, () => ctx.ellipse(hr * 0.06, eyeY - hr * 0.12, hr * 0.36, hr * 0.13, -0.45, 0, TAU), false);
   if (k.eyeRing) shape(ctx, k.eyeRing, () => ctx.arc(hr * 0.3, eyeY, eye * 1.6, 0, TAU), false);
   // Squinting, the lids close over the eye to a slit.
   if (p.eyeShut) shape(ctx, k.eye, () => ctx.ellipse(hr * 0.3, eyeY, eye * (1 + 0.5 * p.eyeShut), eye * (1 - 0.8 * p.eyeShut), 0, 0, TAU), false);

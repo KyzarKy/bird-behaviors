@@ -1324,7 +1324,8 @@ export class CommonGoldeneye extends Bucephala {
 }
 
 export abstract class Melanitta extends Anatidae {
-  static override diving: Partial<DiveProfile> = { depth: 7.5 };
+  // Wings half open under water, the feet doing most of the work.
+  static override diving: Partial<DiveProfile> = { depth: 7.5, stroke: 'both', fold: 0.6, bottomRun: 3, quickUnder: 3, surfacesClear: true, eatsBelow: 0.5 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Melanitta',
@@ -1339,7 +1340,12 @@ export abstract class Melanitta extends Anatidae {
     forage: {
       eats: 'shellfish',
       label: 'Dive for mussels',
-      cue: 'A quick flick of the wings, then under. Dives are long for the depth, with the bird hunting along the bottom for mussels. Coming up, a mussel may be swallowed whole at the surface with a few jerks of the neck.',
+      cue: 'Springs forward with the wings half open and goes under, kicking down to pull mussels and clams off the bottom. A small one is swallowed below; a big one is brought up and swallowed whole, shell and all.',
+    },
+    takeoffRun: {
+      label: 'Take off from the water',
+      needs: 'water',
+      cue: 'Needs a running start: patters along the water, wings beating hard, before it lifts clear. In flight the wings whistle.',
     },
     diveTogether: {
       eats: 'shellfish',
@@ -1351,20 +1357,9 @@ export abstract class Melanitta extends Anatidae {
   };
 
   protected override feeding: Feeding = 'dive';
-  protected override diveTime = 3;
+  protected override diveTime = 4;
   protected override diveSpan = 10;
   protected override runUp = 12;
-  /** Keeps the wings partly open while under. */
-  protected diveWings = false;
-
-  protected override *beforeDive(): Script {
-    const p = this.pose;
-    p.wings = 'open';
-    yield* this.poseTo({ flap: -0.9 }, 0.07);
-    yield* this.poseTo({ flap: 0.9 }, 0.07);
-    yield* this.poseTo({ flap: 0 }, 0.05);
-    if (!this.diveWings) p.wings = 'folded';
-  }
 }
 
 export class SurfScoter extends Melanitta {
@@ -1372,7 +1367,7 @@ export class SurfScoter extends Melanitta {
     rank: 'species',
     name: 'Melanitta perspicillata',
     common: 'Surf Scoter',
-    note: 'Drake: black with a white patch on the forehead and another on the nape, and a swollen, orange, white and black bill. The most numerous scoter on Discovery Bay, found just off Gardiner Beach most of the year. Dives with the wings closed. Rafts dive in waves, one bird starting and the rest following within moments, which may help them keep their catch from gulls.',
+    note: 'Drake: black with a white patch on the forehead and another on the nape, and a swollen, orange, white and black bill. The most numerous scoter on Discovery Bay, found just off Gardiner Beach most of the year. Dives with the wings half open. Rafts dive in waves, one bird starting and the rest following within moments, which may help them keep their catch from gulls.',
   };
 
   static override ecology: Partial<Ecology> = {
@@ -1387,7 +1382,7 @@ export class SurfScoter extends Melanitta {
     belly: '#262626',
     head: '#1a1a1a',
     cap: '#f4f4f0',
-    spots: '#f6f6f2',
+    capParted: true,
     wing: '#161616',
     tail: '#161616',
     beak: '#e8602a',
@@ -1395,8 +1390,8 @@ export class SurfScoter extends Melanitta {
     legs: '#e8a030',
   };
   static override variants: Variants = {
-    // The hen: dark brown all over with a dark bill. Her pale face patches are not drawn.
-    female: { body: '#4a443e', belly: '#6a645c', head: '#3e3832', cap: undefined, spots: undefined, wing: '#3a3530', tail: '#3a3530', beak: '#2e2e2e', eye: '#5a4a3a', legs: '#a08060' },
+    // The hen: dark brown with a dark bill, and a pale patch on the face before and behind the eye.
+    female: { body: '#4a443e', belly: '#6a645c', head: '#3e3832', cap: undefined, faceSpot: '#c8c0b4', cheek: '#a89e90', wing: '#3a3530', tail: '#3a3530', beak: '#2e2e2e', eye: '#5a4a3a', legs: '#a08060' },
   };
 
   protected override diveLeap = 0.5;
@@ -1407,7 +1402,7 @@ export class WhiteWingedScoter extends Melanitta {
     rank: 'species',
     name: 'Melanitta deglandi',
     common: 'White-winged Scoter',
-    note: 'The largest scoter. Black with a white wing patch that is hidden on the water and shows in flight, a white teardrop beside the eye, and an orange bill. Fewer than Surf Scoters on the bay, with groups farther out. It dives with the wings partly open. Flocks dive in waves, the rest following the first bird down within moments.',
+    note: 'The largest scoter. Black with a white wing patch that is often hidden on the water and shows in flight, a small white comma under and behind the eye, and an orange bill. Fewer than Surf Scoters on the bay, with groups farther out. It dives with the wings partly open. Flocks dive in waves, the rest following the first bird down within moments.',
   };
 
   static override ecology: Partial<Ecology> = {
@@ -1423,21 +1418,31 @@ export class WhiteWingedScoter extends Melanitta {
     body: '#1a1a1a',
     belly: '#262626',
     head: '#1a1a1a',
-    eyeRing: '#f4f4f0',
+    eyeMark: '#f4f4f0',
     wing: '#161616',
     wingBar: '#f6f6f2',
+    // The white secondaries, a patch on the inner half of the open wing.
+    flightFeathers: '#f6f6f2',
+    wingTip: '#161616',
     tail: '#161616',
     beak: '#e8782a',
     eye: '#f4f4f0',
     legs: '#d8606a',
   };
   static override variants: Variants = {
-    // The hen: dark brown with the same white wing patch and a dark bill.
-    female: { body: '#4a443e', belly: '#6a645c', head: '#3e3832', eyeRing: undefined, wing: '#3a3530', tail: '#3a3530', beak: '#3a3a3a', eye: '#4a3a2a', legs: '#a07060' },
+    // The hen: dark brown with the same white wing patch, a dark bill, and a pale patch on the face before and behind the eye.
+    female: { body: '#4a443e', belly: '#6a645c', head: '#3e3832', eyeMark: undefined, faceSpot: '#a89e90', cheek: '#a89e90', wing: '#3a3530', wingTip: '#3a3530', tail: '#3a3530', beak: '#3a3a3a', eye: '#4a3a2a', legs: '#a07060' },
   };
 
-  protected override diveWings = true;
-  protected override diveTime = 3.4;
+  static override behaviors: BehaviorTable<WhiteWingedScoter> = {
+    forage: {
+      eats: 'shellfish',
+      label: 'Dive for mussels',
+      cue: 'Opens its wings a little and goes under, sometimes for close to a minute, using wings and feet to reach the bottom. Small clams and mussels are swallowed below, big ones brought up and swallowed whole, shell and all.',
+    },
+  };
+
+  protected override diveTime = 4.5;
 }
 
 export abstract class Histrionicus extends Anatidae {
@@ -1697,6 +1702,11 @@ export abstract class Mergus extends Anatidae {
       feeding: true,
       cue: 'Cruises along with the head down and its eyes just under the surface, like a snorkeler, scanning for fish before it dives.',
     },
+    takeoffRun: {
+      label: 'Take off from the water',
+      needs: 'water',
+      cue: 'Runs along the water, wings beating hard, before it lifts clear.',
+    },
     driveFish: {
       // The school out in the bay, which they push into the shallows and catch there.
       eats: ['minnows', 'baitfish'],
@@ -1881,7 +1891,7 @@ export class RedBreastedMerganser extends Mergus {
 }
 
 export class CommonMerganser extends Mergus {
-  static override diving: Partial<DiveProfile> = { depth: 7 };
+  static override diving: Partial<DiveProfile> = { depth: 7, kicksTogether: true };
   static override taxon: Taxon = {
     rank: 'species',
     name: 'Mergus merganser',
@@ -1898,7 +1908,8 @@ export class CommonMerganser extends Mergus {
     presence: [2, 2, 1, 1, 0, 0, 0, 0, 0, 1, 1, 2],
   };
 
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 15, power: 0.35, flapRate: 6 };
+  // About 70 km/h [ADW-CM] and 8 wingbeats a second [LAP: research/birds/anatidae-2.md].
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 19, power: 0.35, flapRate: 8 };
 
   static override look: Partial<Look> = {
     length: 0.65,
@@ -1906,12 +1917,14 @@ export class CommonMerganser extends Mergus {
     beakLength: 1.5,
     tailLength: 0.25,
     head: '#1a4a3a',
-    throat: '#f6f2ea',
     breast: '#f1e4d4',
     body: '#f6f2ea',
     belly: '#f4efe6',
     wing: '#2a2a2a',
     wingBar: '#f6f6f2',
+    // The white of the inner half of the open wing.
+    flightFeathers: '#f6f6f2',
+    wingTip: '#2a2a2a',
     tail: '#7a7a7a',
     beak: '#d8281e',
     eye: '#4a2a1a',
@@ -1919,7 +1932,7 @@ export class CommonMerganser extends Mergus {
   };
   static override variants: Variants = {
     // The hen: rusty head sharply set off from a white chin and gray body.
-    female: { head: '#9a4a2a', breast: '#c8c8c4', body: '#9a9c9e', belly: '#e8e6e0', wing: '#4a4a4c' },
+    female: { head: '#9a4a2a', throat: '#f6f2ea', breast: '#c8c8c4', body: '#9a9c9e', belly: '#e8e6e0', wing: '#4a4a4c', wingTip: '#4a4a4c' },
   };
 
   // The bigger bird dives longer and farther, and needs a longer run to take off.
