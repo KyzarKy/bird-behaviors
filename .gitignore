@@ -1,6 +1,10 @@
 node_modules
 dist
-.claude
+.claude/*
+!.claude/skills
+!.claude/agents
+!.claude/hooks
+!.claude/settings.json
 test-results
 playwright-report
 recordings
