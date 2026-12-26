@@ -66,6 +66,7 @@ export abstract class Anatidae extends Anseriformes {
     tailLength: 0.2,
     wingSpan: 1.6,
     headSize: 0.55,
+    beakShape: 'flat',
     beakLength: 1,
   };
 
@@ -1358,7 +1359,7 @@ export abstract class Melanitta extends Anatidae {
   };
 
   static override flight: Partial<FlightProfile> = { power: 0.3, agility: 0.3, flapRate: 6, cruiseSpeed: 13 };
-  static override look: Partial<Look> = { build: 0.9, headSize: 0.7, beakShape: 'stout', beakLength: 0.85 };
+  static override look: Partial<Look> = { build: 0.9, headSize: 0.7, beakLength: 0.85 };
 
   static override behaviors: BehaviorTable<Melanitta> = {
     forage: {
@@ -2115,7 +2116,7 @@ export abstract class Branta extends Anatidae {
   static override flight: Partial<FlightProfile> = { power: 0.4, agility: 0.3, glide: 0.6, flapRate: 4 };
 
   static override ecology: Partial<Ecology> = { groundSpeed: 3.5, flockSize: 20 };
-  static override look: Partial<Look> = { neckLength: 0.45, headSize: 0.6, beakLength: 0.7, tailLength: 0.15 };
+  static override look: Partial<Look> = { neckLength: 0.45, headSize: 0.6, beakShape: 'stout', beakLength: 0.7, tailLength: 0.15 };
 
   static override behaviors: BehaviorTable<Branta> = {
     forage: {
@@ -2271,7 +2272,7 @@ export abstract class Cygnus extends Anatidae {
 
   // Families of two adults and their cygnets, often with a few other families.
   static override ecology: Partial<Ecology> = { groundSpeed: 2.5, posture: 0.2, flockSize: 6, flockSpacing: 1.2, flockJuveniles: 0.4 };
-  static override look: Partial<Look> = { build: 0.7, neckLength: 0.85, legLength: 0.12, headSize: 0.4, beakLength: 1.1, wingSpan: 2.2 };
+  static override look: Partial<Look> = { build: 0.7, neckLength: 0.85, legLength: 0.12, headSize: 0.4, beakShape: 'stout', beakLength: 1.1, wingSpan: 2.2 };
 
   static override behaviors: BehaviorTable<Cygnus> = {
     forage: {

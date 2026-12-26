@@ -377,7 +377,7 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
   }
 
   // Beak, behind the head circle so the gape meets the face cleanly.
-  const depth = { cone: 0.75, stout: 0.95, thin: 0.32, needle: 0.2, dagger: 0.55, hook: 0.9, chisel: 0.45, crossed: 0.8, spoon: 1.25 }[k.beakShape] * hr;
+  const depth = { cone: 0.75, stout: 0.95, thin: 0.32, needle: 0.2, dagger: 0.55, hook: 0.9, chisel: 0.45, crossed: 0.8, spoon: 1.25, flat: 1.3 }[k.beakShape] * hr;
   const len = k.beakLength * 2 * hr;
   const gape = p.beakOpen * (k.gape ?? 0.3);
   ctx.save();
@@ -420,6 +420,9 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
       // Dished along the top, then deeper again toward a broad, rounded tip.
       ctx.quadraticCurveTo(len * 0.3, depth * 0.26, len * 0.6, depth * 0.36);
       ctx.bezierCurveTo(len * 0.8, depth * 0.56, len, depth * 0.5, len, 0);
+    } else if (k.beakShape === 'flat') {
+      ctx.quadraticCurveTo(len * 0.35, depth * 0.22, len * 0.75, depth * 0.21);
+      ctx.quadraticCurveTo(len, depth * 0.21, len, 0);
     } else {
       ctx.lineTo(len, 0);
     }
@@ -477,6 +480,7 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
       return;
     }
     ctx.lineTo(len * (k.beakShape === 'hook' ? 0.75 : 0.96), 0);
+    if (k.beakShape === 'flat') ctx.quadraticCurveTo(len * 0.96, -depth * 0.18, len * 0.72, -depth * 0.18);
     ctx.lineTo(0, -depth / 2);
     ctx.closePath();
   });

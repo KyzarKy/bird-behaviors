@@ -702,7 +702,7 @@ export abstract class Anser extends Anatidae {
   static override flight: Partial<FlightProfile> = { power: 0.4, agility: 0.3, glide: 0.6, flapRate: 4 };
   // Winter flocks are families: about a third are birds of the year.
   static override ecology: Partial<Ecology> = { groundSpeed: 3.5, flockSize: 25, flockJuveniles: 0.3 };
-  static override look: Partial<Look> = { neckLength: 0.42, headSize: 0.6, beakLength: 0.7, tailLength: 0.15 };
+  static override look: Partial<Look> = { neckLength: 0.42, headSize: 0.6, beakShape: 'stout', beakLength: 0.7, tailLength: 0.15 };
 
   static override behaviors: BehaviorTable<Anser> = {
     flyover: {
