@@ -222,6 +222,8 @@ export interface Look {
   beakShape: 'cone' | 'stout' | 'thin' | 'needle' | 'dagger' | 'hook' | 'chisel' | 'crossed' | 'spoon' | 'flat';
   /** 'plumes' is a short pointed tail with its long middle feathers drawn out to a thin point (a Long-tailed Duck drake's). */
   tailShape: 'square' | 'fan' | 'pointed' | 'forked' | 'plumes';
+  /** How far in the notch of a 'forked' tail goes, as a share of its length: 0.2 unless set, a tern's deep fork more. */
+  tailFork?: number;
   /** Resting tail angle above horizontal, radians. */
   tailCock: number;
   crest: 'none' | 'pointed' | 'plume' | 'comb' | 'shaggy' | 'peak' | 'puff' | 'fan';

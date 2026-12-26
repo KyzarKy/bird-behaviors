@@ -7091,7 +7091,7 @@ describe('over a school of fish, gulls and terns go the way they face', () => {
             if (r.carry === 'fish' && b.rows[i - 1]?.carry !== 'fish') {
               expect(r.school.length, `fish at ${r.t} s`).toBeGreaterThan(20);
               expect(r.school.every(([, y]) => y < 0), 'under the surface').toBe(true);
-              expect(Math.min(...r.school.map(([x]) => Math.abs(x - r.x))), 'the drop is over the school').toBeLessThan(5);
+              expect(Math.min(...r.school.map(([x]) => Math.abs(x - r.bill[0]))), 'the bill comes down on the school').toBeLessThan(5);
             }
         let [air, back, drops, wrong] = [0, 0, 0, 0];
         for (const { rows } of birds)
@@ -7419,7 +7419,9 @@ describe('Gulls, tern and jaeger', () => {
     it(`Heermann’s Gull pirate, seed ${seed}: sits in front of a pelican that has dived, and snatches the fish as it lifts its bill`, () => {
       const { rows, size } = traceBehavior('Heermann’s Gull', 'beach', 'pirate', seed);
       const pelican = (i: number) => rows[i].others[0];
-      expect(Math.max(...rows.flatMap((r) => r.others.map((o) => o[1]))), 'the pelican dives from high up').toBeGreaterThan(35);
+      expect(Math.max(...rows.flatMap((r) => r.others.map((o) => o[1]))), 'the pelican dives from high up').toBeGreaterThan(24);
+      // Whole as it circles: its raised wing reaches about 15 over its feet, and the scene ends at STAGE.top.
+      expect(Math.max(...rows.flatMap((r) => r.others.filter((o) => o[0] < STAGE.width).map((o) => o[1]))), 'none of it cut off at the top').toBeLessThan(STAGE.top - 15);
       const [i] = catches(rows);
       expect(rows[i].carry, 'a fish').toBe('fish');
       expect(pelican(i - 1)[8], 'the pelican had it').toBe('fish');
@@ -7509,7 +7511,48 @@ describe('Gulls, tern and jaeger', () => {
       expect(slow.length / 30, 'seconds hanging').toBeGreaterThan(4);
       expect(new Set(slow.map((r) => r.facing)).size, 'one way').toBe(1);
       expect(span(slow.map((r) => r.flap)), 'the wings held').toBeLessThan(0.2);
+      expect(Math.min(...slow.map((r) => r.wingTip![1] - r.y)) / size, 'the length of the wing to see').toBeGreaterThan(0.6);
       expect((slow.at(-1)!.x - slow[0].x) * slow[0].facing / size, 'forward').toBeGreaterThan(1.5);
+    });
+
+    it(`dips, seed ${seed}: the bill goes to the water, not only the breast`, () => {
+      for (const [species, key, dips] of [['Short-billed (Mew) Gull', 'dipFeed', 1], ['Bonaparte’s Gull', 'skimDips', 3]] as const) {
+        const { rows, takes } = traceBehavior(species, 'beach', key, seed);
+        expect(takes.length, `${species}: dips`).toBe(dips);
+        for (const t of takes) expect(Math.min(...rows.filter((r) => Math.abs(r.t - t.t) < 0.1).map((r) => r.bill[1])), `${species}: bill over the water at ${t.t} s`).toBeLessThan(0.5);
+      }
+      for (const { rows } of traceBehavior('Heermann’s Gull', 'beach', 'gatherOverFish', seed).birds)
+        for (const i of catches(rows)) expect(Math.min(...rows.slice(Math.max(0, i - 3), i + 2).map((r) => r.bill[1])), 'bill over the water as it snatches a fish').toBeLessThan(0.7);
+    });
+
+    it(`dropShellfish, seed ${seed}: holds the clam from the sand to the drop, and follows it down`, () => {
+      for (const species of ['Short-billed (Mew) Gull', 'California Gull', 'Glaucous-winged Gull', 'Heermann’s Gull'])
+        withRandom(seededRandom(seed), () => {
+          const bird = new (SPECIES.find((c) => c.taxon.common === species)!)(new World(HABITATS.beach));
+          bird.perform('dropShellfish');
+          let [had, dropped, falls] = [false, false, 0];
+          while (bird.current) {
+            bird.world.step(1 / 60);
+            bird.update(1 / 60);
+            const clam = bird.world.particles.find((p) => p.kind === 'clam');
+            if (bird.pose.carry) had = true;
+            if (clam) dropped = true;
+            else if (had && !dropped && !bird.pose.carry) expect.fail(`${species}: its bill is empty before it has dropped the clam`);
+            if (clam && clam.y > clam.floor + 0.5) {
+              falls++;
+              expect(clam.y, `${species}: the clam is under it all the way`).toBeLessThan(bird.pos.y + 0.5);
+            }
+          }
+          expect(falls, `${species}: frames falling`).toBeGreaterThan(30);
+        });
+    });
+
+    it(`roostTogether, seed ${seed}: some sit and rest, others stand and preen`, () => {
+      for (const species of ['Short-billed (Mew) Gull', 'California Gull', 'Heermann’s Gull', 'Bonaparte’s Gull', 'Common Tern', 'Caspian Tern']) {
+        const { birds } = traceBehavior(species, 'beach', 'roostTogether', seed);
+        expect(birds.filter((b) => b.rows.some((r) => r.head <= -2.1)).length, `${species}: preening`).toBeGreaterThan(0);
+        expect(birds.filter((b) => b.rows.filter((r) => r.crouch > 0.9).length > 90).length, `${species}: sitting`).toBeGreaterThan(0);
+      }
     });
 
     it(`dropShellfish, seed ${seed}: a gull comes down off the drop the way it faces`, () => {
@@ -7537,7 +7580,7 @@ describe('Gulls, tern and jaeger', () => {
     expect(won / all).toBeLessThan(0.4);
   });
 
-  it('a gull or tern that goes out of its flock’s room for fish catches one and comes back, and the rest stay in it', () => {
+  it('a gull or tern that goes out of its flock’s room for fish catches one and comes back', () => {
     for (const [species, key] of [['Common Tern', 'forage'], ['Caspian Tern', 'forage'], ['Heermann’s Gull', 'pirate']] as const) {
       let trips = 0;
       for (const seed of SEEDS)
@@ -7552,7 +7595,8 @@ describe('Gulls, tern and jaeger', () => {
             for (const b of f.birds) {
               if (b.current === key && !out.has(b)) out.set(b, b.taken);
               if (b.current !== key) {
-                expect(b.roaming, 'only for this').toBe(false);
+                // The other way out: home to the beach from the crowd over a school.
+                if (b.current !== 'gatherOverFish') expect(b.roaming, 'only for this').toBe(false);
                 if (!out.has(b)) continue;
                 trips++;
                 expect(b.taken, `${species}, seed ${seed}: a catch`).toBeGreaterThan(out.get(b)!);
@@ -7574,5 +7618,57 @@ describe('Gulls, tern and jaeger', () => {
     expect(look('Heermann’s Gull').headStreaks).toBeTruthy();
     expect(look('Heermann’s Gull').beakBands![0].to, 'a black tip').toBe(1);
     expect(look('Bonaparte’s Gull').wingEdge).toBeTruthy();
+    expect(look('California Gull').eyeRing, 'a plain dark eye').toBeUndefined();
+    expect(look('Common Tern').tailFork, 'a deep fork').toBeGreaterThan(0.5);
+    // The bar crosses the open wing only on this shape (drawAngledWing).
+    expect([look('Parasitic Jaeger').wingShape, !!look('Parasitic Jaeger').wingBar], 'the white flash shows in flight').toEqual(['angled', true]);
+  });
+
+  it('no soaring for the Bonaparte’s Gull and the Common Tern, which every source has flapping', () => {
+    const soars = (name: string) => behaviorsOf(SPECIES.find((c) => c.taxon.common === name)!).find((b) => b.key === 'soar')?.spec.cue;
+    for (const name of ['Bonaparte’s Gull', 'Common Tern']) expect(soars(name), name).toBeUndefined();
+    const texts = ['Short-billed (Mew) Gull', 'California Gull', 'Heermann’s Gull', 'Glaucous-winged Gull', 'Caspian Tern'].map(soars);
+    expect(new Set(texts).size, 'a text of its own each').toBe(5);
+  });
+
+  it('a gull treading in the shallows has them to itself, in a flock too', () => {
+    // Over 20 flocks: 68% (Short-billed) and 70% (Bonaparte's) of the time with another bird on it, before; 6% and 5% now.
+    for (const species of ['Short-billed (Mew) Gull', 'Bonaparte’s Gull']) {
+      let [wet, near, runs] = [0, 0, 0];
+      for (let seed = 1; seed <= 6; seed++)
+        withRandom(seededRandom(seed), () => {
+          const f = new Flock(new (SPECIES.find((c) => c.taxon.common === species)!)(new World(HABITATS.beach)));
+          f.grow();
+          const was = new Map<Bird, string | null>();
+          for (let i = 0; i < 30 * 60 * 10; i++) {
+            f.update(1 / 30);
+            for (const b of f.birds) {
+              if (b.current === 'footPaddle' && was.get(b) !== 'footPaddle') runs++;
+              was.set(b, b.current);
+              if (b.current !== 'footPaddle' || b.airborne || b.pos.y >= 0) continue;
+              wet++;
+              if (f.birds.some((o) => o !== b && !o.airborne && Math.hypot(o.pos.x - b.pos.x, o.pos.y - b.pos.y, o.depth - b.depth) < MIN_GAP * b.size)) near++;
+            }
+          }
+        });
+      expect(runs, `${species}: bouts in an hour`).toBeGreaterThan(8);
+      expect(near / wet, `${species}: share of it on top of another`).toBeLessThan(0.25);
+    }
+  });
+
+  it('over a school of fish each keeps to a place in the crowd', () => {
+    // Bonaparte's, 20 flocks: 43% of the time within MIN_GAP of another before, 30% now.
+    let [air, near] = [0, 0];
+    for (let seed = 1; seed <= 10; seed++) {
+      const { birds, size } = traceBehavior('Bonaparte’s Gull', 'beach', 'gatherOverFish', seed);
+      birds[0].rows.forEach((_, i) => {
+        const up = birds.map((b) => b.rows[i]).filter((r) => r.state === 'air' && r.x > LAND + 2);
+        for (const r of up) {
+          air++;
+          if (up.some((o) => o !== r && Math.hypot(o.x - r.x, o.y - r.y) < MIN_GAP * size)) near++;
+        }
+      });
+    }
+    expect(near / air).toBeLessThan(0.36);
   });
 });

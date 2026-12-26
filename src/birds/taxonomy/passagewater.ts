@@ -1543,7 +1543,7 @@ export abstract class Sterna extends Laridae {
   };
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 11, agility: 0.8, hover: 0.5, glide: 0.5, flapRate: 4, flapDuty: 1 };
-  static override look: Partial<Look> = { build: 0.35, headSize: 0.7, legLength: 0.1, tailLength: 0.35, tailShape: 'forked', wingSpan: 2.6, wingShape: 'pointed', beakShape: 'dagger', beakLength: 1 };
+  static override look: Partial<Look> = { build: 0.35, headSize: 0.7, legLength: 0.1, tailLength: 0.4, tailShape: 'forked', tailFork: 0.6, wingSpan: 2.6, wingShape: 'pointed', beakShape: 'dagger', beakLength: 1 };
 
   static override behaviors: BehaviorTable<Sterna> = {
     forage: {
@@ -1614,8 +1614,8 @@ export class CommonTern extends Sterna {
     wing: '#a8b0b8',
     wingTip: '#6a7178',
     tail: '#f2f2ef',
-    beak: '#d94a2c',
-    beakBands: [{ color: '#2a2422', from: 0.72, to: 1 }],
+    beak: '#e8452a',
+    beakBands: [{ color: '#2a2422', from: 0.82, to: 1 }],
     legs: '#d8402a',
     eye: '#1a1410',
   };
@@ -1772,7 +1772,8 @@ export abstract class Stercorarius extends Stercorariidae {
     note: 'Gull-sized, falcon-like piracy specialists. The central tail feathers project as a short point or a long streamer, depending on the species.',
   };
 
-  static override look: Partial<Look> = { tailShape: 'pointed' };
+  // Falcon-like, with a white flash across the outer part (National Zoo, ODFW).
+  static override look: Partial<Look> = { tailShape: 'pointed', wingShape: 'angled' };
 }
 
 export class ParasiticJaeger extends Stercorarius {
@@ -2032,7 +2033,7 @@ export class BrownPelican extends Pelecanus {
   // Dives from 30 to 60 ft up [BW, AU]: heights in the scene are relative, so near the top of the stage (the owner:
   // "a really high dive"), with the ceiling raised to reach it.
   static override flight: Partial<FlightProfile> = { ceiling: 44 };
-  protected diveHeight = 40;
+  diveHeight = 40;
   /** Seconds the pouch drains before it lifts the bill; longer with a gull waiting in front of it (HeermannsGull.pirate). */
   drainSeconds = 1.4;
 
@@ -2047,7 +2048,7 @@ export class BrownPelican extends Pelecanus {
     const top = Math.min(this.sky, this.diveHeight);
     // Up high over the school and round in a circle on set wings [AAB-OV], then over into the dive.
     const r = 7;
-    yield* this.flyTo({ x: x - r, y: top - 6 }, { land: false });
+    if (this.pos.y < top - 6) yield* this.flyTo({ x: x - r, y: top - 6 }, { land: false });
     yield* this.soarCircles(rand(3.5, 5.5), { x, y: top }, r);
     // Wings swept back and raised in a V above the back, not tucked tight; a steep head-first drop, twisting to the
     // left [AAB-LH, AAB-OV, ML 668065260, ML 655211889]. The splash a narrow white column about twice the bird's
@@ -2089,6 +2090,10 @@ export class HeermannsGull extends Larus {
 
   // research/birds/laridae-2.md (Bent 1921, BirdWeb, Audubon).
   static override behaviors: BehaviorTable<HeermannsGull> = {
+    soar: {
+      label: 'Soar',
+      cue: 'Glides on long, pointed wings like the larger gulls. In the air it is rarely in a large flock.',
+    },
     forage: {
       label: 'Pick along the tideline',
       cue: 'Walks the tideline and the kelp, picking up small crustaceans, shellfish and insects. Most of its food is fish, taken from the surface in flight or from other birds.',
@@ -2109,8 +2114,10 @@ export class HeermannsGull extends Larus {
     if (!water) return;
     const pelican = new BrownPelican(this.world, false);
     pelican.drainSeconds = rand(5, 7);
-    Object.assign(pelican, { pos: { x: STAGE.width + 12, y: 32 }, airborne: true });
-    pelican.pose.facing = -1;
+    // Whole in the scene, wings and all, as it circles; it comes in over the beach, the way it starts its circle.
+    pelican.diveHeight = 26;
+    Object.assign(pelican, { pos: { x: -12, y: 25 }, airborne: true });
+    pelican.pose.facing = 1;
     pelican.perform('forage');
     this.party = [pelican];
     this.others = (dt) => pelican.update(dt);
@@ -2126,9 +2133,9 @@ export class HeermannsGull extends Larus {
     // Down on the water in front of it, just out of the bill's way, facing it.
     const f = pelican.pose.facing as 1 | -1;
     const spot = Math.min(96.5, pelican.billTip().x + f * this.size * 0.55);
+    this.floats = true;
     // From beyond, so it comes down toward the pelican.
     yield* this.flyTo({ x: Math.min(99, spot + f * this.size * 0.5), y: 3 }, { land: false });
-    this.floats = true;
     this.pose.facing = f === 1 ? -1 : 1;
     yield* this.flyTo({ x: spot, y: 0 }, { ease: true });
     // It waits there, whining, while the pouch drains, until the pelican lifts its bill to swallow.

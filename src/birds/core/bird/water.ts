@@ -1072,10 +1072,10 @@ export abstract class SwimmingBird extends FeedingBird {
    * A school of small fish just under the surface round x0, milling about, as long as the behavior lasts: returns what
    * moves them, for `others`. They come into view over a second, and go down out of it once `school.gone`.
    */
-  protected schoolOfFish(x0: number, school: { gone: boolean }, count = 28): (dt: number) => void {
+  protected schoolOfFish(x0: number, school: { gone: boolean }, count = 28, reach = 7): (dt: number) => void {
     const fish = Array.from({ length: count }, () => ({
       p: this.world.emit('fish', x0, -1, { by: this.me, life: Infinity, floor: -Infinity, r: 0.01 }),
-      at: rand(0, TAU), turns: rand(0.7, 1), wide: rand(1.2, 7), deep: rand(-0.7, 0.4), size: rand(5.5, 7.5),
+      at: rand(0, TAU), turns: rand(0.7, 1), wide: rand(1.2, reach), deep: rand(-0.7, 0.4), size: rand(5.5, 7.5),
     }));
     let shown = 0;
     return (dt) => {

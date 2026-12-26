@@ -278,7 +278,7 @@ function drawWing(ctx: Ctx, color: string, a: number, b: number, span: number, f
   // Halfway between the pointed wing's two edges, near the tip.
   if (spots && pointed && !bend) for (const t of [0.9, 0.77]) {
     const on = (p0: number, c: number, p1: number) => (1 - t) ** 2 * p0 + 2 * t * (1 - t) * c + t * t * p1;
-    shape(ctx, spots, () => ctx.arc((on(a * 0.5, a * 0.35, tipX) + on(-a * 0.45, -a * 0.15, tipX)) / 2, (on(0, lift * 0.9, lift) + on(0, lift * 0.62, lift)) / 2 + b * 0.25, b * 0.1, 0, TAU), false);
+    shape(ctx, spots, () => ctx.arc((on(a * 0.5, a * 0.35, tipX) + on(-a * 0.45, -a * 0.15, tipX)) / 2, (on(0, lift * 0.9, lift) + on(0, lift * 0.62, lift)) / 2 + b * 0.25, b * 0.14, 0, TAU), false);
   }
   shape(ctx, 'transparent', outline);
 }
@@ -358,7 +358,7 @@ function drawLongFoldedWing(ctx: Ctx, k: Look, a: number, b: number) {
   ctx.beginPath();
   outline();
   ctx.clip();
-  for (let i = 0; i < 12; i++) shape(ctx, i % 2 ? k.belly : k.body, () => ctx.ellipse(a * (0.45 - i * 0.13), b * (0.3 - 0.3 * (i % 3)), a * 0.07, b * 0.06, 0.4, 0, TAU), false);
+  if (k.spots) for (let i = 0; i < 12; i++) shape(ctx, i % 2 ? k.belly : k.body, () => ctx.ellipse(a * (0.45 - i * 0.13), b * (0.3 - 0.3 * (i % 3)), a * 0.07, b * 0.06, 0.4, 0, TAU), false);
   ctx.restore();
 }
 
@@ -836,7 +836,7 @@ function drawTail(ctx: Ctx, k: Look, a: number, b: number, angle: number, fan: n
       ctx.lineTo(-len * 0.3, -w1 * 0.7);
     } else if (k.tailShape === 'forked') {
       ctx.lineTo(-len, w1);
-      ctx.lineTo(-len * 0.8, 0);
+      ctx.lineTo(-len * (1 - (k.tailFork ?? 0.2)), 0);
       ctx.lineTo(-len, -w1);
     } else {
       ctx.lineTo(-len, w1);

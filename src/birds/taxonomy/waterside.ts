@@ -2,7 +2,7 @@
  * The four orders at Gardiner Beach: eagles, kingfishers, herons and gulls.
  * One file because each order contributes a single species.
  */
-import { Bird, clamp, rand } from '../core/Bird';
+import { Bird, clamp, MIN_GAP, rand } from '../core/Bird';
 import { STAGE } from '../core/World';
 import type { BehaviorSpec, BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
 
@@ -496,10 +496,6 @@ export abstract class Laridae extends Charadriiformes {
       label: 'Pick along the tideline',
       cue: 'Walks the drift of seaweed at the tideline, snapping up the kelp flies and sand hoppers that swarm out of it. On a lawn it walks and picks up worms instead.',
     },
-    soar: {
-      label: 'Soar',
-      cue: 'Circles and glides on long, narrow, slightly bent wings. The wing shape separates it from an eagle at any distance.',
-    },
     roostTogether: {
       label: 'Loaf together',
       cue: 'The flock stands together on the beach or a spit, resting and preening.',
@@ -513,8 +509,33 @@ export abstract class Laridae extends Charadriiformes {
     },
   };
 
+  /** Listed by those a source has soaring, not the Bonaparte's Gull and the Common Tern: every source has them flap. */
   *soar(): Script {
     yield* this.soarCircles(11, { x: 58, y: 28 }, 15);
+  }
+
+  /** Some sit and sleep, the rest stand and preen. */
+  override *roostTogether(opts: Parameters<Bird['roostTogether']>[0] = {}): Script {
+    yield* super.roostTogether({ loaf: true, ...opts });
+  }
+
+  /** Down to the water at `x` in flight, body and head bent down, until the bill is in it, to pick something from the surface. */
+  protected *dipTo(x: number, speed = 0.8): Script {
+    yield* this.flyTo({ x, y: -0.1 }, { land: false, speed, bill: true, hold: { pitch: -0.45, neck: -0.5, head: -1 } });
+    this.world.burst('splash', this.billTip().x, 0, 3);
+  }
+
+  /** In a flock it paddles only while there is a clear place for it in the narrow strip of shallows. */
+  protected override outOfBox(key: string): boolean {
+    return super.outOfBox(key) || (key === 'footPaddle' && this.paddle.wet && !!this.flock?.on && this.paddleSpot() === null);
+  }
+
+  /** A place in the shallows it can stand in, clear of the others; null if there is none. */
+  private paddleSpot(): number | null {
+    const from = this.world.habitat.water?.from;
+    if (from === undefined) return null;
+    const free = Array.from({ length: 6 }, () => rand(from + 0.8, this.standMax)).filter((x) => this.clearOf({ x, y: this.world.floorY(x) }, MIN_GAP + 0.05));
+    return free[0] ?? null;
   }
 
   /**
@@ -525,49 +546,55 @@ export abstract class Laridae extends Charadriiformes {
     const water = this.world.habitat.water;
     if (!water) return yield* this.soar();
     const u = (((this.flock?.course.to ?? rand(0, 100)) * 7.31) % 1 + 1) % 1;
-    const x0 = water.from + 8 + u * Math.max(0, 88 - water.from - 8);
+    // Room to come in from beyond it too.
+    const x0 = water.from + 10 + u * Math.max(0, 80 - water.from - 10);
     this.flock?.moveTo(x0);
     const rank = this.flock?.station(this).rank ?? 0;
     const school = { gone: false };
     if (rank === 0) {
       // The school milling round just under the surface, and small fish flicking up out of the water over it, the
       // whole time the crowd is there.
-      const swim = this.schoolOfFish(x0, school);
+      const swim = this.schoolOfFish(x0, school, 40, 10);
       let next = 0;
       this.others = (dt) => {
         swim(dt);
         if (school.gone || (next -= dt) > 0) return;
         next = rand(0.15, 0.4);
-        this.world.emit('fish', clamp(x0 + rand(-4, 4), water.from + 2, 97), 0.1, { vx: rand(-1.5, 1.5), vy: rand(3, 5), gravity: 14, floor: 0, life: 0.7 });
+        this.world.emit('fish', clamp(x0 + rand(-7, 7), water.from + 2, 97), 0.1, { vx: rand(-1.5, 1.5), vy: rand(3, 5), gravity: 14, floor: 0, life: 0.7 });
       };
     }
+    // Each keeps to a place of its own in the crowd, spread along the school and in height, so it is no tangle.
+    const c = x0 + 18 * ((rank * 0.618) % 1) - 9, high = 4 + 9 * ((rank * 0.755) % 1);
     yield* this.wait(this.stagger * 1.5);
     // From all sides: every other bird swings round to come in over the school from the far side.
     if (rank % 2) {
       const far = this.pos.x < x0 ? 1 : -1;
-      yield* this.flyTo({ x: clamp(x0 + far * 14, water.from + 2, 97), y: rand(9, 13) }, { land: false });
+      yield* this.flyTo({ x: clamp(x0 + far * 17, water.from + 2, 97), y: rand(13, 17) }, { land: false });
     }
-    yield* this.flyTo({ x: clamp(x0 + rand(-6, 6), water.from + 2, 97), y: rand(4, 11) }, { land: false });
+    yield* this.flyTo({ x: clamp(c + rand(-1, 1), water.from + 2, 97), y: high }, { land: false });
     // The first bird keeps at it until the rest have had theirs: the school stays as long as it does.
     const more = () => rank === 0 && this.group.some((b) => b !== this && b.current === this.current && !b.met);
     for (let i = 0; i < 4 || (i < 9 && more()); i++) {
-      // It drops and climbs back toward the middle of the school, so the crowd stays over it.
-      const dir = Math.abs(x0 - this.pos.x) > 1.5 ? (Math.sign(x0 - this.pos.x) as 1 | -1) : this.pose.facing;
+      // It drops and climbs back toward its place, so the crowd stays over the school.
+      const off = this.pos.x - x0;
+      const dir = Math.abs(off) > 7 ? (off > 0 ? -1 : 1) : Math.abs(c - this.pos.x) > 1.5 ? (Math.sign(c - this.pos.x) as 1 | -1) : this.pose.facing;
       // It hangs where it is before each drop (as long as it can hover), so the drop starts from there, not from a
       // fast pass that has to swing round to come back down, and it turns round, if it has to, while it hangs.
       this.pose.facing = dir;
       yield* this.hoverFor(rand(0.3, 0.8));
       // The climb swings up out of the drop as wide as the bird turns; a climb point any closer it would overshoot and loop back to.
       const x = this.pos.x;
-      const drop = clamp(x + dir * rand(0.5, 1.5), x0 - 7, x0 + 7);
-      yield* this.flyTo({ x: clamp(drop, water.from + 2, 97), y: 0.5 }, { land: false, speed: 1.2 });
+      const drop = clamp(x + dir * (0.45 * this.size + rand(0.5, 1.5)), x0 - 10, x0 + 10);
+      yield* this.dipTo(clamp(drop, water.from + 2, 97), 1.2);
       // Up with a fish, swallowed out at the edge of the crowd.
       this.hold('fish');
-      yield* this.flyTo({ x: clamp(drop + dir * (this.turnRadius + rand(0, 2)), water.from + 2, 97), y: rand(4, 9) }, { land: false });
+      yield* this.flyTo({ x: clamp(this.pos.x + dir * (this.turnRadius + rand(0, 2)), water.from + 2, 97), y: high }, { land: false });
       this.hold(null);
     }
     school.gone = true;
     this.met++;
+    // Home to the beach, out of the flock's room over the school: held to it, they would crowd the shallows at its edge.
+    this.roaming = true;
     yield* this.settle();
     yield* this.relax();
   }
@@ -579,11 +606,12 @@ export abstract class Laridae extends Charadriiformes {
   *footPaddle(): Script {
     const water = this.world.habitat.water;
     const { hz, seconds, bouts, wet } = this.paddle;
-    // In the shallows, clear of the birds at the water's edge if there is room.
-    const spots = water ? Array.from({ length: 12 }, () => rand(water.from + 0.8, this.standMax)) : [];
-    const clear = [0.5, 0.4, 0.3].flatMap((gap) => spots.filter((q) => this.clearOf({ x: q, y: this.world.floorY(q) }, gap)));
-    const x = wet && water ? clear[0] ?? spots[0] : this.mealRange(true) ? this.foodSpot(4).x : water ? water.from - 2 : this.pos.x;
-    yield* this.travelTo({ x, y: this.restY(x) });
+    // Its place is taken before it goes, and it goes there exactly.
+    const spot = wet && water ? this.paddleSpot() ?? rand(water.from + 0.8, this.standMax) : null;
+    const x = spot ?? (this.mealRange(true) ? this.foodSpot(4).x : water ? water.from - 2 : this.pos.x);
+    const to = { x, y: this.restY(x) };
+    if (spot !== null) this.claim = to;
+    yield* this.travelTo(to, spot !== null);
     for (let bout = 0; bout < bouts; bout++) {
       // Facing the food (or the animal it saw), so what comes up is where it will strike.
       this.turnToFood(() => this.pos.x + this.pose.facing * this.groundReach);
@@ -592,6 +620,8 @@ export abstract class Laridae extends Charadriiformes {
       yield* this.peck(Math.ceil(rand(1, 3)));
     }
     yield* this.relax();
+    // Out of the narrow strip of shallows again, to leave it to the next.
+    if (this.flock?.on && spot !== null) yield* this.moveOnGround(this.clearSpot(water!.from - 9, 5).x);
   }
 
 }

@@ -512,7 +512,9 @@ export abstract class FeedingBird extends PerchingBird {
     if (!rock) return;
     const item = (this.meal && FOODS[this.meal.kind].item) || 'clam';
     yield* this.travelTo(this.mealRange(true) ? this.foodSpot(4) : { x: this.world.clampLand(rock.x + 9), y: 0 });
-    yield* this.peck(3);
+    // Digs for it, and keeps hold of it from the peck that takes it.
+    yield* this.peck(2, 1, false);
+    yield* this.peck(1);
     this.hold(item);
     // It drops the shell onto the rock top just ahead of where it will stand, so the bill comes down on it.
     const at = { x: rock.x + this.groundReach, y: rock.y - 0.2 };
@@ -538,7 +540,9 @@ export abstract class FeedingBird extends PerchingBird {
       }
       this.hold(null);
       shell = this.world.emit(item, at.x, this.pos.y, { gravity: 30, floor: at.y, life: 30, by: this.me });
-      yield* this.flyTo({ x: rock.x, y: rock.y });
+      // The clam goes first, and it follows: it hangs there till the clam is well on its way, and comes down no faster.
+      if (!dip) yield* this.hoverFor(0.5);
+      yield* this.flyTo({ x: rock.x, y: rock.y }, { speed: dip ? 1 : 0.8 });
       this.pose.facing = 1;
       yield* this.wait(0.3);
       if (tries > 1) {

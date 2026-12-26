@@ -1215,6 +1215,10 @@ export class ShortBilledGull extends Larus {
 
   // research/birds/laridae-2.md (Audubon, BirdWeb, Bent 1921, Williams 1933).
   static override behaviors: BehaviorTable<ShortBilledGull> = {
+    soar: {
+      label: 'Soar',
+      cue: 'Glides on long, pointed wings, much like the larger gulls.',
+    },
     forage: {
       label: 'Pick along the tideline',
       cue: 'Walks and wades along the tideline, picking up small crustaceans, insects and shellfish. In wet fields it walks and picks up worms.',
@@ -1233,9 +1237,8 @@ export class ShortBilledGull extends Larus {
     const x = this.preySpot({ x: water.from + rand(6, 16), y: 0 }).x;
     yield* this.flyTo({ x, y: 2.5 }, { land: false });
     yield* this.hoverFor(1.5, { aim: -0.9 });
-    yield* this.flyTo({ x: x + 3, y: 0.3 }, { land: false, speed: 0.6 });
-    this.world.burst('splash', this.pos.x, 0, 3);
-    this.take(0.5, { x: this.pos.x, y: 0 });
+    yield* this.dipTo(x + 4, 0.6);
+    this.take(0.5);
     // Up off the water before heading back to the beach.
     yield* this.flyTo({ x: this.pos.x + 2, y: 4 }, { land: false });
     yield* this.flyTo(this.groundSpot(water.from - 8, 6));
@@ -1274,7 +1277,8 @@ export class CaliforniaGull extends Larus {
     note: 'Medium-large, with a darker gray back than a Glaucous-winged Gull, black wingtips with white spots, a dark eye and greenish legs; the bill has both a red and a black spot. Mostly late summer through winter on Gardiner Beach and the Discovery Bay bluffs, with some moving through in spring. Young birds are mottled brown for their first year.',
   };
 
-  static override flight: Partial<FlightProfile> = { flapRate: 3 };
+  // Set wings are drawn a little raised, so their length shows from the side as it hangs in the wind.
+  static override flight: Partial<FlightProfile> = { flapRate: 3, setWing: 0.45 };
 
   static override ecology: Partial<Ecology> = {
     call: 'kyow, kyow, kuh-kuh-kuh',
@@ -1345,11 +1349,10 @@ export class CaliforniaGull extends Larus {
     beakBands: [{ color: '#c8301f', from: 0.6, to: 0.74 }, { color: '#1c1c1e', from: 0.74, to: 0.86 }],
     legs: '#a7b58a',
     eye: '#1a1410',
-    eyeRing: '#d9402b',
   };
   static override variants: Variants = {
     // First year: mottled brown with a dark-tipped pink bill.
-    juvenile: { body: '#9a8c7c', belly: '#a89c8c', head: '#a8a090', wing: '#7e7062', wingTip: '#3a322c', wingTipSpots: undefined, headStreaks: undefined, tail: '#4e463e', spots: '#5e5246', eyeRing: undefined, beak: '#c49a98', beakBands: [{ color: '#2a2624', from: 0.65, to: 1 }], legs: '#c8a0a0' },
+    juvenile: { body: '#9a8c7c', belly: '#a89c8c', head: '#a8a090', wing: '#7e7062', wingTip: '#3a322c', wingTipSpots: undefined, headStreaks: undefined, tail: '#4e463e', spots: '#5e5246', beak: '#c49a98', beakBands: [{ color: '#2a2624', from: 0.65, to: 1 }], legs: '#c8a0a0' },
   };
 }
 
@@ -1388,9 +1391,8 @@ export abstract class Chroicocephalus extends Laridae {
     const step = (hi - lo) / 3;
     for (let i = 0; i < 3; i++) {
       const x = lo + step * (i + 0.5);
-      yield* this.flyTo({ x, y: 0.3 }, { land: false, speed: 0.8 });
-      this.world.burst('splash', this.pos.x, 0, 2);
-      this.take(0.4, { x, y: 0 });
+      yield* this.dipTo(x);
+      this.take(0.4);
       yield* this.flyTo({ x: x + Math.min(2, step / 2), y: 3 }, { land: false });
       // It flutters there a moment before the next dip, which it starts from that, not from a fast swing past.
       yield* this.hoverFor(rand(0.2, 0.5));
@@ -1446,6 +1448,10 @@ export abstract class Hydroprogne extends Laridae {
   static override look: Partial<Look> = { build: 0.55, headSize: 0.85, legLength: 0.12, tailLength: 0.22, tailShape: 'forked', wingSpan: 2.6, beakShape: 'dagger', beakLength: 1.3, crest: 'shaggy' };
 
   static override behaviors: BehaviorTable<Hydroprogne> = {
+    soar: {
+      label: 'Soar',
+      cue: 'Soars like a gull on broad wings, and between glides flies on with strong, slow wingbeats.',
+    },
     forage: {
       eats: 'baitfish',
       label: 'Hover and plunge',
