@@ -1568,9 +1568,10 @@ export abstract class Sterna extends Laridae {
   *plungeDive(): Script {
     const water = this.world.habitat.water;
     if (!water) return;
-    // The first plunge is at the fish it marked; the tries after it go on along the water, back toward shore when there is no room ahead.
-    const x = clamp(this.preySpot({ x: water.from + rand(16, 30), y: 0 }).x - 1, water.from + 19, 92);
-    const step = x + (this.attempts - 1) * 6 > 92 ? -6 : 6;
+    // The first plunge is at the fish it marked; the tries after it go on along the water, toward the side with more room, no farther in than it can get under.
+    const [lo, hi] = [water.from + 19, 92];
+    const x = clamp(this.preySpot({ x: water.from + rand(16, 30), y: 0 }).x - 1, lo, hi);
+    const step = x < (lo + hi) / 2 ? Math.min(6, (hi - x) / (this.attempts - 1)) : -Math.min(6, (x - lo) / (this.attempts - 1));
     // Heights in the scene are relative: it dives from 2.9 m on average (Dunn 1972), lower than a Caspian Tern does.
     const y = 13;
     yield* this.billDown(this.flyTo({ x: x - step, y: y + 1 }, { land: false, speed: 0.8 }), -0.8);
@@ -2123,11 +2124,12 @@ export class HeermannsGull extends Larus {
     }
     // Down on the water in front of it, just out of the bill's way, facing it.
     const f = pelican.pose.facing as 1 | -1;
-    const tip = pelican.billTip().x;
-    yield* this.flyTo({ x: tip + f * this.size, y: 3 }, { land: false });
+    const spot = Math.min(96.5, pelican.billTip().x + f * this.size * 0.55);
+    // From beyond, so it comes down toward the pelican.
+    yield* this.flyTo({ x: Math.min(99, spot + f * this.size * 0.5), y: 3 }, { land: false });
     this.floats = true;
-    yield* this.flyTo({ x: Math.min(98, tip + f * this.size * 0.55), y: 0 }, { ease: true });
     this.pose.facing = f === 1 ? -1 : 1;
+    yield* this.flyTo({ x: spot, y: 0 }, { ease: true });
     // It waits there, whining, while the pouch drains, until the pelican lifts its bill to swallow.
     this.say(this.ecology.call, 2);
     let t = 0;

@@ -579,7 +579,10 @@ export abstract class Laridae extends Charadriiformes {
   *footPaddle(): Script {
     const water = this.world.habitat.water;
     const { hz, seconds, bouts, wet } = this.paddle;
-    const x = wet && water ? rand(water.from + 0.8, this.standMax) : this.mealRange(true) ? this.foodSpot(4).x : water ? water.from - 2 : this.pos.x;
+    // In the shallows, clear of the birds at the water's edge if there is room.
+    const spots = water ? Array.from({ length: 12 }, () => rand(water.from + 0.8, this.standMax)) : [];
+    const clear = [0.5, 0.4, 0.3].flatMap((gap) => spots.filter((q) => this.clearOf({ x: q, y: this.world.floorY(q) }, gap)));
+    const x = wet && water ? clear[0] ?? spots[0] : this.mealRange(true) ? this.foodSpot(4).x : water ? water.from - 2 : this.pos.x;
     yield* this.travelTo({ x, y: this.restY(x) });
     for (let bout = 0; bout < bouts; bout++) {
       // Facing the food (or the animal it saw), so what comes up is where it will strike.

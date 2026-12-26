@@ -274,8 +274,12 @@ function drawWing(ctx: Ctx, color: string, a: number, b: number, span: number, f
   ctx.rotate(Math.atan2(dy, dx));
   ctx.fillStyle = tip;
   ctx.fillRect(0, -span, span, 2 * span);
-  if (spots) for (const at of [0.16, 0.27]) shape(ctx, spots, () => ctx.arc(Math.hypot(dx, dy) * at, 0, b * 0.13, 0, TAU), false);
   ctx.restore();
+  // Halfway between the pointed wing's two edges, near the tip.
+  if (spots && pointed && !bend) for (const t of [0.9, 0.77]) {
+    const on = (p0: number, c: number, p1: number) => (1 - t) ** 2 * p0 + 2 * t * (1 - t) * c + t * t * p1;
+    shape(ctx, spots, () => ctx.arc((on(a * 0.5, a * 0.35, tipX) + on(-a * 0.45, -a * 0.15, tipX)) / 2, (on(0, lift * 0.9, lift) + on(0, lift * 0.62, lift)) / 2 + b * 0.25, b * 0.1, 0, TAU), false);
+  }
   shape(ctx, 'transparent', outline);
 }
 

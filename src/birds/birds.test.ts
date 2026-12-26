@@ -443,7 +443,7 @@ describe('flocks', () => {
           for (let i = 0; i < 30 * 90; i++) {
             f.update(1 / 30);
             for (const b of f.birds) {
-              if (b.airborne || b.pos.y > 0) continue;
+              if (b.airborne || b.afloat || b.pos.y > 0) continue;
               // A little over the legs' reach for a gull paddling its feet in the shallows.
               holds(-b.world.floorY(b.pos.x) < (b.look.legLength * 0.6 + 0.2) * b.size, () => `${b.current ?? 'idle'} at x=${b.pos.x.toFixed(1)}: too deep`);
             }

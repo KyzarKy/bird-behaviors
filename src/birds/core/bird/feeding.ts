@@ -531,9 +531,9 @@ export abstract class FeedingBird extends PerchingBird {
           this.pose.pitch = pitch * (1 - t);
         });
       }
-      // It hangs there a moment, turning to the side it comes down facing: from the end of the climb it would swing round and drop tail first.
+      // It hangs there a moment, facing the way it comes down: from the end of the climb it would swing round and drop tail first.
       else {
-        this.pose.facing = 1;
+        this.pose.facing = -1;
         yield* this.hoverFor(0.3);
       }
       this.hold(null);
