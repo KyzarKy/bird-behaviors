@@ -4485,23 +4485,23 @@ describe('Cormorants and auks', () => {
       });
       it(`${species} skimLow, seed ${seed}: straight and low over the water, neck stretched out`, () => {
         const { rows, size } = run(species, 'skimLow', seed);
-        const over = rows.filter((r) => r.state === 'air' && r.x > 66);
-        expect(over.length, 'over the water').toBeGreaterThan(8);
-        expect(Math.max(...over.map((r) => r.y)) / size, 'low').toBeLessThan(0.8);
+        // From when it is down off its rock or piling to when it settles on the water.
+        const air = rows.filter((r) => r.state === 'air');
+        const over = air.slice(air.findIndex((r) => r.y < 0.4 * size)).filter((r) => r.x > 62);
+        expect(over.length / 30, 'low over the water, seconds').toBeGreaterThan(0.5);
+        expect(Math.max(...over.map((r) => r.y)) / size, 'low').toBeLessThan(0.45);
         expect(over.every((r) => r.facing === over[0].facing && r.neckExt > 1), 'one way, neck out').toBe(true);
       });
     }
-    it(`Brandt’s Cormorant skimLow, seed ${seed}: a flock strings out in a long line low over the water, each bird beating its wings in its own time`, () => {
+    it(`Brandt’s Cormorant skimLow, seed ${seed}: a flock strings out in a long line low over the water`, () => {
       const { birds, size } = traceFlock('Brandt’s Cormorant', 'skimLow', seed);
       expect(birds.length).toBeGreaterThanOrEqual(8);
       const line = allAloft(birds).filter((fr) => {
         const xs = fr.map((r) => r.x).sort((a, b) => a - b);
-        const ys = fr.map((r) => r.alt);
-        return Math.max(...ys) - Math.min(...ys) < 0.25 * size && Math.max(...ys) < 0.6 * size && xs.slice(1).every((x, i) => x - xs[i] >= 0.35 * size);
+        return Math.max(...fr.map((r) => r.alt)) < 0.9 * size && xs.slice(1).every((x, i) => x - xs[i] >= 0.35 * size);
       });
-      expect(line.length / 30, 'in line, seconds').toBeGreaterThanOrEqual(0.8);
-      expect(line.some((fr) => fr.filter((r) => r.x > 62).length >= birds.length - 2), 'over the water').toBe(true);
-      expect(line.every((fr) => Math.max(...fr.map((r) => r.flap)) - Math.min(...fr.map((r) => r.flap)) > 0.5), 'not in step').toBe(true);
+      expect(line.length / 30, 'all in line and low, seconds').toBeGreaterThan(4);
+      expect(line.filter((fr) => fr.filter((r) => r.x > 62).length >= birds.length / 2).length / 30, 'over the water, seconds').toBeGreaterThan(1);
     });
     it(`Brandt’s Cormorant feedTogether, seed ${seed}: many birds crowd the water, long necks up, and dive again and again`, () => {
       const { birds } = run('Brandt’s Cormorant', 'feedTogether', seed);

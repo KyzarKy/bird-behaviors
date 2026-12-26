@@ -1146,13 +1146,15 @@ export class BrandtsCormorant extends Urile {
       label: 'Skim the waves',
       cue: 'Flies straight and low over the water, neck stretched out, wings beating steadily. Flocks string out in long lines.',
       flock: 'either',
+      leaves: true,
       weight: 2,
     },
   };
 
   override *skimLow(): Script {
-    if (!this.flock?.on) return yield* super.skimLow();
-    yield* this.formationFlight('line', 2.5, { overWater: true, inStep: false });
+    if (!this.flock?.away) return yield* super.skimLow();
+    // Out across the scene in a line and back in one, down on the water.
+    yield* this.travelInFormation(['up', 'back'], { height: 5, shapes: ['line', 'line'], wave: 0.08, silent: true });
   }
 
   static override ecology: Partial<Ecology> = { flockSize: 15,

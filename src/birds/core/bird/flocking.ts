@@ -738,12 +738,11 @@ export abstract class FlockingBird extends HuntingBird {
    * A line flies single file in step, the way pelicans travel: each bird's place is its order along the way it goes, so
    * none cross; as far apart as one frame holds the whole line; all at `height`, however low, flapping and gliding
    * together on the world's clock (see `unison`). With `overWater` the line heads out over the water and, going out, the
-   * birds come down on it in a row. Without `inStep` each beats its wings in its own time (cormorants).
+   * birds come down on it in a row.
    */
-  protected *formationFlight(shape: 'V' | 'line', height: number, { overWater = false, inStep = true } = {}): Script {
+  protected *formationFlight(shape: 'V' | 'line', height: number, { overWater = false } = {}): Script {
     const f = this.flock;
     if (!f) return yield* this.fly();
-    this.offBeat = inStep ? 0 : Math.random();
     if (shape === 'line') return yield* this.lineInUnison(f, height, overWater);
     const { rank, side } = f.station(this.me);
     const step = Math.min(this.size * 1.1, 90 / f.birds.length);
@@ -838,7 +837,7 @@ export abstract class FlockingBird extends HuntingBird {
   }
 
   /**
-   * A flock behavior with `leaves`, for geese: `trips` across the sky in formation, then a landing. Every bird must
+   * A flock behavior with `leaves`, for geese and cormorants: `trips` across the sky in formation, then a landing. Every bird must
    * start it in the same step: each trip is flown by the world's clock, so all are in the same shape at the same moment.
    * - `up` (first): off the ground or the water and climbing the long way across, forming a V as they go, out of sight at the edge.
    *   A flock already in the air goes on the way it is flying.
@@ -846,11 +845,11 @@ export abstract class FlockingBird extends HuntingBird {
    * - `pass`: back in from that edge and across at `height`, from the second of the `shapes` (a wavering line) into the first (a V), and out at the far side.
    *   Last for a behavior whose flock is then `gone` (BehaviorSpec.leaves).
    * - `back` (last): in from the edge farther from where they land, a wavering line, each bird dropping out of it over its place.
-   * They call back and forth all the way. `speed` is a share of cruising speed. `shapes` are the ones they fly in going and
+   * They call back and forth all the way, unless `silent`. `speed` is a share of cruising speed. `shapes` are the ones they fly in going and
    * coming back. With `signal` they lift off one behind another, each giving it (see signalLeaving) until its turn, then
    * running with beating wings to where the one before it took off.
    */
-  protected *travelInFormation(trips: ('up' | 'off' | 'pass' | 'back')[], { height, shapes = ['V', 'line'], signal }: Formation, speed = 0.4): Script {
+  protected *travelInFormation(trips: ('up' | 'off' | 'pass' | 'back')[], { height, shapes = ['V', 'line'], signal, wave: sway = 0.22, silent }: Formation, speed = 0.4): Script {
     const f = this.flock;
     if (!f?.away) return yield* this.fly();
     const n = f.birds.length;
@@ -903,7 +902,7 @@ export abstract class FlockingBird extends HuntingBird {
       const at = (now: number) => {
         const t = now - begins;
         const rank = Math.ceil(k / 2);
-        const wave = size * 0.22 * Math.sin(1.9 * t - k * 0.6);
+        const wave = size * sway * Math.sin(1.9 * t - k * 0.6);
         const places = {
           V: { back: rank * step.v, up: (k % 2 ? 1 : -1) * rank * step.v * 0.3 },
           line: { back: k * step.line, up: (k - (n - 1) / 2) * slant + wave },
@@ -946,7 +945,7 @@ export abstract class FlockingBird extends HuntingBird {
         const x = first ? this.pos.x + dir * clamp((q.x + gap.x * w - this.pos.x) * dir, 0.3 * v * dt, 2.2 * v * dt) : q.x;
         const y = Math.max(this.restY(x) + 0.4, q.y + gap.y * w);
         this.follow({ x, y }, dt, { turn: 3 });
-        if (now >= next) {
+        if (!silent && now >= next) {
           this.say(this.ecology.call, 1);
           open = now + 0.8;
           next += 3 + rand(-0.15, 0.15);

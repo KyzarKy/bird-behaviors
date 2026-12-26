@@ -219,7 +219,7 @@ export abstract class FlyingBird extends BirdBody {
 
   /** The time its flap-and-glide rhythm runs on: its own time aloft, or the world's in a flock flying in unison. */
   protected get flightClock(): number {
-    const t = this.unison ? this.world.time + this.offBeat : this.airTime;
+    const t = this.unison ? this.world.time : this.airTime;
     // Uneven beats: the clock runs fast and slow by turns (never backward while flapJitter is under 0.8).
     return t + (this.flight.flapJitter ?? 0) * (0.11 * Math.sin(t * 5.3) + 0.07 * Math.sin(t * 8.9 + 1));
   }

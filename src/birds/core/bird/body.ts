@@ -71,8 +71,6 @@ export abstract class BirdBody {
    * alarms and lift-offs are still to come.
    */
   protected unison = false;
-  /** Seconds its own wingbeat is off the flock's in unison: 0 in step (pelicans). */
-  protected offBeat = 0;
   protected script: Script | null = null;
   protected speechTimer = 0;
 
