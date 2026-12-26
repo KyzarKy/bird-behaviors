@@ -67,7 +67,7 @@ Rule of thumb for every batch: **text first** (most verdicts are wording), then 
 | **Glide on lowered wings** | Collared-Dove, Mourning Dove | `Columbidae`'s display flight |
 | **Tread with the feet** | Bonaparte's Gull as well as the Short-billed; one-foot tremble: Semipalmated Plover, Killdeer | the gulls' on `Larus` moves up to `Laridae`; the plovers' on `Charadrius` |
 | **Whirr, then glide** | Ruffed Grouse, pheasant | the quail's flush |
-| **Dust bath** | Chicken, pheasant, quail; Bewick's Wren | `Bird.bathe`, which the House Sparrow uses, in place of the landfowl's own |
+| **Dust bath** | Chicken, pheasant; Bewick's Wren | `Bird.bathe`, already shared by the House Sparrow and the landfowl; the bill rake, head rub and lying on the side as options |
 | **Male's red** | flicker, Downy, Hairy, Pileated | first `cheek`, `throat`, `cap`; else one or two `Look` fields for any bird |
 
 **On one bird only, so it stays there:** Bufflehead display, goldeneye kick-throw, waxwing side-hop, Anna's dive, raven roll, Ruffed Grouse drum, Sooty hoot, creeper spiral, screech-owl stub, phalarope spin, shovelers circling.
