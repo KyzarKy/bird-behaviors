@@ -1533,7 +1533,7 @@ export class CaspianTern extends Hydroprogne {
 // ================================================================== Alcidae
 
 export abstract class Alcidae extends Charadriiformes {
-  static override diving: Partial<DiveProfile> = { depth: 8, stroke: 'wings', surfacesClear: true };
+  static override diving: Partial<DiveProfile> = { depth: 8, stroke: 'wings', surfacesClear: true, surfaceReach: 8 };
   static override taxon: Taxon = {
     rank: 'family',
     name: 'Alcidae',
@@ -1575,7 +1575,6 @@ export abstract class Alcidae extends Charadriiformes {
 
   protected diveTime = 2.5;
   protected diveReach = 8;
-  protected diveLeap = 0;
   protected dives = 3;
 
   override forage(): Script {
@@ -1672,7 +1671,7 @@ export abstract class Alcidae extends Charadriiformes {
       const dir = (m ? (m[0] + m[1]) / 2 > this.pos.x : this.pos.x <= 78) ? 1 : -1;
       if (this.peerSwim) yield* this.swimPeering(dir);
       else yield* this.wait(rand(0.3, 0.8));
-      yield* this.diveUnder(this.diveTime, dir * this.diveReach, this.diveLeap);
+      yield* this.diveUnder(this.diveTime, dir * this.diveReach);
       if (this.pose.carry) yield* this.wait(0.9);
     }
     yield* this.relax();
@@ -1904,9 +1903,9 @@ export abstract class Brachyramphus extends Alcidae {
   // Commutes to the forest, so unlike the other auks it climbs well above the water.
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 20, power: 0.4, flapRate: 10, ceiling: 30 };
 
-  protected override diveTime = 1.8;
+  // A mean of 44 s in the field (TH89), shortened like every dive.
+  protected override diveTime = 3.5;
   protected override diveReach = 6;
-  protected override diveLeap = 0.3;
 
   static override behaviors: BehaviorTable<Brachyramphus> = {
     dawnFlight: {
@@ -1979,7 +1978,6 @@ export abstract class Uria extends Alcidae {
 
   protected override diveTime = 3.5;
   protected override diveReach = 12;
-  protected override diveLeap = 0.6;
   protected override dives = 2;
   // "Patters along the surface to rise" (BENT, ADW).
   protected override runUp = 11;

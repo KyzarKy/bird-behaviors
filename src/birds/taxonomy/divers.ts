@@ -3,7 +3,7 @@
  * unrelated orders that all hunt by going under, so the dive itself is
  * Bird.diveUnder() and each family adds what happens around it.
  */
-import { Bird, clamp, rand } from '../core/Bird';
+import { Bird, MIN_GAP, clamp, rand } from '../core/Bird';
 import type { BehaviorTable, DiveProfile, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
 
 /**
@@ -928,7 +928,7 @@ export abstract class Phalacrocoracidae extends Suliformes {
       const { x } = this.foodSpot(4);
       if (this.flock?.on) yield* this.moveOnGround(this.clearWater(x), 0.8, true);
       else yield* this.moveOnGround(x, 0.8);
-      yield* this.diveUnder(this.diveTime, this.diveDx(this.diveSpan), 0.5);
+      yield* this.diveUnder(this.diveTime, this.diveDx(this.diveSpan));
       if (this.pose.carry) {
         this.hold(this.pose.carry);
         yield* this.poseTo({ neck: 1.3, head: 0.6 }, 0.2);
@@ -947,7 +947,17 @@ export abstract class Phalacrocoracidae extends Suliformes {
   /** Side by side on the pilings or rocks, a few to each, then wings out: three birds in four, the rest only stand there. */
   *dryTogether(): Script {
     const idle = this.placeIn() % 4 === 2;
-    if (!(yield* this.perchInRows(['post', 'rock', 'log', 'branch'], 4, 0.7))) return yield* this.dryWings();
+    if (!(yield* this.perchInRows(['post', 'rock', 'log', 'branch'], 4, 0.7))) {
+      // No seat left: up on the rocks beside the others, where there is room.
+      const { rockTop } = this.world;
+      const spots = Array.from({ length: 200 }, (_, i) => i * 0.5).map((x) => ({ x, y: rockTop.call(this.world, x) })).filter((q) => q.y > 1 && this.clearOf(q, MIN_GAP));
+      const spot = spots.sort((a, b) => Math.abs(a.x - this.pos.x) - Math.abs(b.x - this.pos.x))[0];
+      if (!spot) return yield* this.dryWings();
+      this.claim = spot;
+      yield* this.wait(this.stagger * 1.5);
+      // It may be a step outside the flock's room, which would set it down on the sand.
+      yield* this.flyTo(spot, { exit: true });
+    }
     if (idle) return yield* this.lookAround(this.dryTime);
     yield* this.spreadWings();
   }
