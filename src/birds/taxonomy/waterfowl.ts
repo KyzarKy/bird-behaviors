@@ -4,7 +4,7 @@
  * grazing), and the shared feeding routines live on Anatidae and read per-class
  * numbers, so a teal and a swan upend by the same code and look nothing alike.
  */
-import { Bird, clamp, LANE, rand } from '../core/Bird';
+import { Bird, clamp, ease, LANE, MIN_GAP, rand } from '../core/Bird';
 import type { Prey } from '../core/World';
 import { LEDGE, reefTop } from '../core/food';
 import type { BehaviorTable, DiveProfile, Ecology, FlightProfile, Formation, Look, Script, Taxon, Variants, Vec } from '../core/traits';
@@ -15,7 +15,7 @@ type Feeding = 'dabble' | 'dive' | 'graze';
 export const TIGHT = { x: 9, y: 4.5 };
 
 /** How a flock of dabbling ducks takes off. Mallards, pintails and wigeon fly in loose groups, teal and shovelers in small tight bunches. */
-export const SPRING_CUE = (flock: 'loose group' | 'tight bunch') =>
+export const SPRING_CUE = (flock: string) =>
   `The flock springs almost straight up off the water with no run, wings smacking the surface, and climbs away in a ${flock}.`;
 
 // ============================================================= Anseriformes
@@ -298,15 +298,17 @@ export abstract class Anatidae extends Anseriformes {
   /**
    * Courting on the water: the drakes swim in from both sides round a hen in the middle of the flock and face her, and
    * each gives `display` `rounds` times, one starting every `step` seconds. The other hens keep to the outside.
+   * Returns the hen in the middle and this drake's number (-1: a hen).
    */
-  protected *crowdRound(display: () => Script, rounds = 3, step = 0.9): Script {
+  protected *crowdRound(display: () => Script, rounds = 3, step = 0.9): Script<{ hen?: Bird; drake: number }> {
     const wet = this.world.swimRange();
-    if (!wet) return;
+    if (!wet) return { drake: -1 };
     // Every bird works out the same places, before any of them moves.
     const birds = [...this.group].sort((p, q) => p.pos.x - q.pos.x);
     const drakes = birds.filter((b) => b.variant === 'adult');
     const hens = birds.filter((b) => b.variant !== 'adult');
     const hen = hens[Math.floor(hens.length / 2)];
+    const who = { hen, drake: drakes.indexOf(this) };
     const size = Math.max(...birds.map((b) => b.size));
     const start = this.world.time;
     const mid = (wet[0] + wet[1]) / 2;
@@ -344,7 +346,8 @@ export abstract class Anatidae extends Anseriformes {
         yield* this.lookAround(rand(1.5, 3));
         if (this === hen) this.pose.facing = this.pose.facing === 1 ? -1 : 1;
       }
-      return yield* this.relax();
+      yield* this.relax();
+      return who;
     }
     this.pose.facing = -side as 1 | -1;
     for (let i = 0; i < rounds; i++) {
@@ -352,6 +355,7 @@ export abstract class Anatidae extends Anseriformes {
       yield* display();
     }
     yield* until(end);
+    return who;
   }
 
   /** Runs just before each dive. Face-down looking by default; with `lookSwim`, it swims that far while it looks. */
@@ -413,6 +417,13 @@ export abstract class Anas extends Anatidae {
   override *forage(): Script {
     yield* this.tipUp(3, true);
   }
+
+  /** In a flock it waits until there is a place free to tip up in. */
+  protected override outOfBox(key: string): boolean {
+    const bed = this.world.site('eelgrass');
+    return super.outOfBox(key) || (key === 'forage' && !!this.flock?.on && !!bed && !this.freePlace(this.tipPlaces(bed.x)));
+  }
+
 
   /**
    * The hens in a row, swimming to and fro with the neck stretched low by turns, and the drakes on a ring round them: past
@@ -517,7 +528,7 @@ export abstract class Anas extends Anatidae {
   }
 
   /** Bill dipped, a sudden rear-up that flicks water off it the way the bird faces, then a grunt as it settles. */
-  private *gruntWhistle(): Script {
+  protected *gruntWhistle(): Script {
     const rest = this.restingPose();
     yield* this.poseTo({ pitch: -0.15, neck: rest.neck - 0.9, head: -1.2 }, 0.2);
     yield* this.poseTo({ pitch: 0.95, neck: 1.5, head: -0.5 }, 0.2);
@@ -622,7 +633,66 @@ export class NorthernPintail extends Anas {
     female: { head: '#8a6e52', neck: undefined, throat: undefined, breast: undefined, body: '#8e7356', belly: '#cdb99a', wing: '#7a6650', wingBar: '#6e5a42', tail: '#7a6248', spots: '#4e3a28', beak: '#3a3e44', tailLength: 0.25 },
   };
 
+  static override behaviors: BehaviorTable<NorthernPintail> = {
+    forage: {
+      label: 'Dabble and tip up',
+      cue: 'Tail up, head and long neck straight down, it feels for seeds and weed in the mud on the bottom, feet paddling to hold its place. The long neck reaches down to food a short-necked teal can’t.',
+    },
+    courtGroup: {
+      label: 'Court in a group',
+      needs: 'water',
+      cue: 'From winter into spring, several drakes crowd round one hen, whistling and displaying. When she flies, they go after her.',
+      flock: true,
+    },
+  };
+
   protected override reach = 1.6;
+
+  /**
+   * All round one hen. When she flies, the drakes go after her: each along the way she went a moment before, a little farther
+   * behind than the last, and down behind her in two lanes (see depth).
+   */
+  override *courtGroup(): Script {
+    const { hen, drake } = yield* this.crowdRound(() => this.gruntWhistle(), 2);
+    if (!hen || (this !== hen && drake < 0)) return;
+    const home = hen.pos.x;
+    // They come down on the side with fewer of the other hens, who have not moved.
+    const others = this.group.filter((b) => b !== hen && b.variant !== 'adult');
+    const way = others.filter((b) => b.pos.x > home).length * 2 > others.length ? -1 : 1;
+    if (this === hen) {
+      this.flock?.moveTo(78, 8); // Room in the air over the water too.
+      for (const [x, y] of [[15, 7.5], [0, 8.5], [-15, 7], [0, 8], [15, 7.5]]) yield* this.flyTo({ x: 78 + way * x, y }, { land: false, speed: 0.6 });
+      // Low before she gets there, so she doesn't fly past.
+      yield* this.flyTo({ x: home + way * 8, y: 4.5 }, { land: false, speed: 0.6 });
+      yield* this.flyTo({ x: home, y: 0 }, { ease: true, speed: 0.6 });
+      return yield* this.relax();
+    }
+    const size = Math.max(...this.group.map((b) => b.size));
+    const trail: Vec[] = [];
+    const lag = 0.15 + 0.1 * drake;
+    const keep = () => void (hen.airborne && trail.push({ x: hen.pos.x, y: hen.pos.y }));
+    while (!hen.airborne && hen.current === this.current) yield;
+    yield* this.alongside(this.wait(lag), keep);
+    this.depthTo = -LANE * size * (drake % 2 ? 2 : 0);
+    yield* this.alongside(this.takeOff({ x: hen.pos.x, y: 8 }), keep);
+    // Neighbors in the line fly at two heights, those bound for the far lane (drawn higher already) above the others.
+    const over = drake % 2 ? 0.3 * size : 0;
+    let gap: Vec | null = null;
+    for (let t = 0; hen.airborne; ) {
+      const dt: number = yield;
+      t += dt;
+      keep();
+      this.airTime += dt;
+      const p = trail[Math.max(0, trail.length - 1 - Math.round(lag / dt))];
+      gap ??= { x: this.pos.x - p.x, y: this.pos.y - p.y - over };
+      const left = 1 - ease(Math.min(1, t));
+      this.follow({ x: p.x + gap.x * left, y: p.y + over + gap.y * left }, dt, { turn: 9 });
+    }
+    const x = home + way * size * (0.6 + 0.42 * Math.floor(drake / 2));
+    yield* this.flyTo({ x, y: 0 }, { ease: true, speed: 0.6 });
+    this.pose.facing = -way as 1 | -1;
+    yield* this.relax();
+  }
 }
 
 export class GreenWingedTeal extends Anas {
@@ -670,8 +740,95 @@ export class GreenWingedTeal extends Anas {
   protected override airSpread = TIGHT;
 
   static override behaviors: BehaviorTable<GreenWingedTeal> = {
-    flyTogether: { label: 'Spring up together', cue: SPRING_CUE('tight bunch') },
+    forage: {
+      eats: ['shoreMud', 'eelgrass'],
+      label: 'Sift the mud',
+      cue: 'Wades or swims at the muddy edge in an inch or two of water, bill down, sifting the mud for seeds and tiny animals. It can tip up for weed too, but its short neck reaches only a few inches down.',
+    },
+    courtGroup: {
+      label: 'Court in a group',
+      needs: 'water',
+      cue: 'From midwinter, drakes gather round the hens and run through one display after another. In one, a drake rears up, bends his head down and shakes his bill in the water with a sharp whistle.',
+      flock: true,
+    },
+    flyTogether: { label: 'Spring up together', cue: SPRING_CUE('tight bunch, twisting and turning as one') },
   };
+
+  protected override digs = true;
+
+  /** The mud is where it feeds: with none of it in its flock's room, or no place free there, it waits. */
+  protected override outOfBox(key: string): boolean {
+    return key === 'forage' ? !this.canReach('shoreMud') || (!!this.flock?.on && !this.freeDigSpot() && !this.freePlace(this.mudPlaces)) : super.outOfBox(key);
+  }
+
+  /** On foot at the water's edge, if there is room, then afloat just out from it (in a flock one or the other). It tips up a little farther out now and then. */
+  override *forage(): Script {
+    this.feedOn('shoreMud');
+    const alone = !this.flock?.on;
+    const wades = !!this.freeDigSpot() && (alone || Math.random() < 0.5 || !this.freePlace(this.mudPlaces));
+    if (wades) yield* this.digInShallows(1);
+    const place = alone ? { x: this.world.habitat.water!.from + 5.5, y: 0 } : wades ? null : this.freePlace(this.mudPlaces);
+    if (place) yield* this.siftAfloat(place);
+    if (Math.random() < 0.3 && this.canReach('eelgrass')) {
+      yield* this.relax();
+      this.feedOn('eelgrass');
+      yield* this.tipUp(1, true);
+    } else if (place && !alone) yield* this.stepAside();
+    yield* this.relax();
+  }
+
+  /** Out past the mud, so that others can get at it: to the nearest open water in either lane (see depth), and there it stays. */
+  protected override *stepAside(): Script {
+    yield* this.relax(0.2);
+    const lo = this.world.habitat.water!.from + 9;
+    const hi = Math.min(94, this.box?.x[1] ?? 94);
+    const spots = Array.from({ length: 2 * Math.ceil(hi - lo) }, (_, i) => ({ x: lo + (i >> 1), y: i % 2 ? -2 * LANE * this.size : 0 }));
+    const to = [0.5, 0.4, MIN_GAP].flatMap((gap) => spots.find((q) => this.clearOf({ x: q.x, y: 0 }, gap, q.y)) ?? [])[0];
+    if (!to) return;
+    this.claim = { x: to.x, y: 0 };
+    yield* this.swimAcross(to.x, to.y, 1.8);
+  }
+
+  protected override *workBottom(): Script {
+    const x = this.pos.x;
+    const far = Math.max(0, Math.min(1.2, this.digSpot![1] - x));
+    yield* this.strainAlong((t) => ({ x: x + far * (t / 5) }), 5, { pitch: -0.3, neckExt: 1.2, head: -1, crouch: 0.2 }, { mud: true });
+    yield* this.relax(0.3);
+  }
+
+  /** Where a flock floats with the mud in reach of the bill, facing the shore, clear of those that wade: in two lanes over MIN_GAP apart. */
+  private get mudPlaces(): Vec[] {
+    const { from } = this.world.habitat.water!;
+    const far = -2 * LANE * Math.max(...this.group.map((b) => b.size));
+    return [{ x: from + 3.6, y: 0 }, { x: from + 5.7, y: 0 }, { x: from + 4.6, y: far }];
+  }
+
+  private *siftAfloat({ x, y }: Vec): Script {
+    if (!this.afloat) yield* this.flyOver({ x, y: 0 });
+    yield* this.swimAcross(x, y, 1.8);
+    this.pose.facing = -1;
+    // In a flock it keeps to its place.
+    const speed = this.flock?.on ? 0 : 0.4;
+    yield* this.strainAlong((t) => ({ x: x - speed * t }), 6, { pitch: -0.25, neckExt: 1.6, head: -1 }, { mud: true });
+  }
+
+  /** Reared up with the head bent down in front, shaking the bill in the water as he whistles. */
+  protected override *gruntWhistle(): Script {
+    const p = this.pose;
+    const up = { pitch: 0.55, neckExt: 1.7, head: -1.9 };
+    yield* this.poseTo({ pitch: 0.6, neck: 1.3, head: -0.6 }, 0.25);
+    const saved = { ...p };
+    Object.assign(p, up);
+    const neck = this.neckTo(() => -0.3);
+    Object.assign(p, saved);
+    yield* this.poseTo({ ...up, neck }, 0.2);
+    this.say('a sharp whistle', 0.7);
+    for (let i = 0; i < 8; i++) {
+      yield* this.poseTo({ headTurn: i % 2 ? 0 : 0.8 }, 0.06);
+      if (i % 2) this.world.burst('splash', this.billTip().x, -this.depth, 1, p.facing, { speed: 0.4, r: 0.14 });
+    }
+    yield* this.relax(0.4);
+  }
 }
 
 export abstract class Mareca extends Anatidae {
@@ -687,22 +844,38 @@ export abstract class Mareca extends Anatidae {
   static override behaviors: BehaviorTable<Mareca> = {
     forage: {
       label: 'Pluck at the surface',
-      cue: 'Mostly stays level, dipping the bill to pull weed off the surface or off the bottom of the shallows, with little tipping up. Compare the Mallard’s full upend.',
+      cue: 'Swims level in the shallows, picking weed off the surface or putting its head and neck under for it. Sometimes it tips up.',
     },
     graze: {
       eats: 'grass',
       label: 'Graze ashore',
       feeding: true,
-      cue: 'Comes up the beach and crops short grass like a small goose, walking steadily with the head low. Mallards and Pintails seldom do this.',
+      cue: 'Walks over short grass, cropping new shoots like a small goose. Its short bill is shaped for it, and flocks spend much of the winter this way, even on lawns.',
     },
     flyTogether: {
       label: 'Spring up together',
-      cue: SPRING_CUE('loose group'),
+      cue: SPRING_CUE('loose group, twisting and turning'),
     },
   };
 
   protected override springUp = 1;
   protected override grazeBites = 5;
+
+  /** This time it tips right up, tail in the air. */
+  private tailUp = false;
+
+  protected override get tipAngle(): number {
+    return this.tailUp ? 1.4 : super.tipAngle;
+  }
+
+  /** Nearly level, with only the head and neck under; now and then it tips up. */
+  override *forage(): Script {
+    for (let i = 0; i < 3; i++) {
+      this.tailUp = Math.random() < 0.15;
+      yield* this.tipUp(1, this.tailUp);
+    }
+    this.tailUp = false;
+  }
 
   graze(): Script {
     return this.grazeOnLand();

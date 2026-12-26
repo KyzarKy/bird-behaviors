@@ -595,11 +595,17 @@ Description now: "Swims in tight circles with the big bill laid flat on the wate
 
 ### Setting, flock, plumage
 - Shallow water with muddy edges [BW-NS]; also feeds along mudflat margins [EDW-N]. Seldom feeds on land [AU-NS], so nothing for the yard. Winter diet 65% invertebrates, 35% seeds [DU-N].
-- Drake: green head, white breast, chestnut sides, yellow eye; hen mottled brown, orange legs, large gray and orange bill [BW-NS, AU-NS]. The female's bill is not the drake's black.
+- Drake: green head, white breast, chestnut sides, yellow eye; hen mottled brown, orange legs, large gray and orange bill [BW-NS, AU-NS]. The bill is "very large, spatulate", the best mark [BW-NS]: drawn long, deep and broad at the tip. The female's bill is not the drake's black.
 - Wilson's Phalaropes follow swimming shovelers for what they stir up [EDW-CF].
 
 ### For the browser
 https://www.allaboutbirds.org/guide/Northern_Shoveler/lifehistory ; Macaulay 120999511 and https://vimeo.com/2799243 (pinwheel: speed, how it starts).
+
+## In the app since 2026-12-26 (the four dabblers above)
+The proposed wordings are used, with small differences: the teal's tipping up is "for weed", the pintail feels for "seeds and weed", and the shovelers' circle names the food (tiny animals and seeds).
+- Not in the app: the wigeon robbing a coot, and its display.
+- Pintail courtship: the drakes crowd round one hen and fly after her. The rear-up they do there is the Mallard's; no source has it for the pintail.
+- Our choices, not sourced: how the teal's bill moves (nibbling in place on the mud); the shoveler's speed (1.7 stage units a second alone, up to 4.5 circling), one swing of the bill to both sides in 1.6 s, 2.5 rounds of the circle on one ring two birds deep; the pintails' short round in the air.
 
 ## Refused or unreadable, 2026-12-25
 richmond-news.com, eastidahonews.com, core.ac.uk (403); openpolar.no (bot check); Springer (503); wildfowl.wwt.org.uk (expired certificate); SORA (landing page); BioOne and Scilit (no article text); Animal Diversity Web (nothing useful returned for these birds); birdzilla.com and nzbirdsonline.org.nz (404).

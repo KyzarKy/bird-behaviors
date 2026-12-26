@@ -4,7 +4,7 @@
  * defined in waterfowl.ts, shorebirds.ts and waterside.ts, and add the orders
  * and families that none of those files has: coots, jaegers and pelicans.
  */
-import { Bird, clamp, edgeOn, rand } from '../core/Bird';
+import { Bird, clamp, edgeOn, LANE, rand, TAU } from '../core/Bird';
 import { type FoodKind, SEED_ROWS } from '../core/food';
 import type { BehaviorTable, DiveProfile, Ecology, FlightProfile, Formation, Look, Script, Taxon, Variants } from '../core/traits';
 import { SHELVE } from '../core/World';
@@ -20,6 +20,12 @@ const edgeOf = (water?: { from: number }) => water?.from ?? 55;
 
 // ============================================================== Shovelers
 
+
+/** Stage units a second a shoveler swims as it strains the surface: slowly. No source gives a speed. */
+const SKIM = 1.7;
+/** Held level with the neck out and the bill flat, to skim the surface. */
+const SKIMMING = { pitch: 0, neckExt: 1.5, head: -0.2 };
+
 export abstract class Spatula extends Anatidae {
   static override taxon: Taxon = {
     rank: 'genus',
@@ -33,7 +39,7 @@ export abstract class Spatula extends Anatidae {
   static override behaviors: BehaviorTable<Spatula> = {
     flyTogether: {
       label: 'Spring up together',
-      cue: SPRING_CUE('tight bunch'),
+      cue: SPRING_CUE('tight bunch, weaving'),
     },
   };
 
@@ -64,6 +70,7 @@ export class NorthernShoveler extends Spatula {
     neckLength: 0.25,
     headSize: 0.62,
     beakLength: 1.7,
+    beakShape: 'spoon',
     head: '#1f5a3e',
     breast: '#f6f6f2',
     body: '#8a3a28',
@@ -84,7 +91,15 @@ export class NorthernShoveler extends Spatula {
     forage: {
       eats: 'plankton',
       label: 'Sieve the surface',
-      cue: 'Swims in tight circles with the big bill laid flat on the water, sweeping it from side to side to strain out plankton. A Mallard upends; a shoveler rarely does.',
+      cue: 'Swims slowly forward, neck stretched out and the big bill skimming the water, swinging it from side to side to strain out tiny animals and seeds. Now and then it turns in a tight circle, which may bring food up. It seldom tips up.',
+    },
+    circleTogether: {
+      eats: 'plankton',
+      label: 'Circle together',
+      cue: 'The flock swims round and round, head to tail in a tight whirl, bills in the water. The turning water seems to bring tiny animals and seeds up from below, and every bird strains them out as it goes.',
+      feeding: true,
+      flock: true,
+      needs: 'water',
     },
   };
 
@@ -92,26 +107,66 @@ export class NorthernShoveler extends Spatula {
     return this.sieve();
   }
 
+  /** On ahead over the food, a tight circle now and then, and on again, or back from near the end of it. */
   *sieve(): Script {
-    const water = this.world.habitat.water;
-    if (!water) return;
+    const wet = this.world.swimRange();
+    if (!wet) return;
     yield* this.toWater();
-    yield* this.moveOnGround(clamp(this.pos.x, water.from + 5, 93));
-    // Where it got to: beside a flockmate it stops short of the spot.
-    const cx = this.pos.x;
-    const [lo, hi] = this.world.swimRange()!;
-    const p = this.pose;
-    yield* this.poseTo({ neck: 0.1, neckExt: 1.1, head: -0.7, pitch: -0.05 }, 0.3);
-    for (let t = 0, a = 0; t < 7; ) {
-      const dt = yield;
-      t += dt;
-      a += dt * 3;
-      this.pos.x = clamp(cx + 2.5 * Math.sin(a), Math.min(lo, cx), Math.max(hi, cx));
-      p.facing = Math.cos(a) >= 0 ? 1 : -1;
-      p.stride = Math.sin(t * 10) * 0.5;
+    const [lo, hi] = this.mealRange() ?? wet;
+    // The bill is out ahead: it is what has to stay over the food.
+    const bill = Math.abs(this.billWith({ ...SKIMMING, neck: -0.3 }).x - this.pos.x);
+    let way: 1 | -1 = this.pos.x < (lo + hi) / 2 ? 1 : -1;
+    if (this.flock?.on) {
+      // A flock spreads over two lanes over MIN_GAP apart: to the one with more room, clear of the others.
+      const x = this.pos.x + way * 0.3 * this.size;
+      const room = (depth: number) => Math.min(...this.group.filter((b) => b !== this).map((b) => Math.hypot(b.pos.x - x, b.depth - depth)));
+      yield* this.swimAcross(x, [0, -2 * LANE * this.size].sort((a, b) => room(b) - room(a))[0]);
     }
-    p.stride = 0;
-    this.take(0.5, { x: cx, y: 0 });
+    for (let leg = 0; leg < 2; leg++) {
+      const [r, circles] = [0.4 * this.size, !leg && Math.random() < 0.5];
+      const room = (dir: number) => (dir > 0 ? hi - this.pos.x : this.pos.x - lo) - bill - (circles ? r : 0);
+      if (room(way) < 6 && room(-way) > room(way)) way = way > 0 ? -1 : 1;
+      const x = this.pos.x;
+      const far = Math.max(0.5, Math.min(rand(7, 10), room(way)));
+      yield* this.skim((t) => ({ x: x + way * SKIM * t }), far / SKIM);
+      // Round it the bill points both ways.
+      if (!circles || Math.min(room(1), room(-1)) < 0) continue;
+      const [x0, d] = [this.pos.x, this.depth];
+      const lap = (r * TAU) / (1.6 * SKIM);
+      // Round by the other lane (see above).
+      const out = d < 0 ? 1 : -1;
+      yield* this.skim((t) => ({ x: x0 + way * r * Math.sin((t * TAU) / lap), depth: d + out * LANE * this.size * (1 - Math.cos((t * TAU) / lap)) }), lap);
+    }
+    yield* this.relax(0.3);
+  }
+
+  /** The neck stretched out low and the bill flat in the surface, swinging from side to side. */
+  private skim(path: (t: number) => { x: number; depth?: number }, secs: number): Script {
+    return this.strainAlong(path, secs, SKIMMING, { sweep: 1 });
+  }
+
+  /** The whole flock on one ring, head to tail, two lanes deep (see depth), all with the bill in the water. */
+  *circleTogether(): Script {
+    const wet = this.world.swimRange();
+    if (!wet) return;
+    // Every bird works out the same places, before any of them moves.
+    const birds = [...this.group].sort((p, q) => p.pos.x - q.pos.x);
+    const n = birds.length;
+    const size = Math.max(...birds.map((b) => b.size));
+    const wide = (0.115 * n) * size;
+    const [lo, hi] = this.mealRange() ?? wet;
+    const mid = clamp((lo + hi) / 2, wet[0] + wide, wet[1] - wide);
+    const way = this.flock?.heading ?? 1;
+    const ring = (a: number) => ({ x: mid + wide * Math.cos(a), depth: -LANE * 1.3 * size * (1 + clamp(3 * Math.sin(a), -1, 1)) });
+    // The places from left to right go to the birds from left to right.
+    const a0 = birds.map((_, i) => ((i + 0.25) * TAU) / n).sort((a, b) => Math.cos(a) - Math.cos(b))[birds.indexOf(this)];
+    yield* this.toWater();
+    const at = ring(a0);
+    yield* this.swimAcross(at.x, at.depth, 1.5);
+    this.pose.facing = Math.sin(a0) * way < 0 ? 1 : -1;
+    yield* this.regroup(() => this.wait(0.1));
+    const lap = (TAU * wide) / (1.5 * this.ecology.groundSpeed);
+    yield* this.skim((t) => ring(a0 + (way * t * TAU) / lap), 2.5 * lap);
     yield* this.relax(0.3);
   }
 }

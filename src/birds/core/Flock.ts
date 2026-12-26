@@ -521,6 +521,8 @@ export class Flock {
       const sites = foodsIn(spec, id).map((kind) => ({ site: lead.world.site(kind), food: FOODS[kind] as FoodSpec | undefined }));
       if (spec.at) sites.push({ site: lead.world.place(spec.at), food: undefined });
       for (const { site, food } of sites) {
+        // Food just off the shallows it digs in comes with that stop.
+        if (site && shallows && site.x[0] >= shallows.x[0] && site.x[1] <= shallows.x[1] + STOP_SLACK) continue;
         const x = site && (site.x[0] + site.x[1]) / 2;
         // At ground or water level (anywhere for birds that never perch), and not out past where a bird that doesn't swim can wade.
         const level = site && (site.y <= 0.5 || !lead.ecology.perches.length) && site.x[0] <= lead.wadeMax();

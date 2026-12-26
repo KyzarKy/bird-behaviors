@@ -40,7 +40,6 @@ Male and female look different, but the app draws one plumage.
 
 #### Future flock behaviors
 Flock behaviors that were taken out because no source described them, and what could take their place. Each needs a cited source before it goes in.
-- [ ] **Northern Shoveler:** large groups swim in circles to stir up food (All About Birds). Sourced, ready to build.
 - [ ] **Sanderling:** closely packed flocks standing or squatting against the wind (All About Birds), as a roost. Sourced.
 - [ ] **American Coot:** steals food from ducks (All About Birds). Sourced, but not yet a flock behavior.
 - [ ] **Common Loon:** solitary while feeding but gathers in loose flocks at night (BirdWeb, Audubon). It is drawn alone for now; a night gathering needs a source for how it looks.

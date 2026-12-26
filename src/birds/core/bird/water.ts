@@ -5,6 +5,9 @@ import type { Bird } from '../Bird';
 import { TAU, RUN_EASE, MIN_GAP, LANE, drawnFlapRate, clamp, rand, edgeOn, type NumericPose } from './measures';
 import { FeedingBird } from './feeding';
 
+/** How high above the bottom a dabbler still gets hold of the eelgrass, which stands 1.8 tall (drawFood). */
+const WEED_REACH = 1.4;
+
 /** On the water and under it: swimming, tipping up, pattering off, and every kind of dive. */
 export abstract class SwimmingBird extends FeedingBird {
   // From the layers above.
@@ -35,11 +38,13 @@ export abstract class SwimmingBird extends FeedingBird {
     yield* this.reachDown({ pitch: -this.tipAngle }, 0.25);
   }
 
-  private upendCache: { depth: number; ahead: number } | null = null;
+  /** `upended` for each tipAngle. */
+  private upendCache: Record<number, { depth: number; ahead: number }> = {};
 
   /** How deep the bill goes fully upended, and how far ahead of the body, measured on the bird's own drawing in open water. */
   protected get upended(): { depth: number; ahead: number } {
-    if (this.upendCache) return this.upendCache;
+    const angle = this.tipAngle;
+    if (this.upendCache[angle]) return this.upendCache[angle];
     const saved = { pos: { ...this.pos }, pose: { ...this.pose } };
     const floorY = this.world.floorY;
     this.world.floorY = () => -Infinity;
@@ -47,29 +52,46 @@ export abstract class SwimmingBird extends FeedingBird {
     Object.assign(this.pose, this.restingPose(), { facing: 1, rotation: 0 });
     const down = this.upend();
     while (!down.next(0.02).done);
-    this.upendCache = { depth: -this.billTip().y, ahead: this.billTip().x - this.pos.x };
+    this.upendCache[angle] = { depth: -this.billTip().y, ahead: this.billTip().x - this.pos.x };
     this.world.floorY = floorY;
     this.pos = saved.pos;
     Object.assign(this.pose, saved.pose);
-    return this.upendCache;
+    return this.upendCache[angle];
   }
 
   /** A flock tips up to feed in two lanes (see depth), not all in one row. */
   protected twoLanes = false;
 
+  /** This bird's own place to feed on the water, x and its lane (see freePlace), until it does something else. */
+  protected feedPlace: Vec | null = null;
+
   /**
-   * In a flock with `twoLanes`, this bird's own place to tip up over the bed `m`, clear of the rest: one bird in the near
-   * lane, where its bill just reaches the bottom we see; the others farther out from us, spread along the bed on past it, not quite in line.
+   * One of `places` (x, and y the depth of its lane) that no flockmate feeds at or floats on, taken for this bird: the one it has if it can
+   * keep it. Null if there is none.
    */
-  private feedPlace(m: [number, number]): { x: number; depth: number } {
-    const birds = this.group;
-    const i = birds.indexOf(this) - 1;
-    // All by the first bird's reach (a hen's is not a drake's), so that they are evenly spaced.
-    const { depth, ahead } = birds[0].upended;
-    const spot = clamp(Math.min(m[1], this.world.habitat.water!.from + (depth - 0.1) / SHELVE) - ahead, this.world.habitat.water!.from + 2, 94);
-    const end = Math.min(m[1], this.box?.x[1] ?? 94, 94) - ahead;
-    if (i < 0) return { x: spot, depth: 0 };
-    return { x: spot + (i / Math.max(1, birds.length - 2)) * Math.max(0, end - spot), depth: -(i % 2 ? 2.6 : 2) * LANE * birds[0].size };
+  protected freePlace(places: Vec[]): Vec | null {
+    const mates = (this.group as unknown as SwimmingBird[]).filter((b) => b !== this && !b.airborne);
+    const near = (p: Vec, x: number, depth: number) => Math.hypot(p.x - x, p.y - depth) < MIN_GAP * this.size;
+    const free = places.filter((q) => !mates.some((b) => (b.current && b.feedPlace && near(q, b.feedPlace.x, b.feedPlace.y)) || (near(q, b.pos.x, b.depth) && (!b.feedPlace || !b.pose.stride))));
+    const mine = this.feedPlace;
+    return (this.feedPlace = free.find((q) => mine && near(q, mine.x, mine.y)) ?? free[Math.floor(Math.random() * free.length)] ?? null);
+  }
+
+  /**
+   * Where a flock with `twoLanes` can tip up over the bed `m`: from where the bill just reaches the bottom fully upended, out to where it still
+   * reaches the weed standing on it, in two lanes over MIN_GAP apart.
+   */
+  protected tipPlaces(m: [number, number]): Vec[] {
+    // All by the biggest bird's size and the shortest reach, so that every bird has the same places.
+    const birds = this.group as unknown as SwimmingBird[];
+    const size = Math.max(...birds.map((b) => b.size));
+    const { depth, ahead } = birds.map((b) => b.upended).reduce((a, b) => (b.depth < a.depth ? b : a));
+    const { from } = this.world.habitat.water!;
+    const lo = Math.max(from + 2, from + (depth - 0.1) / SHELVE - ahead);
+    const hi = Math.min(m[1] - ahead, from + (depth + WEED_REACH) / SHELVE - ahead, 94);
+    const step = (MIN_GAP + 0.01) * size;
+    const n = 1 + Math.floor(Math.max(0, hi - lo) / step);
+    return [0, -2 * LANE * size].flatMap((y) => Array.from({ length: n }, (_, i) => ({ x: lo + i * step, y }))).filter(({ x }) => !this.box || (x >= this.box.x[0] && x <= this.box.x[1]));
   }
 
   /** Swim to `x` and `depth` in a straight line over the surface. */
@@ -104,8 +126,9 @@ export abstract class SwimmingBird extends FeedingBird {
       const at = full ? (deepest ?? 0) : rand(Math.max(m?.[0] ?? 0, (deepest ?? 0) - 3), deepest ?? 0);
       const x = m && deepest ? clamp(at - ahead, water.from + (full ? 2 : 4), 94) : this.foodSpot(6).x;
       if (m && this.twoLanes && this.group.length > 1) {
-        const place = this.feedPlace(m);
-        yield* this.swimAcross(place.x, place.depth, 1.5);
+        const place = this.freePlace(this.tipPlaces(m));
+        if (!place) return;
+        yield* this.swimAcross(place.x, place.y, 1.5);
       } else yield* this.moveOnGround(x);
       // Head and neck straight down, then the neck stretches and the stern tips up until the bill is on
       // the bottom. In the shallows that is only the neck; in deeper water the bird upends as far as it can.
@@ -697,7 +720,7 @@ export abstract class SwimmingBird extends FeedingBird {
 
   /** A puff of mud hanging in the water. */
   protected stirMud(x: number, y: number) {
-    this.world.emit('dust', x + rand(-0.5, 0.5), y, { vx: rand(-0.6, 0.6), vy: rand(0.3, 1), gravity: 0, floor: STAGE.bottom, life: 0.9, r: rand(0.2, 0.4) });
+    this.world.emit('dust', x + rand(-0.5, 0.5), y - this.depth, { vx: rand(-0.6, 0.6), vy: rand(0.3, 1), gravity: 0, floor: STAGE.bottom, life: 0.9, r: rand(0.2, 0.4) });
   }
 
   /** Marches in place for `secs`, each foot stamping `hz` times a second: it spatters wet sand, or in the water stirs up the bottom. `each(t)` runs every frame. */
@@ -738,8 +761,6 @@ export abstract class SwimmingBird extends FeedingBird {
   /** Seconds it treads with its feet before it digs, to wash the mud off the roots (a swan); 0 doesn't. */
   protected treads = 0;
 
-  /** Whether it digs in the shallows (see digInShallows), so that its flock moves there now and then (see Flock.stops). */
-  protected digs = false;
   /** Its stretch of the shallows while it digs there, one of digSpots. */
   protected digSpot: [number, number] | null = null;
 
@@ -779,8 +800,7 @@ export abstract class SwimmingBird extends FeedingBird {
   }
 
   /**
-   * Standing in the shallows, if there is room there, `times` over: the bill down to the bottom and into it, digging, then a pull or two until
-   * what it has hold of comes loose, and it lifts its head and swallows it.
+   * Standing in the shallows, if there is room there, `times` over: a place to stand, and there the bill goes to work (workBottom).
    */
   protected *digInShallows(times: number): Script {
     const spot = (this.digSpot = this.freeDigSpot());
@@ -794,29 +814,7 @@ export abstract class SwimmingBird extends FeedingBird {
       yield* this.wadeTo(x);
       // Out from the shore, where the plants grow.
       p.facing = 1;
-      if (this.treads) yield* this.tread(this.treads, 1.6);
-      yield* this.poseTo({ pitch: this.restingPose().pitch - 0.35, crouch: 0.3, neckExt: this.neckStretch }, 0.3);
-      yield* this.reachDown({ neck: -1.3, head: -1.4 }, 0.35, undefined, 0.3);
-      const down = { neck: p.neck, head: p.head };
-      const jabs = Math.ceil(rand(4, 7));
-      for (let j = 0; j < jabs; j++) {
-        const bill = this.billTip();
-        for (let k = 0; k < 3; k++) this.stirMud(bill.x, bill.y + 0.3);
-        yield* this.poseTo({ neck: down.neck + 0.16, head: down.head + 0.3 }, 0.12);
-        yield* this.poseTo(down, 0.1);
-        yield* this.wait(rand(0.02, 0.1));
-      }
-      // A grip on it, and it gives a little at each pull.
-      yield* this.wait(0.05);
-      if (this.atFood()) this.take(1.3);
-      const { pitch } = p;
-      for (const pull of [0.1, 0.18]) {
-        yield* this.poseTo({ pitch: pitch + pull, neck: down.neck + pull * 0.6 }, 0.22);
-        yield* this.wait(0.1);
-      }
-      yield* this.poseTo({ ...this.restingPose() }, 0.3);
-      yield* this.swallowCatch();
-      yield* this.relax(0.2);
+      yield* this.workBottom();
     }
     // Down on the water again.
     if (this.pos.x > from) {
@@ -827,8 +825,103 @@ export abstract class SwimmingBird extends FeedingBird {
     }
     this.floats = this.ecology.swims;
     // Out of the way of the next one.
-    if (this.flock?.on) yield* this.moveOnGround(this.afloat ? from + this.size * rand(0.6, 1.2) : this.world.clampLand(from - this.size * rand(0.6, 1.2)), 1.5);
+    if (this.flock?.on) yield* this.stepAside();
     this.digSpot = null;
+  }
+
+  /** Off the shallows it dug in, to a clear spot on the side it is on. */
+  protected *stepAside(): Script {
+    const { from } = this.world.habitat.water!;
+    const aside = (far: number) => (this.afloat ? from + this.size * rand(0.6, far) : this.world.clampLand(from - this.size * rand(0.6, far)));
+    let x = aside(1.2);
+    for (let k = 0; k < 12 && !this.clearOf({ x, y: 0 }, MIN_GAP); k++) x = aside(1.4 + k * 0.2);
+    yield* this.moveOnGround(x, 1.5);
+  }
+
+  /**
+   * What it does where it stands in the shallows: the bill down to the bottom and into it, digging, then a pull or two until
+   * what it has hold of comes loose, and it lifts its head and swallows it.
+   */
+  protected *workBottom(): Script {
+    const p = this.pose;
+    if (this.treads) yield* this.tread(this.treads, 1.6);
+    yield* this.poseTo({ pitch: this.restingPose().pitch - 0.35, crouch: 0.3, neckExt: this.neckStretch }, 0.3);
+    yield* this.reachDown({ neck: -1.3, head: -1.4 }, 0.35, undefined, 0.3);
+    const down = { neck: p.neck, head: p.head };
+    const jabs = Math.ceil(rand(4, 7));
+    for (let j = 0; j < jabs; j++) {
+      const bill = this.billTip();
+      for (let k = 0; k < 3; k++) this.stirMud(bill.x, bill.y + 0.3);
+      yield* this.poseTo({ neck: down.neck + 0.16, head: down.head + 0.3 }, 0.12);
+      yield* this.poseTo(down, 0.1);
+      yield* this.wait(rand(0.02, 0.1));
+    }
+    // A grip on it, and it gives a little at each pull.
+    yield* this.wait(0.05);
+    if (this.atFood()) this.take(1.3);
+    const { pitch } = p;
+    for (const pull of [0.1, 0.18]) {
+      yield* this.poseTo({ pitch: pitch + pull, neck: down.neck + pull * 0.6 }, 0.22);
+      yield* this.wait(0.1);
+    }
+    yield* this.poseTo({ ...this.restingPose() }, 0.3);
+    yield* this.swallowCatch();
+    yield* this.relax(0.2);
+  }
+
+  /** The neck angle that brings the bill tip down to `level(x)` in the pose it is in, or as near as the neck reaches. */
+  protected neckTo(level: (x: number) => number): number {
+    const p = this.pose;
+    const { neck } = p;
+    let [lo, hi] = [-1.5, 1.2];
+    for (let i = 0; i < 12; i++) {
+      p.neck = (lo + hi) / 2;
+      const bill = this.billTip();
+      if (bill.y > level(bill.x)) hi = p.neck;
+      else lo = p.neck;
+    }
+    p.neck = neck;
+    return hi;
+  }
+
+  /**
+   * Dabbling: for `secs` along `path` (its place, and depth, after t seconds), wading or afloat, held as `hold`, the bill in the water all the
+   * while and nibbling to strain it: just under the surface, or with `mud` on the bottom, stirring it up. `sweep` is
+   * how far the head swings to either side, in radians.
+   */
+  protected *strainAlong(path: (t: number) => { x: number; depth?: number }, secs: number, hold: Partial<NumericPose>, { mud = false, sweep = 0 } = {}): Script {
+    const p = this.pose;
+    const level = (x: number) => (mud ? this.world.floorY(x) : -0.12);
+    const saved = { ...p };
+    const first = path(0.05).x - path(0).x;
+    if (Math.abs(first) > 1e-4) p.facing = first > 0 ? 1 : -1;
+    Object.assign(p, hold);
+    const neck = this.neckTo(level);
+    Object.assign(p, saved, { facing: p.facing });
+    yield* this.poseTo({ ...hold, neck }, 0.3);
+    for (let t = 0, gone = 0, puffs = 0, bites = 0; t < secs; ) {
+      t = Math.min(secs, t + (yield));
+      const { x, depth = this.depth } = path(t);
+      const dx = x - this.pos.x;
+      gone += Math.hypot(dx, depth - this.depth);
+      if (Math.abs(dx) > 1e-4) p.facing = dx > 0 ? 1 : -1;
+      this.pos = { x, y: this.restY(x) };
+      this.depth = this.depthTo = depth;
+      p.stride = Math.sin((gone * TAU) / this.size);
+      p.beakOpen = 0.12 - 0.12 * Math.cos(t * 4 * TAU);
+      // From one side to the other and back in 1.6 s; no source gives a rate.
+      p.headTurn = sweep * Math.sin((t * TAU) / 1.6);
+      p.neck = this.neckTo(level);
+      const bill = this.billTip();
+      if (mud && t > puffs * 0.12) puffs++, this.stirMud(bill.x, bill.y + 0.3);
+      if (t > (bites + 1) * 1.2 && this.atFood()) {
+        // Swallowed as it goes.
+        bites++;
+        this.take();
+        this.hold(null);
+      }
+    }
+    p.stride = p.beakOpen = 0;
   }
 
   /** Under water, on along the bottom for `secs` with the bill in the mud, opening and shutting it to strain out what is in it, kicking. */

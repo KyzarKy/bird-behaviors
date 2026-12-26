@@ -625,6 +625,21 @@ describe('flock auto mode', () => {
     });
   }
 
+  // Sending swimmers of a flock down on the water, off a crowded strip of shore, must not take a cormorant off its perch.
+  it('a cormorant of a flock out on the water still flies up to the perch it has found', () =>
+    seeded(1, () => {
+      const f = new Flock(make(SPECIES.find((c) => c.taxon.common === 'Pelagic Cormorant')!));
+      f.grow();
+      const post = HABITATS.beach.perches.filter((p) => p.kind === 'post').pop()!;
+      f.area = { ...f.area!, x: [62, 96], y: [0, 17] };
+      const bird = f.lead as Bird & { findPerch: () => unknown };
+      bird.findPerch = () => ({ x: post.x, y: post.y });
+      bird.pos = { x: 70, y: 0 };
+      bird.perform('fly');
+      for (let i = 0; i < 30 * 30 && bird.current === 'fly'; i++) f.update(1 / 30);
+      expect([Math.round(bird.pos.x), Math.round(bird.pos.y)]).toEqual([post.x, post.y]);
+    }));
+
   // Picking the flight again while the flock is up left it without a landing plan, and every bird came down on one spot.
   for (const name of ['Canada Goose', 'Snow Goose', 'Brant', 'Trumpeter Swan']) {
     const cls = SPECIES.find((c) => c.taxon.common === name)!;
@@ -1193,6 +1208,7 @@ describe('food in the scene', () => {
     mussels: /mussel|shell|limpet|barnacle|snail/i,
     shellfish: /mussel|shell|clam|crab/i,
     reef: /mussel.*snail.*crab/i,
+    shoreMud: /mud.*seed/i,
     mud: /mud.*larva.*seed/i,
     wrack: /fl(y|ies)|hopper|insect|sand flea/i,
     plankton: /plankton|krill|copepod|tiny|invertebrate/i,
@@ -1611,11 +1627,9 @@ describe('flock mode reaches every behavior', () => {
   // Two kinds left (2026-12-21): fish out on the water for a flock that never moves off the shore, and
   // a gull's piracy, which needs a tern with a fish.
   const EXPECTED_OUT_OF_REACH: string[] = [
-    'Bonaparte’s Gull (beach): skimDips',
     'Caspian Tern (beach): forage',
     'Common Tern (beach): forage',
     'Heermann’s Gull (beach): pirate',
-    'Short-billed (Mew) Gull (beach): dipFeed',
   ];
 
   // Snow Geese dug standing on the bottom of deep water: the place to dig was moved into the flock's room, wherever that was.
