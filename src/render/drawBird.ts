@@ -458,7 +458,8 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
   ctx.restore();
 
   // Cocked (headTilt), the back of the crown stands out.
-  const crown = 0.14 * Math.abs(p.headTilt) * hr;
+  // With a `puff` crest (a Bufflehead's), the raised feathers make the whole back of the head bigger.
+  const crown = (0.14 * Math.abs(p.headTilt) + (k.crest === 'puff' ? 0.35 * p.crest : 0)) * hr;
   shape(ctx, k.head, () => ctx.ellipse(-crown * 0.6, crown * 0.8, hr + crown, hr, 2.2, 0, TAU));
   if (k.crest === 'fan') {
     // A crest that grows from a thin stripe trailing behind the head (lowered) to a round disc larger than the rest of
@@ -471,7 +472,10 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
     if (k.cap) shape(ctx, k.cap, () => ctx.ellipse(cx - hr * (0.15 + 0.1 * c), cy, rx * (0.8 - 0.08 * c), ry * (0.62 + 0.02 * c), 0, 0, TAU), false);
   } else if (k.cap) {
     shape(ctx, k.cap, () => {
-      ctx.arc(0, 0, hr, 0.35, Math.PI);
+      // A Bufflehead's white is a wedge at the back of the head, behind the eye.
+      const puff = k.crest === 'puff';
+      if (puff) ctx.ellipse(-crown * 0.6, crown * 0.8, hr + crown, hr, 2.2, 1.25 - 2.2, Math.PI + 0.35 - 2.2);
+      else ctx.arc(0, 0, hr, 0.35, Math.PI);
       ctx.closePath();
     }, false);
   }
@@ -514,6 +518,7 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
     ctx.restore();
   }
   if (k.cheek) shape(ctx, k.cheek, () => ctx.ellipse(-hr * 0.35, -hr * 0.2, hr * 0.36, hr * 0.46, 0, 0, TAU), false);
+  if (k.faceSpot) shape(ctx, k.faceSpot, () => ctx.arc(hr * 0.66, -hr * 0.16, hr * 0.22, 0, TAU), false);
   if (k.cheekPatch) {
     ctx.save();
     ctx.beginPath();
@@ -829,8 +834,8 @@ export function drawBirds(ctx: Ctx, birds: Bird[]) {
   for (const b of behind) drawBird(ctx, b);
   if (behind.length) conifer(ctx, behind[0].world.habitat);
   for (const b of behind) for (const other of b.party) drawBird(ctx, other);
-  for (const b of birds.filter((b) => !b.behind).sort((p, q) => p.depth - q.depth)) {
-    if (b.afloat && b.depth < 0) {
+  const draw = (b: Bird) => {
+    if ((b.afloat || b.submerged) && b.depth < 0) {
       // Farther out on the water than the edge of it we look in at: what is above its own waterline, then the rest dim
       // under the surface. Tipped up out there, its head is under a surface we look at from above.
       const part = (from: number, to: number, alpha: number) => {
@@ -842,10 +847,18 @@ export function drawBirds(ctx: Ctx, birds: Bird[]) {
         drawBird(ctx, b);
         ctx.restore();
       };
-      part(b.pose.pitch < -0.35 ? 0 : -50, -b.depth, 0.45);
+      // One going under is already below the edge of the water we look in at.
+      if (b.submerged) part(-50, 0, 1);
+      part(b.submerged || b.pose.pitch < -0.35 ? 0 : -50, -b.depth, 0.45);
       part(-b.depth, 100, 1);
     } else drawBird(ctx, b);
-    for (const other of b.party) drawBird(ctx, other);
+  };
+  for (const b of birds.filter((b) => !b.behind).sort((p, q) => p.depth - q.depth)) {
+    // Another that swims by farther out goes behind it.
+    const beyond = (o: Bird) => o.afloat && o.depth < b.depth;
+    b.party.filter(beyond).forEach(draw);
+    draw(b);
+    for (const other of b.party) if (!beyond(other)) drawBird(ctx, other);
   }
 }
 

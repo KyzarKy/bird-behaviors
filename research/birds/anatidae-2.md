@@ -75,7 +75,7 @@ Description now: "One bird dives for shellfish and those around it follow within
 - Proposed wording, if kept: "Birds in a feeding raft dive one after another. On a running tide the raft faces the current, and birds that drift to the back fly up to the front."
 ### Setting, flock, plumage
 - Open bays, more exposed water than the Lesser [AU-GS]. Existing mussels fit. Winter rafts in the thousands [AU-GS, BW-GS].
-- Female brown, white at the base of the bill [BW-GS]. Male head rounded, green gloss [AU-GS]. Current look agrees.
+- Female brown, a white half circle at the base of the bill [BW-GS]. Male head rounded, green gloss [AU-GS]. Current look agrees.
 - Courtship, not in the app: head thrown sharply back with a soft call; bows, bill tip to the water then high; wing and tail flicks. Several males to one female, late winter and early spring [AU-GS].
 
 ## Lesser Scaup (Aythya affinis)
@@ -106,7 +106,7 @@ Description now: "Springs forward and goes under with a small jump, and stays do
 ### Setting, flock, plumage
 - Generally not on saltwater bays [AU-RN, BW-RN], as its note says. The scene's eelgrass stands in for pondweed: no source found for it eating eelgrass, so the text should not say eelgrass.
 - Twenty or fewer fly together in dense wedges [ADW-RN]; loose flocks [DU-RN]. 12 is fine.
-- Female brown, thin white eye-ring with a line behind, pale face, peaked head [BW-RN]. Check that the female variant has the eye-ring.
+- Male: white ring near the tip of the bill, a white outline at its base [BW-RN]; neither is drawn. Female brown, thin white eye-ring with a line behind, a faint pale crescent at the bill, pale face, peaked head [BW-RN]. Check that the female variant has the eye-ring.
 - Courtship, not in the app: head laid far back then thrust forward; nodding swim with head feathers up [AU-RN, ADW-RN].
 
 ## Bufflehead (Bucephala albeola)
@@ -140,7 +140,7 @@ Description now: "Winter and early spring. The head is flung back until the crow
 - Proposed wording: "The drake puffs out his head and bobs it up and down very fast in front of a hen. Then he flies low over her and lands skiing on his pink feet, crest raised, and lifts his wings with a jerk. Seen in winter, and most in spring."
 ### Setting, flock, plumage
 - Sheltered bays [AU-BU]. Flocks 5-10, rarely over 50 [ADW-BU]; usually under 10 [AOP]. 8 is right.
-- Female gray-brown, a small white oval behind the eye [MDC-BU, DU-BU]. Male feet bright pink [OCN].
+- Male: a white wedge at the back of a dark head, unlike the goldeneyes' white in front of the eye [BW-BU]. Female gray-brown, a small white oval behind the eye [MDC-BU, DU-BU, BW-BU]. Male feet bright pink [OCN].
 
 ## Common Goldeneye (Bucephala clangula)
 ### Flight
@@ -177,7 +177,7 @@ Description now: "From midwinter, several drakes gather round a hen and throw th
 - Proposed wording: "From midwinter, several drakes crowd round one hen, throwing their heads back and kicking up water. She swims off or dives, and they all go after her."
 ### Setting, flock, plumage
 - Shallow protected bays [AU-CG]. Often small flocks, sometimes large concentrations [AU-CG]; large rafts [BW-CG]; travels in 4-40 [ADW-CG]. 40 is the top of that last range; the app's own note says "a few at a time" here. For the owner to settle.
-- Female gray, chocolate head, white collar, bill dark with a yellow tip [AU-CG, MDC-CG].
+- Male: a round or oval white spot on each side of the face at the base of the bill [BW-CG]. Female gray, chocolate head, white collar, bill dark with a yellow tip [AU-CG, MDC-CG]; no white spot mentioned [BW-CG].
 
 ## Surf Scoter (Melanitta perspicillata)
 ### Flight

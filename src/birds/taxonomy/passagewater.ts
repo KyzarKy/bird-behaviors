@@ -174,7 +174,7 @@ export class NorthernShoveler extends Spatula {
 // ================================================================== Bay ducks
 
 export abstract class Aythya extends Anatidae {
-  static override diving: Partial<DiveProfile> = { depth: 5.5 };
+  static override diving: Partial<DiveProfile> = { depth: 5.5, quickUnder: 3, bottomRun: 3, surfacesClear: true, eatsBelow: 0.7 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Aythya',
@@ -189,13 +189,17 @@ export abstract class Aythya extends Anatidae {
     forage: {
       eats: 'shellfish',
       label: 'Dive',
-      cue: 'Springs forward and goes under with a small jump, and stays down much longer than a Bufflehead. It comes up a little way from where it went down with mussels and clams from the bottom.',
+      cue: 'Springs forward and goes under with a small jump, for clams, mussels and snails on the bottom. Small ones are swallowed there, bigger ones brought up.',
     },
-    diveTogether: {
-      eats: 'shellfish',
-      label: 'Dive together',
-      cue: 'One bird dives for shellfish and those around it follow within moments, so a wave of dives runs through the flock.',
-      feeding: true,
+    takeoffRun: {
+      label: 'Take off from the water',
+      needs: 'water',
+      cue: 'Patters along the water, wings beating hard and feet slapping the surface, before it lifts clear.',
+    },
+    holdPlace: {
+      label: 'Hold place on the tide',
+      needs: 'water',
+      cue: 'On a running tide the raft faces the current. The water carries the birds back, and those at the back fly up to the front, so the raft stays where it is.',
       flock: true,
     },
   };
@@ -203,16 +207,72 @@ export abstract class Aythya extends Anatidae {
   protected override feeding: Feeding = 'dive';
   protected override diveLeap = 0.3;
   protected override diveSpan = 6;
+  protected override diveRest = 0.8;
   protected override runUp = 8;
+
+  /**
+   * The raft on a current that sets in toward the shore: two lanes deep, all facing out and carried slowly back, while the
+   * bird at the back patters off past the rest, one after another, and comes down in front of the first [AU-GS, BW-GS].
+   */
+  *holdPlace(): Script {
+    const f = this.flock;
+    const wet = this.world.swimRange();
+    if (!wet) return;
+    const EVERY = 1.8; // seconds from one bird leaving the back to the next
+    const birds = [...this.group].sort((p, q) => p.pos.x - q.pos.x);
+    const n = birds.length;
+    const size = Math.max(...birds.map((b) => b.size));
+    const gap = Math.min(0.32 * size, (wet[1] - wet[0]) / (n + 1));
+    const back = (wet[0] + wet[1] - gap * (n - 1)) / 2;
+    const trips = Math.min(n, 8);
+    let place = birds.indexOf(this);
+    const lane = () => -LANE * size * (1 + (place % 2));
+    const start = this.world.time + 3;
+    const now = () => clamp(this.world.time - start, 0, trips * EVERY);
+    const spot = (t = now()) => back + gap * (place - t / EVERY);
+    if (f?.lead === this) f.moveTo((wet[0] + wet[1]) / 2);
+    yield* this.toWater();
+    yield* this.swimAcross(spot(0), lane(), Math.max(1, Math.hypot(spot(0) - this.pos.x, lane() - this.depth) / 2.6 / this.ecology.groundSpeed));
+    this.pose.facing = 1;
+    yield* this.waitUntil(start);
+    const drift = function* (this: Aythya, until: number): Script {
+      while (this.world.time < until) {
+        yield;
+        this.pos.x = spot();
+        // Paddling against it, not quite enough.
+        this.pose.stride = 0.5 * Math.sin(this.world.time * 5 + place);
+      }
+      this.pose.stride = 0;
+    };
+    if (place < trips) {
+      yield* drift.call(this, start + place * EVERY);
+      // Out into the open lane in front, and off along the raft.
+      yield* this.swimAcross(this.pos.x, 0, 1.5);
+      yield* this.runOff(this.pos.x + this.runUp, 0.25 + 0.08 * this.runUp, { pitch: 0.25 });
+      place += n;
+      yield* this.flyTo({ x: (wet[0] + wet[1]) / 2, y: 0.85 * size }, { land: false, speed: 0.5 });
+      yield* this.flyTo({ x: spot(now() + 1.5), y: 0 }, { ease: true, speed: 0.5 });
+      // Down, and into its lane as the current takes it.
+      this.depthTo = lane();
+      yield* this.relax(0.15);
+      const { x } = this.pos;
+      yield* this.tween(1, (t) => {
+        this.pos.x = x + (spot() - x) * t;
+        this.depth = this.depthTo * t;
+      });
+    }
+    yield* drift.call(this, start + trips * EVERY + 3);
+    yield* this.relax();
+  }
 }
 
 export class GreaterScaup extends Aythya {
-  static override diving: Partial<DiveProfile> = { depth: 7.5 };
+  static override diving: Partial<DiveProfile> = { depth: 7.5, bottomRun: 1, surfaceReach: 0.5, pries: 2, eatsBelow: 0.3 };
   static override taxon: Taxon = {
     rank: 'species',
     name: 'Aythya marila',
     common: 'Greater Scaup',
-    note: 'Drake: black head with a green gloss, black breast and tail, pale gray back, white flanks. The white wing stripe runs out into the primaries. Rafts of them winter on open water in Discovery Bay and off the Miller Peninsula, November to March. Winter rafts can be large, and they dive in waves. Winter flocks and rafts number in the thousands.',
+    note: 'Drake: black head with a green gloss, black breast and tail, pale gray back, white flanks. The white wing stripe runs out into the primaries. Rafts of them winter on open water in Discovery Bay and off the Miller Peninsula, November to March. Winter flocks and rafts number in the thousands.',
   };
 
   static override ecology: Partial<Ecology> = {
@@ -240,16 +300,24 @@ export class GreaterScaup extends Aythya {
     eye: '#e8c020',
   };
   static override variants: Variants = {
-    // The hen: brown with a white patch at the base of the bill (not drawn) and the same yellow eye.
-    female: { head: '#5a4232', breast: '#5e4a3a', body: '#7a6a5a', belly: '#e8e4dc', wing: '#5a4e44', tail: '#4a3e34', beak: '#5a6a7a' },
+    // The hen: brown with a white patch at the base of the bill and the same yellow eye.
+    female: { faceSpot: '#f0eee8', head: '#5a4232', breast: '#5e4a3a', body: '#7a6a5a', belly: '#e8e4dc', wing: '#5a4e44', tail: '#4a3e34', beak: '#5a6a7a' },
   };
 
-  // Larger, and it works the deeper water of open bays.
-  protected override diveTime = 3;
+  static override behaviors: BehaviorTable<GreaterScaup> = {
+    forage: {
+      label: 'Dive',
+      cue: 'Springs forward and goes under with a small jump, then pulls mussels and clams off the bottom. It comes up close to where it went down and swallows the bigger ones at the surface.',
+    },
+  };
+
+  // Larger, and it works the deeper water of open bays. Up to a minute under in the field [SB-GS].
+  protected override diveTime = 4.5;
   protected override diveSpan = 8;
 }
 
 export class LesserScaup extends Aythya {
+  static override diving: Partial<DiveProfile> = { surfaceReach: 5 };
   static override taxon: Taxon = {
     rank: 'species',
     name: 'Aythya affinis',
@@ -283,16 +351,23 @@ export class LesserScaup extends Aythya {
     eye: '#e8c020',
   };
   static override variants: Variants = {
-    // The hen: brown with a white patch at the base of the bill (not drawn) and the same yellow eye.
-    female: { head: '#5a4232', breast: '#5e4a3a', body: '#7a6a5a', belly: '#e8e4dc', wing: '#5a4e44', tail: '#4a3e34', beak: '#5a6a7a' },
+    // The hen: brown with a white patch at the base of the bill and the same yellow eye.
+    female: { faceSpot: '#f0eee8', head: '#5a4232', breast: '#5e4a3a', body: '#7a6a5a', belly: '#e8e4dc', wing: '#5a4e44', tail: '#4a3e34', beak: '#5a6a7a' },
   };
 
-  protected override diveTime = 2.4;
+  static override behaviors: BehaviorTable<LesserScaup> = {
+    forage: {
+      label: 'Dive',
+      cue: 'Goes under at a slant, stays down about 20 seconds, and comes up a few yards away. Small clams and snails are swallowed on the bottom; a bigger one is brought up. Then it dives again, over and over.',
+    },
+  };
+
+  protected override diveTime = 4.5;
   protected override diveSpan = 6;
 }
 
 export class RingNeckedDuck extends Aythya {
-  static override diving: Partial<DiveProfile> = { depth: 4 };
+  static override diving: Partial<DiveProfile> = { depth: 4.5, bottomRun: 2 };
   static override taxon: Taxon = {
     rank: 'species',
     name: 'Aythya collaris',
@@ -312,10 +387,16 @@ export class RingNeckedDuck extends Aythya {
     forage: {
       eats: 'eelgrass',
       label: 'Dive',
-      cue: 'Springs forward and goes under with a small jump, and stays down much longer than a Bufflehead. It comes up a little way from where it went down with pondweed and seeds from the bottom, and now and then a snail. Unlike the scaups, it lives mostly on plants.',
+      cue: 'A small jump and it is under, in water only a few feet deep, for seeds, roots and pondweed, and now and then a snail. Unlike the scaups, it lives mostly on plants. In the shallows it also dabbles at the surface or tips up.',
     },
-    // BirdWeb: its food is mostly seeds, roots and tubers, and no source describes a wave of dives for it.
-    diveTogether: null,
+    takeoffRun: {
+      label: 'Take off from the water',
+      needs: 'water',
+      cue: 'Springs up almost like a dabbling duck, without the long run most diving ducks need.',
+    },
+    flyTogether: { label: 'Spring up together', cue: SPRING_CUE('loose group') },
+    // The sources have rafts on a tide for the scaups; this one is a bird of ponds.
+    holdPlace: null,
   };
 
   static override look: Partial<Look> = {
@@ -341,9 +422,19 @@ export class RingNeckedDuck extends Aythya {
     female: { head: '#7a6e62', breast: '#6e5e50', band: undefined, body: '#6e5e50', belly: '#d8d2c8', wing: '#4e4640', eye: '#6a4a32', eyeRing: '#e8e4dc' },
   };
 
-  // Shallow dives for plants and seeds.
-  protected override diveTime = 1.8;
+  // Shallow dives for plants and seeds. 10 to 30 s in the field [DU-DIVE], shortened.
+  protected override diveTime = 4;
   protected override diveSpan = 5;
+  protected override diveCount = 2;
+  protected override springUp = 1;
+  protected override runUp = 0;
+  protected override twoLanes = true;
+
+  /** Dives, and then tips up in the shallows. */
+  override *forage(): Script {
+    yield* super.forage();
+    yield* this.tipUp(1, true);
+  }
 }
 
 // ================================================================== Stifftails
@@ -453,44 +544,12 @@ export abstract class Oxyura extends Anatidae {
 
   /** The drake (this one, or for a hen one that comes to her) displays three times close beside a hen. */
   *bubbleDisplay(): Script {
-    const range = this.world.swimRange();
-    if (!range) return;
-    yield* this.toWater();
-    const his = this.variant === 'adult';
-    const far = (b: Bird) => Math.abs(b.pos.x - this.pos.x) + (b.variant === 'female' === his ? 0 : 1000);
-    const near = 1.15 * this.size;
-    if (this.flock) {
-      const mate = this.flock.birds.filter((b) => b !== this && b.current === null && b.afloat).sort((a, b) => far(a) - far(b))[0] as this | undefined;
-      if (!mate) return yield* this.lookAround(1);
-      this.enlist(mate, his ? mate.watch(this) : mate.drumTo(this.pos.x));
-      return yield* his ? this.drumTo(mate.pos.x) : this.watch(mate);
-    }
-    // Alone, the other swims in from the edge of the scene, and off again when it is over.
-    const hers = his ? clamp(this.pos.x + near, 88, range[1]) : Math.min(this.pos.x, range[1] - near);
-    const [mate] = this.joinedBy(1, (b) => (his ? b.swimAcross(hers, 0, 3.6) : b.drumTo(hers, 3.6)), { variants: [his ? 'female' : 'adult'], swim: true });
-    if (his) yield* this.drumTo(hers, 2.4, () => Math.abs(mate.pos.x - hers) < 0.1);
-    else {
-      yield* this.moveOnGround(hers);
-      yield* this.watch(mate);
-    }
-    yield* this.partyLeaves(undefined, { swim: true });
-  }
-
-  /** Keeps her place until `drake` is done. */
-  private *watch(drake: this): Script {
-    const { current } = this;
-    while (drake.current === current) yield;
-    yield* this.relax();
+    yield* this.courtHen((drake, ...at) => drake.drumTo(...at), 1.15);
   }
 
   /** Swims up to a hen at x `hen` (waiting until she is `here`), about 20 cm (half a body length) of water between them [CB], and displays to her. */
   private *drumTo(hen: number, speed = 2.4, here = () => true): Script {
-    const [lo, hi] = this.world.swimRange()!;
-    const near = 1.15 * this.size;
-    let side = this.pos.x < hen ? -1 : 1;
-    if (hen + side * near < lo || hen + side * near > hi) side = -side;
-    yield* this.swimAcross(hen + side * near, 0, speed);
-    this.pose.facing = -side as 1 | -1;
+    yield* this.swimBeside(hen, 1.15, speed);
     while (!here()) yield;
     for (let i = 0; i < 3; i++) {
       yield* this.wait(0.6);
@@ -519,8 +578,8 @@ export abstract class Oxyura extends Anatidae {
       }
       t -= gap;
       const breast = this.pos.x + p.facing * this.size * 0.3;
-      if (i < 3) this.world.emit('splash', breast + p.facing * rand(0.2, 0.6), 0.05, { vx: p.facing * 2, vy: 1.5, gravity: 25, life: 0.3, r: 0.15 });
-      else for (let n = 0; n < i; n++) this.world.emit('splash', breast + p.facing * rand(-0.7, 1.3), rand(-0.1, 0.25), { vx: p.facing * rand(0, 1), vy: 0, gravity: 0, life: rand(0.6, 1.3), r: rand(0.14, 0.3) });
+      if (i < 3) this.world.emit('splash', breast + p.facing * rand(0.2, 0.6), 0.05 - this.depth, { vx: p.facing * 2, vy: 1.5, gravity: 25, life: 0.3, r: 0.15 });
+      else for (let n = 0; n < i; n++) this.world.emit('splash', breast + p.facing * rand(-0.7, 1.3), rand(-0.1, 0.25) - this.depth, { vx: p.facing * rand(0, 1), vy: 0, gravity: 0, life: rand(0.6, 1.3), r: rand(0.14, 0.3) });
     }
     // Head forward with the croak as the neck goes down, the tail farther over still.
     this.say('a low croak', 0.9);

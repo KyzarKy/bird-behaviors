@@ -58,6 +58,8 @@ const TAIL_FIRST = 1.5; // A turn at speed can run to 1.3 (3 birds in 60 runs of
 /** Where the real bird does one of these. Only for that: a fault gets fixed, not listed. */
 const ODD_MOVES: Record<string, string> = {
   'Red-tailed Hawk: stuck kite': 'the real bird: it hangs still on the wind',
+  'Greater Scaup: backward holdPlace': 'the real bird: a raft faces the tide, which carries it slowly back',
+  'Lesser Scaup: backward holdPlace': 'the same',
 };
 const oddMoves = (watches: MotionWatch[], bird: Bird): string[] =>
   watches.flatMap((w) => {
@@ -624,6 +626,35 @@ describe('flock auto mode', () => {
         });
     });
   }
+
+  // A drake that swims up to a hen among the others stopped on another bird's spot when none near her was clear: 21% of the displays (median of 30 seeds), against 5 to 7% now that he takes a lane behind (at most 16% on any of 100).
+  for (const [name, key] of [['Common Goldeneye', 'headThrow'], ['Ruddy Duck', 'bubbleDisplay']] as const)
+    it(`${name}: in a flock a drake displays where he can be seen as one bird`, () => {
+      let crowded = 0, shows = 0;
+      for (let seed = 1; seed <= 12; seed++)
+        seeded(seed, () => {
+          const f = new Flock(make(SPECIES.find((c) => c.taxon.common === name)!));
+          f.grow();
+          const on = new Map<Bird, { near: number; all: number }>();
+          for (let i = 0; i < 30 * 90; i++) {
+            if (i % 90 === 0) f.birds.find((b) => b.current === null && b.variant === 'adult')?.perform(key);
+            f.update(1 / 30);
+            for (const b of f.birds) {
+              const run = on.get(b);
+              if (b.current !== key) {
+                if (run) shows++;
+                if (run && run.near > run.all / 2) crowded++;
+                on.delete(b);
+              } else if (b.variant === 'adult' && b.afloat) {
+                const near = f.birds.some((o) => o !== b && o.afloat && Math.hypot(o.pos.x - b.pos.x, o.depth - b.depth) < (MIN_GAP - 0.01) * b.size);
+                on.set(b, { near: (run?.near ?? 0) + +near, all: (run?.all ?? 0) + 1 });
+              }
+            }
+          }
+        });
+      expect(shows, 'displays seen').toBeGreaterThan(40);
+      expect(crowded / shows, 'share of displays on top of another bird for over half their time').toBeLessThan(0.17);
+    });
 
   // Sending swimmers of a flock down on the water, off a crowded strip of shore, must not take a cormorant off its perch.
   it('a cormorant of a flock out on the water still flies up to the perch it has found', () =>

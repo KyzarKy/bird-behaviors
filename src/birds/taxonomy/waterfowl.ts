@@ -160,7 +160,7 @@ export abstract class Anatidae extends Anseriformes {
 
   /**
    * A wave of dives: the bird that goes first, then the rest in order of how far they are from it, and a bird at
-   * the edge of the flock may stay up. Only the first bird goes after the one hidden animal the scene draws; the
+   * the edge of the flock may stay up, or one keeps watch till the rest are done (`sentry`). Only the first bird goes after the one hidden animal the scene draws; the
    * rest dive for what is about. Listed by the diving ducks.
    */
   *diveTogether(): Script {
@@ -170,6 +170,16 @@ export abstract class Anatidae extends Anseriformes {
     if (!f) return yield* this.diveBout();
     const first = f.birds.find((b) => f.station(b).rank === 0) ?? f.lead;
     yield* this.wait(Math.max(0, start - this.world.time) + Math.abs(this.pos.x - first.pos.x) * 0.06);
+    if (this.sentry) {
+      // The clock picks the bird, another each time.
+      if (f.birds[Math.floor(start * 10) % f.birds.length] === this && Math.random() < this.sentry) {
+        const rest = this.restingPose();
+        yield* this.poseTo({ neck: rest.neck + 0.15, neckExt: rest.neckExt + 0.3 }, 0.3);
+        while (f.birds.some((b) => b !== this && b.current === this.current)) yield* this.lookAround(1);
+        yield* this.relax();
+      } else yield* this.diveBout();
+      return;
+    }
     const xs = f.birds.map((b) => b.pos.x);
     if ((this.pos.x === Math.min(...xs) || this.pos.x === Math.max(...xs)) && Math.random() < 0.5) return yield* this.lookAround(rand(3, 5));
     yield* this.diveBout();
@@ -184,13 +194,17 @@ export abstract class Anatidae extends Anseriformes {
   protected feeding: Feeding = 'dabble';
   /** Whether it has to run along the water to take off, and so flies from the water back to it: the heavy diving ducks. */
   protected get pattersOff(): boolean {
-    return this.feeding === 'dive';
+    return this.feeding === 'dive' && !this.springUp;
   }
+  /** How often one bird of a small flock diving together stays up to keep watch (see diveTogether). */
+  protected sentry = 0;
   protected diveTime = 2;
   protected diveSpan = 8;
   /** Forward jump into a dive, in stage units. */
   protected diveLeap = 0;
   protected diveCount = 3;
+  /** Seconds it rests on the surface between dives. */
+  protected diveRest = 0;
   /** Seconds spent looking underwater, face down, before each dive. */
   protected lookFirst = 0;
   /** How far it swims with the face under while it looks before a dive. */
@@ -207,7 +221,7 @@ export abstract class Anatidae extends Anseriformes {
   override *flyTogether(): Script {
     const f = this.flock;
     const wet = this.world.swimRange();
-    const runs = !this.springUp && this.pattersOff;
+    const runs = this.pattersOff;
     if (!f || !(this.springUp || runs) || !wet || f.birds.filter((b) => b.afloat).length * 2 < f.birds.length) return yield* super.flyTogether();
     let from = { x: f.center().x, y: 0.5 * this.springUp * f.lead.size };
     let at = this.world.time + 0.3;
@@ -258,7 +272,7 @@ export abstract class Anatidae extends Anseriformes {
 
   /** A diving duck flies from the water back to the water; the rest also come down ashore. */
   override *fly(): Script {
-    if (!this.pattersOff || !this.world.swimRange()) return yield* super.fly();
+    if (this.feeding !== 'dive' || !this.world.swimRange()) return yield* super.fly();
     yield* this.offAndBack(this.runUp, { pitch: 0.25 }, { height: 1.2, ease: true });
   }
 
@@ -292,7 +306,72 @@ export abstract class Anatidae extends Anseriformes {
       const dir = m ? ((m[0] + m[1]) / 2 > this.pos.x ? 1 : -1) : this.pos.x > 80 ? -1 : this.pos.x < 68 ? 1 : Math.random() < 0.5 ? -1 : 1;
       yield* this.diveUnder(this.diveTime, dir * Math.min(this.diveSpan * rand(0.7, 1.1), m ? Math.abs((m[0] + m[1]) / 2 - this.pos.x) + 4 : Infinity), this.diveLeap);
       if (this.pose.carry) yield* this.swallow();
+      if (this.diveRest && i < this.diveCount - 1) yield* this.lookAround(this.diveRest);
     }
+  }
+
+  /**
+   * A drake displays to one hen on the water: this bird or, if it is a hen, one that comes to her. The other of the two is the
+   * nearest flockmate with nothing to do or, alone, one that swims in from the edge of the scene (with the hen at `at` or
+   * farther out) and off again when it is over. `near` is body lengths between them. `display` runs on the drake, given
+   * the hen's x, how fast to swim up to her, and whether she is there yet. In a flock she first swims out to where there are
+   * `room` body lengths of water on either side of her.
+   */
+  protected *courtHen(display: (drake: this, hen: number, speed?: number, here?: () => boolean) => Script, near: number, { at = 88, room = 0 } = {}): Script {
+    const range = this.world.swimRange();
+    if (!range) return;
+    yield* this.toWater();
+    const his = this.variant === 'adult';
+    const far = (b: Bird) => Math.abs(b.pos.x - this.pos.x);
+    const [lo, hi] = [range[0] + room * this.size, range[1] - room * this.size];
+    if (this.flock) {
+      const mate = this.flock.birds.filter((b) => b.variant === (his ? 'female' : 'adult') && b.current === null && b.afloat).sort((a, b) => far(a) - far(b))[0] as this | undefined;
+      if (!mate) return yield* this.lookAround(1);
+      const [drake, hen] = his ? [this, mate] : [mate, this];
+      const free = clamp(hen.pos.x, lo, hi);
+      const x = free === hen.pos.x ? free : hen.clearWater(free);
+      const shows = display(drake, x, undefined, () => Math.abs(hen.pos.x - x) < 0.5);
+      this.enlist(mate, his ? mate.watch(this, x) : shows);
+      return yield* his ? shows : this.watch(mate, x);
+    }
+    // Alone, the other swims in from the edge of the scene, and off again when it is over.
+    const beside = near * this.size;
+    const hers = his ? clamp(this.pos.x + beside, at, hi) : clamp(this.pos.x, lo, Math.min(hi, range[1] - beside));
+    const [mate] = this.joinedBy(1, (b) => (his ? b.swimAcross(hers, 0, 3.6) : display(b, hers, 3.6)), { variants: [his ? 'female' : 'adult'], swim: true });
+    if (his) yield* display(this, hers, 2.4, () => Math.abs(mate.pos.x - hers) < 0.1);
+    else {
+      yield* this.moveOnGround(hers);
+      yield* this.watch(mate);
+    }
+    // Out behind this one, if it is in the way.
+    if (mate.pos.x < this.pos.x) mate.depthTo = -2 * LANE * this.size;
+    yield* this.partyLeaves(undefined, { swim: true });
+  }
+
+  /** Keeps her place, at `x`, until `drake` is done. */
+  private *watch(drake: this, x = this.pos.x): Script {
+    const { current } = this;
+    yield* this.swimAcross(x, this.depth, 2);
+    while (drake.current === current) yield;
+    yield* this.relax();
+  }
+
+  /**
+   * A drake's way up to the hen at x `hen`, to `near` body lengths from her, facing her: on the side he is on, or the other
+   * if there is no room there, or less than `beyond` body lengths of water past her. Returns the side.
+   */
+  protected *swimBeside(hen: number, near: number, speed: number, beyond = 0): Script<1 | -1> {
+    const [lo, hi] = this.world.swimRange()!;
+    const fits = (s: number) => hen + s * near * this.size >= lo && hen + s * near * this.size <= hi && (s > 0 ? hen - lo : hi - hen) >= beyond * this.size;
+    let side: 1 | -1 = this.pos.x < hen ? -1 : 1;
+    if (!fits(side)) side = fits(-side) ? (-side as 1 | -1) : hen - lo > hi - hen ? 1 : -1;
+    let x = clamp(hen + side * near * this.size, lo, hi);
+    // In a flock, a little nearer or farther if another bird is in that place; with no clear place near it, in a lane farther out, behind the rest.
+    const free = this.flock ? this.clearWater(x) : x;
+    if (Math.abs(free - x) < 0.35 * this.size) x = free;
+    yield* this.swimAcross(x, x === free ? 0 : -2 * LANE * this.size, speed);
+    this.pose.facing = -side as 1 | -1;
+    return side;
   }
 
   /**
@@ -925,12 +1004,12 @@ export class AmericanWigeon extends Mareca {
 // =============================================================== Sea ducks
 
 export abstract class Bucephala extends Anatidae {
-  static override diving: Partial<DiveProfile> = { depth: 6 };
+  static override diving: Partial<DiveProfile> = { depth: 7, quickUnder: 3, bottomRun: 3, surfacesClear: true, eatsBelow: 1 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Bucephala',
     common: 'Goldeneyes and Bufflehead',
-    note: 'Compact, big-headed diving ducks that nest in tree cavities. The drakes court by throwing the head back, a display that differs by species.',
+    note: 'Compact, big-headed diving ducks that nest in tree cavities. The drakes court on the water, each species with a display of its own.',
   };
 
   static override flight: Partial<FlightProfile> = { power: 0.35, agility: 0.5, flapRate: 8 };
@@ -940,68 +1019,23 @@ export abstract class Bucephala extends Anatidae {
     forage: {
       eats: 'shellfish',
       label: 'Dive',
-      cue: 'Pops up and down with a small forward jump, spending only a few seconds under, and comes up with a small mussel or crab from the bottom. It surfaces within a few yards of where it went down.',
-    },
-    headThrow: {
-      label: 'Head-throw display',
-      cue: 'Winter and early spring. The head is flung back until the crown touches the rump, bill pointing at the sky, then snapped forward with a splash of the feet. The Goldeneye’s throw is wide and slow, the Bufflehead’s is a quick nod.',
+      cue: 'Slips under, swallows small crabs, shrimps and shellfish on the bottom, and comes up with nothing in its bill.',
     },
     diveTogether: {
       eats: 'shellfish',
       label: 'Dive together',
-      cue: 'All the birds in a small flock may dive at the same time, for shellfish and crabs in winter.',
+      cue: 'A whole section of the flock goes under at the same time, for shellfish and crabs in winter.',
       feeding: true,
-      flock: true,
-    },
-    courtGroup: {
-      label: 'Court in a group',
-      needs: 'water',
-      cue: 'From midwinter, several drakes gather round a hen and throw their heads far back one after another.',
       flock: true,
     },
   };
 
   protected override feeding: Feeding = 'dive';
   protected override diveLeap = 0.3;
-  protected override runUp = 9;
-  /** How far back the head goes in the courtship throw: 1 is full. */
-  protected throwForce = 1;
-
-  *headThrow(): Script {
-    yield* this.toWater();
-    const k = this.throwForce;
-    this.say(this.ecology.call, 2);
-    for (let i = 0; i < 3; i++) {
-      yield* this.poseTo({ neck: 0.5, neckExt: 0.7, head: -0.4 }, 0.12);
-      yield* this.poseTo({ neck: 1.3 + 0.5 * k, neckExt: 1, head: 1.1 * k, pitch: 0.25 * k, beakOpen: 0.5 }, 0.1 + 0.1 * k);
-      yield* this.wait(0.2);
-      yield* this.poseTo({ neck: 0.2, head: -0.2, pitch: -0.1, beakOpen: 0 }, 0.08);
-      this.world.burst('splash', this.pos.x + this.pose.facing * this.size * 0.4, 0, 3);
-      yield* this.relax(0.2);
-      yield* this.wait(0.3);
-    }
-  }
-
-  /** Drakes give the head-throw in turns; hens and young nod. */
-  *courtGroup(): Script {
-    yield* this.toWater();
-    yield* this.wait(this.stagger * 2);
-    if (this.variant === 'adult') {
-      yield* this.wait(rand(0.5, 3));
-      return yield* this.headThrow();
-    }
-    const rest = this.restingPose();
-    for (let i = 0; i < 4; i++) {
-      yield* this.wait(rand(0.6, 2.2));
-      yield* this.poseTo({ neck: rest.neck + 0.15, head: -0.35 }, 0.15);
-      yield* this.poseTo({ neck: rest.neck, head: 0 }, 0.2);
-    }
-    yield* this.relax();
-  }
 }
 
 export class Bufflehead extends Bucephala {
-  static override diving: Partial<DiveProfile> = { depth: 3.5 };
+  static override diving: Partial<DiveProfile> = { depth: 6.5, buoyant: true };
   static override taxon: Taxon = {
     rank: 'species',
     name: 'Bucephala albeola',
@@ -1009,8 +1043,26 @@ export class Bufflehead extends Bucephala {
     note: 'Our smallest diving duck. The drake has a dark head with a large white patch behind the eye and a white body. Small flocks along the Discovery Bay shore from late fall into April. All the birds in a small flock may dive at the same time.',
   };
 
-  // The sources describe group courtship for the Goldeneye only.
-  static override behaviors: BehaviorTable<Bufflehead> = { courtGroup: null };
+  static override behaviors: BehaviorTable<Bufflehead> = {
+    forage: {
+      label: 'Dive',
+      cue: 'A small forward jump and it is gone, for 10 to 25 seconds. It swallows shrimp, small crabs and snails on the bottom and bobs up again with nothing in its bill, then soon dives again.',
+    },
+    diveTogether: {
+      label: 'Dive together',
+      cue: 'The birds of a small flock go under within a few seconds of each other, for shellfish and crabs in winter. Often one stays up to keep watch until the others are done.',
+    },
+    takeoffRun: {
+      label: 'Take off from the water',
+      needs: 'water',
+      cue: 'Lifts off after only a few pattering steps. Bigger diving ducks need a long run.',
+    },
+    skiDisplay: {
+      label: 'Fly over and ski in',
+      needs: 'water',
+      cue: 'The drake puffs out his head and bobs it up and down very fast in front of a hen. Then he flies low over her and lands skiing on his pink feet, crest raised, and lifts his wings with a jerk. Seen in winter, and most in spring.',
+    },
+  };
 
   static override ecology: Partial<Ecology> = {
     flockSize: 8,
@@ -1025,6 +1077,7 @@ export class Bufflehead extends Bucephala {
     build: 0.85,
     neckLength: 0.18,
     headSize: 0.8,
+    crest: 'puff',
     beakLength: 0.5,
     head: '#2e3f5a',
     cap: '#f6f6f2',
@@ -1037,16 +1090,83 @@ export class Bufflehead extends Bucephala {
     legs: '#e8a0b0',
   };
   static override variants: Variants = {
-    // The hen: dark gray-brown with a paler belly. Her white cheek spot is not drawn.
-    female: { head: '#3a3a3e', cap: undefined, body: '#5a5856', belly: '#d8d6d0', wing: '#2e2e30', tail: '#4a4a4c', beak: '#3a3a3c', legs: '#8a8088' },
+    // The hen: dark gray-brown with a paler belly. Behind the eye, a small white oval.
+    female: { head: '#3a3a3e', cap: undefined, cheek: '#f2f2ee', body: '#5a5856', belly: '#d8d6d0', wing: '#2e2e30', tail: '#4a4a4c', beak: '#3a3a3c', legs: '#8a8088' },
   };
 
-  // Short dives, many of them, and the runway is short for a diver.
-  protected override diveTime = 1.2;
+  // 12 to 27 s in the field (research/birds/anatidae-2.md), shortened like every dive. The runway is short for a diver.
+  protected override diveTime = 4;
   protected override diveSpan = 4;
-  protected override diveCount = 5;
+  protected override diveCount = 4;
+  protected override diveRest = 0.8;
   protected override runUp = 5;
-  protected override throwForce = 0.5;
+  protected override sentry = 0.75;
+
+  *skiDisplay(): Script {
+    yield* this.courtHen((drake, ...at) => drake.skiPast(...at), 1.4, { at: 80, room: 1.7 });
+  }
+
+  /** Bobs before the hen, a low flight over her, down on the feet, the wings jerked up, and more bobs [BN-BU, TOWN]. */
+  private *skiPast(hen: number, speed = 2.4, here = () => true): Script {
+    const p = this.pose;
+    const s = this.size;
+    const dir = -(yield* this.swimBeside(hen, 1.4, speed, 2.2)) as 1 | -1;
+    while (!here()) yield;
+    yield* this.bobHead(7);
+    // In a flock, the nearest to us, so that he is seen among the others.
+    this.depth = this.depthTo = 0.02;
+    yield* this.runOff(this.pos.x + dir * 0.3 * s, 0.25, { pitch: 0.2 });
+    this.vel.y /= 2; // Low over her.
+    const low = { land: false, speed: 0.5, hold: { neck: 0 } };
+    yield* this.flyTo({ x: hen, y: 0.75 * s }, low);
+    const end = this.clearWater(hen + dir * 2.2 * s);
+    yield* this.flyTo({ x: end - dir * s, y: 0.3 * s }, low);
+    // Down on the feet, thrust forward, and on over the water on them, breast and head high, till it sinks in.
+    const from = { ...this.pos };
+    const held = { pitch: p.pitch, neck: p.neck };
+    const secs = clamp((2 * Math.abs(end - from.x)) / Math.max(8, Math.abs(this.vel.x)), 0.5, 1.2);
+    p.facing = end > from.x ? 1 : -1;
+    for (let t = 0, wet = 0; t < secs; ) {
+      t = Math.min(secs, t + (yield));
+      const u = t / secs;
+      const k = Math.min(1, u / 0.25);
+      Object.assign(p, { pitch: held.pitch + (0.3 - held.pitch) * k, neck: held.neck + (1.1 - held.neck) * k, crest: k, feet: 2 * k, flap: 0.6 });
+      this.pos.x = from.x + (end - from.x) * (2 * u - u * u);
+      // Down till the soles are on the surface.
+      this.pos.y = k < 1 ? from.y + (0.04 * s - from.y) * k : this.pos.y - this.footTip().y;
+      if (k === 1 && t > wet) {
+        wet = t + 0.05;
+        this.world.burst('splash', this.footTip().x, 0, 2, p.facing);
+      }
+    }
+    const { cy } = this.frame;
+    const { y } = this.pos;
+    this.airborne = false;
+    this.pos.y = 0;
+    // Down from there into the water, with no drop in one frame.
+    p.heave = Math.max(0, y + cy - this.frame.cy);
+    this.vel = { x: 0, y: 0 };
+    p.feet = 0;
+    // Head thrust forward and the wings up sharply behind it.
+    yield* this.poseTo({ pitch: 0.1, neck: 0.4, neckExt: 1.6, flap: 1, heave: 0 }, 0.12);
+    yield* this.wait(0.15);
+    yield* this.poseTo({ flap: 0.2 }, 0.1);
+    p.wings = 'folded';
+    p.flap = 0;
+    p.facing = -dir as 1 | -1;
+    yield* this.bobHead(5);
+    this.depth = this.depthTo = 0;
+    yield* this.relax();
+  }
+
+  /** The head puffed out and bobbed up and down, `times` over, about four times a second. */
+  private *bobHead(times: number): Script {
+    yield* this.poseTo({ crest: 1, neck: 0.7, neckExt: 0.7, neckCurve: 0, pitch: this.restingPose().pitch }, 0.2);
+    for (let i = 0; i < times; i++) {
+      yield* this.poseTo({ neck: 1.25, neckExt: 1.45 }, 0.12);
+      yield* this.poseTo({ neck: 0.7, neckExt: 0.7 }, 0.12);
+    }
+  }
 }
 
 export class CommonGoldeneye extends Bucephala {
@@ -1064,7 +1184,30 @@ export class CommonGoldeneye extends Bucephala {
     presence: [2, 2, 2, 1, 0, 0, 0, 0, 0, 1, 2, 2],
   };
 
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 15, flapRate: 8 };
+  static override behaviors: BehaviorTable<CommonGoldeneye> = {
+    forage: {
+      label: 'Dive',
+      cue: 'Sleeks its feathers, jerks its head and slips under for about 25 seconds. Small crabs, shrimps and mussels are swallowed on the bottom. It rests about as long at the surface, then dives again.',
+    },
+    takeoffRun: {
+      label: 'Take off from the water',
+      needs: 'water',
+      cue: 'A short run across the water, then up, the wings whistling.',
+    },
+    headThrow: {
+      label: 'Head-throw display',
+      needs: 'water',
+      cue: 'Winter and early spring. The drake whips his head back until it touches his rump, bill to the sky, then slings it forward with a buzzy call while both feet kick a spurt of water up behind him. It takes little more than a second.',
+    },
+    courtGroup: {
+      label: 'Court in a group',
+      needs: 'water',
+      cue: 'From midwinter, several drakes crowd round one hen, throwing their heads back and kicking up water. She swims off or dives, and they all go after her.',
+      flock: true,
+    },
+  };
+
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 15, flapRate: 9 };
 
   static override look: Partial<Look> = {
     length: 0.46,
@@ -1072,7 +1215,7 @@ export class CommonGoldeneye extends Bucephala {
     neckLength: 0.22,
     headSize: 0.85,
     head: '#1c4a3a',
-    spots: '#f8f8f4',
+    faceSpot: '#f8f8f4',
     body: '#f8f8f4',
     belly: '#f8f8f4',
     wing: '#222222',
@@ -1084,12 +1227,100 @@ export class CommonGoldeneye extends Bucephala {
   };
   static override variants: Variants = {
     // The hen: chocolate-brown head, white collar, gray body and a dark bill; the eye is the same gold.
-    female: { head: '#6a3e26', spots: undefined, neck: '#f2f2ee', body: '#8a8c90', belly: '#e8e8e4', wing: '#3a3a3c', beak: '#4a4436' },
+    female: { head: '#6a3e26', faceSpot: undefined, neck: '#f2f2ee', body: '#8a8c90', belly: '#e8e8e4', wing: '#3a3a3c', beak: '#4a4436' },
   };
 
-  protected override diveTime = 2.4;
+  // About 25 s under and 20 s up in the field [BOR-CG], both shortened.
+  protected override diveTime = 5;
   protected override diveSpan = 8;
-  protected override throwForce = 1;
+  protected override diveRest = 4;
+  protected override runUp = 6;
+
+  /** Feathers pressed flat, and the head jerked a little up and back [LIND]. */
+  protected override *poise(): Script {
+    const rest = this.restingPose();
+    yield* this.poseTo({ puff: -0.5, neck: rest.neck - 0.1 }, 0.3);
+    yield* this.poseTo({ neck: rest.neck + 0.35, head: 0.3 }, 0.08);
+    yield* this.poseTo({ neck: rest.neck, head: 0 }, 0.1);
+  }
+
+  *headThrow(): Script {
+    yield* this.courtHen((drake, ...at) => drake.throwTo(...at), 1.15);
+  }
+
+  /** Swims up to the hen and throws his head three times. */
+  private *throwTo(hen: number, speed = 2.4, here = () => true): Script {
+    yield* this.swimBeside(hen, 1.15, speed);
+    while (!here()) yield;
+    for (let i = 0; i < 3; i++) {
+      yield* this.throwHead();
+      yield* this.wait(rand(0.8, 1.6));
+    }
+  }
+
+  /** One throw, 1.29 s on average from film [SB-DISP]: the kick is at the end, and the water goes up behind [LIND]. */
+  private *throwHead(): Script {
+    const p = this.pose;
+    yield* this.poseTo({ neck: 0.4, neckExt: 1.2, head: -0.1 }, 0.13);
+    yield* this.poseTo({ neck: 2.95, neckExt: 1.6, head: 1.6, pitch: 0.12 }, 0.2);
+    yield* this.wait(0.3);
+    const x = this.pos.x - p.facing * this.size * 0.5;
+    this.world.burst('splash', x, -this.depth, 10, -p.facing, { speed: 1.2 });
+    this.say('speer-ick', 0.7);
+    // Forward, the breast dipping and the rump up as both feet kick, then the neck straight up.
+    yield* this.poseTo({ neck: 0.5, head: 0, pitch: -0.18, tailFan: 0.7, beakOpen: 0.6 }, 0.13);
+    yield* this.poseTo({ neck: 1.4, neckExt: 1.4, pitch: 0 }, 0.12);
+    yield* this.wait(0.12);
+    yield* this.relax(0.3);
+  }
+
+  /**
+   * Round one hen, throwing their heads. She swims off, the drakes rush after her, and she dives; they dive at once after
+   * her, head for where she comes up and display round her again [LIND].
+   */
+  *courtGroup(): Script {
+    const { hen, drake } = yield* this.crowdRound(() => this.throwHead(), 2, 0.5);
+    const [lo, hi] = this.world.swimRange()!;
+    if (!hen) return;
+    const courting = () => this.group.some((b) => b.variant === 'adult' && b.current === this.current);
+    // The other hens keep their places till it is over.
+    if (this !== hen && drake < 0) {
+      while (courting()) yield* this.lookAround(1);
+      return yield* this.relax();
+    }
+    const off = 0.8 * this.size;
+    const { depth } = this;
+    if (this === hen) {
+      yield* this.swimAcross(this.pos.x - off, this.depth, 2);
+      yield* this.wait(0.8);
+      // Out where it is deep.
+      yield* this.dodge(this.pos.x + 2 * off, 0.6);
+      yield* this.swimAcross(this.pos.x, depth);
+      while (courting()) yield* this.lookAround(1);
+      return yield* this.relax();
+    }
+    const home = hen.pos.x;
+    // Their places round her: one each, and still so wherever she goes.
+    const place = this.pos.x - home;
+    while (hen.current === this.current && Math.abs(hen.pos.x - home) < 0.5) yield;
+    yield* this.wait(0.1 * drake);
+    yield* this.swimAcross(clamp(home - off + place, lo, hi), depth, 2.6);
+    this.pose.facing = place > 0 ? -1 : 1;
+    while (hen.current === this.current && !hen.submerged) yield;
+    yield* this.wait(0.15 + 0.1 * drake);
+    yield* this.dodge(clamp(home + off + place, lo, hi), drake % 2 ? 0.45 : 0.75);
+    yield* this.swimAcross(clamp(hen.pos.x + place, lo, hi), depth, 1.5);
+    this.pose.facing = place > 0 ? -1 : 1;
+    yield* this.wait(0.5 * drake);
+    yield* this.throwHead();
+    yield* this.relax();
+  }
+
+  /** Under water to `x`, `deep` as a share of the depth there: a courtship dive, about 5 s [LIND]. */
+  private *dodge(x: number, deep: number): Script {
+    const dx = x - this.pos.x;
+    yield* this.diveUnder(4, dx, 0, { ahead: Math.max(1, Math.abs(dx) - this.diving.surfaceReach), deep });
+  }
 }
 
 export abstract class Melanitta extends Anatidae {

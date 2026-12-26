@@ -247,9 +247,11 @@ export abstract class SwimmingBird extends FeedingBird {
     // All the way out: stopping short beside a flockmate could leave it no run at all (0 units in 0 s has no speed).
     else yield* this.moveOnGround(start, 2, true);
     const to = Math.max(lo, this.pos.x - run);
-    yield* this.runOff(to, 0.09 * (this.pos.x - to), pose);
     const width = this.size * 1.2;
     const turn = this.within(out + width, 8 + width);
+    // One that springs up (springUp) needs no run.
+    if (runUp) yield* this.runOff(to, 0.09 * (this.pos.x - to), pose);
+    else yield* this.takeOff({ x: turn, y: this.size * height });
     yield* this.flyTo({ x: turn, y: this.size * height }, { land: false });
     yield* this.swingRound(Math.min(width, Math.max(1, turn - (this.box?.x[0] ?? 0))));
     yield* this.flyTo({ x: rand(lo + (hi - lo) * 0.4, ease ? hi - 6 : hi), y: 0 }, { ease });
@@ -303,6 +305,9 @@ export abstract class SwimmingBird extends FeedingBird {
     });
     this.pose.stride = 0;
   }
+
+  /** The last thing it does before a dive for food (see diveUnder), right where it goes under. */
+  protected *poise(): Script {}
 
   /**
    * Go under, swim to the food and take it there, and come up again. Loons, grebes, cormorants,
@@ -390,6 +395,7 @@ export abstract class SwimmingBird extends FeedingBird {
         p.flap = (1 - this.diving.fold) * Math.sin(s * TAU * this.diving.flapHz);
       }
     };
+    if (food) yield* this.poise();
     // Over and under in a forward roll: with a leap the head comes up first, without one it goes on down from where
     // the bird was looking.
     const neck = leap ? 0.95 : p.neck;
@@ -410,6 +416,9 @@ export abstract class SwimmingBird extends FeedingBird {
     // A bird that slips under without a leap hardly leaves a ripple.
     this.world.burst('splash', from.x, 0, leap ? 4 : 1);
     const start = { ...this.pos };
+    // Out of its lane on the water (depth) as it goes under: farther off, it would be drawn over the water.
+    const lane = Math.min(0, this.depth);
+    if (lane) this.depthTo = 0;
     // A fish swims on and meets the bill; food on the bottom stays where it is.
     const units = this.world.food.find((f) => f.kind === this.meal?.kind)?.units.length;
     const fish = food && !units ? this.world.prey : null;
@@ -417,6 +426,7 @@ export abstract class SwimmingBird extends FeedingBird {
     // Down and along to the food, paddling.
     yield* this.tween(seconds * 0.6, (t) => {
       if (fish && swim) Object.assign(fish, { x: swim.from.x + (swim.to.x - swim.from.x) * t, y: swim.from.y + (swim.to.y - swim.from.y) * t });
+      if (lane) this.depth = lane * (1 - Math.min(1, 3 * t));
       this.pos.x = start.x + (bodyX - start.x) * t;
       this.pos.y = start.y + (bodyY - start.y) * (1 - (1 - t) ** this.diving.quickUnder);
       // Down early, it goes on along the bottom, not through it.
@@ -432,10 +442,16 @@ export abstract class SwimmingBird extends FeedingBird {
       if (this.diving.pries) yield* this.pryLoose(this.diving.pries, feet);
       if (this.diving.strains) yield* this.strainMud(this.diving.strains);
       else this.take(Infinity);
+      if (this.diving.eatsBelow && Math.random() < this.diving.eatsBelow) {
+        // Down it goes with a toss of the head, there on the bottom, still kicking to stay down.
+        yield* this.alongside(this.poseTo({ neck: p.neck + 0.2, head: p.head + 0.5 }, 0.3), () => feet && (p.stride = Math.sin(this.world.time * 12)));
+        this.hold(null);
+      }
     }
     // Back up to the surface with it.
     // Where it comes up: on ahead, or back past where it went under if the shore or the edge is too near ahead.
     const deep = { ...this.pos };
+    const was = { pitch: p.pitch, neck: p.neck, head: p.head };
     let up = clamp(deep.x + p.facing * this.diving.surfaceReach, lo, hi);
     const back = clamp(deep.x - p.facing * this.diving.surfaceReach, lo, hi);
     if (Math.abs(back - from.x) > 2 * Math.abs(up - from.x)) {
@@ -451,11 +467,11 @@ export abstract class SwimmingBird extends FeedingBird {
       this.pos.x = deep.x + (up - deep.x) * t;
       // A buoyant bird is still rising fast when it gets there.
       this.pos.y = deep.y * (this.diving.buoyant ? Math.sqrt(1 - t) : 1 - t);
-      p.pitch = (reach.pitch ?? 0) + (0.6 - (reach.pitch ?? 0)) * Math.sin(Math.PI * t * 0.9);
+      p.pitch = was.pitch + (0.6 - was.pitch) * Math.sin(Math.PI * t * 0.9);
       // The head comes up over the first part of the rise, not in one frame.
       const k = Math.min(1, t * 5);
-      p.neck = (reach.neck ?? 0) + (0.6 - (reach.neck ?? 0)) * k;
-      p.head = (reach.head ?? 0) * (1 - k);
+      p.neck = was.neck + (0.6 - was.neck) * k;
+      p.head = was.head * (1 - k);
       stroke(t * seconds, seconds * (0.6 + 0.4 * t));
     });
     this.pos = { x: up, y: 0 };
