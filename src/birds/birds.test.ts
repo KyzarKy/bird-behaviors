@@ -93,6 +93,15 @@ describe('the movement check (MotionWatch)', () => {
     expect(watched((b, i) => (b.pos.x += i === 20 ? 25 : 0.5))).toEqual(['jump']);
     expect(watched(() => {})).toEqual(['stuck']);
   });
+  it('catches a floating bird that is on its legs in the next frame', () => {
+    const b = make(SPECIES.find((s) => s.taxon.common === 'Mallard')!, 'beach');
+    b.pos = { x: 80, y: 0 };
+    const w = new MotionWatch(b);
+    w.step(1 / 30);
+    b.pos.y = 0.1;
+    w.step(1 / 30);
+    expect(w.faults.map((f) => f.kind)).toEqual(['pop']);
+  });
 });
 
 describe('scene needs', () => {

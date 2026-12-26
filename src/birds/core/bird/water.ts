@@ -467,12 +467,21 @@ export abstract class SwimmingBird extends FeedingBird {
     const low = this.lowInWater();
     // A leap goes forward as it rises and falls, no farther than where the dive takes the body anyway.
     const forward = p.facing * Math.min(1.5 * leap, Math.abs(bodyX - from.x));
+    // Out of the water the body stands on its legs, higher than it floats. Crouched by `sunk` it is where it floated: it
+    // straightens as the leap rises and crouches again as it falls, so neither starts or ends with a jump in one frame.
+    const { cy, b, legFull } = this.frame;
+    const swell = () => this.world.swell(this.pos.x);
+    const flat = cy - swell();
+    const sunk = () => 1 + (b * 0.85 - flat - swell()) / legFull;
     yield* this.tween(0.3, (t) => {
       p.pitch = pitch + (-0.9 - pitch) * t;
       p.neck = neck + (0.15 - neck) * t;
       // Half-open wings are out already as it goes under.
       if (wings && this.diving.fold) Object.assign(p, { wings: 'open', sweep: this.diving.fold, flap: (1 - this.diving.fold) * Math.sin(Math.PI * t) });
-      this.pos.y = low + leap * Math.sin(Math.PI * t) - 0.3 * t;
+      const up = Math.sin(Math.PI * t);
+      this.pos.y = low + (leap ? leap * up : -0.3 * t);
+      // It counts as afloat until it is 0.05 up (see afloat).
+      if (leap) p.crouch = t < 1 ? sunk() * (1 - clamp((this.pos.y - 0.05) / (leap - 0.05), 0, 1)) : 0;
       // Already sliding on, at the speed it keeps on the way down.
       if (leap) this.pos.x = from.x + forward * t;
       else if (on && !food) this.pos.x = from.x + ((bodyX - from.x) * 0.3 * t) / (0.3 + seconds * 0.6);
@@ -766,19 +775,23 @@ export abstract class SwimmingBird extends FeedingBird {
     if (this.afloat) {
       this.world.burst('splash', this.pos.x, 0, 4, -dir);
       yield* this.poseTo({ heave: up, pitch: 0.35 }, 0.3);
-    }
-    const from = this.pos.x;
+    } else p.crouch = 1;
     let phase = 0;
     while (Math.abs(x - this.pos.x) > 0.01) {
       const dt = yield;
       const step = Math.min(speed * dt, Math.abs(x - this.pos.x));
       this.pos.x += dir * step;
       const y = top(this.pos.x);
+      // Between the water, which may have a wave under it, and the rock the body goes on from the height it was at.
+      const swam = this.afloat;
+      const body = () => this.pos.y + this.frame.cy;
+      const was = body();
       if (y <= 0.06) {
         // At the edge: in the water, or not yet out of it.
         if (this.pos.y > 0) {
           this.pos.y = this.depth = this.depthTo = 0;
-          Object.assign(p, { crouch: 0, heave: up });
+          p.crouch = 0;
+          p.heave += was - body();
           this.world.burst('splash', this.pos.x, 0, 6, dir);
           return yield* this.relax(0.35);
         }
@@ -791,7 +804,8 @@ export abstract class SwimmingBird extends FeedingBird {
       p.heave = 0;
       // Flat on its belly at the water's edge, up on its feet as it gets clear of it, leaning into the slope.
       const k = Math.min(1, 6 * dt);
-      p.crouch = Math.abs(this.pos.x - from) < step * 1.5 || y < 0.12 ? 1 : p.crouch + (clamp(1.2 - y * 1.6, 0.15, 1) - p.crouch) * k;
+      if (swam) p.crouch += (body() - was) / this.frame.legFull;
+      else p.crouch += ((y < 0.12 ? 1 : clamp(1.2 - y * 1.6, 0.15, 1)) - p.crouch) * k;
       p.pitch += (Math.atan(((top(this.pos.x + dir) - y) || 0) * 0.8) + 0.05 - p.pitch) * k;
     }
     p.stride = 0;
