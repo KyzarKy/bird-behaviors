@@ -140,3 +140,179 @@ Description now: "The rear half pumps up and down about three times a second, wh
 - [BOW-SPSA] Birds of the World, Spotted Sandpiper, introduction (free part), https://birdsoftheworld.org/bow/species/sposan/cur/introduction, accessed 2026-12-10
 - [ABC-SPSA] American Bird Conservancy, Spotted Sandpiper, https://abcbirds.org/birds/spotted-sandpiper/, accessed 2026-12-21
 - [MDC-SPSA] Missouri Department of Conservation, Field Guide: Spotted Sandpiper, https://mdc.mo.gov/node/219150, accessed 2026-12-10
+
+# Added 2026-12-25: eight more sandpipers
+Western Sandpiper, Least Sandpiper, Short-billed Dowitcher, Black Turnstone, Greater Yellowlegs, Red-necked Phalarope, Whimbrel, Wilson's Snipe. Keys for this part are listed at its end. [BENT1] and [BENT2] are public-domain species accounts from the 1920s that also quote other observers.
+
+## Cues shared by these species
+### Probe the sand (`forage`, on Western, Least, Dowitcher and Snipe)
+Description now: "Walks without stopping and pushes the bill in again and again, like a sewing machine, feeling for worms and tiny crabs. Compare where each species feeds: Western in the shallows, Dunlin at the edge, Least on the dry mud above."
+- The comparison is right: Western feeds in deeper water than other peeps [BW-WESA], Least at the upper edge of the flats, often in the plants [BW-LESA].
+- The four birds feed in four different ways (below), so one cue can't fit them all. By species: **Western** probes as it walks; **Least** picks; **Dowitcher** stands in one spot and probes deep; **Snipe** probes slowly in wet grass.
+
+### Roost together at high tide (`roostTogether`, on all eight)
+Description now: "When the tide covers the feeding flats, the flock packs close together on the upper beach, every bird facing the same way into the wind, many hunched with the bill tucked into the back feathers, until the water drops again."
+- Shorebirds in general: at high tide they rest, preen, digest and sleep in groups or large flocks on the upper beach or nearby, returning to places used before [QLD]. One leg tucked up is common in sandpipers, turnstones and plovers [NZP-LEG]. **Facing into the wind: no source found for any species.**
+- Whimbrel: right. Dense roosts at high tide, often a long flight from the feeding flats [BW-WHIM]. They squat on the sand with the bill tucked, or stand on one leg, with at least one bird on guard [BENT2]. One flock roosted at the water's lower edge and moved only when the rising water reached it [DANN].
+- Dowitcher: partly. At high tide it goes to salt marsh or meadow to rest and sleep, lying close and flushing singly [BENT1]. Not the upper beach.
+- Turnstone: rocks and jetties, often with other rock shorebirds [key-snippet, All About Birds]. Not packed on sand.
+- Yellowlegs: offshore rocks and reefs where feeding is tidal [ADW-GRYE]; often stands on one foot [STAN].
+- Least: usually roosts alone or in small groups [BW-LESA], so a packed flock of 20 is wrong for it.
+- Western: no source found for its roost.
+- **Phalarope: wrong.** Outside breeding it lives on the sea for up to nine months, riding on the water [BOW-RNPH]. No source has it roosting on a beach at high tide.
+- **Snipe: wrong.** Solitary, wet grass, seldom on open flats [AU-WISN]; it lies crouched in cover [BENT1].
+- Proposed wording for the shared cue: "When the tide covers the feeding flats, the flock gathers close together above the water to rest. Some birds stand on one leg, many tuck the bill into the back feathers, and a few stay awake and watch."
+
+## Western Sandpiper (Calidris mauri)
+### Flight
+- Compact flocks (see wheel). White stripe along the wing and white on both sides of the tail [BW-WESA]. Wingbeat rate: no source found.
+### Probe the sand (`forage`)
+- Walks in shallow water or on mud, often with the head in the water, and mostly probes; also picks from the surface by sight [BW-WESA, AU-WESA]. Constantly on the move while feeding, chattering softly [BENT1].
+- Feeds at the very edge of the water, following it down and running back before it comes in, skimming the bill over mud just uncovered [BENT1]. (See Sanderling: BirdWeb says Westerns chase waves too.) Grazes biofilm, a film of algae and microbes on the mud [BOW-WESA].
+- Prey: amphipods and other crustaceans, small mollusks, marine worms, insects [AU-WESA].
+- Verdict: right ("without stopping" fits this one). Tiny crabs by name: no source.
+- Proposed wording: "Walks steadily through the shallows, often with its head in the water, probing the mud again and again for worms and tiny crustaceans. Its longer bill lets it feed in deeper water than the other small sandpipers."
+### Flush and wheel (`wheel`)
+Description now: "Takes off calling, swings out over the water and back in a low, fast arc. In a flock the whole group turns at once and the flash alternates between dark backs and white bellies."
+- All spring into the air at the same moment, form a compact body, rise, fall, wheel and turn in harmony; may split and reunite; the white underparts flash as they turn; it may repeat several times, then the flock lands without warning and quickly scatters to feed. Calls on taking wing [BENT1].
+- Verdict: right. "Out over the water", "low": no source found.
+- Proposed wording: "The whole flock springs up at once and bunches tight, wheeling, rising and falling together. The white bellies flash at each turn. Then it lands as suddenly and the birds scatter to feed."
+### Setting, flock, plumage
+- Open mudflats, tidal estuaries, sandy beaches [AU-WESA]. Spring flocks huge, hundreds of thousands at major stopovers [BOW-WESA]; counts at Grays Harbor in April 2026 of 780 to 18,200 in a day [FWS]. Sexes alike in plumage, female slightly longer-billed [BW-WESA].
+
+## Least Sandpiper (Calidris minutilla)
+### Flight
+- A bird flushed alone darts off in irregular zigzags like a snipe, calling. Birds flushed one by one from grass soon join into a flock, circle, turning this way and that, and drop suddenly, often near where they started [BENT1].
+### Probe the sand (`forage`)
+- Walks slowly with the head down, **picking** tiny items from the surface rather than probing [BW-LESA]; mostly picks, sometimes probes [AU-LESA]. In marsh, scattered through short grass, snapping up insects [BENT1].
+- Verdict: **wrong.** Not a sewing machine and not without stopping to probe. Where it feeds is right.
+- Proposed label and wording: "Pick over the mud": "Walks slowly with its head down along the upper edge of the flats, often among the plants, picking tiny insects and crustaceans off the surface. It only sometimes probes."
+### Flush and wheel (`wheel`)
+- Little flocks fly up, circle the area and settle again, giving thin, reedy cries [AU-LESA].
+- Verdict: calling and circling back are right; "over the water", the flash of white bellies: no source found for this species.
+- Proposed wording: "Flies up with thin, reedy cries, the flock circling and turning together, and drops back down close to where it started. A bird flushed alone zigzags away like a snipe."
+### Setting, flock, plumage
+- Drier spots than the other small sandpipers [BOW-LESA], sheltered muddy marsh edges [AU-LESA]. Small groups [BW-LESA]. Sexes alike [AU-LESA].
+
+## Short-billed Dowitcher (Limnodromus griseus)
+### Flight
+- Swift, steady; compact flocks, sometimes with maneuvers high in the air; lands in a tight bunch, then scatters [BENT1]. White blaze up the back, pale trailing edge on the wing [BW-SBDO].
+### Probe the sand (`forage`)
+- **It does not stitch.** Timed study, mostly this species [BURT]: two actions only.
+  - Jab: in and straight out, under 0.5 s, mostly less than half the bill.
+  - Probe: held in, usually with a fast up-and-down quiver, a third to the full bill, 1.7 s on average (103 timed; longest 7.3 s).
+  - Rate: 60.6 actions a minute on average (36 to 110), 48% jabs and 52% probes: about one a second.
+  - Pattern: works one small patch for about 30 s, pivoting around itself with a slow step or two, walks on briskly for a few seconds, and starts again. The bill is lifted clear of the mud between jabs and held at 70-80 degrees.
+  - Mostly in pools, often up to the belly.
+- Other sources use the sewing-machine image for the head going up and down as it walks slowly [BW-SBDO], quick full-length strokes, often with the whole head under water [BENT1]. Deliberate, standing in one spot or moving slowly [AU-SBDO].
+- Verdict: **wrong** on "walks without stopping" and on the speed of the stitch; the up-and-down image itself is sourced. Food by touch: right. Worms, crustaceans, mollusks [COSEWIC]; small clams likely in [BURT].
+- Proposed wording: "Stands in the shallows, sometimes belly deep, and drives its long bill straight down about once a second, like a slow sewing machine, feeling for worms and small clams. After half a minute it walks a few steps and starts on a new patch."
+### Setting, flock, plumage
+- Mudflats, shallow water [AU-SBDO]. Very large, dense flocks [BW-SBDO]; feeding birds in compact groups or strung in a long line near the water's edge [BENT1]. Sexes alike in plumage; female longer-billed [BW-SBDO].
+
+## Black Turnstone (Arenaria melanocephala)
+### Flight
+- Flushed from rocks, a flock of about 30 drew into close formation, circled in unison low over the water, rising and falling, and came back to the same rocks. Bold black and white in flight; a rattling cry on takeoff [BENT2].
+### Flip stones and weed (`forage`)
+Description now: "Pushes its bill under the edge of a stone or a mat of seaweed and heaves it over with a jerk of the neck, then picks off the kelp flies and sand hoppers that were hiding underneath. No sandpiper does this."
+- Black Turnstone: on beaches it turns over rocks, shells and seaweed [AU-BLTU, BOW-BLTU]; turns patches of weed bottom up or brushes them aside [BENT2].
+- How, from the **Ruddy** Turnstone [BENT2]: small objects with a stoop and a quick jerk of head and neck; for a larger one it sets its **breast** against it and pushes with all its strength; it also roots through piles of weed like a pig, tossing bits in the air. It flips weed aside, then pecks several times; on beach wrack it eats kelp-fly larvae and pupae [FULL]. The Black Turnstone is said to plow into heavy wrack with its whole body too [key-snippet, All About Birds].
+- Several birds turning one object together: no source found.
+- **Main feeding is on rocks:** walks slowly, pries limpets off with the bill, opens barnacles by prying or hammering [AU-BLTU]. The app has no such behavior; the scene has rocks and mussels.
+- "No sandpiper does this": it is itself in the sandpiper family (Scolopacidae), so the sentence is wrong as written.
+- Verdict: right on the flip; incomplete (rocks); last sentence wrong. Sand hoppers by name: no source for the Black Turnstone.
+- Proposed wording: "Pushes its short bill under a stone or a mat of seaweed and flips it with a jerk of the neck, then picks up the fly larvae and small animals underneath. On the rocks it pries off limpets and hammers barnacles open."
+### Setting, flock, plumage
+- Rocky shores, jetties, kelp beds; also beaches and flats [BW-BLTU, ODFW-BLTU]. Small flocks, sometimes 100 or more [BW-BLTU]. Male slightly more contrasted on the head [BW-BLTU]; a watcher would hardly see it.
+
+## Greater Yellowlegs (Tringa melanoleuca)
+### Flight
+- Swift, strong, on long downward-sweeping strokes. On landing it holds the wings straight up a moment, folds them, and gives a few jerky nods [BENT1]. White tail, barred at the end [BW-GRYE].
+### Chase minnows (`forage`)
+Description now: "Runs through knee-deep water swinging the bill from side to side to scythe up small fish. A Lesser Yellowlegs picks at the surface instead."
+- **Two separate methods.** (1) Runs after fish and other fast prey [BW-GRYE, AU-GRYE]: spots a fish, runs quickly after it, then lunges and stabs [ADW-GRYE]. One account has it lowering head and neck, sprinting through the water and striking quickly to right and left [BENT1]. (2) Walks forward swinging the head with the bill tip in the water, stirring up prey [AU-GRYE, BW-GRYE].
+- A caught fish is worked up the bill, turned head first and swallowed, sometimes after several tries [BENT1].
+- "A Lesser Yellowlegs picks at the surface instead": BirdWeb says the Lesser uses the side-to-side swing **more** than the Greater [BW-GRYE]. Misleading.
+- Verdict: incomplete; the last sentence wrong.
+- Proposed wording: "Wades slowly, then dashes through the shallows after a small fish, lunging and stabbing with its long bill. It turns the fish head first to swallow it. Sometimes it walks along swinging the bill tip from side to side through the water."
+### Bob and call (`bob`)
+Description now: "Dips the whole front of the body in quick bobs while calling. A wary yellowlegs on a mudflat sounds an alarm for every bird in earshot."
+- Bobs the front half of the body; often first to give the alarm, which alerts all birds near [BW-GRYE]. Bobs its head and calls loudly when someone approaches [AU-GRYE]. Verdict: right.
+### Setting, flock, plumage
+- Shallow water. Less social than most; singly or in small parties, 40 is a rare high [BW-GRYE, BENT1]: a flock of 4 fits. Defends a feeding territory in winter [STAN]. Sexes alike [AU-GRYE].
+
+## Red-necked Phalarope (Phalaropus lobatus)
+### Flight
+- White stripe down the middle of the wing in all plumages [BW-RNPH]. Flutters over the crests of small breakers [BENT1]. Wingbeat rate: no source found.
+### Spin on the water (`forage`)
+Description now: "Swims in quick circles, sometimes ten or more in a row, then picks at the surface. The spin pulls plankton up from below. No other sandpiper swims at all."
+- **Rate:** about one turn a second, pecking at the surface **the whole time**, 180 pecks a minute, each under half a second [DES, reporting the 1996 Nature study]: about 3 pecks a turn (our division). An older account agrees: two or three jabs in each revolution [BENT1].
+- **Direction:** no source read says whether one bird always turns the same way; secondary pages disagree [key-snippet].
+- **How:** kicks the surface water away so deeper water flows up [DES], from as deep as a foot [BN-RNPH]; turns in a small circle or around one spot with alternate strokes of the lobed feet, sometimes for a long time [BENT1]. The number of turns in a row: no source found.
+- Also: a landed flock scatters and swims in zigzags or circles, jabbing nervously [BENT1]. It picks from the surface without spinning too [BW-RNPH, AU-RNPH].
+- "No other sandpiper swims at all": too strong. "Unlike any other sandpipers, forages mostly while swimming" is what the source supports [AU-RNPH]; the other two phalaropes also spin [BOW-RNPH].
+- Verdict: wrong on "then picks" (it pecks as it spins); the rest right or unsourced as marked.
+- Proposed wording: "Spins on the water like a top, about once a second, pecking two or three times in each turn. Its kicking feet push the surface water away, so deeper water rises and brings tiny animals up to its bill."
+### Setting, flock, plumage
+- **Which sex is drawn now: the breeding female.** The app's colors (dark slate head, rust neck `#c0552e`, white throat, no pale line over the eye) match the female: dark head and cheeks, deep rufous neck, white throat, only a small white spot above the eye [BW-RNPH, BTO]. The breeding **male** is duller, with more white above the eye, making a line [BW-RNPH]. By the project's rule (`look` is the male, `variants.female` the female) it needs both. It is the one bird here whose female is the brighter.
+- Fall and winter: both sexes gray above, white below, black patch through the eye [AU-RNPH, BOW-RNPH].
+- Tide rips and upwellings at sea, also quiet shallows; 10-12 birds are regular, larger numbers offshore [ODFW-RNPH]; also around drifting seaweed, where it runs about on top to feed [BENT1].
+
+## Whimbrel (Numenius phaeopus)
+- **Name:** Audubon now lists the North American bird as Hudsonian Whimbrel [AU-WHIM]; a search summary dates the split to 2025 [key-snippet]. The app's common and scientific names are from before it. For the owner to decide.
+### Flight
+- Moderate, firm wingstrokes. High in V-shaped flocks or long irregular lines on migration; going to and from the roost, often in long lines low over the water. Runs down the beach slope for a quick takeoff [BENT2]. Plain brown in flight, no contrast [AU-WHIM].
+### Probe for crabs (`forage`)
+Description now: "Pushes the long bill deep into a burrow and holds it there, then draws out a crab, gives it a shake and swallows it whole. A dowitcher probes with a stitching motion and never pulls out anything this big."
+- Watched on mudflats in Australia (another subspecies) [DANN]: single feeding actions with long, often fast walks or runs between, hunting **by sight**, chasing crabs over the mud or cutting them off at the burrow. 39% pecks, 38% jabs (up to half the bill), 23% probes (half to all of it). Pecks caught nothing seen; 12% of jabs and 24% of probes ended in a swallow. Most crabs came out of shallow burrows.
+- Handling: turned in the bill, which often breaks off legs and claws; sometimes carried to a pool and washed first [DANN]. May break off the legs and crush the shell before swallowing the body [AU-WHIM]. **Shaking: no source found.** Holding the bill in the burrow: no source found. Handling time: no source found.
+- Despite the bill it does not seem to probe deeply [AU-WHIM]; it picks from the surface more than other curlews do [BW-WHIM]. The bill's curve matches a fiddler crab's burrow [BW-WHIM], but fiddler crabs are a winter food farther south.
+- "Dowitcher ... stitching": wrong, see the dowitcher above.
+- Verdict: wrong on the shake; "swallows it whole" incomplete; deep and held unsourced.
+- Proposed wording: "Walks the flats watching for crabs and runs to catch one before it reaches its burrow, or reaches in after it with the curved bill. It turns the crab in its bill, often breaking off the legs, sometimes rinses it in a pool, and swallows it."
+### Setting, flock, plumage
+- Mudflats, also rocky shores, sandy beaches, marsh, fields [AU-WHIM]. Feeds singly or in small groups at low tide [BW-WHIM]; 25-30 feeding birds covered 15-20 yards [BENT2]. Farmland flocks up to several hundred in spring [BW-WHIM]; 40-50 not uncommon in Washington [BENT2]; 8-34 a day at Grays Harbor in April 2026 [FWS]. Flock size 30 fits. Sexes alike [AU-WHIM].
+
+## Wilson's Snipe (Gallinago delicata)
+### Probe the sand (`forage`)
+- Moves slowly through plants, probing deep in mud with a repeated up-and-down, sewing-machine motion [BW-WISN, MDC-WISN]. Up to half the bill shows as it works; swallows without taking the bill out of the mud [BENT1]. The tip is sensitive and bends to grab prey underground [AU-WISN]. Stamps to make prey move [ADW-WISN].
+- Prey: insects, larvae, earthworms [AU-WISN]. Crabs: no source.
+- Where: wet fields, bogs, ditches; seldom open mudflats [AU-WISN]. "The sand" is wrong as a place; it belongs in the wet grass above the beach, as its own note says.
+- Verdict: the motion is right; the label, the place and the crabs are wrong.
+- Proposed label and wording: "Probe the wet ground": "Moves slowly through wet grass, pushing its very long bill straight down again and again like a sewing machine. The bendable tip feels for worms and insect larvae, which it often swallows without lifting the bill."
+### Freeze, then flush (`flush`)
+Description now: "Crouches motionless in the grass for seconds, then explodes upward with a harsh rasp and zigzags away before it climbs and circles back. Most people only ever see this part."
+- Lies crouched, trusting its pattern, and flushes only when nearly stepped on; first flies low, dodging and zigzagging (usually, not always) [BENT1]. Rasping call on flushing [AU-WISN, ADW-WISN, BOW-WISN]. The usual view of the bird [BOW-WISN].
+- Length of the freeze: no source found. **Climbs and circles back: no source found.** When it lands after a high flight it pitches down suddenly from a great height, then flutters or drops straight down with wings raised [BENT1].
+- Verdict: right except "climbs and circles back", unsourced.
+- Proposed wording: "Crouches motionless in the grass, its stripes like dead stems, until you almost step on it. Then it bursts up with a harsh rasp and zigzags away low and fast. This is how most people see a snipe."
+### Setting, flock, plumage
+- Solitary; flushes singly, though several may be close by [AU-WISN, BENT1]. Small flocks of up to 50 in flight are recorded [ADW-WISN]. Flock size 1 is right, so `roostTogether` doesn't fit. Sexes alike [BW-WISN].
+
+### For the browser
+- Spin direction and turns in a row: https://www.allaboutbirds.org/guide/Red-necked_Phalarope/lifehistory, Macaulay clips; unread: Obst et al. 1996, Nature 384:121 (503).
+- Whimbrel crab handling, shake or not, seconds: https://www.allaboutbirds.org/guide/Hudsonian_Whimbrel/lifehistory, Macaulay clips.
+- Black Turnstone: whole-body plow, territory in the flock, roost: https://www.allaboutbirds.org/guide/Black_Turnstone/lifehistory.
+- Snipe after the zigzag (climb, circle, landing): https://www.allaboutbirds.org/guide/Wilsons_Snipe/lifehistory, Macaulay clips.
+- Which way a high-tide roost faces: Macaulay roost clips in wind.
+
+### Sources (part added 2026-12-25; all accessed that day)
+- [BW-...] BirdWeb, https://www.birdweb.org/birdweb/bird/ + western_sandpiper, least_sandpiper, short-billed_dowitcher, black_turnstone, greater_yellowlegs, red-necked_phalarope, whimbrel, wilsons_snipe
+- [AU-...] Audubon, https://www.audubon.org/field-guide/bird/ + western-sandpiper, least-sandpiper, short-billed-dowitcher, black-turnstone, greater-yellowlegs, red-necked-phalarope, hudsonian-whimbrel, wilsons-snipe
+- [BOW-...] Birds of the World free introductions, https://birdsoftheworld.org/bow/species/ + wessan, leasan, blktur, renpha, wilsni1 + /cur/introduction
+- [BENT1] Bent, A. C. 1927. Life Histories of North American Shore Birds, Part 1, https://gutenberg.org/cache/epub/47028/pg47028-images.html (Northern Phalarope, Wilson Snipe, Dowitcher, Least and Western Sandpipers, Greater Yellow-legs)
+- [BENT2] same, Part 2, 1929, https://www.gutenberg.org/cache/epub/77498/pg77498-images.html (Hudsonian Curlew, which is the Whimbrel; Turnstone; Black Turnstone)
+- [BURT] Burton, P. J. K. The feeding techniques of Stilt Sandpipers and dowitchers (Texas), https://archive.org/download/biostor-74490/biostor-74490_djvu.txt
+- [COSEWIC] COSEWIC 2024, Short-billed Dowitcher, https://www.canada.ca/en/environment-climate-change/services/species-risk-public-registry/cosewic-assessments-status-reports/short-billed-dowitcher-2024.html
+- [DANN] Dann, P. 1993. Abundance, diet and feeding behaviour of the Whimbrel in Rhyll Inlet, Victoria. Corella 17(2):52-57, https://absa.asn.au/wp-content/uploads/2021/08/Cor-Vol-17-Pg52-57_Behaviour_Whimbrel.pdf
+- [FULL] Fuller, R. A. 2003. Factors influencing foraging decisions in ruddy turnstones. PhD thesis, Durham University, https://etheses.durham.ac.uk/id/eprint/4108/
+- [DES] Deseret News 1996-11-28, on the Nature paper, https://www.deseret.com/1996/11/28/19279533/type-of-sandpiper-spins-a-vortex-quickly-dines-on-plankton-prey
+- [BN-RNPH] BirdNote, https://birdnote.org/node/11117
+- [BTO] BTO, https://www.bto.org/understanding-birds/birdfacts/red-necked-phalarope
+- [ADW-GRYE], [ADW-WISN] Animal Diversity Web, https://animaldiversity.org/accounts/Tringa_melanoleuca/, Gallinago_delicata/
+- [STAN] Stanford Birds, https://stanford.edu/group/stanfordbirds/text/species/Greater_Yellowlegs.html
+- [MDC-WISN] Missouri Dept. of Conservation, https://mdc.mo.gov/discover-nature/field-guide/wilsons-snipe
+- [ODFW-BLTU], [ODFW-RNPH] https://myodfw.com/wildlife-viewing/species/black-turnstone, red-necked-phalarope
+- [FWS] US Fish and Wildlife Service, Grays Harbor counts, spring 2026, https://www.fws.gov/story/2026-04/shorebird-numbers
+- [QLD] Queensland wetland agency, Roosting (Shorebirds), https://wetlandinfo.des.qld.gov.au/wetlands/ecology/components/biota/fauna/fauna-taxon/birds/shore-bird/roosting-habitat.html
+- [NZP-LEG] Smithsonian National Zoo, Why Do Shorebirds Stand on One Leg?, https://nationalzoo.si.edu/node/17466
