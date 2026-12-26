@@ -1678,6 +1678,34 @@ const CLAIMS: Claim[] = [
       expect(rows.at(-1)!.state, 'down on the water').toBe('afloat');
     },
   },
+  // Western Grebe (research/birds/podicipedidae.md: Bent). It flew a one-second hop back the other way, and leapt straight up.
+  {
+    species: 'Western Grebe', scene: 'beach', behavior: 'fly',
+    claim: 'Runs over the surface first; once up it flies with the long neck and body stretched out in one line',
+    check({ rows, size }) {
+      const up = rows.findIndex((r) => r.state === 'air');
+      expect(span(rows.slice(0, up).filter((r) => r.patter > 0.9).map((r) => r.x)) / size, 'a run, body lengths').toBeGreaterThan(1);
+      const air = rows.slice(up).filter((r) => r.state === 'air');
+      expect(air.length / 30, 'seconds in the air').toBeGreaterThan(2);
+      expect(Math.min(...air.slice(2, -2).map((r) => r.neckExt)), 'neck stretched out').toBeGreaterThan(1.2);
+      expect(rows.at(-1)!.state, 'down on the water').toBe('afloat');
+    },
+  },
+  {
+    species: 'Western Grebe', scene: 'beach', behavior: 'forage',
+    claim: 'Springs forward and goes in head first with its wings tightly closed',
+    check({ rows, events }) {
+      const downs = events.filter((e) => e.to === 'under');
+      expect(downs.length, 'dives').toBeGreaterThan(0);
+      for (const d of downs) {
+        const leap = rows.filter((r) => r.t > d.t - 0.4 && r.t < d.t + 0.05);
+        const top = leap.reduce((a, b) => (b.y > a.y ? b : a));
+        // Against the edge of the scene there is no water left to spring into (3 dives in 100).
+        if (leap[0].x < 95) expect((top.x - leap[0].x) * top.facing, 'forward as it rises').toBeGreaterThan(0.3);
+        expect(leap.every((r) => r.wings === 'folded'), 'wings shut').toBe(true);
+      }
+    },
+  },
   {
     species: 'Red-throated Loon', scene: 'beach', behavior: 'forage',
     claim: 'Slips under, or for a deep dive arches its neck and plunges',

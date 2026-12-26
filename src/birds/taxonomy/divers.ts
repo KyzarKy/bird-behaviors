@@ -577,7 +577,7 @@ export class RedNeckedGrebe extends Podiceps {
 interface Rush { ready: number; birds: number; from: number; to: number }
 
 export abstract class Aechmophorus extends Podicipedidae {
-  static override diving: Partial<DiveProfile> = { depth: 8 };
+  static override diving: Partial<DiveProfile> = { depth: 8, bottomRun: 3 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Aechmophorus',
@@ -604,16 +604,6 @@ export abstract class Aechmophorus extends Podicipedidae {
   protected override diveTime = 2.4;
   protected override diveSpan = 9;
   protected override runUp = 14;
-
-  /** Its own shorter flight, a run and a hop on over the water: approved by the owner as it is, before the other grebes got theirs. */
-  override *fly(): Script {
-    const water = this.world.habitat.water;
-    if (!water) return yield* super.fly();
-    yield* patter(this, this.runUp);
-    const dir = this.pos.x < 76 ? 1 : -1;
-    yield* this.flyOver({ x: clamp(this.pos.x + dir * rand(12, 24), water.from + 4, 94), y: 0 });
-    yield* this.relax();
-  }
 
   protected override adjustFlightPose() {
     this.pose.neck = 0.2;
