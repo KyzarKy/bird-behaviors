@@ -537,6 +537,9 @@ export class RedNeckedGrebe extends Podiceps {
   /** A long run and low over the water, there and back, as it passes along the coast a few feet up [BENT]. */
   override *fly(): Script {
     yield* this.toWater();
+    // From the near end of the water, for the longest run it has.
+    const range = this.world.swimRange();
+    if (range) yield* this.moveOnGround(this.inBoxX(range[0]), 2);
     yield* this.runAndFly();
     yield* this.relax();
   }
