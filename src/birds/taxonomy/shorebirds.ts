@@ -1585,24 +1585,32 @@ export abstract class Alcidae extends Charadriiformes {
   /** None: an auk that needs a run to get up (murre, auklet) sets its own. */
   protected override runUp = 0;
 
-  // Low and direct over the water to the new spot, toward the side with more water, after a run that way for one that
-  // needs it. Going back the way it faces, one that doesn't first swings round wide and level (as wide as the water
-  // ahead allows).
+  /** Whether it swings round wide in the air to go back the way it came from, instead of turning round on the water before it goes. */
+  protected swingsWide = false;
+
+  // Low and direct over the water to a new spot, toward the side with more water, after a run that way for one that
+  // needs it. In a flock, to a clear place at least two body lengths off, or with none it stays on the water.
   override *fly(): Script {
     const spot = this.waterSpot();
     const range = this.world.swimRange();
     if (!spot || !range) return yield* super.fly();
-    const f = this.pose.facing;
     const room = (d: number) => (d === 1 ? range[1] - this.pos.x : this.pos.x - range[0]);
-    const dir: 1 | -1 = room(1) >= room(-1) ? 1 : -1;
-    const far = dir === 1 ? range[1] - 1 : range[0] + 1;
-    const near = this.pos.x + dir * this.size * 3;
-    spot.x = dir === 1 ? clamp(spot.x, Math.min(near, far), far) : clamp(spot.x, far, Math.max(near, far));
-    // In a flock, down on clear water.
-    if (this.flock?.on) spot.x = this.clearWater(spot.x);
+    if (this.flock?.on) {
+      const [lo, hi] = [Math.max(range[0], this.box?.x[0] ?? 0), Math.min(range[1], this.box?.x[1] ?? 100)];
+      const clear = Array.from({ length: Math.max(0, Math.floor((hi - lo) / 0.5)) }, (_, i) => lo + i * 0.5).filter((x) => Math.abs(x - this.pos.x) >= this.size * 2 && this.clearWater(x) === x);
+      if (!clear.length) return yield* this.lookAround(rand(2, 4));
+      spot.x = clear[Math.floor(Math.random() * clear.length)];
+    } else {
+      const to = room(1) >= room(-1) ? 1 : -1;
+      const far = to === 1 ? range[1] - 1 : range[0] + 1;
+      const near = this.pos.x + to * this.size * 3;
+      spot.x = to === 1 ? clamp(spot.x, Math.min(near, far), far) : clamp(spot.x, far, Math.max(near, far));
+    }
     this.claim = spot;
+    const dir = spot.x >= this.pos.x ? 1 : -1;
+    const f = this.pose.facing;
     if (this.runUp && this.afloat) yield* this.runOffLow(spot.x);
-    else if (dir !== f) {
+    else if (this.swingsWide && dir !== f) {
       const ahead = room(f);
       const out = Math.min(this.size, ahead / 3);
       yield* this.flyTo({ x: this.pos.x + f * out, y: this.size * 0.8 }, { land: false });
@@ -1611,6 +1619,13 @@ export abstract class Alcidae extends Charadriiformes {
     }
     yield* this.flyTo(spot);
     yield* this.relax();
+  }
+
+  /** One that needs a run runs off with the rest, and round over the shore and back: out on the water the flock has nowhere else to go. */
+  override *flyTogether(): Script {
+    if (!this.runUp || !this.flock || !this.afloat) return yield* super.flyTogether();
+    yield* this.wait(this.stagger);
+    yield* this.offAndBack(this.runUp, { pitch: 0.2 }, { height: 0.6 });
   }
 
   /** Off the water toward x with a run of `runUp`, or half the way if that is less, then level and low most of the way there. */
@@ -1680,6 +1695,8 @@ export abstract class Cepphus extends Alcidae {
   protected override diveReach = 12;
   protected override dives = 2;
   protected override peerSwim = true;
+  // "Slide sideways for a while before completing its direction change" (UPS in research/birds/alcidae.md).
+  protected override swingsWide = true;
 
   static override behaviors: BehaviorTable<Cepphus> = {
     forage: {
