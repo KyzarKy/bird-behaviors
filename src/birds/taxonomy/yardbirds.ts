@@ -1048,6 +1048,7 @@ export abstract class Columba extends Columbidae {
     // Exactly there: a step short for a flockmate in the way would put her walk past the end of the flock's room.
     if (Math.abs(from - this.pos.x) > 15) yield* this.flyOver({ x: from, y: 0 }, { ease: true });
     else if (Math.abs(from - this.pos.x) > 0.3) yield* this.moveOnGround(from, 1, true);
+    yield* this.stepToDepth();
     let goal = this.pos.x + side * beside;
     let over = false;
     const until = this.world.time + 30;
@@ -1056,6 +1057,7 @@ export abstract class Columba extends Columbidae {
       if (!b.onGround) yield* b.flyTo({ x: goal, y: 0 }, { ease: true });
       while (!over && him.current === b.current && b.world.time < until) {
         if (Math.abs(b.pos.x - goal) > 0.3) yield* b.moveOnGround(goal, 1.4, true);
+        yield* b.stepToDepth();
         // Always, or a goal she cannot reach would keep her at it without a frame passing.
         yield* b.wait(0.1);
       }

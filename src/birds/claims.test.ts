@@ -4776,6 +4776,29 @@ describe('Spotted Sandpiper (research/birds/scolopacidae.md)', () => {
   }
 });
 
+describe('Rock Pigeon in a flock', () => {
+  // The hen, a flockmate, may already stand where he wants her: she still steps out of the flock's line, or he passes in front of her twice.
+  for (const seed of SEEDS)
+    it(`strut, seed ${seed}: he passes behind a flockmate, then in front of her`, () =>
+      withRandom(seededRandom(seed), () => {
+        const him = new (SPECIES.find((c) => c.taxon.common === 'Rock Pigeon')!)(new World(HABITATS.beach), true, 'adult');
+        const flock = new Flock(him);
+        flock.grow();
+        flock.update(1 / 60);
+        him.perform('strut');
+        const passes: string[] = [];
+        let was = 0;
+        while (him.current === 'strut') {
+          flock.update(1 / 60);
+          const hen = flock.birds.find((b) => b !== him && b.current === 'strut');
+          const at = hen && him.pose.throat === 1 ? him.pos.x - hen.pos.x : 0;
+          if (at * was < 0) passes.push(him.depth < hen!.depth ? 'behind' : 'in front');
+          was = at;
+        }
+        expect(passes).toEqual(['behind', 'in front', 'behind', 'in front']);
+      }));
+});
+
 describe('Turns: foreshortened, never a flip', () => {
   // Owner decision 2 (notes/anim-audit/HANDOFF.md): a flying bird that comes round rolls edge-on as it turns, as in a
   // level U-turn, and swaps sides only at the narrowest. A one-frame flip from side to side mid-turn is what it replaces.
