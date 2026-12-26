@@ -6713,7 +6713,8 @@ describe('Red-throated Loons in a flock slide in', () => {
   it('head first, on the way they fly, and hardly ever through one another', () => {
     const cls = SPECIES.find((c) => c.taxon.common === 'Red-throated Loon')!;
     let [slides, through, frames] = [0, 0, 0];
-    for (const seed of SEEDS)
+    // 7, 13 and 36: seeds on which it slid tail first when it could land behind where it turned.
+    for (const seed of [...SEEDS, 7, 13, 36])
       withRandom(seededRandom(seed), () => {
         const f = new Flock(new cls(new World(HABITATS.beach)));
         f.grow();
@@ -6740,30 +6741,12 @@ describe('Red-throated Loons in a flock slide in', () => {
     // All four at it without a rest, over 102 seeds, three at a time: 0.09 to 0.15 of the slide; 0.17 to 0.21 when it took no notice of them.
     expect(through / frames, 'share of the slide on another bird').toBeLessThan(0.16);
   });
-
-  // With the lowest and the highest it can draw, where the old landing was behind the place it turned.
-  for (const draw of [0.0001, 0.5, 0.9999])
-    it(`never behind where it turned, drawing ${draw}`, () => {
-      const cls = SPECIES.find((c) => c.taxon.common === 'Red-throated Loon')!;
-      const f = withRandom(seededRandom(1), () => { const g = new Flock(new cls(new World(HABITATS.beach))); g.grow(); return g; });
-      withRandom(() => draw, () => {
-        const b = f.birds[0];
-        b.perform('fly');
-        let last = b.pos.x, turned = false;
-        for (let i = 0; i < 20 * 30 && b.current === 'fly'; i++) {
-          f.update(1 / 30);
-          if (b.airborne && b.pose.facing === 1) turned = true;
-          if (turned && b.current === 'fly') expect(b.pos.x - last, `at ${(i / 30).toFixed(1)} s`).toBeGreaterThan(-0.05);
-          last = b.pos.x;
-        }
-        expect(turned).toBe(true);
-      });
-    });
 });
 
 describe('a loon turns round under water edge-on', () => {
   for (const [species, key] of [['Red-throated Loon', 'feedTogether'], ['Pacific Loon', 'feedTogether'], ['Common Loon', 'forage']] as const)
-    for (const seed of SEEDS)
+    // 6, 8 and 10: seeds on which it turned in one frame, with its fish.
+    for (const seed of [...SEEDS, 6, 8, 10])
       it(`${species} ${key}, seed ${seed}`, () => {
         for (const { rows } of traceBehavior(species, 'beach', key, seed).birds)
           rows.forEach((r, i) => {
