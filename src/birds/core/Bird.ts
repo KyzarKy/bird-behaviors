@@ -1,6 +1,6 @@
 import { foodsIn, FOODS, type FoodKind } from './food';
 import { behaviorsOf, type BirdClass } from './reflect';
-import type { BehaviorTable, DiveProfile, Ecology, FlightProfile, Look, Script, Taxon, Variant, Variants } from './traits';
+import { PLACES, type BehaviorTable, type DiveProfile, type Ecology, type FlightProfile, type Look, type Script, type Taxon, type Variant, type Variants } from './traits';
 import { FRAME } from './Flock';
 import { recorder } from './record';
 import { DEEP, STAGE, type World } from './World';
@@ -185,12 +185,14 @@ export abstract class Bird extends FlockingBird {
       if (peek.kind === this.meal.kind) peek.held = true;
       else this.world.peek = null;
     }
-    this.script = (method as () => Script).call(this);
+    const script = (method as () => Script).call(this);
+    this.script = spec?.at ? this.startAt(spec.at, script) : script;
   }
 
-  /** What this scene lacks for a behavior (open water, open grass, rocks, bark to climb), or null if it can be done here. */
+  /** What this scene lacks for a behavior (open water, open grass, rocks, bark to climb, a place), or null if it can be done here. */
   missing(key: string): string | null {
-    const needs = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec.needs;
+    const { needs, at } = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec ?? {};
+    if (at && !this.world.place(at)) return PLACES[at];
     if (needs === 'water' && !this.world.habitat.water) return 'open water';
     if (needs === 'rocks' && !this.world.habitat.perches.some((p) => p.kind === 'rock')) return 'rocks';
     if (needs === 'grass' && this.world.habitat.ground !== 'grass') return 'open grass';
@@ -213,7 +215,7 @@ export abstract class Bird extends FlockingBird {
 
   /**
    * A behavior drawn by weight from everything this class can do, never the same one twice running. In a flock
-   * a bird waits its turn to hunt a hidden animal, and leaves out food that is not in the room it keeps to (see box).
+   * a bird waits its turn to hunt a hidden animal, and leaves out what goes to food or a place not in the room it keeps to (see box).
    */
   choose(): string {
     const mates = this.flock?.birds.filter((b) => b !== this) ?? [];

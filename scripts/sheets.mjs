@@ -108,6 +108,7 @@ for (const [name, scene, key] of todo) {
         // Every food it lists: the one it is on now, and the others where the scene has them.
         const sites = [bird.meal?.site, ...kinds.filter((k) => k !== bird.meal?.kind).map((k) => bird.world.site(k))];
         ctx.lineWidth = 1.5 * px;
+        if (spec.at) sites.push(bird.world.place(spec.at));
         for (const site of sites.filter(Boolean)) {
           const s = site.spread ?? 0;
           ctx.strokeStyle = '#e8870e';

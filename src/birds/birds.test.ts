@@ -1134,7 +1134,7 @@ describe('food in the scene', () => {
       f.grow();
       f.area = (f as unknown as { anchor(c: { x: number; y: number }, n: number, food: boolean): typeof f.area }).anchor({ x: (site.x[0] + site.x[1]) / 2, y: site.y }, 0, true);
       for (const b of f.birds) b.pos = { x: (site.x[0] + site.x[1]) / 2, y: site.y };
-      expect(f.lead.foodOutOfBox('canopyFeed'), `a flock at the ${kind}`).toBeNull();
+      expect(f.lead.siteOutOfBox('canopyFeed'), `a flock at the ${kind}`).toBeNull();
       f.perform('canopyFeed');
       expect(f.birds.every((b) => (b as unknown as { meal: { kind: FoodKind } }).meal.kind === kind), `a flock at the ${kind} goes to it`).toBe(true);
     }
@@ -1703,6 +1703,107 @@ describe('bare soil in the yard', () => {
     // The leaves on the right of the scene, over a bird's reach, are the oak's.
     for (const f of foliage.filter((q) => q.y > 10 && q.x > 60))
       expect(f.x - f.r > soil[0].from - 0.5 && f.x + f.r < soil[0].to + 0.5, `leaves at ${f.x}, ${f.y}`).toBe(true);
+  });
+});
+
+describe('a behavior that happens at a place', () => {
+  // The yard as it is, and with the soil on its dry land slid over to the left, clear of the shrub.
+  const [oak] = HABITATS.yard.soil!;
+  const yards = { 'as drawn': HABITATS.yard, 'slid to the left': { ...HABITATS.yard, soil: [{ ...oak, x: oak.x - 55, from: oak.from - 55, to: HABITATS.yard.land[1] - 55 }] } };
+  const users = SPECIES.flatMap((cls) => behaviorsOf(cls).filter((b) => b.spec.at === 'soil').map(({ key }) => ({ cls, key })));
+  /** The x of every hollow dug from here on. */
+  const hollows = (world: World): number[] => {
+    const xs: number[] = [];
+    const scrape = world.scrape.bind(world);
+    world.scrape = (x, ...rest) => (xs.push(x), scrape(x, ...rest));
+    return xs;
+  };
+
+  it('is what the dust baths are, and only offered where the place is', () => {
+    expect(users.map((u) => u.cls.taxon.common).sort()).toEqual(['California Quail', 'Chicken', 'House Sparrow', 'Ring-necked Pheasant', 'Ruffed Grouse', 'Sooty Grouse']);
+    for (const { cls, key } of users) {
+      expect(new cls(new World(HABITATS.yard)).missing(key)).toBeNull();
+      const beach = new cls(new World(HABITATS.beach));
+      expect(beach.missing(key)).toBe('bare soil');
+      expect(beach.autoOptions().map((o) => o.key)).not.toContain(key);
+    }
+  });
+
+  for (const [name, yard] of Object.entries(yards)) {
+    const [{ from, to }] = yard.soil!;
+    const onSoil = (xs: number[], who: string) => {
+      expect(xs.length, `${who} bathes`).toBeGreaterThan(0);
+      expect(xs.filter((x) => x < from || x > to), `${who}: hollows off the soil`).toEqual([]);
+    };
+
+    it(`the bird goes to the soil, ${name}`, () => {
+      for (const { cls, key } of users)
+        for (let seed = 1; seed <= 5; seed++)
+          seeded(seed, () => {
+            const bird = new cls(new World(yard));
+            const xs = hollows(bird.world);
+            bird.update(1 / 60);
+            bird.perform(key);
+            for (let i = 0; i < 60 * 60 && bird.current === key; i++) {
+              bird.world.step(1 / 60);
+              bird.update(1 / 60);
+            }
+            onSoil(xs, cls.taxon.common);
+          });
+    });
+
+    it(`a flock bathes only on the soil, ${name}, and not while its room has none`, () => {
+      for (const { cls, key } of users.filter((u) => Flock.sizeOf(make(u.cls)) > 1))
+        for (let seed = 1; seed <= 3; seed++)
+          seeded(seed, () => {
+            const f = new Flock(new cls(new World(yard)));
+            f.grow();
+            const xs = hollows(f.lead.world);
+            const wide = f.area!.x[1] - f.area!.x[0];
+            const picks = (x: number) => {
+              f.area = { ...f.area!, x: [x, x + wide] };
+              return Array.from({ length: 200 }, () => f.lead.choose());
+            };
+            // At the far end of the yard from the soil, then over it.
+            const over = Math.min(from - 1, 99 - wide);
+            expect(picks(from > 50 ? 1 : 99 - wide)).not.toContain(key);
+            expect(picks(over)).toContain(key);
+            // Two bathe there to start with; then the flock goes about the yard on its own.
+            for (const b of f.birds.slice(0, 2)) b.perform(key);
+            for (let i = 0; i < 30 * 60 * 20; i++) f.update(1 / 30);
+            onSoil(xs, `${cls.taxon.common} flock`);
+          });
+    });
+  }
+
+  // Without a spot of its own, every sparrow that joins goes to the middle of the patch and digs where another is bathing: 83% of them, against 4% (60 flocks each).
+  it('a House Sparrow that comes to others bathing digs beside them, not on their spot', () => {
+    let close = 0, all = 0;
+    for (let seed = 1; seed <= 10; seed++)
+      seeded(seed, () => {
+        const f = new Flock(make(SPECIES.find((c) => c.taxon.common === 'House Sparrow')!, 'yard'));
+        f.grow();
+        const [{ from, to }] = HABITATS.yard.soil!;
+        const wide = f.area!.x[1] - f.area!.x[0];
+        f.area = { ...f.area!, x: [Math.min(from - 1, 99 - wide), Math.max(from - 1 + wide, to)] };
+        const dug: { x: number; t: number }[] = [];
+        const { world } = f.lead;
+        const scrape = world.scrape.bind(world);
+        world.scrape = (x, ...rest) => {
+          const now = dug.filter((d) => world.time - d.t < 8);
+          if (now.length) all++;
+          if (now.some((d) => Math.abs(d.x - x) < MIN_GAP * f.lead.size)) close++;
+          dug.push({ x, t: world.time });
+          return scrape(x, ...rest);
+        };
+        // One more comes to bathe every two seconds.
+        for (let i = 0; i < 30 * 60; i++) {
+          if (i % 60 === 0) f.birds.find((b) => b.current !== 'dustBath')?.perform('dustBath');
+          f.update(1 / 30);
+        }
+      });
+    expect(all, 'hollows dug while others bathe').toBeGreaterThan(50);
+    expect(close / all, 'share of them on the spot of another').toBeLessThan(0.15);
   });
 });
 
