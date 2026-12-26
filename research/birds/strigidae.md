@@ -1,6 +1,6 @@
 # Typical owls (Strigidae)
 Sources used: BirdWeb, Audubon Guide, The Peregrine Fund, Missouri Dept. of Conservation, Alaska Dept. of Fish and Game, Iowa DNR, Maryland DNR, ABC, National Geographic, Owl Pages, Animal Diversity Web, and papers by Freeman 2000 and Churchill et al. 2000. URLs under Sources.
-Last researched: 2026-12-22, for roadmap item 2 (animations match descriptions). Text sources only, no video. DRAFT.
+Last researched: Barred and Saw-whet Owls 2026-12-22, the other four 2026-12-25, for roadmap item 2 (animations match descriptions). Text sources only, no video. DRAFT.
 Marks: "[key-snippet]" = seen only in a search result, page not read.
 
 ## Barred Owl (Strix varia)
@@ -70,7 +70,7 @@ Description before the true-up: "Round and fluffed with the head sunk into the s
 
 ### Related: `Megascops.stubPose` (Western Screech-Owl)
 - Its cue ends "A saw-whet stays round and fluffed." Wrong for the same reason [OP-S].
-- Eastern Screech-Owl: "When threatened, they will stretch their body and tighten their feathers to look like a branch" [ZOO]. Western: not researched.
+- Eastern Screech-Owl: "When threatened, they will stretch their body and tighten their feathers to look like a branch" [ZOO]. Western: see its own section.
 
 ### Pounce from a perch (inherited)
 - Sit-and-wait from low perches "generally 6-12 feet off the ground", "almost entirely at night" [BW-S]; "waiting on low perches and then swooping down on prey" [AU-S].
@@ -96,6 +96,112 @@ Description before the true-up: "Round and fluffed with the head sunk into the s
 - Barred Owl hooting: lean, throat, bill, tail, seconds per phrase — https://search.macaulaylibrary.org/catalog?taxonCode=brdowl&mediaType=video
 - Barred Owl strike: wings set or flapping, feet, mantling — https://www.allaboutbirds.org/guide/Barred_Owl/lifehistory and video
 - Owl head bob: purpose — https://ask.ifas.ufl.edu/publication/UW167 (redirect loop for fetch)
+
+## Head bobbing, all owls (`Strigiformes.headSwivel`), added 2026-12-25
+- Side to side, forward and back, even nearly upside down, with the body still facing front; it judges position and distance, prey included [AUD-BOB]. Bobbing and swaying, most exaggerated in young owls; also said to help pin down sounds [ORI]. Hawks and falcons bob for the same reason [AUD-BOB].
+- "Up and down" in the cue is only part of it. Proposed: "…and bobs and sways, side to side as well as up and down, to judge how far off something is."
+- Range: Audubon says 270 degrees of a full turn [AUD-BOB]; [JHU] says 270 either way. Keep.
+
+## Great Horned Owl (Bubo virginianus)
+Researched 2026-12-25. Keys ending in -snippet were seen only in a search result.
+### Flight
+- Tag "Direct Flight" [AU-G]. Glides slowly above the ground when it hunts on the wing [OP-G]. Wingbeats: no source found.
+### Pounce from a perch (`forage`, inherited)
+- Mostly sits and waits on a high perch, then swoops and takes prey in its talons [BW-G, AU-G, MDC-G]. All capture attempts in Missouri began from a perch [TOL].
+- Wings on the drop: from a high perch it dives "with wings folded" [OP-G], against the general owl account of open wings [OP-HUNT]. One source each way; video needed.
+- Also low flight, walking on the ground, wading [TPF-G].
+- Perch height in numbers, wait, drop angle: no source found.
+- When: night, sometimes dusk [AU-G]; now and then by day [MDC-G].
+- Verdict: right, apart from the wings.
+### Hoot (`Strigidae.hoot`)
+Description now: "Calls from a perch, and the rhythm names the species: a Barred Owl's eight or nine notes in two phrases against a Great Horned Owl's five deeper ones. Mostly heard from dusk to dawn; shown here in daylight."
+- Notes: male territorial call of five, "hoo-hoo hoooooo hoo-hoo" [OP-G]; three to eight deep hoots [MDC-G]. Male 5, female 6-7 [NYBBA]; male 4-5, female 6-9 [ARDEA-snippet]. The male's voice is lower though he is smaller [BN, OP-G].
+- Duet: the female usually starts, the male answers lower within seconds, often overlapping [BN, NYBBA].
+- Posture: leans forward, tail held up [ARDEA-snippet]; throat patch swells white [BJ-G-snippet; NYBBA for the courtship display, where they also bow].
+- When: mostly dusk to about midnight and again before dawn [OP-G].
+- Verdict: right. Adding the pair would help: "A pair often calls together: the female starts, and the male answers with a deeper voice."
+### Setting, flock, plumage
+- Open woodland with clearings [BW-G]: treetop, snag, oak over the lawn. Alone or a pair. Sexes alike, female larger [AU-G].
+
+## Northern Pygmy-Owl (Glaucidium gnoma)
+Researched 2026-12-25. Its concealing pose is in the Saw-whet's section [HOLT].
+### Flight
+- Undulating like a woodpecker's, and not silent: the wings buzz or whir [TPF-N]. Fast wingbeats broken by glides on closed wings [AAB-N-snippet]. More like a large sparrow or a shrike than the soft beats and fixed-wing glides of other owls [BOW-N]. Tags "Flap/Glide, Rapid Wingbeats, Undulating" [AU-N].
+- Between perches: plunges down from the perch, levels off low and fast, swoops up to the next [OP-N, AU-N]. In a tree it lands low and works its way up [OP-N].
+- The app's folded rest pose and short cycle fit.
+### Daytime dash (`forage`)
+Description now: "Perched in the open at the top of a conifer, in full daylight, until it launches on a fast, undulating dash after a songbird. Chickadees and nuthatches scold it, which is often how it gets found."
+- Perch: usually in the open at the very top of a conifer or snag, or in a small tree [BW-N]; sits slanted, not upright [BW-N]. The male sings from the tallest treetop, then hunts quietly inside the canopy and understory, in a patient stop-and-go way [BOW-N].
+- Attack: a very rapid pursuit flight [AU-N]; a pounce, usually from close by [TPF-N]; dives onto prey on the ground, or crashes into a shrub after a bird [OP-N]. Carries it off in the feet [OP-N].
+- When: by day, most at dawn and dusk [AU-N, BW-N, TPF-N].
+- Prey: birds about 40% [NWF]; also voles, lizards, insects [BOW-N, OP-N].
+- Mobbing: chickadees and other small birds gather to mob it [AU-N, BW-N]; red-breasted nuthatches and black-capped chickadees came most often to a model, diving at it and calling [NWF].
+- Attack distance and height: no source found.
+- Verdict: right. The attack is short and direct; the undulating flight is how it travels.
+- Proposed wording: "Sits in the open at the top of a conifer in daylight, then drops off the perch and shoots after a songbird on fast wingbeats, straight into a bush if it has to. Between perches it flies low, dipping like a woodpecker, and swoops up at the end. Chickadees and nuthatches scold it, which is often how it gets found."
+### Flick the tail (`tailFlick`)
+Description now: "The tail jerks up and down every few seconds while the owl sits still and stares. A hunting owl, usually in good light; a small owl with a long, cocked tail that is not flicking is probably something else."
+- Perched, it commonly bobs its head and flicks the tail up and down, often holding the tail to one side [BW-N]. Tail cocked at rest, twitched when excited [OP-N].
+- "Every few seconds", "a hunting owl": no source found. The last clause is wrong: it twitches when excited, so a calm one may not [OP-N].
+- Verdict: flick right, second sentence unsupported.
+- Proposed wording: "Perched, it flicks its long tail up and down, often holding it cocked to one side, and bobs its head. It does this most when it is excited."
+### Hoot (inherited)
+- An even run of whistled toots, 1 to 2 s apart (0.5 to 4 reported) [OP-N]. The male often starts the day with it from the top of the tallest tree [BOW-N]; also early evening and before dawn, all year [OP-N].
+- Verdict: wrong for this bird: the cue describes two other owls and says dusk to dawn. Proposed: "One whistled toot after another, evenly spaced, a second or two apart, often from the very top of a tall tree and often by day."
+### Setting, flock, plumage
+- Partly open conifer or mixed woods [AU-N]: fir top, snag top. Alone. Sexes alike, female slightly larger [AU-N]. Two false eye spots on the nape [BW-N, AU-N]: not in the app's look.
+
+## Western Screech-Owl (Megascops kennicottii)
+Researched 2026-12-25.
+### Flight
+- Tags "Direct Flight, Rapid Wingbeats" [AU-W]. Nothing more found.
+### Freeze as a stub (`stubPose`)
+Description now: "Pulls the body in tall and thin, raises the ear tufts and closes the eyes to slits, so it looks like a broken branch stub. A saw-whet can stretch thin too, but it has no ear tufts."
+- When threatened it stands erect, slicks the body feathers down, holds the ear tufts up and draws the feathers around the bill forward, to blend with the branch [BW-W]. Straightens from head to toe, partly closes its eyes and stays perfectly still [TPF-W].
+- How long it holds: no source found. (A Saw-whet's fades over 5-10 minutes [CAT-snippet].)
+- Verdict: right. Could add that it does so when it feels threatened.
+### Pounce from a perch (inherited)
+- Watches from a perch, swoops to the ground or to foliage; also catches flying insects [AU-W]; short chases in the air, sometimes walks [TPF-W]. Dusk and night; in western Washington sometimes active on cloudy days [BW-W].
+- Perch height: not found for this species. Eastern Screech-Owls in Kentucky: mean 2.20 m, about 10 m between perches [ESO-snippet]. Use a low limb, not a treetop.
+- Prey: small mammals and large insects most [AU-W]. Vole right.
+- Verdict: right.
+### Hoot (inherited)
+- A series of notes like a bouncing ball [TPF-W]. Pairs duet [AU-W].
+- Verdict: wrong for this bird, as above. Proposed: "A run of short, soft hoots that speeds up like a ball bouncing to a stop. A pair may call in duet. Heard at night; shown here in daylight." ("Speeds up" is what a bouncing ball does; check it by ear.)
+### Setting, flock, plumage
+- Open deciduous or mixed woods, often by streams [BW-W]: the oak's low limbs. Roosts low, mean 4.6 m (0.6-12.2) [ROOST-snippet].
+- Alone or a pair. Sexes alike, female slightly larger; gray, sometimes brown in the Northwest; blackish bill base [AU-W].
+
+## Short-eared Owl (Asio flammeus)
+Researched 2026-12-25.
+### Flight
+- Buoyant, floppy wingbeats "like a giant moth" [AU-E]; unhurried and irregular [NYDEC]; slow flapping [TOL]. Wings in a slight V [BW-E, BOW-E]. Stiff beats between long glides on raised wings [NAT-snippet]. Tags "Direct Flight, Soaring, Undulating" [AU-E].
+### Quarter the field (`forage`)
+Description now: "Flies back and forth a few feet above the grass in a loose, wobbling, moth-like flight, tilting from wing to wing, then drops onto a vole. A harrier does the same by day with a white rump and a steadier tilt; a short-eared owl hunts at dusk."
+- Height: low, typically 2-4 m over marsh [BOS]. 6-100 ft reported [AAB-E-snippet].
+- **Hovers, often, before dropping** [AU-E]; briefly [NYDEC]; quarters or hovers [BOW-E]. In one winter only 4 hovers were seen, two about 15 m up by streetlights; another study saw hovering often [BOS]. The app's `hover` is 0.
+- Mostly by sound [AU-E, BOW-E].
+- From a perch too: for long spells on windless nights, on poles, saplings, fence posts; one made 4 pounces from a pole in 87 minutes, all misses. Flying hunts were for windy nights [BOS].
+- When: dawn and dusk most, also by day [AU-E, BW-E]. In winter 83% left the roost after sunset, earlier under heavy cloud, and hunted on into the night [BOS].
+- Harrier: "steadier tilt" is not what the harrier sources say, it dips and rocks too (accipitridae.md). Harriers chase and rob these owls, so the owls mostly come out as harriers go to roost [BOS].
+- Verdict: incomplete. Low, moth-like and vole right; the hover is missing, the harrier's "steadier tilt" is wrong, and it also hunts by day.
+- Proposed wording: "Flies back and forth a few feet above the grass on slow, floppy wingbeats like a giant moth, wings raised in a slight V, listening for voles. It often hovers a moment, then drops. A Northern Harrier hunts the same way but has a white rump. Mostly out at dawn and dusk, sometimes by day."
+### Hoot (inherited)
+- Hoots are the male's, given in the air in his courtship flight: he spirals up, hovers with a series of short, fast hoots, then dives clapping his wings under the body [AU-E]. In winter it barks ("wrak, wrak, wrak") [BOS] and is mostly silent [MDC-E].
+- Hooting from a perch: no source found. Verdict: wrong for this bird. Either a sky-dance cue of its own or no hoot.
+### Winter gatherings
+- **Yes.** Communal roosts, on the ground in grass, or low conifers under deep snow [FEIS]; up to 20 or more in Missouri [MDC-E], up to 200 in New York when voles are plentiful [NYDEC]. ADW also gives communal winter roosts, but says they always hunt alone [ADW-E].
+- Up to 6 have hunted one field at once, with no territories [BOS]. They leave the roost singly or two together [BOS]. Spacing at the roost: no source found.
+- So: a loose gathering at rest and at the edge of dusk, not a flock that flies together. If the owner wants a flock setting, 3-6 over one field is sourced.
+### Setting, flock, plumage
+- Open grass, marsh, dunes, shore; perches on fence posts and driftwood [BW-E, AU-E]. The beach's dune grass and drift log fit at least as well as the yard; today it is yard only.
+- **Male and female differ:** males paler [BW-E]; underparts white to buff in the male, tawny to rusty in the female [NYDEC]. A tendency, so "usually". Needs a male look and `variants.female`.
+
+### For the browser (these four owls)
+- Great Horned: wings on the drop, hooting posture: Macaulay video (grhowl); https://bioone.org/journals/Ardea/volume-97/issue-4/078.097.0403 (page came back empty)
+- Pygmy-Owl: tail rhythm, attack distance: https://www.allaboutbirds.org/guide/Northern_Pygmy-Owl/lifehistory
+- Western Screech-Owl: perch height, song rhythm: https://www.allaboutbirds.org/guide/Western_Screech-Owl/lifehistory
+- Short-eared: hover seconds and height: https://www.allaboutbirds.org/guide/Short-eared_Owl/lifehistory
 
 ## Sources (all accessed 2026-12-22)
 - [BW-B] https://www.birdweb.org/birdweb/bird/barred_owl ; [BW-S] https://www.birdweb.org/birdweb/bird/northern_saw-whet_owl
@@ -128,3 +234,18 @@ Description before the true-up: "Round and fluffed with the head sunk into the s
 - Saw-whet: hunts mice at night from a low perch along a forest edge; also shrews, voles, small birds on migration, insects, and on coasts amphipods and isopods.
 - Saw-whet: roosts by day in thick conifers, on average 11 ft up, often hidden by foliage near the outer end of a branch; sometimes found and mobbed by mixed songbird flocks. Too-too-too call late January to May.
 - Not found: body shape and eyelids asleep.
+
+## Sources added 2026-12-25 (all accessed that day)
+- [BW-G] https://www.birdweb.org/birdweb/bird/great_horned_owl ; [BW-N] .../northern_pygmy-owl ; [BW-W] .../western_screech-owl ; [BW-E] .../short-eared_owl
+- [AU-G] https://www.audubon.org/field-guide/bird/great-horned-owl ; [AU-N] .../northern-pygmy-owl ; [AU-W] .../western-screech-owl ; [AU-E] .../short-eared-owl
+- [TPF-G] https://peregrinefund.org/explore-raptors-species/owls/great-horned-owl ; [TPF-N] .../northern-pygmy-owl ; [TPF-W] .../western-screech-owl
+- [BOW-N] https://birdsoftheworld.org/bow/species/nopowl/cur/introduction ; [BOW-E] .../sheowl/cur/introduction
+- [OP-G] https://www.owlpages.com/owls/species.php?s=1220 ; [OP-N] https://owlpages.com/owls/species.php?s=1890
+- [MDC-G] https://mdc.mo.gov/discover-nature/field-guide/great-horned-owl ; [MDC-E] .../short-eared-owl
+- [NYDEC] https://dec.ny.gov/nature/animals-fish-plants/short-eared-owl ; [FEIS] US Forest Service, https://research.fs.usda.gov/feis/species-reviews/asfl ; [ADW-E] https://animaldiversity.org/accounts/Asio_flammeus/
+- [NYBBA] https://ebird.org/atlasny/news/species-spotlight-great-horned-owl ; [BN] https://birdnote.org/node/13143
+- [NWF] https://www.nwf.org/Magazines/National-Wildlife/2009/Tiny-Terror-of-the-Skies
+- [AUD-BOB] https://www.audubon.org/magazine/why-do-owls-bob-their-heads ; [ORI] https://www.owlresearchinstitute.org/single-post/motion-parallax-in-owls
+- [BOS] Bosakowski 1989, J. Raptor Res. 23(4):162-166, New Jersey and New York, https://archive.org/download/biostor-215416/biostor-215416_djvu.txt
+- [TOL] Toland 1986, Wilson Bull. 98(1):116-125, https://archive.org/download/biostor-233387/biostor-233387_djvu.txt
+- Search results only: [ARDEA-snippet] Great Horned Owl vocalizations, Ardea 97(4) ; [BJ-G-snippet] Blue Jay, https://bluejayjournal.ca/index.php/bluejay/article/download/5154/5143/5192 ; [ESO-snippet] Eastern Screech-Owl perches, J. Raptor Res. 36(3):194-199 ; [ROOST-snippet] small-owl roosts, Alaska, https://www.arlis.org/docs/vol1/FWS/2009/458321859.pdf ; [NAT-snippet] Naturalis, Birds of Europe ; [AAB-N-snippet], [AAB-E-snippet] All About Birds

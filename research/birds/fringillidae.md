@@ -1,10 +1,10 @@
 # Finches (Fringillidae)
 Sources used: BirdWeb [BW-HF, BW-RC]; Audubon Guide [AU-HF, AU-RC]; Animal Diversity Web [ADW-HF, ADW-RC]; Benkman 1987, full paper [BENK]; McNab et al. 2019, accepted manuscript [MCN]; National Wildlife 2007 and 1999 [NWF07, NWF99]; BirdNote [BN]; Finch Research Network [FRN]; Kern Audubon [KERN]; Flathead Audubon [FLAT]; Stanford Birds [EDW-HF]; Oregon DFW [ODFW]; Pocono Environmental Education Center [PEEC]; birdphotography.com [BPH]; Urban Habitats 2005 [URB]; Andries et al. 2023, canary [AND]. Full list at the end.
-Last researched: 2026-12-22, for roadmap item 2 (animations match descriptions).
+Last researched: 2026-12-25 (Purple Finch, Pine Siskin, American Goldfinch, Evening Grosbeak); House Finch and Red Crossbill 2026-12-22.
 
-Scope: House Finch and Red Crossbill, every behavior in the app. Fetches were read through a summarizing tool, except [BENK], [MCN] and [AND], which were read as full text. Points marked "search snippet" were seen only in a search summary: leads, not sources.
+Scope of the first two sections: House Finch and Red Crossbill, every behavior in the app. Fetches were read through a summarizing tool, except [BENK], [MCN] and [AND], which were read as full text. Points marked "search snippet" were seen only in a search summary: leads, not sources.
 
-Not found in any source read: wingbeat rate, flap/fold timing or bound depth for either species; spacing between flockmates in numbers; a House Finch-specific account of rolling a seed or dropping the husk; a flock leaving when one bird flies; a crossbill flock moving on as one.
+Not found in any source read for those two: wingbeat rate, flap/fold timing or bound depth for either species; spacing between flockmates in numbers; a House Finch-specific account of rolling a seed or dropping the husk; a flock leaving when one bird flies; a crossbill flock moving on as one.
 
 ## House Finch (Haemorhous mexicanus)
 ### Flock, gait, companions
@@ -120,6 +120,97 @@ Read in the browser 2026-12-22:
 - Scales or seed wings falling under feeding birds — same page, and video
 - Video: hanging on the cone or on the twig, bill grip while climbing, bites per seed, whether birds call while feeding — https://search.macaulaylibrary.org/catalog?taxonCode=redcro&mediaType=video
 
+In the four sections below, [BW], [AU] and [MDC] mean that bird's own page (links under Sources), and [GS] is Grinnell & Storer 1924, that bird's own account. Researched 2026-12-25.
+
+## Shared by these finches
+- How a finch opens a seed (American Goldfinch, watched wild and captive): the seed lies along the edge of the bill; the lower mandible moves back and forth and side to side while the tongue turns the seed on its long axis; it is cracked at the bill's edge with a scissor action, hulled by more turning, and the husk drops from the **side of the bill**. Mostly **2-3 s a small seed** [COU p. 346]. Big, thick-shelled seeds take far longer: 30 s or more for the goldfinch [COU p. 346], about 83 s for captive Purple Finches [WIL].
+- Turning the seed while cracking is also described for finches as a group, Purple Finch included [WIL p. 453]. This backs "rolls one seed in its bill" for the family; it does not "spit" the hull.
+- Bounds: 2-5 wingbeats in each trough send the bird up; wings folded for the last part of the climb and the glide down [COU p. 344]. Settles the open question on closed wings, for the goldfinch.
+- In a flying flock each bird rises and falls on its own, not in step: goldfinch, siskin, Evening Grosbeak [GS].
+
+## Purple Finch (Haemorhous purpureus)
+### Flight
+- Tags "Flitter, Rapid Wingbeats, Undulating" [AU]. A distinctive "tick" in flight [AU, ADW-PF]. Verdict on `fly`: right.
+### Husk a seed (`forage`)
+Description now: "Sits on a seed head or a branch, rolls one seed in its bill, and drops the husk. It eats the seed and spits the hull. A chickadee carries the seed away and hammers it."
+- Where: usually the **outer part of tree branches** at various heights, occasionally the ground [BW]; end foliage of trees and bushes, for buds and fruit [GS]; also low weeds [AU].
+- Food: seeds of ash, elm, sycamore, tulip tree, conifers, weeds and grasses; buds; many berries [AU, PGC]. Coffeeberry eaten almost exclusively at one place in December; willow catkins and buds in spring [GS]. In our yard: shrub berries and branch tips of oak or fir suit it better than a weed head.
+- Verdict: incomplete. Rolling: right [WIL]. Drops the husk: family level [COU]. "Spits": no source found. Branch tips, buds and berries missing.
+- Proposed wording: "Feeds at the tips of branches on seeds, buds and berries, and sometimes in weeds or on the ground. It turns each seed in its thick bill, cracks it, and lets the husk fall."
+### Feed together (`feedTogether`)
+Description now: "The flock settles into one weedy patch or tree and feeds together, each bird on its own seed head, until one flies and the rest follow."
+- Small flocks when not nesting [BW, AU]. Each on its own head, one flies and the rest follow: no source found.
+- Verdict: incomplete. Proposed wording: "Outside the nesting season small flocks feed together in the outer branches of trees and shrubs."
+### Setting, flock, plumage
+- **Flock size: the app's 200 is not typical.** Never in large flocks as House Finches are, a dozen at most the rule; once about 15 at a pool, over 100 in a day at one place (California form, ours) [GS]. Small flocks [BW, AU]. 2 to over 200, with others [ADW-PF]; 20-30 after breeding, now and then [ST-PF]. About 12 fits. Spacing: no source found.
+- Male red, female brown and streaked with a pale eyebrow and dark whisker; first-year males look like females [BW, AU].
+
+## Pine Siskin (Spinus pinus)
+### Flight; Fly to a new spot (`fly`)
+Description now: "Deep, rolling bounds, a call on each dip. The pattern repeats along the whole flight line, so you hear the rhythm before you see the bird."
+- Undulating "to marked degree" [GS]; undulating, often with contact calls [BW]; short "zwee" with each flap of the wings [ADW-PS]. Flocks tighter than goldfinches'; they circle, sometimes several times, on leaving and before landing, and often settle back where they started [GS].
+- Verdict: bounds right. **"A call on each dip": wrong**, the call goes with the wingbeats [ADW-PS; goldfinch COU, BW]. Hearing before seeing: no source found.
+- Proposed wording: "Flies in deep bounds, calling often. The flock keeps close together, each bird rising and falling on its own, and often circles before it lands."
+### Hang and feed (`forage`)
+Description now: "Lands on the tip of a seed head or twig and swings upside down to pick at it, fluttering the wings for balance. Only chickadees and crossbills hang like this."
+- "Often hanging upside-down"; climbs nimbly; also works along larger branches like a nuthatch [BW]. In a feeding flock birds perch every way, some upside down like chickadees [GS]. Clings to dried thistle and sunflower heads [AU].
+- Fluttering for balance: goldfinch only [COU].
+- Food: alder, birch, spruce and thistle seeds [BW, AU]; small **Douglas-fir cones**, alder and willow catkins, buds of oaks, needle tips; flower heads in meadows and on the ground [GS]. The yard fir's cones and the oak's buds are real siskin food.
+- Verdict: hanging right. **Last sentence wrong**: goldfinches hang too [BW-goldfinch, COU], and chickadees and crossbills are not the only others.
+- Proposed wording: "Climbs about cones, twig tips and seed heads, often hanging upside down to pull out the small seeds. Chickadees and goldfinches hang this way too."
+### Feed together (`feedTogether`)
+- A big feeding flock can be quite silent but for the patter of falling bud scales and seed hulls; the flock may land in a tree and leave it all at once seconds later [GS]. When alarmed a flock of 39 gave a sharp chip "and then all took wing" [NEH].
+- Verdict: incomplete. Leaving as one: right [GS, NEH]. "Each bird on its own seed head": no source found.
+- Proposed wording: "The flock spreads through one tree or weedy patch, birds perched every way up, and hulls and bud scales patter down. Then all of them leave at once."
+### Setting, flock, plumage
+- Flocks all year, even when nesting [BW, AU]; half a dozen to fifty or more [GS]; over 2,000 in winter on the outer coast [BW]. The app's 30 fits. Spacing: "compact" in flight [GS], no figure. Often with goldfinches in winter [AU].
+- Sexes practically alike [GS]; yellow varies, males often have more [BW]. No variant needed.
+
+## American Goldfinch (Spinus tristis)
+### Flight; Fly to a new spot (`fly`)
+- 2-5 wingbeats per trough, wings folded at the top and down. **The per-chic-o-ree call comes with most bounds, its accent during the wingbeats**; some flights are silent [COU p. 344-345]. Calls "on the upward strokes" [BW]. "Bounds up and down", calling "perchickory" [AU].
+- Verdict: bounds and rhythm right. "A call on each dip": **wrong**, it calls as it beats its wings and climbs.
+- Proposed wording: "Flies in deep bounds: a few quick wingbeats carry it up, then it folds its wings and drops. It often calls on each climb, a light per-chick-o-ree."
+### Hang and feed (`forage`)
+- Usually lands on the flower head or the stem just below, bends the head and neck down, and pecks seeds from between or beside its feet. Flutters the wings and lowers or spreads the tail to balance on a swaying stem; holds stems and tufts with its feet; pulls near stems over with the bill [COU p. 345-348].
+- Sometimes hangs upside down, mostly by both feet, legs bent, neck in a U; moves by sidling, often fluttering [COU p. 344]. Often hangs from seed heads [BW].
+- Food: thistle, dandelion, wild lettuce, aster, hawkweed, **goldenrod**; birch and willow catkins, evening primrose, mullein [COU p. 345]; elm, birch, alder seeds, buds [AU]. Few insects.
+- Verdict: fluttering right. Hanging right, but upright on the head is the usual way. Last sentence wrong (as siskin).
+- Proposed wording: "Lands on a seed head or the stem just below it, bends down and picks out seeds from beside its feet, fluttering its wings to balance as the stem sways. Sometimes it hangs upside down to reach them."
+### Feed together (`feedTogether`)
+- Feeds in flocks, up to **five birds on one thistle plant**; short calls when flying from plant to plant; mostly silent while eating; then flies to a perch, fluffs, shakes and wipes its bill [COU].
+- Verdict: incomplete. "Each bird on its own seed head": no source found, and birds share a plant.
+- Proposed wording: "The flock feeds together in a weedy patch, often several birds on one plant, calling as they fly from one to the next."
+### Setting, flock, plumage
+- Flocks outside breeding [BW, AU], "of varying size", with 6-8 in a winter half day and 40 in a May morning at one place [GS]; "small groups" [ADW-AG]. Typical number: no source found that supports the app's 300. In flight looser than siskins [GS].
+- Male in breeding plumage yellow with black forehead; female duller, no black cap [BW, AU].
+
+## Evening Grosbeak (Hesperiphona vespertina)
+### Flight
+- "Strongly undulating", each bird on its own, flock always loose, like giant goldfinches [GS]; "Flitter, Rapid Wingbeats, Undulating" [AU]. One passing flock: high and very direct, calling all the way [HEL]. Verdict on `fly`: right.
+### Crack a seed (`forage`)
+Description now: "One large seed at a time, held in the huge bill and cracked with an audible pop. It sheds the hulls rather than carrying them off, and eats few seeds per visit compared with a House Finch."
+- Cracks large seeds with ease [AU]. Splits wild cherry pits on the ground and takes out the kernels [HEL]. Pulls box elder seeds neatly out of their winged cases [BUT]. Pulls frozen wild apples apart, dropping all but the seeds, and cracks those; the flock always lands on the ground first, all together, when it comes to feed [FN]. Works a cherry in the bill to take off skin and flesh, then cracks the stone [key-snippet, AAB].
+- What falls: husks and broken bits, which smaller finches pick up underneath [BZ-EG, weak; key-snippet, Condor 81:211].
+- How long per seed: no source found. Audible pop: no source found.
+- Verdict: incomplete. Big seeds and cracking right. **"Eats few seeds per visit": no source found, and [AU] says it eats very large amounts**: drop it.
+- Where: tops and outer branches of trees and shrubs, also the ground [BW]; berry bushes; new oak leaves; picking slowly through fallen needles and oak leaves, turning the head one way and the other [GS].
+- Food: seeds of maple, box elder, ash, locust, cherry; tree buds; berries; insects in summer [AU, BW, MDC]. In our yard: berries with stones on the shrub, buds and leaves of the oak, the ground below. A weed's seed head is a weak match: weed seeds are on Audubon's list, but no source shows it perched on one.
+- Proposed wording: "Takes a large seed or the stone of a berry in its huge bill, cracks it, and eats the kernel while the shell falls. It feeds in the tops of trees and on the ground below."
+### Feed together (`feedTogether`)
+- Noisy flocks outside breeding [BW]; a flock on wild cherry pits was restless, calling almost without stop, flying back and forth between trees and ground [HEL].
+- Verdict: incomplete: noise missing; "weedy patch" and "own seed head" have no source for this bird.
+- Proposed wording: "A noisy flock feeds in the treetops and on the ground below, calling all the while and flying back and forth between the two."
+### Setting, flock, plumage
+- Small loose flocks: 6 to 8, a dozen or fewer in summer, many more in fall and winter [GS]; winter flocks of 15 and about 50 [BUT], 6-10 up to 30 [NH]. The app's 20 fits. Spacing: no source found.
+- Male yellow with dark head and big white wing patch; female grayish with less white [BW, AU]. Bill pale, **greenish in spring and summer** [BW, AU]; the app's text says ivory and the drawing is greenish. Either is right for part of the year; make them agree.
+
+### For the browser (All About Birds, Macaulay)
+- Evening Grosbeak: seconds per seed, sound, what falls. https://www.allaboutbirds.org/guide/Evening_Grosbeak/lifehistory and video (evegro)
+- Purple Finch: flock size, seed handling. https://www.allaboutbirds.org/guide/Purple_Finch/lifehistory
+- Goldfinch: typical winter flock size. https://www.allaboutbirds.org/guide/American_Goldfinch/lifehistory
+- Siskin: does it flutter while hanging; when in the bound it calls. https://search.macaulaylibrary.org/catalog?taxonCode=pinsis&mediaType=video
+
 ## Sources
 Accessed 2026-12-22.
 - [BW-HF] BirdWeb, House Finch, https://www.birdweb.org/birdweb/bird/house_finch
@@ -146,3 +237,20 @@ Accessed 2026-12-22.
 Refused or unreadable: All About Birds (not tried, browser only); Birds of the World full accounts (paywall); SORA PDFs (redirect to digitalcommons.usf.edu, 403), which hold Thompson 1960 on House Finch flocks and spacing (Condor 62:245-271, 378-402) and Tordoff 1954 on Red Crossbill flocks (Condor 56:346-358); Springer (login redirect), Benkman 1988 on crossbill flock size; eLife (page did not load); jeb.biologists.org, myedmondsnews.com, yakimaherald.com (403); community.rspb.org.uk (redirects to a general page).
 - [AAB-HF] All About Birds, House Finch, Life History, https://www.allaboutbirds.org/guide/House_Finch/lifehistory, read 2026-12-22
 - [AAB-RC] All About Birds, Red Crossbill, Life History, https://www.allaboutbirds.org/guide/Red_Crossbill/lifehistory, read 2026-12-22
+
+Added 2026-12-25 (all accessed that day):
+- [BW] BirdWeb, https://www.birdweb.org/birdweb/bird/ + purple_finch, pine_siskin, american_goldfinch, evening_grosbeak
+- [AU] Audubon Guide, https://www.audubon.org/field-guide/bird/ + purple-finch, pine-siskin, american-goldfinch, evening-grosbeak
+- [MDC] Missouri Dept. of Conservation, https://mdc.mo.gov/discover-nature/field-guide/evening-grosbeak
+- [GS] Grinnell & Storer 1924, Animal Life in the Yosemite, https://npshistory.com/publications/yose/grinnell-storer/birds<N>.htm: Evening Grosbeak 111, Purple Finch 113, goldfinch 118, siskin 121
+- [COU] Coutlee 1963, Maintenance behavior of the American Goldfinch, Wilson Bull. 75:342 ff., https://archive.org/stream/biostor-199922/biostor-199922_djvu.txt
+- [WIL] Willson 1972, seed size preference in finches, Wilson Bull. 84:449-455, https://archive.org/stream/biostor-200098/biostor-200098_djvu.txt (read in excerpts; captive birds)
+- [ADW-PF], [ADW-PS], [ADW-AG] Animal Diversity Web, https://animaldiversity.org/accounts/ + Carpodacus_purpureus/, Carduelis_pinus/, Carduelis_tristis/
+- [ST-PF] Stanford Birds, https://web.stanford.edu/group/stanfordbirds/text/species/Purple_Finch.html
+- [PGC] Pennsylvania Game Commission, https://www.pa.gov/agencies/pgc/wildlife/discover-pa-wildlife/finches-and-house-sparrow
+- [NEH] Note on Pine Siskins at Milwaukee, The Auk 16 (1899), printed above "Feeding habits of the Pine Siskin", https://archive.org/stream/biostor-121495/biostor-121495_djvu.txt
+- [BUT] Some notes concerning the Evening Grosbeak, The Auk, https://archive.org/stream/biostor-121107/biostor-121107_djvu.txt
+- [FN] Further notes on the Evening Grosbeak, The Auk, https://archive.org/stream/biostor-124611/biostor-124611_djvu.txt
+- [HEL] The Evening Grosbeak on Long Island, The Auk, https://archive.org/stream/biostor-125636/biostor-125636_djvu.txt
+- [NH] The Evening Grosbeak in New Hampshire, The Auk 1911, https://archive.org/stream/biostor-121574/biostor-121574_djvu.txt
+- [BZ-EG] Birdzilla, Evening Grosbeak (no sources given; weak), https://www.birdzilla.com/birds/evening-grosbeak

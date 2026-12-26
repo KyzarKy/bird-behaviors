@@ -2,7 +2,7 @@
 Sources used: BirdWeb, Audubon Guide, Birds of the World (intro only), The Peregrine Fund, Missouri Dept. of
 Conservation, HawkWatch International, RSPB, Audubon magazine, Journal of Raptor Research papers (full text via
 archive.org BioStor). URLs under Sources.
-Last researched: 2026-12-10, for roadmap item 2 (animations match descriptions).
+Last researched: Merlin 2026-12-10, Peregrine Falcon and American Kestrel 2026-12-25, for roadmap item 2 (animations match descriptions).
 
 ## Merlin (Falco columbarius)
 ### Flight
@@ -121,6 +121,73 @@ Note for the animation (from sources, not a fix): perch start is normal [SOD, AU
 ### Merlin in Washington
 - The Black Merlin is a very rare breeder on the outer coast, around Hood Canal and Puget Sound, and generally does not migrate. Merlins are found throughout western Washington in winter and on migration (BirdWeb, https://www.birdweb.org/birdweb/bird/merlin, accessed 2026-12-23). Nothing read for the Miller Peninsula itself.
 
+## Peregrine Falcon (Falco peregrinus)
+Researched 2026-12-25. Keys ending in -snippet were seen only in a search result.
+### Flight
+- Powerful, fluid, "whip-like" wingbeats [HW-P]; shallow and elastic, the motion seen rippling down the long wing [AUMAG16]. Glides on slightly drooped wings; soars on flat wings or a very shallow V, outline like a drawn bow [HW-P].
+- Tags "Direct Flight, Flap/Glide, Soaring" [AU-P]. Level flight up to 150 km/h, over 320 km/h in a dive [PON].
+### Stoop (`Falconidae.stoop`)
+Description now: "Climbs, then folds the wings and falls at a small bird in a steep dive with a hard pull-out. How high it starts is the clue: a Peregrine from far above, a kestrel from a hover only a few feet up."
+- Start: flies very high, then stoops [AU-P, TPF-P]; also from a high perch [MDC-P]. Western Washington, winter: most stoops at Dunlins began 50-80 m up; only 2 of 11 stooping flights began at 1000 m or more [BUCH].
+- Angle: over tide flats the falcon worked into position above the flock, then stooped straight down, wings rigid, held open or tucked in [DEK]. Trained birds diving 60 m along a dam peaked at 50.75 degrees below horizontal [PON] (a set-up flight, so not the wild angle).
+- Wing shape: tucked closer as it speeds up, a diamond shape first, then a tight tuck [PON]. A review calls the stages teardrop (start, fastest), cupped (hand-wings opened to steer) and M (wrists forward, for the strike and the pull-out) [GOW].
+- Pull-out: draws level and attacks the bottom end of the flock, or passes low over it [DEK]. On the dam the path flattened from 50.75 to 0 degrees in 1.2 s [PON].
+- Strike: with the feet. Sources disagree on how: high-speed film shows all four toes extended, not a fist [STAN]; "closes its feet" and knocks the prey down [TPF-P].
+- **Second catch in the air: yes, but the rarer ending.** Prey that was struck is usually picked up off the ground; "occasionally" the falcon stoops again and gathers the tumbling bird before it lands [STAN]. Large prey is eaten where it falls [AU-P]. All but one of the successful Dunlin hunts ended with a catch in flight [BUCH].
+- Misses are the rule: 14.6% of capture attempts and 47% of whole hunts worked [BUCH]. After a miss it chases a single bird that split off, climbs and stoops again, tries another flock or leaves [DEK]. One young male made 33 stoops in a row without a catch [DEK].
+- Other ways: low surprise flight over ground or sea, level chase, from a perch [AU-P, BW-P]. British Columbia: 62% open attacks on flying flocks, 35% stealth [DEK].
+- After: may eat in flight, or lands somewhere safe, plucks and eats [TPF-P].
+- Prey: shorebirds, ducks, pigeons, starlings, jays [TPF-P, HW-P]. Mostly not tiny birds.
+- Verdict: right on the climb, folded wings, steep dive and height; "small bird" too narrow; strike with the feet and the misses left out. The kestrel half does not hold (see below).
+- Proposed wording (Peregrine): "Climbs high above a flock, folds its wings and falls almost straight down, then levels out hard and strikes with its feet. It often misses, and climbs to try again. A bird knocked from the air is usually picked up off the ground, now and then caught again as it falls."
+### Setting, flock, plumage
+- Open coast and tide flats: a flock over the beach's shallows is the right scene; perches on prominent spots [HW-P], so snag or rock.
+- Alone; a pair sometimes hunts together [TPF-P]. Sexes alike, female larger [BW-P, MDC-P].
+- Dust bath: one male seen on a bare plowed field in Germany, bending forward and shaking [DUST].
+
+## American Kestrel (Falco sparverius)
+Researched 2026-12-25.
+### Flight
+- Quick, "flickering" wingbeats with swept-back hands, no stiffness or power; flaps and glides like a Sharp-shinned Hawk; soars and glides on flat or slightly drooped wings [HW-K]. Buoyant, wandering, flaps a lot [AUMAG, MDC-K].
+### Hover-hunt (`hoverHunt`)
+Description now: "Hangs in one spot 30 feet up, head steady and tail fanned, wings beating fast, then slides down in steps and drops onto a vole or grasshopper. Hovering over open ground is the field mark. A hawk soars or kites on set wings, and a kestrel flaps the whole time."
+- Faces into the wind, head seemingly fixed in space, wings "alternately flap and glide", tail constantly adjusting [BOW-K, NPS-K].
+- Then folds its wings and drops lower "a time or two or more" before the strike [NPS-K]. The steps are right.
+- Height: "low over a field" [AU-K]. "30 feet" and seconds per hover: no source found.
+- Changes direction and hovers over a new spot when nothing shows; small prey eaten on the ground [REN]. Bigger prey is carried up to a perch [TPF-K], voles often half eaten and hidden for later [HW-K].
+- When: mostly where good perches are lacking [AU-K, BOW-K].
+- "A hawk soars or kites on set wings": wrong as an absolute; Rough-legged and Red-tailed Hawks hover (accipitridae.md). "Flaps the whole time": wrong [BOW-K, NPS-K].
+- Verdict: incomplete, last sentence wrong.
+- Proposed wording: "Faces the wind and hangs over one spot, wings beating fast with short glides between, the tail shifting with each gust and the head perfectly still. It may drop lower a time or two before it plunges on a vole or a grasshopper. A Rough-legged Hawk hovers too, but it is many times bigger."
+### Stoop (`forage`, inherited)
+- A kestrel's "stoop" is the plunge onto prey seen from a perch or a hover, and the catch is usually on the ground, though it also takes prey in the air [TPF-K]. Flapping chases and stoops together were 2% of its hunting time [TOL]. Some birds get good at catching small birds and insects in flight [BOW-K].
+- Climbing and falling at a flock: no source found for this species.
+- Verdict: wrong as its main feeding behavior.
+- **What is missing is its main hunt, from a perch:** 88% of hunting time in Missouri, hovering 10%, success 76% from a perch and 52% from a hover [TOL]. Watches from a high perch, wire or post, and swoops down [AU-K, HW-K]. This is the same movement as the buteos' `forage` with a smaller bird, voles and grasshoppers.
+- Proposed cue in place of the stoop: "Sits on a post or a high branch, watching the grass. It bobs its head, pumps its tail, then swoops down on a vole or a grasshopper, and carries a bigger catch back up to eat." [AU-K, NPS-K, TPF-K]
+### Pump the tail (`tailPump`)
+Description now: "Perched on a wire or post, it bobs its tail up and down every few seconds with a small head bob, scanning the grass below. A Red-tailed Hawk on the same post sits stiff."
+- The move: tail quickly down, then back up to where it was [SUI].
+- Rate: 4.1 pumps per 10 s just after landing, 2.4 per 10 s while eating. While hunting far fewer: 1.1 in the 30 s before an attack, 0.3 in the 30 s before that [SUI].
+- Why: probably balance; models of a kestrel and a Cooper's Hawk did not change it, so not a signal [SUI].
+- Bobs its head and pumps its tail before attacking [NPS-K]. Tail-bob and hunched outline identify it from afar [BW-K]. A Merlin does neither [HW].
+- Red-tailed Hawk "sits stiff": no source found.
+- Verdict: incomplete. The bob is right; "every few seconds" fits landing and eating, not scanning.
+- Proposed wording: "Just after landing it pumps its tail, down and quickly back up, about every two or three seconds, probably to keep its balance. While it watches the grass it does so only now and then, and again just before it goes for prey, often with a bob of the head."
+### Dust-bathing (not in the app)
+- "Known to take dust baths by splashing dust with their wings to cover their body", against parasites [ADW-K]. BioKIDS repeats it, but it is the same university's site, so not a second source; it names Palmer 1988 and others [BIOK]. Also bathes in standing water and rain [ADW-K].
+- A review of dusting in falcons describes other species, not this one: Eurasian Kestrel (dips the head, beats the wings, waggles the tail), Lesser Kestrel, Prairie Falcon, Lanner, Eleonora's, Peregrine. Two forms, squatting or lying [DUST].
+- Verdict: still one secondary source for this species, with close relatives well documented. Good enough for "sometimes", not for how often.
+### Setting, flock, plumage
+- Open ground with perches [BW-K, AU-K]: snag, fence, oak limb over the lawn. No wire in the scenes. Voles and large insects right.
+- Solitary outside the breeding season [TPF-K]; young birds gather in groups after fledging [AU-K]. Alone is right.
+- Male: blue-gray wings, rusty tail with one broad black band near the tip, few spots. Female: rusty wings and back with black bars, many tail bars, streaked breast [BW-K, MDC-K, TPF-K]. The two variants are right.
+- Size: female about 10% heavier [BOW-K]; HawkWatch says about equal [HW-K].
+
+### For the browser (both falcons)
+- Peregrine: feet at the strike, the second catch, wing shape in a wild stoop: Macaulay video (perfal), https://www.allaboutbirds.org/guide/Peregrine_Falcon/lifehistory
+- Kestrel: hover height and seconds, dust bath: https://www.allaboutbirds.org/guide/American_Kestrel/lifehistory ; Macaulay assets 613725365, 615391199 and 128312241 came up for "dust bathing" (species not confirmed)
+
 ## Sources
 - [BW] Seattle Audubon BirdWeb, Merlin, https://www.birdweb.org/birdweb/bird/merlin, accessed 2026-12-10
 - [AU] Audubon Guide to North American Birds, Merlin, https://www.audubon.org/field-guide/bird/merlin, accessed 2026-12-10
@@ -134,3 +201,18 @@ Note for the animation (from sources, not a fix): perch start is normal [SOD, AU
 - [BU88] Buchanan 1988, "The effect of kleptoparasitic pressure on hunting behavior and performance of host Merlins", J. Raptor Res. 22(2):63-64, https://archive.org/download/biostor-215360/biostor-215360.pdf, accessed 2026-12-10
 - [BU91] Buchanan, Schick, Brennan & Herman 1991, "Recovery of prey from water by Merlins", J. Raptor Res. 25(2):43-44, https://archive.org/download/biostor-215458/biostor-215458.pdf, accessed 2026-12-10
 - [BU96-snippet] Buchanan 1996, J. Raptor Res. 30(2):93-98 (Merlin and Peregrine hunting Dunlins on Washington beaches), abstract text via search snippet only; PDF https://sora.unm.edu/sites/default/files/journals/jrr/v030n02/p00093-p00098.pdf redirects and was not read
+
+Added 2026-12-25 (all accessed that day):
+- [BW-P] https://www.birdweb.org/birdweb/bird/peregrine_falcon ; [BW-K] .../american_kestrel ; [AU-P] https://www.audubon.org/field-guide/bird/peregrine-falcon ; [AU-K] .../american-kestrel
+- [HW-P] https://hawkwatch.org/raptor-id/raptor-id-fact-sheets/peregrine-falcon/ ; [HW-K] https://hawkwatch.org/learn/factsheets/item/637-american-kestrel
+- [TPF-P] https://peregrinefund.org/explore-raptors-species/falcons/peregrine-falcon ; [TPF-K] .../american-kestrel ; [MDC-P] https://mdc.mo.gov/discover-nature/field-guide/peregrine-falcon ; [MDC-K] .../american-kestrel
+- [BOW-K] https://birdsoftheworld.org/bow/species/amekes/cur/introduction ; [NPS-K] https://www.nps.gov/bica/learn/nature/american-kestrel.htm ; [REN] field account, https://roadsendnaturalist.com/2026/05/03/avian-hovercraft/
+- [AUMAG16] https://www.audubon.org/magazine/three-basic-ways-identify-hawks-eagles-falcons-and-other-raptors
+- [BUCH] Buchanan, Herman & Johnson 1986, J. Raptor Res. 20(3/4):130, western Washington, https://archive.org/download/biostor-216720/biostor-216720_djvu.txt
+- [DEK] Dekker 2003, J. Raptor Res. 37(2):91-97, British Columbia, https://archive.org/download/biostor-216248/biostor-216248_djvu.txt
+- [PON] Ponitz et al. 2014, PLOS ONE, https://pmc.ncbi.nlm.nih.gov/articles/PMC3914994/ ; [GOW] review of the pull-out, https://ar5iv.labs.arxiv.org/html/2008.03948
+- [STAN] Stanford "Raptor Hunting" essay, https://web.stanford.edu/group/stanfordbirds/text/essays/Raptor_Hunting.html
+- [TOL] Toland 1986, Wilson Bull. 98(1):116-125, https://archive.org/download/biostor-233387/biostor-233387_djvu.txt
+- [SUI] Suich & Ritchison 2018, Avian Biol. Res. 11(4):238-244 (abstract), https://encompass.eku.edu/fs_research/404
+- [DUST] Schmidl 1988, J. Raptor Res. 22(2):59-61, https://archive.org/download/biostor-215358/biostor-215358_djvu.txt
+- [ADW-K] https://animaldiversity.org/accounts/Falco_sparverius/ ; [BIOK] https://www.biokids.umich.edu/critters/Falco_sparverius/index.html

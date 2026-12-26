@@ -1,5 +1,5 @@
 # Hummingbirds (Trochilidae)
-Sources used: see Sources. Last researched: 2026-12-22, for roadmap item 2. Rufous at sapsucker wells: picidae.md.
+Sources used: see Sources. Last researched: 2026-12-22 (Anna's 2026-12-25), for roadmap item 2. Rufous at sapsucker wells: picidae.md.
 
 ## Rufous Hummingbird (Selasphorus rufus)
 ### Flight, size, season
@@ -37,10 +37,52 @@ Description was: "Climbs until it is a speck, then dives in a J and pulls up rig
 - Verdict: incomplete. "Until it is a speck": no source found.
 - Applied: "Climbs high, turns and dives steeply in a J, close over a female. Near the bottom he spreads his tail, and its feathers make a buzzy “chu-chu-chu-chuuu”. Then he swings up a little way, flipping his tail up and down. He often makes several dives in a row."
 
-## Anna's Hummingbird (Calypte anna), for its own pass
-- Hovers over a perched female singing, climbs over 100 ft, dives steeply; opens and closes the tail as he pulls up through the bottom; air over the two outer tail feathers makes the sound; dives facing the sun [AU-T].
-- J-shaped dive from about 100 ft, tail fanned about 60 ms as he curves up at the bottom [STAN]. BirdWeb's "thought to be mostly vocal" is out of date [STAN on Clark and Feo].
-- Holds the tail still hovering, unlike Black-chinned or Costa's [AU-A].
+## Anna's Hummingbird (Calypte anna)
+Last researched: 2026-12-25. `[key-snippet]` = search excerpt only, a lead.
+Not found: body angle while hovering, seconds per flower, wingbeat rate, height of the glide out of the dive in numbers.
+
+### Flight
+- Hovers, flies forward and backward [BW-A, family text]. Holds its tail still while hovering, unlike Black-chinned or Costa's [AU-A]. The app should keep the tail steady at a flower.
+- Both sexes defend feeding places, males harder and longer [BW-A].
+
+### Feed at flowers (`forage`)
+Description now: "Flies fast and straight to a flower and hovers in front of it with its bill inside, then backs straight out in reverse and goes on to the next."
+- Usually hovers at a flower, bill and long tongue deep in its center [AU-A]. Backward flight [BW-A]. "Fast and straight" is sourced for the Rufous only [AAB].
+- Verdict: right. Body angle and time per flower: no source found.
+- Optional addition: "Its tail stays still while it hovers."
+
+### Gleaning and flycatching (not in the app)
+- Flies out and takes small insects in the air, or hovers to pluck them from leaves [AU-A]; gleans insects and spiders from trunks and branches; drinks sap and takes insects at sapsucker holes [BW-A].
+- The yard has what these need: an insect swarm, leafy sprays, bark and sap wells.
+- Suggested text: "Hovers beside leaves and branches and picks off tiny insects and spiders, or darts out to snatch one from the air."
+
+### Dive display (`diveDisplay`)
+Description now: "Climbs until it is a speck, then dives in a J and pulls up right over its audience. The sound at the bottom is made by the tail feathers."
+Order of steps, with numbers:
+1. Hovers in midair giving a buzzy song [AU-A], over the female [AU-T]; 2-4 m in front of the one he displays to [CUB-snippet].
+2. Climbs, bill pointed down, wavering, sometimes stopping to hover and sing [CAL]. Top: about 100 ft (30 m) [STAN, BERK, AU-T]; 75-100 ft [CAL]; up to 40 m [CUB-snippet]. Pauses at the top and sings again [CAL].
+3. Dives steeply, first flapping, then with wings folded: 27.3 m/s on average at the fastest, about 385 body lengths a second [CL09]; over 23 m/s in an earlier report [BERK].
+4. Pulls out with wings spread, nearly 9 g [CL09], curving up as the foot of a "J" [STAN].
+5. At the bottom he fans the tail for about 60 ms; air at that speed makes the two outer tail feathers vibrate: one loud chirp or pop [STAN, BERK]. Males without those feathers dive silently [STAN, BERK].
+6. Loops up and back to hover where he started [CAL], or straight above the female, facing her with a short song [STAN-T], then climbs again [BERK].
+- Whole display about 12 s [STAN].
+- Over whom: a perched female or an intruder [BERK]; other males and birds such as sparrows and towhees [STAN]; usually one fixed object, a hummingbird of either sex or another bird [HAM-snippet].
+- Sun: he usually faces the sun in the dive, so the throat flashes as he pulls up [CAL]; faces the sun [AU-T]. Several hundred dives all pointed at the sun when it was visible; under heavy overcast the direction was random and there were few dives [HAM-snippet; cited as fact in SM].
+- Shuttle: also buzzes back and forth in short arcs in front of or above the female, body level [AU-A, STAN-T]. Not in the app for this bird.
+- "Until it is a speck": no source found (30 m does not make it one).
+- Season: November through May [BERK].
+- Verdict: J, sound and tail right; "speck" unsourced; incomplete: the song in a hover, the pause at the top, the folded wings, the single burst of sound and the return.
+- Proposed wording: "The male hovers and sings, climbs about 100 feet, then dives steeply with folded wings over a perched female or a rival. He pulls up in a J just above, fanning his tail for an instant so the outer feathers make one loud chirp, and swings back up to where he began. In sunshine he usually dives facing the sun, so his throat flashes."
+- App: unlike the Rufous, one sharp sound, no writhing, and the wings are closed on the way down. Folded wings and the tail fan at the bottom are what the drawing must show.
+
+### Setting, flock, plumage
+- No flock: not social, defends its place [ADW-A, BW-A].
+- Male: whole head and throat rose-red, black in some light [AU-A, BW-A]; dark tail without white [BW-A]. Female: green head, gray below, often some red spots on the throat, black tail tipped white [AU-A, BW-A].
+
+### For the browser
+- https://www.allaboutbirds.org/guide/Annas_Hummingbird/lifehistory : dive height, hover, gleaning.
+- Macaulay video (annhum): body angle at a flower and seconds per flower; the climb.
+- Clark 2009 (open, PMC2817121) figure of the dive path; PMC shows a bot check to scripts.
 
 ## Sources (accessed 2026-12-22)
 - [MY19] Myers, Rankin, Burns, Clark 2019, The Auk 136(4), Allen's x Rufous hybrid zone, https://par.nsf.gov/servlets/purl/10142361 (PDF, read as text)
@@ -51,3 +93,13 @@ Description was: "Climbs until it is a speck, then dives in a J and pulls up rig
 - [AAB] https://www.allaboutbirds.org/guide/Rufous_Hummingbird/lifehistory
 - [STAN] https://web.stanford.edu/group/stanfordbirds/art/species/bird/webHummingbird_Annas.html
 - [BOW-S] https://birdsoftheworld.org/bow/historic/nb/scihum1/1.0/behavior (Scintillant Hummingbird)
+- Added 2026-12-25 for Anna's:
+- [BW-A] https://www.birdweb.org/birdweb/bird/annas_hummingbird
+- [BERK] UC Berkeley News 2008 (Clark & Feo), https://newsarchive.berkeley.edu/news/media/releases/2008/01/30_hummingbird.shtml
+- [CL09] Clark 2009, Courtship dives of Anna's hummingbird, Proc. R. Soc. B, PMC2817121 (abstract, through Europe PMC)
+- [CAL] California Academy of Sciences, California Wild, fall 2001, https://research.calacademy.org/calwild/2001fall/stories/hummers.html (it calls the dive sound vocal; out of date, see [STAN])
+- [STAN-T] Stanford Birds (The Birder's Handbook), https://web.stanford.edu/group/stanfordbirds/text/species/Anna%27s_Hummingbird.html
+- [ADW-A] https://animaldiversity.org/accounts/Calypte_anna/
+- [SM] Simpson & McGraw, Broad-tailed Hummingbird and the sun, https://par.nsf.gov/servlets/purl/10101616 (cites Hamilton 1965)
+- [HAM-snippet] Hamilton 1965, Sun-oriented display of the Anna's Hummingbird, Wilson Bulletin 77:38-44 (SORA link redirects to a front page)
+- [CUB-snippet] Celebrate Urban Birds, https://celebrateurbanbirds.org/?p=15211 (404 when fetched)

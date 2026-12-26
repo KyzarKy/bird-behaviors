@@ -2,7 +2,7 @@
 Sources used: BirdWeb [BW]; Audubon Guide [AU]; All About Birds [AAB-LH], [AAB-ID] (read in the browser, 2026-12-10); Birds of the World free intro [BOW]; Peeters 1962, Condor 64:445-470 (read page by page in the browser) [PE62]; Grinnell & Storer 1924, Animal Life in the Yosemite [GS24]; Smithsonian National Zoo [NZ]; Stanford Birds / Birder's Handbook [STAN]. Full list at the end.
 Last researched: 2026-12-10, for roadmap item 2 (animations match descriptions).
 
-Species covered: Band-tailed Pigeon, Mourning Dove and Rock Pigeon, each with its own list of sources.
+Species covered: Band-tailed Pigeon, Mourning Dove, Rock Pigeon and Eurasian Collared-Dove, each with its own list of sources.
 
 Not found in any source read: wingbeat rate in numbers, flight height in numbers, a "steep climb" at the start of the display flight in the primary account, a pale flash when a flock turns, a steady head-nod while walking. Neff 1947 (North American Fauna 58) and the FWS Eliza Island report were too large to fetch; Keppie & Braun 2000 (BOW full account) is behind a paywall.
 
@@ -178,6 +178,14 @@ Description now: "Tips over onto one side on open ground, one wing lifted and th
 - [MD-NC] N.C. Wildlife Resources Commission, Mourning Dove profile (PDF), https://ncwildlife.gov/media/1867/open, accessed 2026-12-21
 - Hauser, D. C. 1957. Some observations on sun-bathing in birds. Wilson Bulletin 69:78-90, https://archive.org/download/biostor-199807/biostor-199807.pdf, accessed 2026-12-21
 
+### Male and female (checked 2026-12-25)
+- They differ, slightly. Male: chest tinged pinkish, crown blue-gray; female duller, plain brown [MD-AU]. Second source: the female is duller than the gray-brown male; seen close, the male has iridescent purple-pink neck feathers and a light pink breast [MD-NCW].
+- Third: wildlife workers sex birds in the hand by crown, nape and breast color, and were right for about 95% of 1,820 doves [MD-MP]. So the mark is real but can mislead.
+- [MD-AU] also heads its entry "Sexes similar"; [MD-BW] mentions no difference.
+- For the app: the drawn adult (blue-gray crown, pinkish breast) is the male. A female variant: brown crown, plain brown breast, no pink. Say "usually": "The male usually has a blue-gray crown and a pink tinge on the breast; the female is plainer brown."
+- [MD-NCW] N.C. Wildlife Resources Commission, https://www.ncwildlife.gov/species/mourning-dove, accessed 2026-12-25
+- [MD-MP] Menasco & Perry, errors in sexing Mourning Doves by plumage (Louisiana), Proc. SEAFWA pp. 224-227, https://seafwa.org/sites/default/files/journal-articles/MENASCO-224-227.pdf, accessed 2026-12-25
+
 ### For the browser (All About Birds)
 - Sunbathing posture (one side vs belly down, one wing vs both, duration): https://www.allaboutbirds.org/guide/Mourning_Dove/lifehistory and /overview
 - Display flight: climb height, glide shape, tail spread, whether the display wing noise is a whistle: https://www.allaboutbirds.org/guide/Mourning_Dove/lifehistory
@@ -272,3 +280,63 @@ Description before: "A male puffs his throat, fans his tail, bows low and spins 
 - [RP-CIRC] PMC5585366 (circular motion of pigeon flocks, four flocks of ten), read through Europe PMC, https://www.ebi.ac.uk/europepmc/webservices/rest/PMC5585366/fullTextXML
 - [RP-PS] Popular Science, excerpt from Rosemary Mosco, A Pocket Guide to Pigeon Watching, https://www.popsci.com/animals/pigeon-watching-rosemary-mosco-excerpt/
 - [RP-LS] Live Science, https://www.livescience.com/why-pigeons-bob-heads.html (search summary only)
+
+## Eurasian Collared-Dove (Streptopelia decaocto)
+Last researched: 2026-12-25. `[key-snippet]` = search excerpt only, a lead.
+Not found: posture while cooing (body, throat, tail, bill), seconds per coo, height of the display flight, wingbeat rate, head-nod while walking, a crouch before takeoff, a flock wheeling together.
+
+### Flight
+- Usually direct, with fast, clipped wingbeats and no gliding outside the display [ECD-WP]. App glide 0.5 is too high for ordinary flight if `flapDuty` ever drops below 1.
+- White tail patches and dark wingtips show in flight and on landing [ECD-CUB, ECD-AU]. Harsh screech of about two seconds in flight, mostly just before landing [ECD-WP].
+
+### Coo from a high perch (`perchCoo`)
+Description now: "Sits high on a treetop or post and bows forward on each coo, tail spread and throat swelling. The song is a steady three-note phrase repeated for minutes."
+- Perch: high; wires, fence posts, utility poles, tall trees [ECD-CUB].
+- Three notes, the middle one longest and stressed [ECD-AU, ECD-CUB, ECD-BOW].
+- The male repeats it up to a dozen times in a bout, from before dawn into the night [ECD-CUB]. "Repeated for minutes" without a break: no source found.
+- The bow is a separate display, made to a female [ECD-AU]. "Bows forward on each coo" and "tail spread" on the song perch: no source found. The perch coo and the bow coo are different calls in this genus [ECD-BC-snippet].
+- "Throat swelling": no source found for this species; the Rock Pigeon's crop swells while its bill stays shut [RP-PS, above].
+- Calling is followed by the display flight [ECD-CUB].
+- Verdict: wrong on the bow with every coo (it mixes two displays); three notes and a high perch right; the length of a bout wrong or unsourced.
+- Proposed wording: "The male sits on a high perch and coos three notes, the middle one the longest and loudest, up to a dozen times in a row. After a pause he starts again, or flies up in his display flight."
+- App: sit upright and still, small throat pulse at most, tail closed, until video shows more.
+
+### Display flight (`displayFlight`)
+Description now: "Rises in a steep, noisy climb, then spreads the wings and tail and glides down on stiff, motionless wings. A courting bird does this in sight of a mate."
+- He flies up at a steep angle with noisy wingbeats, then glides down in a spiral, wings and tail fully spread, with a harsh call in the glide [ECD-AU]. Claps his wings on the way up; tail spread; often spirals to the same or a nearby perch [ECD-CUB].
+- Rapid climb from a perch, then a glide back to the same or a near one; climbing takes up to 232 W/kg of muscle [ECD-US-snippet]. Wings held stiffly below the level [ECD-BTO-snippet], an upside-down V [ECD-WP].
+- For: courtship [ECD-AU]; advertising for a mate after calling [ECD-CUB]; mating or territory [ECD-US-snippet]. A mate in sight: no source found.
+- Verdict: right, the family text fits this bird best of all; incomplete on the circle, the lowered wings, the call and the return to the perch.
+- Proposed wording: "The male flies up steeply from his perch with loud, clapping wingbeats, then sails down in a wide spiral, tail fanned and wings held stiffly a little below the body, with a harsh call. He often lands where he started."
+- App: same shape as the Mourning Dove's glide (wings bowed below the body), plus a steep climb, a fanned tail and a return to the start.
+
+### Burst into flight (`clapOff`)
+- No source read describes a startled takeoff. Clapping is described only in the display climb [ECD-CUB], "noisy wingbeats" likewise [ECD-AU]. "Crouches first": no source found.
+- Verdict: unsourced for this species. "Doves and pigeons all do it" tells of others.
+- Proposed wording: "Startled, it bursts into the air and flies off with fast, clipped wingbeats, the white in its tail flashing." (Wingbeats [ECD-WP], tail [ECD-CUB]; no takeoff sound claimed until video shows one.)
+
+### Walk and peck seeds (`forage`), Feed as a flock (`feedTogether`)
+- Feeds mostly while walking on the ground, pecking up grain and seeds [ECD-AU, ECD-CUB]. Sometimes flutters among the branches of trees or shrubs for berries [ECD-AU]: the yard's berry shrub fits.
+- Usually in flocks when not breeding [ECD-AU]. Often feeds peacefully, but chases off other birds, Mourning Doves among them [ECD-CUB].
+- Verdict: walking and pecking right; head-nod, robin contrast and "claps up all at once": no source found for this species.
+- Proposed wording (`forage`): "Walks over open ground pecking up seeds and grain, one after another."
+
+### Wheel around together (`wheelTogether`)
+- No source found. As with the Mourning Dove, the app should not offer it for this species without one.
+
+### Setting, flock, plumage
+- Farms, small towns, open ground with trees and wires [ECD-AU, ECD-CUB]. Beach: no source found.
+- Flocks of 10 to several hundred at good food [ECD-CUB]; most often 10 to 50 [ECD-WP]. The app's 30 fits.
+- Sexes similar [ECD-AU]. Pale, narrow black collar on the nape edged with white [ECD-BW], not on the breast; broad white patches in the outer tail [ECD-AU]; dark wingtips [ECD-CUB]. Tail blunt, fan-shaped when spread [ECD-BW].
+
+### For the browser
+- https://www.allaboutbirds.org/guide/Eurasian_Collared-Dove/lifehistory and /sounds : posture while cooing, bout length, takeoff.
+- Macaulay video (eucdov): does the body dip, the throat swell or the tail move on each coo; seconds per phrase; walking head-nod; startled takeoff.
+
+### Sources (Eurasian Collared-Dove), accessed 2026-12-25
+- [ECD-AU] Audubon, https://www.audubon.org/field-guide/bird/eurasian-collared-dove
+- [ECD-BW] BirdWeb, https://www.birdweb.org/birdweb/bird/eurasian_collared-dove
+- [ECD-CUB] Celebrate Urban Birds (Cornell Lab), https://celebrateurbanbirds.org/birds/eurasian-collared-dove/
+- [ECD-BOW] Birds of the World, introduction, https://birdsoftheworld.org/bow/species/eucdov/cur/introduction
+- [ECD-WP] Wikipedia copy, no primary source given there (weak), https://solarspell-dls.sfis.asu.edu/mea/wikipedia/wp/e/Eurasian_Collared_Dove.htm
+- Snippets only: [ECD-US-snippet] Usherwood, J. Avian Biol. 39:19-23, https://rvc-repository.worktribe.com/output/1431310 ; [ECD-BTO-snippet] BTO, https://www.bto.org/understanding-birds/birdfacts/collared-dove ; [ECD-BC-snippet] Ballintijn & ten Cate 1997, Auk 114:22-39, cited in a Univ. of the West Indies species guide.

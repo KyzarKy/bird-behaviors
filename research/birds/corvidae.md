@@ -1,6 +1,6 @@
 # Crows, Jays and Ravens (Corvidae)
 Sources used: BirdWeb American Crow [BW] and Northwestern Crow [BW-NW]; Audubon Guide [AU]; Birds of the World free intro [BOW]; National Geographic [NG]; Bell Museum [BELL]; Langley 2014, Canadian Field-Naturalist (full text read) [LA14]; Cristol & Switzer 1999, Behavioral Ecology, abstract via EIU repository [CS99]; Brekke 2013, NMBU MSc thesis (full text read) [BR13]; Zach 1978, Behaviour, abstract via search snippet only [ZA78-snippet]; Knopf & Knopf 1983, Wilson Bulletin, search snippet only [KK83-snippet]; Western Birds 1984 note on Northwestern Crows, search snippet only [WB84-snippet]; Blake 1948, Condor, search snippet only [BL48-snippet]; Caccamise et al. 1997, Auk, search snippet only [CA97-snippet]; McGowan 1990 abstract, search snippet only [MG90-snippet]; corvidresearch blog (UW corvid researcher, field account) [CR17]; Robinette & Ha 1997, Wilson Bulletin [RH97]. Full list at the end.
-Last researched: 2026-12-10, for roadmap item 2 (animations match descriptions).
+Last researched: 2026-12-25 (Steller's Jay, Common Raven); American Crow 2026-12-10, for roadmap item 2 (animations match descriptions).
 
 Taxonomy note: the coastal Pacific Northwest population "was formerly" "considered a separate species called 'Northwestern Crow'" [AU]. Northwestern Crow studies (Zach, Robinette & Ha, Western Birds) therefore describe the beach crows our beach scene shows.
 
@@ -63,6 +63,92 @@ Description now: "A loose group walks across a field or beach together, picking 
 - Life history: behavior tag "Ground Forager"; "highly social birds, more often seen in groups than alone", "roosting and foraging in numbers"; shores of "beaches" among habitats; food includes insects, "mussels, and clams" [AAB-LH].
 - Not on either page: shell dropping (height, climbing after a miss), sentinels, walking gait, calling in flight to the roost. These items stay as the snippets above say.
 
+## Steller's Jay (Cyanocitta stelleri)
+Researched 2026-12-25. Keys ending in "-snippet" are search excerpts only.
+### Flight
+- Flocks cross a clearing one at a time, in single file, giving low calls and swooping up to a perch in a tall tree [AU-SJ, BW-SJ].
+- Wingbeat and glide pattern: no source found. Spiralling up a tree branch by branch (the species note): no source found.
+
+### Cache food (`cache`)
+Description now: "Picks up an acorn (on the beach, a clam), carries it off, looks around to see who is watching, jabs it into the ground, then pulls a leaf over the spot."
+- What: nuts and acorns. Carries several large ones in the mouth and throat, then buries them one by one as a winter store [AAB-SJ-snippet]. How many per trip: no number found.
+- Choice: handles several and takes the heavier ones with whole shells [HSU-snippet].
+- Where: flies the shortest distance when alone, farther when its mate is there, farthest when neighbors are there [KA15, abstract]. Distance in meters: no source found.
+- Covering: makes sure the food is covered from all directions [BW-SJ]. With a leaf, moss or needles in particular: no source found.
+- Clams: no source found for a jay. The scene is yard only for this bird, so the text can leave them out.
+- Verdict: incomplete. Reacting to watchers is right, but shown by going farther, not only by looking around. Missing: several at once, buried one by one.
+- Proposed wording: "Fills its throat with several acorns, flies off and buries them one at a time, covering each from every side. With other jays watching, it goes farther away first."
+
+### Scold with crest up (`crestDisplay`)
+Description now: "Crest snaps fully upright, harsh calls, and big springy hops with the whole body bouncing."
+- Crest nearly flat at rest, in courtship and while foraging; somewhat raised in aggression or stress; most erect when mobbing a predator or in a hard fight [NPS-SJ-snippet]. Crest displays also settle rank [ADW-SJ]. Angles in degrees: no source found (Brown's papers not readable).
+- Call: a harsh, fast shack-shack-shack-shack [AU-SJ].
+- Springy hops with the body bouncing: no source found.
+- Verdict: right on crest and calls; the hops are unsourced.
+- Proposed wording: "The crest, nearly flat while it feeds, stands straight up as it scolds a hawk or an owl with a harsh, rapid shack-shack-shack." (Hawk or owl: sources say only "predator".)
+- For the drawing: crest low in every other behavior, partly up in a squabble, fully up only here.
+
+### Imitate a hawk (`mimicHawk`)
+Description now: "A convincing Red-tailed Hawk scream from inside a tree, often as it arrives where other birds are feeding. If the "hawk" is at eye level in a fir, check for a jay."
+- Its scream strongly resembles a Red-tailed Hawk's [SB-SJ]; also copies Red-shouldered and Cooper's Hawks and Osprey [HA24].
+- When: 14 of 49 marked jays did it in a year (Red-shouldered Hawk calls, Arcata, California), more in the early breeding season, at home, with the mate present and no aggression [HA24, abstract and introduction].
+- "Often as it arrives where other birds are feeding": no source found, and [HA24] points elsewhere.
+- Verdict: wrong on when; right on the call.
+- Proposed wording: "A convincing Red-tailed Hawk scream from inside a tree, most often early in the breeding season, at home with its mate nearby. If the "hawk" is at eye level in a fir, check for a jay."
+
+### Walk and pick (`forage`)
+- Forages mostly high in trees, also low or on the ground. Pounds acorns and hard seeds open with the bill. About two-thirds plant food: pine seeds, acorns, berries; insects mostly in summer [AU-SJ, BW-SJ].
+- Hopping rather than walking: no source found in text.
+- Verdict: incomplete: tells of corvids in general and only of the ground.
+- Proposed wording: "Works through the trees and drops to the ground for acorns, seeds, berries and insects. It pounds a hard nut open with its bill."
+
+### Setting, flock, plumage
+- Yard: the fir (cones), the oak (acorns), the shrub (berries); caches in leaf litter or soil.
+- In flocks except when nesting [AU-SJ, BW-SJ]; pairs stay together all year [BW-SJ]. Flock size: no number found.
+- Sexes similar [AU-SJ].
+### For the browser
+- https://www.allaboutbirds.org/guide/Stellers_Jay/lifehistory : load, cover material, hopping, flock size. https://www.nps.gov/para/learn/nature/steller-s-jay.htm : crest text (timed out).
+
+## Common Raven (Corvus corax)
+Researched 2026-12-25.
+### Flight
+- Soars and glides where a crow flaps steadily and flies straight [BW-CR]; wings longer and less rounded, like a raptor's [BW-CR]; four main "fingers" at the wingtip to a crow's five [CRB].
+
+### Soar (`soar`)
+Description now: "Circles on flat, set wings like a hawk. A crow flaps the whole way. Check the tail: a raven's comes to a wedge."
+- Soars often and is confused with soaring hawks; wedge-shaped tail [NPS-CR, BW-CR, CRB]. Pairs soar high together [AU-CR], wingtips touching, male above, in display [SB-CR].
+- Wings held flat: no source found in words.
+- Verdict: right, with "flat" for the browser.
+
+### Roll in flight (`barrelRoll`)
+Description now: "Mid-flight it tucks a wing and flips onto its back for a second, often with a croak. Play, as far as anyone can tell."
+- Flips upside down with closed wings [RSPB]. Dives, rolls and loops all year, most in spring [NPS-CR].
+- Kinds [VV84-snippet]: nearly all are half-rolls (onto the back and back again); about 3% full rolls, one steady motion, slower than a half-roll, wings mostly or fully spread; about 1% double rolls.
+- Series: 62% of rolls came in runs of 2 to 11, with a 1-3 s glide between. The bird drops while inverted and regains lift when righted, so its path undulates [VV84-snippet].
+- Seconds upside down: no source found. "Often with a croak": no source found; croaks are often given in flight [BW-CR].
+- Why: possibly fun [RSPB]; advertises a territory [CRB]; the male tumbles in courtship [AU-CR]. The paper calls it uncertain [VV84-snippet].
+- Verdict: incomplete. One wing tucked and the croak are unsourced; the series and the drop are missing; "play, as far as anyone can tell" is too sure.
+- Proposed wording: "In midair it closes its wings, flips onto its back, drops a little and rights itself, often several times in a row. It may be play, courtship or a claim to territory."
+
+### Cache food (`cache`)
+- Young ravens learn to cache food from adults [MNCV]; ravens also cache farther away when watched [LE16-snippet]. What and how it covers: no source found. Acorns or clams: no source found.
+- Verdict: incomplete, nothing here is about ravens.
+
+### Walk and pick (`forage`)
+- Feeds mostly on the ground [AU-CR, BW-CR], typically in pairs [AU-CR]. Mostly animal food: carrion, rodents, eggs, insects including beetles [AU-CR, BW-CR] and grasshoppers [BOW-CR].
+- Kelp flies and sand hoppers in seaweed: no source found for ravens.
+- Verdict: right for the yard; beach foods unsourced.
+
+### Calls
+- Deep croak, often in flight [BW-CR]; loud raspy begging by young; females give a knocking rattle [NPS-CR].
+
+### Setting, flock, plumage
+- Usually pairs or small groups; large winter roosts and crowds at big food sources [BW-CR]. Roosts: up to several hundred [SB-CR]; 20 would be large in northern Minnesota [MNCV]. Roosting groups are mainly nonbreeders [NPS-CR]. By day an Alpine flock split into groups of 2-5 [LO11, abstract].
+- The app's flock of 30 fits a roost or a crowd at food, not a typical day; the note should say "usually in twos or a few".
+- Sexes similar [AU-CR].
+### For the browser
+- https://www.allaboutbirds.org/guide/Common_Raven/id and Macaulay video: wing angle in the soar, which wing closes, seconds inverted.
+
 ## Sources
 - [AU] Audubon Guide to North American Birds, American Crow, https://www.audubon.org/field-guide/bird/american-crow, accessed 2026-12-10
 - [BW] Seattle Audubon BirdWeb, American Crow, https://www.birdweb.org/birdweb/bird/american_crow, accessed 2026-12-10
@@ -83,3 +169,19 @@ Description now: "A loose group walks across a field or beach together, picking 
 - [RH97] Robinette, R. L. & Ha, J. C. 1997. The significance of fishing by Northwestern Crows. Wilson Bulletin 109(4): 748-749, https://faculty.washington.edu/robinet/manufish.htm, accessed 2026-12-10
 - [AAB-OV] All About Birds, American Crow overview, https://www.allaboutbirds.org/guide/American_Crow/overview, read in the browser 2026-12-19
 - [AAB-LH] All About Birds, American Crow life history, https://www.allaboutbirds.org/guide/American_Crow/lifehistory, read in the browser 2026-12-19
+Added 2026-12-25 (all read that day unless marked as excerpts):
+- [AU-SJ], [AU-CR] https://www.audubon.org/field-guide/bird/ stellers-jay, common-raven
+- [BW-SJ], [BW-CR] https://www.birdweb.org/birdweb/bird/ stellers_jay, common_raven
+- [BOW-CR] https://birdsoftheworld.org/bow/species/comrav/cur/introduction
+- [ADW-SJ] https://animaldiversity.org/accounts/Cyanocitta_stelleri/
+- [SB-SJ], [SB-CR] Stanford birds, https://web.stanford.edu/group/stanfordbirds/text/species/Stellers_Jay.html and .../Common_Raven.html
+- [KA15] Kalinowski, Gabriel and Black, "Who's watching influences caching effort in wild Steller's jays", Animal Cognition 18: 95-98 (abstract, Europe PMC), https://doi.org/10.1007/s10071-014-0780-x
+- [HA24] Harvey et al. 2024, "Propensity of Predator Mimicry in Steller's Jays", Birds 5(1), https://mdpi.com/2673-6004/5/1/12
+- [CRB] corvidresearch blog, https://corvidresearch.blog/category/raven-behavior/
+- [NPS-CR] https://www.nps.gov/articles/000/common-raven.htm
+- [RSPB] https://web-cdn.rspb.org.uk/birds-and-wildlife/raven
+- [MNCV] Minnesota Conservation Volunteer 2016, https://dnr.state.mn.us/mcvmagazine/issues/2016/jan-feb/crow-or-raven.html
+- [LO11] "Socialized sub-groups in a temporary stable Raven flock?", J. Ornithology (abstract, Europe PMC), https://doi.org/10.1007/s10336-011-0810-2
+- [LE16-snippet] Legg, Ostojic and Clayton 2016, https://pmc.ncbi.nlm.nih.gov/articles/PMC4891366 (search excerpt)
+- [VV84-snippet] Van Vuren 1984, "Aerobatic Rolls by Ravens on Santa Cruz Island, California", Auk 101: 620-621, https://digitalcommons.usf.edu/auk/vol101/iss3/31 (search excerpts; the PDF is behind a bot check)
+- [NPS-SJ-snippet] https://www.nps.gov/para/learn/nature/steller-s-jay.htm ; [AAB-SJ-snippet] https://www.allaboutbirds.org/guide/stellers_jay/food ; [HSU-snippet] item choice study, https://dx.doi.org/10.1016/j.anbehav.2013.07.018 (search excerpts)

@@ -103,3 +103,68 @@ Description now: "Crouches, spreads the rusty tail, drags one wing and flutters 
 - [EDW] Ehrlich, Dobkin & Wheye 1988, Stanford Birds essay "Distraction Displays", https://web.stanford.edu/group/stanfordbirds/text/essays/Distraction_Displays.html, accessed 2026-12-10 (general: "spreading and dragging of a wing or tail ... while slowly fluttering away from the nest or young"; Killdeer only in a figure caption)
 - Lead, unread: Turpie, J. 1994, Wader Study Group Bulletin 75:39, https://sora.unm.edu/sites/default/files/journals/iwsgb/n075/p00039-p00039.pdf (redirects)
 - [AAB-SEPL] All About Birds, Semipalmated Plover, Life History, https://www.allaboutbirds.org/guide/Semipalmated_Plover/lifehistory, accessed 2026-12-23: when larger predators appear, males give broken-wing displays similar to the Killdeer's, to draw them away. It nests in the subarctic and arctic, on gravel, sand or tundra. The tail's color in the display is not described, so the shared cue names none.
+
+# Added 2026-12-25: Semipalmated Plover and Black-bellied Plover
+
+## Cues shared by both
+### Run, stop, peck (`forage`)
+Description now: "A burst of fast running, a dead stop with the body drawn upright and the head cocked, then one stab at an insect in the grass or a small crab or worm on the sand. A sandpiper walks steadily and probes without stopping to look."
+- Both: run a few steps, pause, run again, pecking whenever they spot food [AU-SEPL, AU-BBPL].
+- **Seconds per run or per stop, and distances: no source read gives them.** The likely source is Pienkowski's thesis on the closely related Ringed Plover and the Black-bellied (Grey) Plover, sections on distances moved and foot vibration (pp. 134-140) [key-snippet for the pages; abstract read, PIEN]; the file is too big for the fetch tool. A lead for speed: Semipalmated foraging tops out at about 25 pecks a minute [key-snippet, Rose & Nol 2010], so no faster than one peck every 2.4 s.
+- **Upright stop: right.** Semipalmated: head up while running, often pausing and standing still, now and then jerking or bobbing head and neck, then a swift dab [BENT2]; walks or runs head up, pausing to look [BW-SEPL]. Black-bellied: stands erect, head high [BENT2].
+- **Head cocked at the stop: no source found.** A sideways head is reported during the run toward prey [key-snippet, Turpie 1994].
+- Finds food by sight, with no feeling with the bill as sandpipers do [PIEN], but the Black-bellied also probes for hidden prey [BW-BBPL, AU-BBPL].
+- "A sandpiper ... probes without stopping to look": fair as a contrast [BENT2], though Least, Spotted and others pick by sight.
+- Verdict: right, except the cocked head (unsourced).
+
+### Foot-trembling (not in the app)
+- **Semipalmated: yes, common.** Holds one foot forward and shuffles or vibrates it fast on sand or mud, so small animals move and show themselves [BW-SEPL, AU-SEPL]; one leg, on tidal flats and grass [ADW-SEPL]. Also stirs its feet in muddy water [NZP-SEPL]. Killdeer does it too ([BW], above), so it could sit on `Charadrius`, with the peck at the end.
+- Black-bellied: no source found.
+- Rate and length of a tremble: no source found.
+
+### Roost together at high tide (`roostTogether`)
+Description now: "When the tide covers the feeding flats, the flock packs close together on the upper beach, every bird facing the same way into the wind, many hunched with the bill tucked into the back feathers, until the water drops again."
+- Semipalmated: roosts and sleeps in dense flocks at high tide [ADW-SEPL]. The flock huddles out of reach of the tide, some standing, many squatting with the breast on the sand, often in the lee of seaweed; some stay awake while the others open their eyes from time to time [BENT2].
+- Black-bellied: roosts in dense flocks and spreads out to feed as the tide falls [BOW-BBPL]. Leaves the flats as soon as the tide starts to cover them, flying to the same place on the high beach each time [BENT2].
+- Facing into the wind, bill tucked: no source found for either.
+- Verdict: right on the tide, the place and the close flock; wind and tucked bill unsourced; squatting and the watchers are missing.
+- Proposed wording: "When the tide covers the flats, the flock settles close together high on the beach. Some birds stand, many squat with the breast on the sand, and a few stay awake and watch until the water drops again."
+
+## Semipalmated Plover (Charadrius semipalmatus)
+### Flight
+- Fast and powerful, though it usually runs when disturbed [BW-SEPL]. Flocks often compact, twisting and turning as one, but also in loose order; usually its own kind only [BENT2]. Wingbeat rate: no source found.
+### Run, stop, peck
+- Proposed wording: "Runs a few quick steps with its head up, stops dead and stands still to look, then dabs at a worm or a small crustacean. Sometimes it holds one foot forward and trembles it on the sand to make prey move."
+- Prey on the coast: marine worms, crustaceans (sand hoppers among them), small mollusks [AU-SEPL, BENT2]. Crabs by name: no source found.
+### Broken-wing display (`brokenWing`)
+- To lure predators from the nest it fans the tail, tilts the body and partly opens the wings [NZP-SEPL]. See also [AAB-SEPL] above. The step-by-step in the cue is the Killdeer's; for this species only these three parts are sourced. Verdict: right in kind, details from a relative.
+### Setting, flock, plumage
+- **Feeds alone, flies and roosts in flocks**; defends feeding spots [BW-SEPL]. So a flock should spread out to feed.
+- **Flock size 600 is doubtful.** Its one source gives 200 to 600 for the larger flocks, down to a few birds, in a sentence whose subject is "Semipalmated sandpipers" on the plover's page [NZP-SEPL]. Birds of the World: smaller, more dispersed flocks than other shorebirds [BOW-SEPL]. Bent: several hundred common in migration, earlier 30 or 40 [BENT2]. Grays Harbor in April 2026: 1 to 500 birds counted in a day, over the whole site [FWS]. 600 is the top of a range, not a typical flock. No source gives a typical number; 30-40 is the only small figure found.
+- Sexes look alike in the field [AU-SEPL, ADW-SEPL].
+
+## Black-bellied Plover (Pluvialis squatarola)
+### Flight
+- **Wingbeat: 4 a second** (eight counts, 225 to 250 a minute) [BENT2]. The app has 5.
+- One of the strongest fliers; steadier, more duck-like than small shorebirds. Migrating flocks high, in bunches or massed formations; short hops and arrivals over the flats low, often strung out in lines [BENT2]. Black axillaries against white underwing, white rump [BW-BBPL].
+### Run, stop, peck
+- Prey: marine worms, bivalves, crustaceans [BW-BBPL]; small crabs and snails found in one stomach [BENT2]. So "small crab or worm" is right here. Often feeds beside Dunlin in winter [BW-BBPL].
+- Proposed wording: "Runs a few steps, stops with its head high and looks, then pecks at a worm, a small clam or a crab. Sometimes it probes the sand for hidden prey."
+### Setting, flock, plumage
+- Tidal sand and mud flats. Spreads out to feed, roosts and flies in flocks [BW-BBPL, BOW-BBPL].
+- Flock size 150: from a maximum at one California roost (code comment). Bent quotes flocks as usually small, up to 30, except before the last flight north (Manitoba) [BENT2]. Grays Harbor in April 2026: 42 to 225 in a day, whole site [FWS]. The app's own note says "small numbers" here, which 150 does not fit.
+- Breeding male solid black from chin to belly, female browner [BW-BBPL]; fall and winter birds alike, as drawn.
+
+### For the browser
+- Seconds per run and stop, head angle at the stop: Macaulay clips of both species; https://www.allaboutbirds.org/guide/Semipalmated_Plover/lifehistory, https://www.allaboutbirds.org/guide/Black-bellied_Plover/lifehistory.
+- Pienkowski thesis, "Distances moved while foraging" (p. 134) and foot vibration (p. 140): https://etheses.durham.ac.uk/id/eprint/7868/1/7868_4865.PDF (over 10 MB).
+
+### Sources (part added 2026-12-25; all accessed that day)
+- [BW-SEPL], [BW-BBPL] BirdWeb, https://www.birdweb.org/birdweb/bird/semipalmated_plover, black-bellied_plover
+- [AU-SEPL], [AU-BBPL] Audubon, https://www.audubon.org/field-guide/bird/semipalmated-plover, black-bellied-plover
+- [BOW-SEPL], [BOW-BBPL] Birds of the World free introductions, https://birdsoftheworld.org/bow/species/semplo (bkbplo)/cur/introduction
+- [BENT2] Bent, A. C. 1929. Life Histories of North American Shore Birds, Part 2, https://www.gutenberg.org/cache/epub/77498/pg77498-images.html
+- [ADW-SEPL] Animal Diversity Web, https://animaldiversity.org/accounts/Charadrius_semipalmatus/
+- [NZP-SEPL] Smithsonian National Zoo, https://nationalzoo.si.edu/node/16785
+- [PIEN] Pienkowski, thesis on Ringed and Grey Plovers, Durham University, abstract, https://etheses.durham.ac.uk/id/eprint/7868
+- [FWS] US Fish and Wildlife Service, Grays Harbor counts, spring 2026, https://www.fws.gov/story/2026-04/shorebird-numbers
