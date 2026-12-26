@@ -5494,10 +5494,9 @@ describe('Spotted Sandpiper (research/birds/scolopacidae.md)', () => {
 
 describe('Rock Pigeon in a flock', () => {
   // The hen, a flockmate, may already stand where he wants her: she still steps out of the flock's line, or he passes in front of her twice.
-  // Not on every run: what the rest of the flock is doing gets in the way on some (59 of 200 seeds; 62 of 200 before the gulls' batch).
-  it('strut: he passes behind a flockmate, then in front of her, on most of 40 seeds', () => {
-    let right = 0;
-    for (let seed = 1; seed <= 40; seed++)
+  // 126 and 137: seeds on which every flockmate was busy when he was ready, and he strutted round nobody.
+  for (const seed of [...SEEDS, 126, 137])
+    it(`strut, seed ${seed}: he passes behind a flockmate, then in front of her`, () =>
       withRandom(seededRandom(seed), () => {
         const him = new (SPECIES.find((c) => c.taxon.common === 'Rock Pigeon')!)(new World(HABITATS.beach), true, 'adult');
         const flock = new Flock(him);
@@ -5506,17 +5505,20 @@ describe('Rock Pigeon in a flock', () => {
         him.perform('strut');
         const passes: string[] = [];
         let was = 0;
+        let hen: Bird | undefined;
         while (him.current === 'strut') {
           flock.update(1 / 60);
-          const hen = flock.birds.find((b) => b !== him && b.current === 'strut');
+          const others = flock.birds.filter((b) => b !== him && b.current === 'strut');
+          // A second pair in the same row walked through this one, two hens standing on one spot.
+          expect(others.length, 'one pair at a time').toBeLessThanOrEqual(1);
+          hen ??= others[0];
           const at = hen && him.pose.throat === 1 ? him.pos.x - hen.pos.x : 0;
           if (at * was < 0) passes.push(him.depth < hen!.depth ? 'behind' : 'in front');
           was = at;
         }
-        if (passes.join() === 'behind,in front,behind,in front') right++;
-      });
-    expect(right / 40, 'share of the runs').toBeGreaterThan(0.5);
-  });
+        expect(hen, 'a flockmate to strut to').toBeDefined();
+        expect(passes).toEqual(['behind', 'in front', 'behind', 'in front']);
+      }));
 });
 
 describe('Turns: foreshortened, never a flip', () => {

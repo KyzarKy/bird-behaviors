@@ -1067,6 +1067,11 @@ export abstract class FlockingBird extends HuntingBird {
     return flock;
   }
 
+  /** The flockmates on their feet with nothing to do: who can join in (see joinedBy). */
+  protected get standingBy(): Bird[] {
+    return (this.flock?.birds ?? []).filter((b) => b !== this.me && b.current === null && !b.airborne);
+  }
+
   /**
    * Up to `n` others of its kind join in, each doing the script `doing` gives it: flockmates standing by with nothing to
    * do, the nearest first; alone, birds drawn for it (`variants` as in company), which fly in from the nearer edge and
@@ -1080,7 +1085,7 @@ export abstract class FlockingBird extends HuntingBird {
     const far = (b: Bird) => Math.hypot(b.pos.x - this.pos.x, b.pos.y - this.pos.y);
     if (guests) this.party = guests;
     const flockmates = this.flock && !guests;
-    const birds = (guests ? guests : this.flock ? this.flock.birds.filter((b) => b !== this.me && b.current === null && !b.airborne).sort((a, b) => far(a) - far(b)).slice(0, n) : this.company(n, [beside ? this.pos.x : -Infinity, Infinity], variants)) as Bird[] as unknown as this[];
+    const birds = (guests ? guests : this.flock ? this.standingBy.sort((a, b) => far(a) - far(b)).slice(0, n) : this.company(n, [beside ? this.pos.x : -Infinity, Infinity], variants)) as Bird[] as unknown as this[];
     birds.forEach((b, i) => {
       if (!flockmates && swim) {
         b.pos = { x: STAGE.width + 8 + 4 * i, y: 0 };

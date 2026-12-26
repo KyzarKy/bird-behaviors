@@ -1020,12 +1020,26 @@ export abstract class Columba extends Columbidae {
     yield* this.relax();
   }
 
+  /** The flockmates strutting, or being strutted to. */
+  private get strutting(): Bird[] {
+    return (this.flock?.birds ?? []).filter((b) => b !== this.me && b.current === 'strut');
+  }
+
+  /** One pair at a time in a flock: a second in the same row would walk through the first. */
+  override autoOptions() {
+    const options = super.autoOptions();
+    return this.strutting.length ? options.filter((o) => o.key !== 'strut') : options;
+  }
+
   /**
    * To a female, a flockmate or one that flies in: throat and neck swollen and tail spread, he bows low with a coo and
    * walks round behind her, bows again on her other side and comes back in front of her. She walks off a little way, and he
    * hurries after her and starts again.
    */
   *strut(): Script {
+    // One already at it when he starts (picked by hand, see autoOptions) finishes first: there is one row to strut in.
+    const rivals = this.strutting;
+    while (rivals.some((b) => b.current === 'strut')) yield* this.lookAround(0.5);
     yield* this.toGround(8, true);
     const S = this.size;
     const him = this;
@@ -1050,6 +1064,14 @@ export abstract class Columba extends Columbidae {
     if (Math.abs(from - this.pos.x) > 15) yield* this.flyOver({ x: from, y: 0 }, { ease: true });
     else if (Math.abs(from - this.pos.x) > 0.3) yield* this.moveOnGround(from, 1, true);
     yield* this.stepToDepth();
+    // In a flock he waits for one with nothing to do. With all of them busy, he has nobody to show off to, and lets it be.
+    for (let t = 0; this.flock && !this.standingBy.length; t += 0.1) {
+      if (t > 10) {
+        this.depthTo = 0;
+        return yield* this.relax();
+      }
+      yield* this.wait(0.1);
+    }
     let goal = this.pos.x + side * beside;
     let over = false;
     const until = this.world.time + 30;
