@@ -3218,6 +3218,7 @@ const CLAIMS: Claim[] = [
       const passes = show.filter((r, i) => i && (r.x - r.others[0][0]) * (show[i - 1].x - r.others[0][0]) < 0 && r.t - show[i - 1].t < 0.05);
       expect(passes.map((r) => Math.sign(Math.round((r.depth - bows[0].depth) / (0.25 * size)))), 'behind her, then in front, twice').toEqual([-1, 1, -1, 1]);
       for (const side of [-1, 1]) expect(bows.filter((r) => r.facing === side).length, 'bows to her from both sides').toBe(2);
+      for (const { t } of passes) expect(new Set(rows.filter((r) => Math.abs(r.t - t) < 0.3).map((r) => r.headThrust)).size, 'head bobbing as he goes round her').toBeGreaterThan(5);
       expect(rows.filter((r) => r.speech === "coo-roo-c'too-coo" && r.throat === 1 && r.beakOpen === 0).length / 30, 'coos with the throat swollen and the bill shut, seconds').toBeGreaterThan(3);
       // The female, in front of him at each bow, and led after her in between.
       for (const r of bows) {

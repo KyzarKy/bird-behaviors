@@ -2,7 +2,7 @@
  * Yard birds from three orders: woodpeckers (extending Picidae), pigeons and
  * doves, swifts (extending Apodiformes) and nighthawks.
  */
-import { Bird, clamp, drawnFlapRate, MIN_GAP, rand, TAU, type Pose } from '../core/Bird';
+import { Bird, clamp, drawnFlapRate, MIN_GAP, rand, type Pose } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Vec } from '../core/traits';
 import { STAGE, type Trunk, type World } from '../core/World';
 import { GALL_TOP, WELL } from '../core/food';
@@ -1081,9 +1081,9 @@ export abstract class Columba extends Columbidae {
         this.pos.x = goal - side * beside * Math.cos(a);
         this.depth = this.depthTo = row - past * Math.sin(a);
         this.pose.facing = i % 2 ? (side < 0 ? 1 : -1) : side;
-        this.pose.stride = Math.sin((t * 2.2 * beside * TAU) / S);
+        this.strideAt(t * 2.2 * beside);
       });
-      this.pose.stride = 0;
+      this.pose.stride = this.pose.headThrust = 0;
       if (i !== 1) continue;
       // She is off, and he after her.
       goal += side * step;
