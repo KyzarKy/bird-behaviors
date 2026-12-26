@@ -608,10 +608,11 @@ export abstract class Laridae extends Charadriiformes {
     const { hz, seconds, bouts, wet } = this.paddle;
     // Its place is taken before it goes, and it goes there exactly.
     const spot = wet && water ? this.paddleSpot() ?? rand(water.from + 0.8, this.standMax) : null;
-    const x = spot ?? (this.mealRange(true) ? this.foodSpot(4).x : water ? water.from - 2 : this.pos.x);
-    const to = { x, y: this.restY(x) };
-    if (spot !== null) this.claim = to;
-    yield* this.travelTo(to, spot !== null);
+    const dry = () => (this.mealRange(true) ? this.foodSpot(18).x : water ? water.from - 2 : this.pos.x);
+    let x = spot ?? dry();
+    for (let k = 0; k < 12 && spot === null && !this.clearOf({ x, y: 0 }, MIN_GAP + 0.05); k++) x = dry();
+    const to = (this.claim = { x, y: this.restY(x) });
+    yield* this.travelTo(to, true);
     for (let bout = 0; bout < bouts; bout++) {
       // Facing the food (or the animal it saw), so what comes up is where it will strike.
       this.turnToFood(() => this.pos.x + this.pose.facing * this.groundReach);
