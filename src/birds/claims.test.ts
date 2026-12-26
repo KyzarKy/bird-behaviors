@@ -7515,7 +7515,7 @@ describe('Gulls, tern and jaeger', () => {
         const { rows } = traceBehavior(species, 'beach', 'dropShellfish', seed);
         const air = rows.filter((r, i) => i && r.state === 'air' && rows[i - 1].state === 'air');
         const back = rows.filter((r, i) => i && r.state === 'air' && rows[i - 1].state === 'air' && -(r.x - rows[i - 1].x) * r.facing > Math.max(0.08, 0.25 * Math.abs(r.y - rows[i - 1].y)));
-        expect(back.length / air.length, `${species}: share of the flight tail first`).toBeLessThan(0.08);
+        expect(back.length / air.length, `${species}: share of the flight tail first`).toBeLessThan(0.02);
       }
     });
   }

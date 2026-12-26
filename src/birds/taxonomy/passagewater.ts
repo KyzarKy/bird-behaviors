@@ -1661,7 +1661,8 @@ export abstract class Stercorariidae extends Charadriiformes {
     for (let i = 0; i < failures; i++) yield* this.robInFlight(new CommonTern(this.world, false), false);
     yield* this.robInFlight((victim = new CommonTern(this.world, false)), true);
     const dir = this.pose.facing;
-    yield* this.flyTo({ x: clamp(this.pos.x + dir * 8, water.from + 2, 95), y: 5 }, { land: false });
+    // Levelling out of the swoop, well over the water.
+    yield* this.flyTo({ x: clamp(this.pos.x + dir * 8, water.from + 2, 95), y: Math.max(8, this.pos.y - 3) }, { land: false });
     yield* this.flyTo(this.findPerch() ?? this.groundSpot(water.from - 8, 6));
     yield* this.poseTo({ head: 0.7, neck: 1.2 }, 0.15);
     this.hold(null);

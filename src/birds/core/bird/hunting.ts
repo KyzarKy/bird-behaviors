@@ -373,7 +373,7 @@ export abstract class HuntingBird extends SwimmingBird {
       t = Math.min(end, clock());
       const s = t - from;
       const g = goal(t), fade = Math.exp(-K * s);
-      const pos = { x: g.x + (off.x + (dv.x + K * off.x) * s) * fade, y: Math.max(1, g.y + (off.y + (dv.y + K * off.y) * s) * fade) };
+      const pos = { x: clamp(g.x + (off.x + (dv.x + K * off.x) * s) * fade, 1, 99), y: Math.max(1, g.y + (off.y + (dv.y + K * off.y) * s) * fade) };
       this.follow(pos, dt, { flapping: end - t > 0.25 });
       this.bankTurn(this.me, this.vel.x, this.vel.y, speed);
     }
