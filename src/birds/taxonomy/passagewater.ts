@@ -1696,7 +1696,8 @@ export class ParasiticJaeger extends Stercorarius {
 // ================================================================== Murrelets
 
 export abstract class Synthliboramphus extends Alcidae {
-  static override diving: Partial<DiveProfile> = { depth: 7.5 };
+  // Up again near its place: a flock dives as a raft (feedRounds).
+  static override diving: Partial<DiveProfile> = { depth: 7.5, surfaceReach: 1.5 };
   static override taxon: Taxon = {
     rank: 'genus',
     name: 'Synthliboramphus',
