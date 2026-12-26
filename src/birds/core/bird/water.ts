@@ -13,12 +13,14 @@ export abstract class SwimmingBird extends FeedingBird {
   // From the layers above.
   abstract call(): Script;
 
-  /** Get onto the water, flying there if need be. Paddling about is moveOnGround(). */
+  /** Get onto the water, flying there if need be; one already on it swims over to its food. Paddling about is moveOnGround(). */
   protected *toWater(): Script {
     const spot = this.waterSpot();
     const m = this.mealRange();
     const offFood = !!m && (this.pos.x < m[0] - 2 || this.pos.x > m[1] + 2);
-    if (spot && (!this.afloat || offFood)) yield* this.flyOver(spot);
+    if (!spot) return;
+    if (!this.afloat) yield* this.flyOver(spot);
+    else if (offFood) yield* this.moveOnGround(spot.x, 2);
   }
 
   /** How far the neck stretches as it reaches down, on top of its length at rest. */
