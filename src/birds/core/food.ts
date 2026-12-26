@@ -333,7 +333,9 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     swarm: { x: [33, 43], y: 5, spread: 2.5 },
     // Mussels and clams on the bottom from the shallows out to the deep water, for the diving ducks: a Bufflehead
     // works the inner end, a Long-tailed Duck the outer.
-    shellfish: { x: [62, 92], y: -5.6, spread: 4.6, onBottom: true, units: along(16, 62, 92, 0.35) },
+    // Thickest where most divers feed, enough there for a raft of nine diving three times over (fixed spots after the first 16,
+    // so the layout of everything after is kept).
+    shellfish: { x: [62, 92], y: -5.6, spread: 4.6, onBottom: true, units: [...along(16, 62, 92, 0.35), ...Array.from({ length: 20 }, (_, i) => ({ x: 71.2 + 0.63 * i + 0.2 * Math.sin(i * 5), y: i % 3 ? 0.35 : 0.55 }))] },
     // In the ledge's crevices, all the way under, and on the face of its weedy shoulder.
     reef: {
       x: [64, 89],

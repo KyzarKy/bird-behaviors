@@ -159,7 +159,7 @@ export abstract class Anatidae extends Anseriformes {
   }
 
   /**
-   * A wave of dives: the bird that goes first, then the rest in order of how far they are from it, and a bird at
+   * Dives in waves, each from the same row over the food: the bird that goes first, then the rest in order of how far they are from it, and a bird at
    * the edge of the flock may stay up, or one keeps watch till the rest are done (`sentry`). Only the first bird goes after the one hidden animal the scene draws; the
    * rest dive for what is about. Listed by the diving ducks.
    */
@@ -168,6 +168,8 @@ export abstract class Anatidae extends Anseriformes {
     const start = this.world.time + 2.5;
     yield* this.toWater();
     if (!f) return yield* this.diveBout();
+    const m = this.mealRange() ?? this.world.swimRange()!;
+    const row = this.rowSpot(Math.min(m[1], Math.max(m[0], this.deepEnough)), m[1], 0.5);
     const first = f.birds.find((b) => f.station(b).rank === 0) ?? f.lead;
     yield* this.wait(Math.max(0, start - this.world.time) + Math.abs(this.pos.x - first.pos.x) * 0.06);
     if (this.sentry) {
@@ -182,7 +184,14 @@ export abstract class Anatidae extends Anseriformes {
     }
     const xs = f.birds.map((b) => b.pos.x);
     if ((this.pos.x === Math.min(...xs) || this.pos.x === Math.max(...xs)) && Math.random() < 0.5) return yield* this.lookAround(rand(3, 5));
-    yield* this.diveBout();
+    for (let i = 0; i < this.diveCount; i++) {
+      if (i) {
+        // Back to its place in the raft, over food deep enough to go under for, and down again with the others.
+        yield* this.moveOnGround(row.x, 1.5, true);
+        yield* this.waitUntil(start + i * (this.diveTime + Math.max(this.diveRest, 5)) + Math.abs(row.x - row.center) * 0.06);
+      }
+      yield* this.dive();
+    }
   }
 
   /** Dabblers and grazers loaf and feed ashore as well as on the water; divers keep to the water. */
@@ -301,13 +310,18 @@ export abstract class Anatidae extends Anseriformes {
     if (!this.world.habitat.water) return;
     yield* this.toWater();
     for (let i = 0; i < this.diveCount; i++) {
-      yield* this.beforeDive();
-      const m = this.mealRange();
-      const dir = m ? ((m[0] + m[1]) / 2 > this.pos.x ? 1 : -1) : this.pos.x > 80 ? -1 : this.pos.x < 68 ? 1 : Math.random() < 0.5 ? -1 : 1;
-      yield* this.diveUnder(this.diveTime, dir * Math.min(this.diveSpan * rand(0.7, 1.1), m ? Math.abs((m[0] + m[1]) / 2 - this.pos.x) + 4 : Infinity), this.diveLeap);
-      if (this.pose.carry) yield* this.swallow();
+      yield* this.dive();
       if (this.diveRest && i < this.diveCount - 1) yield* this.lookAround(this.diveRest);
     }
+  }
+
+  /** One dive for food, and what it brought up swallowed. */
+  private *dive(): Script {
+    yield* this.beforeDive();
+    const m = this.mealRange();
+    const dir = m ? ((m[0] + m[1]) / 2 > this.pos.x ? 1 : -1) : this.pos.x > 80 ? -1 : this.pos.x < 68 ? 1 : Math.random() < 0.5 ? -1 : 1;
+    yield* this.diveUnder(this.diveTime, dir * Math.min(this.diveSpan * rand(0.7, 1.1), m ? Math.abs((m[0] + m[1]) / 2 - this.pos.x) + 4 : Infinity), this.diveLeap);
+    if (this.pose.carry) yield* this.swallow();
   }
 
   /**
