@@ -119,12 +119,15 @@ export class NorthernShoveler extends Spatula {
     for (let leg = 0; leg < 2; leg++) {
       if ((way > 0 ? hi - this.pos.x : this.pos.x - lo) < 7) way = way > 0 ? -1 : 1;
       const x = this.pos.x;
-      const far = Math.min(rand(7, 10), way > 0 ? hi - x : x - lo);
+      // A little short of the end: the bill is out ahead, and the circle goes on a little.
+      const far = Math.max(0.5, Math.min(rand(7, 10), (way > 0 ? hi - x : x - lo) - 1));
       yield* this.skim((t) => ({ x: x + way * SKIM * t }), far / SKIM);
       if (leg || Math.random() < 0.5) continue;
       const [x0, r, d] = [this.pos.x, 0.4 * this.size, this.depth];
       const lap = (r * TAU) / (1.6 * SKIM);
-      yield* this.skim((t) => ({ x: x0 + way * r * Math.sin((t * TAU) / lap), depth: d - LANE * this.size * (1 - Math.cos((t * TAU) / lap)) }), lap);
+      // Round by the other lane (see above).
+      const out = d < 0 ? 1 : -1;
+      yield* this.skim((t) => ({ x: x0 + way * r * Math.sin((t * TAU) / lap), depth: d + out * LANE * this.size * (1 - Math.cos((t * TAU) / lap)) }), lap);
     }
     yield* this.relax(0.3);
   }

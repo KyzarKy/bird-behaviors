@@ -648,12 +648,14 @@ export class NorthernPintail extends Anas {
     const home = { x: this.pos.x, y: 0 };
     if (this !== hen) {
       while (!hen.airborne && hen.current === this.current) yield;
-      yield* this.wait(0.35 + 0.4 * drake);
+      yield* this.wait(0.35 + 0.25 * drake);
     } else this.flock?.moveTo(78, 8); // Room in the air over the water too.
     // She keeps low, the drakes at three heights over her.
     const mid = hen.pos.x < 78 ? 1 : -1;
-    for (const [x, y] of [[mid * 14, 7.5], [0, 8.5], [mid * -14, 6.5], [0, 7], [mid * 14, 8.5], [0, 8], [mid * -13, 7]]) yield* this.flyTo({ x: 78 + x, y: y + (drake % 3) * 0.3 * this.size }, { land: false, speed: 0.75 });
-    yield* this.flyTo(home, { ease: true });
+    for (const [x, y] of [[mid * 14, 7.5], [0, 8.5], [mid * -14, 7], [0, 8], [mid * 14, 7.5]]) yield* this.flyTo({ x: 78 + x, y: y + (drake % 3) * 0.3 * this.size }, { land: false, speed: 0.75 });
+    // Low before it gets there, so it doesn't fly past.
+    yield* this.flyTo({ x: home.x - Math.sign(home.x - this.pos.x) * Math.min(12, Math.abs(home.x - this.pos.x) / 2), y: 4.5 }, { land: false, speed: 0.6 });
+    yield* this.flyTo(home, { ease: true, speed: 0.6 });
     yield* this.relax();
   }
 }
@@ -752,7 +754,7 @@ export class GreenWingedTeal extends Anas {
   private mudPlace: Vec | null = null;
 
   /**
-   * A free place to float with the mud in reach of the bill, facing the shore, y its depth: in a flock one of eight in three lanes (see
+   * A free place to float with the mud in reach of the bill, facing the shore, y its depth: in a flock one of seven in three lanes (see
    * LANE), over MIN_GAP apart. Null if they are all taken.
    */
   private siftPlace(): Vec | null {
@@ -760,7 +762,7 @@ export class GreenWingedTeal extends Anas {
     if (!this.flock?.on) return { x: from + 5.5, y: 0 };
     const mates = this.group.filter((b) => b !== this) as GreenWingedTeal[];
     const size = Math.max(...this.group.map((b) => b.size));
-    const places = [0, 1, 2].flatMap((lane) => (lane % 2 ? [3.95, 6.25] : [2.8, 5.1, 7.4]).map((x) => ({ x: from + x, y: -1.5 * lane * LANE * size })));
+    const places = [0, 1, 2].flatMap((lane) => [[2.8, 5.1, 7.4], [3.95, 6.25], [5.1, 7.4]][lane].map((x) => ({ x: from + x, y: -1.5 * lane * LANE * size })));
     const free = places.filter((q) => !mates.some((b) => (b.current === 'forage' && b.mudPlace?.x === q.x && b.mudPlace.y === q.y) || (!b.airborne && Math.hypot(b.pos.x - q.x, b.depth - q.y) < MIN_GAP * this.size)));
     return (this.mudPlace = free[Math.floor(Math.random() * free.length)] ?? null);
   }
