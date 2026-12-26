@@ -254,7 +254,9 @@ export abstract class SwimmingBird extends FeedingBird {
     else yield* this.takeOff({ x: turn, y: this.size * height });
     yield* this.flyTo({ x: turn, y: this.size * height }, { land: false });
     yield* this.swingRound(Math.min(width, Math.max(1, turn - (this.box?.x[0] ?? 0))));
-    yield* this.flyTo({ x: rand(lo + (hi - lo) * 0.4, ease ? hi - 6 : hi), y: 0 }, { ease });
+    const down = rand(lo + (hi - lo) * 0.4, ease ? hi - 6 : hi);
+    this.claim = { x: this.flock?.on ? this.clearWater(down) : down, y: 0 };
+    yield* this.flyTo(this.claim, { ease });
     yield* this.relax();
   }
 
@@ -298,7 +300,12 @@ export abstract class SwimmingBird extends FeedingBird {
     this.pose.facing = dir;
     yield* this.poseTo(pose, 0.3);
     const from = this.pos.x;
-    const to = clamp(this.inBoxX(from + dir * rand(...far)), lo, hi);
+    let to = clamp(this.inBoxX(from + dir * rand(...far)), lo, hi);
+    if (this.flock?.on) {
+      // Up to a place clear of the others, unless that is behind it.
+      const clear = this.clearWater(to);
+      if ((clear - from) * dir > 0) to = clear;
+    }
     yield* this.tween(rand(...secs), (t) => {
       this.pos.x = from + (to - from) * t;
       this.pose.stride = Math.sin(t * 14);
@@ -598,7 +605,9 @@ export abstract class SwimmingBird extends FeedingBird {
     this.world.chased = this.world.chased.filter((q) => q !== fish);
     this.take(Infinity);
     // Up with it.
-    const top = clamp(up ?? back - dir * 7, lo, hi);
+    // The others have moved since it went under.
+    const top = up !== undefined && this.flock?.on && !lane ? this.clearWater(up) : clamp(up ?? back - dir * 7, lo, hi);
+    this.claim = { x: top, y: 0 };
     const { x, y } = this.pos;
     const [pitch, neck, head] = [p.pitch, p.neck, p.head];
     if (Math.abs(top - x) > bill) p.facing = top > x ? 1 : -1;
@@ -1031,13 +1040,13 @@ export abstract class SwimmingBird extends FeedingBird {
     return 95 - x >= x - this.deepEnough ? 1 : -1;
   }
 
-  /** x, or the nearest place beside it with no flockmate on the water, or coming up there, within MIN_GAP (a bird surfacing or settling). */
+  /** x, or the nearest place beside it with no flockmate on the water, or coming up or down there, within MIN_GAP (a bird surfacing or settling). */
   protected clearWater(x: number): number {
     const [lo, hi] = this.world.swimRange()!;
     const gap = MIN_GAP * this.size + 0.2;
-    const mates = (this.flock?.birds ?? []).filter((b) => b !== this.me && !b.airborne);
+    const mates = (this.flock?.birds ?? []).filter((b) => b !== this.me && (!b.airborne || b.claim?.y === 0));
     for (let d = 0; d < 30; d += 0.3) {
-      for (const at of [x + d, x - d]) if (at >= lo && at <= hi && this.inBoxX(at) === at && mates.every((b) => Math.abs((b.submerged && b.claim ? b.claim.x : b.pos.x) - at) >= gap)) return at;
+      for (const at of [x + d, x - d]) if (at >= lo && at <= hi && this.inBoxX(at) === at && mates.every((b) => Math.abs(((b.submerged || b.airborne) && b.claim ? b.claim.x : b.pos.x) - at) >= gap)) return at;
     }
     return x;
   }
