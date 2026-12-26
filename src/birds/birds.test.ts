@@ -631,7 +631,7 @@ describe('flock auto mode', () => {
       const f = new Flock(make(SPECIES.find((c) => c.taxon.common === 'Pelagic Cormorant')!));
       f.grow();
       const post = HABITATS.beach.perches.filter((p) => p.kind === 'post').pop()!;
-      f.area = { ...f.area!, x: [62, 96] };
+      f.area = { ...f.area!, x: [62, 96], y: [0, 17] };
       const bird = f.lead as Bird & { findPerch: () => unknown };
       bird.findPerch = () => ({ x: post.x, y: post.y });
       bird.pos = { x: 70, y: 0 };
