@@ -1,6 +1,6 @@
 # Hawks, Kites and Eagles (Accipitridae)
 Sources used: BirdWeb [BW]; Audubon Guide [AU]; Birds of the World free intro [BOW]; Alaska Dept. of Fish and Game [ADFG]; The Peregrine Fund [TPF]; U.S. Army Corps of Engineers news release [USACE]; NPR via MPR News, quoting WDFW biologist Jim Watson [NPR-WDFW]; Wikipedia used only for leads [WP-lead]. For Cooper's Hawk and Northern Harrier: BirdWeb, Audubon Guide, The Peregrine Fund, Missouri Dept. of Conservation, Alaska Dept. of Fish and Game, MassWildlife, Animal Diversity Web, All About Birds, and papers by Toland 1986, Martin 1987, Walk 1998 and Dinets 2025; their keys end in -C or -H so they don't collide with the Bald Eagle's. Full list at the end.
-Last researched, for roadmap item 2 (animations match descriptions): Bald Eagle 2026-12-10 (some sources added 2026-12-21), Cooper's Hawk and Northern Harrier 2026-12-22 (text sources only, no video).
+Last researched, for roadmap item 2 (animations match descriptions): Bald Eagle 2026-12-10 (some sources added 2026-12-21), Cooper's Hawk and Northern Harrier 2026-12-22, Red-tailed, Rough-legged and Sharp-shinned Hawks 2026-12-25 (text sources only, no video).
 Marks: "-snippet" in a key = seen only in a search result, paper not read; not enough on its own to support a claim.
 
 Not found in any source read: Bald Eagle wingbeat rate in numbers; length or height of the approach glide before a fish strike; "plank" wording; what an Osprey does when chased (drops the fish, dives, evades) beyond "forced to drop". Could not read: Hawk Mountain Bald Eagle page (HTTP 403); SORA PDFs (all redirect to digitalcommons.usf.edu, as in rallidae.md): Condor 50:148-151 (1948, wingbeat-rate counts, may list the eagle), J. Raptor Research 28:122 (1994, eagle attacking an Osprey with a fish), Jorde & Lingle 1988 J. Field Ornithology 59:183-188 (kleptoparasitism by wintering eagles). BOW full account is paywalled.
@@ -66,7 +66,7 @@ Note now (waterside.ts:66): "Fish eagles of coasts and big water. They take fish
 - Wingbeat rate in numbers: no source found.
 
 ### Ambush dash (`CoopersHawk.forage`, `Accipiter.dashFromCover`)
-Description until 2026-12 (still the Sharp-shinned Hawk's, whose research is not done): "Waits out of sight in the trees, then comes through the yard a few feet off the ground, hugging cover, flushes the small birds from the bush and grabs one, and pops up onto a branch on the far side to eat it. Over in seconds. Compare its size and how twisty the line is with the other accipiter."
+Description until 2026-12 (still the Sharp-shinned Hawk's; see its section): "Waits out of sight in the trees, then comes through the yard a few feet off the ground, hugging cover, flushes the small birds from the bush and grabs one, and pops up onto a branch on the far side to eat it. Over in seconds. Compare its size and how twisty the line is with the other accipiter."
 
 How the real hunt goes, in order:
 - Wait: "usually perch in a hidden location and watch for prey" [ADW-C]; "moving from perch to perch in dense cover, listening and watching" [AU-C].
@@ -162,6 +162,95 @@ Verdict, claim by claim:
 - Harrier: hover length, head angle while quartering, flap-to-glide ratio, drop — https://www.allaboutbirds.org/guide/Northern_Harrier/lifehistory and https://www.allaboutbirds.org/news/?p=9670 ("Northern Harrier Attack")
 - Roth et al. 2006 full text (attack types, distances) — https://bioone.org/journals/journal-of-raptor-research/volume-40/issue-4
 
+## Red-tailed Hawk (Buteo jamaicensis)
+Researched 2026-12-25. Keys ending in -snippet were seen only in a search result.
+### Flight
+- Built for soaring: takes "wide, slow turns", rides an updraft for minutes and flaps only when it has to [AUMAG]. Wingbeats shallow and fluid but labored [HW-R]. Tags "Direct Flight, Soaring" [AU-R].
+- Glides on flattish to slightly bowed wings [HW-R].
+- Wingbeat rate in numbers, takeoff and landing: no source found.
+### Hunt from a perch (`forage`)
+Description now: "Sits upright and still on a treetop or post for many minutes, head tipped down, then drops on a short glide onto a vole in the grass and mantles over it with the wings spread."
+- The main method: mostly watches from a high perch and swoops down to take prey in its talons [AU-R, BW-R, BOW-R]. Missouri buteos pooled: 72% of hunting time from a perch, 13% soaring or gliding, 8% hovering, 7% flapping; success 71% from a perch, 50% from a hover, 25% from a glide or soar [TOL].
+- Perch: mean 12.3 m up (3.5-32.5, N = 262), on trees and poles averaging 18.7 m; two older studies found 11.0 and 11.3 m [LEY]. So it often sits below the very top. Also fence posts, poles and hay bales [MDC-R].
+- Wait: mean 8.6 min on a perch (0.2-151). It sat 23.9 ± 12.4 min before an attack (N = 7), and 5.1 min before giving up and moving on; the next perch averaged 136 m away [LEY].
+- Strikes are rare: 7 attacks from 270 perches [LEY].
+- Distance: strikes from a perch at 1-14 m from the prey [ORD-snippet]. Angle of the drop, wings set or flapping: no source found.
+- After: small prey is carried to a perch, large prey partly eaten on the ground [AU-R].
+- Verdict: incomplete. High perch, long wait and vole right. "Head tipped down", "short glide" and "mantles" have no source here. A vole is small prey, so the bird should carry it up to a perch.
+- Proposed wording: "Sits upright on a treetop or a pole and watches the ground for many minutes, then moves to another perch if nothing shows. When it sees a vole it swoops down, grabs it in its feet and carries it up to a perch to eat."
+### Kite on the wind (`kite`)
+Description now: "Hangs almost motionless over one spot on set wings with the tail fanned, riding the breeze and watching for voles, then slides sideways to a new spot. Gulls kite too, but a buteo's wings are broad and rounded."
+- Hunts "while hovering and kiting from mid to high elevation" [HW-R]. Kiting is holding in place without flapping, hovering is with flapping [NPS-RL].
+- It does hover: often seen in winter over open reed marsh and landfills, where perches are few [BOS].
+- Tail and wings: one bird held still in an updraft over a ridge with the wings partly folded, the tail folded (not fanned) and the legs hanging, for about a minute [KITE-snippet]. "Tail fanned": no source found. "Slides sideways": no source found.
+- Height and seconds in numbers: no source found beyond "mid to high" and that one minute.
+- Broad, rounded wings: right [AU-R, AUMAG].
+- Verdict: right in the main; fan and sideways slide unsourced.
+### Soar (`Accipitridae.soar`, inherited)
+- Soars "in wide circles on a slight dihedral" [HW-R]. Pairs circle high together and call in courtship [AU-R].
+- Verdict: incomplete; the shared cue names only the eagle and the vulture.
+- Proposed wording for Buteo: "Wide, slow circles, with hardly a wingbeat. A Red-tailed Hawk holds its wings in a very slight V, a Rough-legged Hawk in a clearer one. A Bald Eagle's are flat."
+### Setting, flock, plumage
+- Open ground with trees or poles: lawn or grass below the snag, the fir and the oak. Voles right [AU-R].
+- Alone or a pair, mates staying together all year where resident [BOW-R]. Sexes alike in color, female larger (48-66 cm against 43-56) [AU-R], about 1.15 times.
+
+## Rough-legged Hawk (Buteo lagopus)
+Researched 2026-12-25.
+### Flight
+- "Buoyant and languid", harrier-like; wingbeats "floppy", but stiffer and stronger than a harrier's [HW-RL]. Tags "Flap/Glide, Hovering, Soaring" [AU-RL].
+- Glides on a "modified dihedral", rarely flat or drooped [HW-RL].
+### Hover over a field (`forage`)
+Description now: "Hangs in one spot on rapidly beating wings, tail fanned and head down watching for voles, then slides sideways and hangs again. A Red-tailed Hawk mostly sits and watches, or kites on a steady wind without flapping."
+- Often hovers over fields watching for movement [AU-RL, BW-RL, RC]; hunts from the air more than other buteos, hovering or kiting high above the ground, looking back and forth [NPS-RL].
+- Faces into the wind. The head stays completely fixed while body and tail shift with the wind, and the bird changes between kiting and hovering as the wind changes; it can keep this up "for hours" [HW-RL].
+- Drop: a quick pull-in of the wings and a drop [HW-RL]; swoops down talons first [BW-RL]. Lowers its feet before it drops (lead only: Birdfact).
+- Share: hovering 11% of hunting time, the most of any Missouri buteo [TOL]. More of it in wind [AAB-RL-snippet].
+- Height in numbers ("high" [BW-RL, NPS-RL]) and seconds per hover: no source found. "Tail fanned", "slides sideways": no source found.
+- Verdict: right in the main; leaves out the wind, the fixed head and the drop.
+- Proposed wording: "Faces into the wind and hangs over one spot on beating wings, its head perfectly still while the body and tail shift with each gust. When the wind is strong enough it stops flapping and just hangs. Then it pulls in its wings and drops feet first on a vole. A Red-tailed Hawk mostly sits and watches."
+### Kite on the wind (`kite`, inherited)
+- Right for this bird: see the hover, above [HW-RL, NPS-RL].
+### Hunt from a perch (`perchHunt`)
+Description now: "Just as often it sits on a pole or a fence post at the edge of a field and drops on a vole from there, like a Red-tailed Hawk."
+- Poles, fence posts, trees, hay stacks, the ground [HW-RL; hay stacks AAB-RL-snippet]. In a tree it sits on the smallest twigs at the very top, at a slight angle; on a pole it sits upright [HW-RL]. Small feet let it use thin perches [BW-RL].
+- "Just as often": it perch-hunts more than it hovers, going by the 11% above and the 72% for buteos as a group [TOL]. No share for this species alone was in the text read.
+- Verdict: right, a little understated. Proposed: "More often it sits on a pole, a fence post or the thinnest twigs at the top of a tree, and drops on a vole from there."
+### Soar (inherited)
+- Soars with a dihedral and "teeters slightly", less than a harrier [HW-RL]; wings angle slightly upward [NPS-RL]. The shared cue says teetering marks a Turkey Vulture: misleading for this bird. Buteo wording above.
+### Setting, flock, plumage
+- Winter: open fields, marshes, farmland, dunes [AU-RL, BW-RL]. The beach grass and dune would suit it, the yard's lawn passes for a field.
+- Singly or in pairs, rarely large groups [BW-RL]. Some winter roosts are large and shared with other hawks [HW-RL]. Alone is right.
+- **Male and female differ visibly.** Male: several dark bands at the tail tip, grayer above, belly mottled or a dark bib on the upper chest, wrist spots faint. Female: one dark tail band, solid black belly, black wrists, brown above, pale head [HW-RL, BW-RL, NPS-RL]. Overlap occurs, so "usually" [HW-RL]. The app draws one bird with a solid belly band and the note says "a dark tip": that is the female. Needs a male look and `variants.female`.
+
+## Sharp-shinned Hawk (Accipiter striatus)
+Researched 2026-12-25.
+### Flight
+- "Extremely quick, snappy wing beats interspersed with short glides"; soars on migration, rising fast in tight circles [HW-S]. 3 to 6 beats, then a glide [HM-snippet]. Flaps more, and more energetically, than a Cooper's [AUMAG].
+- Small head sits between wrists pushed forward; Cooper's head sticks out in front [AUMAG, MDC-S].
+### Ambush dash (`Accipiter.dashFromCover`)
+Description now: "Waits out of sight in the trees, then comes through the yard a few feet off the ground, hugging cover, flushes the small birds from the bush and grabs one, and pops up onto a branch on the far side to eat it. Over in seconds. Compare its size and how twisty the line is with the other accipiter."
+- Wait: mostly perches inside foliage until small birds come near, or creeps up through dense cover, then bursts out "with incredibly swift flight" [AU-S]; stealth, then a burst of speed [BW-S].
+- Or it flies fast among the trees or low over the ground, threading around obstacles [AU-S]. Works along hedgerows and brushy fence lines [MDC-S]. Accipiters pooled: 60% of attacks from fast, mostly contour-hugging flight, 40% from a perch [TOL].
+- Surprise: 85.4% of attacks, against 45% for Cooper's in the same area; "surprise" means hidden for the last 15 m [ROTH06-snippet].
+- Chases birds "through the branches" [MDC-S]; uses thick vegetation as cover [TPF-S].
+- Success: accipiters pooled 33% [TOL]. Most dashes miss.
+- Prey: up to 90% small birds [TPF-S]; mostly sparrow-sized, some robins and starlings [ROTH06-snippet].
+- After: near the nest it plucks prey at a regular post, a stump, fence post or fallen tree [BW-S, TPF-S]. Where it eats in winter: no source found.
+- Verdict: incomplete. Hidden wait, low line and cover right. "Flushes from the bush", "far side" and "over in seconds" unsourced; the misses are left out.
+- Proposed wording: "Waits hidden inside the foliage, then bursts out fast and low, threading between branches and hedges so the small birds don't see it until the last moment. They scatter, and most dashes miss. When one works, it grabs a bird about the size of a sparrow in its feet and carries it off. Compare its size and its quick, snappy wingbeats with the other accipiter."
+### Soar (inherited)
+- Tight circles, mostly on migration [HW-S]. MDC says accipiters don't circle high up like buteos [MDC-S]. "Wide circles" is wrong here. Wing angle: no source found.
+- Proposed: "Circles tightly on spread wings, mostly on migration, with a few quick flaps between glides."
+### Setting, flock, plumage
+- The leafy shrub, the brush under it and the fir's low boughs are its cover. Tends to avoid open country [AU-S].
+- Alone; migrants pass in numbers but "as individuals, not in flocks" [AU-S].
+- Sexes alike in color [no difference given in AU-S, BW-S], very unlike in size: male 24-27 cm and 87-114 g, female 29-34 cm and 150-218 g [AU-S]; males average 57% of the female's mass [BOW-S]. Length ratio about 1.24; the app's `femaleSize` is 1.1, and its 0.30 m is between the two sexes.
+
+### For the browser (these three hawks)
+- Red-tailed: tail and wings while kiting, seconds, angle of the drop, mantling: https://www.allaboutbirds.org/guide/Red-tailed_Hawk/lifehistory and Macaulay video (rethaw)
+- Rough-legged: hover height and seconds, feet, tail: https://www.allaboutbirds.org/guide/Rough-legged_Hawk/lifehistory , https://www.hawkmountain.org/raptors/rough-legged-hawk (403)
+- Sharp-shinned: where it eats, flushing birds from shrubs, wing angle in a soar: https://www.allaboutbirds.org/guide/Sharp-shinned_Hawk/lifehistory , https://www.hawkmountain.org/raptors/sharp-shinned-hawk
+
 ## Sources
 - [BW] Seattle Audubon BirdWeb, Bald Eagle, https://www.birdweb.org/birdweb/bird/bald_eagle, accessed 2026-12-10
 - [AU] National Audubon Society, Guide to North American Birds, Bald Eagle, https://www.audubon.org/field-guide/bird/bald-eagle, accessed 2026-12-10
@@ -189,3 +278,16 @@ Verdict, claim by claim:
 - [WI-snippet] Wisconsin roost study, search result only, accessed 2026-12-22
 - [AAB-C] All About Birds, Cooper's Hawk, Life History, https://www.allaboutbirds.org/guide/Coopers_Hawk/lifehistory, read 2026-12-22
 - [AAB-H] All About Birds, Northern Harrier, Life History, https://www.allaboutbirds.org/guide/Northern_Harrier/lifehistory, read 2026-12-22
+
+Added 2026-12-25 (all accessed that day):
+- [BW-R] https://www.birdweb.org/birdweb/bird/red-tailed_hawk ; [BW-RL] .../rough-legged_hawk ; [BW-S] .../sharp-shinned_hawk
+- [AU-R] https://www.audubon.org/field-guide/bird/red-tailed-hawk ; [AU-RL] .../rough-legged-hawk ; [AU-S] .../sharp-shinned-hawk
+- [HW-R] HawkWatch International, https://hawkwatch.org/learn/factsheets/item/104-redtailed-hawk ; [HW-RL] https://hawkwatch.org/learn/factsheets/item/375-roughlegged-hawk (longer at https://hawkwatch.org/?p=6206) ; [HW-S] https://hawkwatch.org/learn/factsheets/item/85-sharpshinned-hawk
+- [MDC-R] https://mdc.mo.gov/discover-nature/field-guide/red-tailed-hawk ; [MDC-S] .../sharp-shinned-hawk ; [TPF-S] https://peregrinefund.org/explore-raptors-species/hawks/sharp-shinned-hawk
+- [BOW-R] https://birdsoftheworld.org/bow/species/rethaw/cur/introduction ; [BOW-S] .../shshaw/cur/introduction
+- [NPS-RL] https://nps.gov/articles/rough-legged-hawk.htm ; [RC] The Raptor Center, https://raptor.umn.edu/about-raptors/raptors-north-america/rough-legged-hawk
+- [AUMAG] https://www.audubon.org/magazine/fall-2021/look-introduction-identifying-raptors-flight
+- [LEY] Leyhe & Ritchison 2004, J. Raptor Res. 38(1):19-25, central Kentucky, https://archive.org/download/biostor-216292/biostor-216292_djvu.txt
+- [BOS] Bosakowski 1989, J. Raptor Res. 23(4):162-166, https://archive.org/download/biostor-215416/biostor-215416_djvu.txt
+- [ORD-snippet] Orde & Harrell 1977, Raptor Res. 11(4):82-85 ; [KITE-snippet] note in J. Raptor Res. 10(3):89 ; [HM-snippet] Hawk Mountain, Sharp-shinned Hawk ; [AAB-RL-snippet] All About Birds, Rough-legged Hawk: search results only
+- Lead only: https://birdfact.com/birds/rough-legged-hawk
