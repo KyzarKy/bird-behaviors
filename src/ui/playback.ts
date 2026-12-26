@@ -63,7 +63,7 @@ export class Playback {
     bird.depth = b.depth ?? 0;
     bird.pos = { ...b.pos };
     bird.airborne = b.airborne;
-    bird.rowing = b.rowing ?? false;
+    bird.floats = b.floats ?? bird.ecology.swims;
     bird.rim = b.rim ?? null;
     bird.behind = b.behind ?? false;
     bird.current = b.current;

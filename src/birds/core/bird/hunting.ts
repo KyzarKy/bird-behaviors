@@ -513,7 +513,7 @@ export abstract class HuntingBird extends SwimmingBird {
     }
     this.world.burst('splash', this.pos.x, 0, 8);
     this.airborne = false;
-    this.rowing = true;
+    this.floats = true;
     this.vel = { x: 0, y: 0 };
     this.pos.y = 0;
     p.facing = -1;
@@ -534,7 +534,7 @@ export abstract class HuntingBird extends SwimmingBird {
       if (Math.floor(a / TAU + 0.8) !== Math.floor(next / TAU + 0.8)) this.world.burst('splash', this.pos.x + 1, 0, 6);
     }
     // Aground: up on its feet, wings shut, and out of the water on foot, dragging it.
-    this.rowing = false;
+    this.floats = false;
     this.pos.x = water.from;
     this.pos.y = this.restY(water.from);
     p.crouch = 1;

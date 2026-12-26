@@ -7,7 +7,7 @@
 import { Bird, clamp, LANE, rand } from '../core/Bird';
 import type { Prey } from '../core/World';
 import { LEDGE, reefTop } from '../core/food';
-import type { BehaviorTable, DiveProfile, Ecology, FlightProfile, Look, Script, Taxon, Variants, Vec } from '../core/traits';
+import type { BehaviorTable, DiveProfile, Ecology, FlightProfile, Formation, Look, Script, Taxon, Variants, Vec } from '../core/traits';
 
 type Feeding = 'dabble' | 'dive' | 'graze';
 
@@ -75,30 +75,48 @@ export abstract class Anatidae extends Anseriformes {
     },
   };
 
-  /** The flock's shape in the air when it moves off in formation. */
-  protected formation: 'V' | 'line' = 'V';
-  /** How high it flies in formation, in stage units. */
-  protected get formationHeight(): number {
-    return 16;
+  /** How its flock flies off in formation (see flyInFormation). */
+  protected formation: Formation = { height: 16 };
+
+  /** Off in formation, calling, and back across the whole scene. Listed by the geese and swans. */
+  *flyInFormation(): Script {
+    const f = this.flock;
+    // Sent off again while some are still in the air, they have no need to get ready.
+    const signal = f?.birds.some((b) => b.airborne) ? undefined : this.formation.signal;
+    if (f && signal) {
+      // In a row, room for the front bird to run ahead of it.
+      const go = this.world.time + 5;
+      const { dir, lo, hi } = this.runway(f);
+      const run = 0.7 * this.runUp;
+      const spot = this.rowSpot(dir > 0 ? lo : lo + run, dir > 0 ? hi - run : hi, f.gap / this.size);
+      yield* this.settle();
+      yield* this.moveOnGround(spot.x, 1.5, true);
+      this.pose.facing = dir;
+      yield* this.signalLeaving(signal, go);
+    }
+    yield* this.travelInFormation(['up', 'back'], { ...this.formation, signal });
   }
 
-  /** Off in formation, the first bird calling; all of them, off and back across the whole scene, with `leaves`. Listed by the geese and swans, which fly in Vs and lines. */
-  *flyInFormation(): Script {
-    if (this.flock?.away) return yield* this.travelInFormation(['up', 'line'], this.formationHeight);
-    yield* this.settle();
-    if (this.flock?.station(this).rank === 0) this.say(this.ecology.call, 2);
-    yield* this.formationFlight(this.formation, this.formationHeight);
+  /** Its number among the flock's lookouts: they look round by turns, those with one number, then the next. */
+  protected lookoutTurn(): number {
+    return this.flock?.station(this).rank ?? 0;
   }
+
+  /** One in this many of a flock feeding with lookouts looks round at any time. */
+  protected lookouts = 4;
+  /** Whether a flock feeds noisily, the birds looking up calling. */
+  protected clamors = false;
 
   /**
-   * Feed with the flock, about a quarter of the birds at a time breaking off to look round with the neck stretched up, by
+   * Feed with the flock, some of the birds (see lookouts) at a time breaking off to look round with the neck stretched up, by
    * turns: the first as soon as they are at the food, and again as the last look before it ends. Listed by the geese.
    */
   *feedWithLookouts(): Script {
     const TURN = 3;
+    const TURNS = 5;
     const start = this.world.time + 2;
-    const group = (this.flock?.station(this).rank ?? 0) % 4;
-    const end = start + 5 * TURN;
+    const group = this.lookoutTurn() % this.lookouts;
+    const end = start + TURNS * TURN;
     const rest = this.restingPose();
     const ashore = this.mealRange(true);
     if (ashore) {
@@ -113,24 +131,29 @@ export abstract class Anatidae extends Anseriformes {
       this.pose.facing = spot.x > (ashore[0] + ashore[1]) / 2 ? -1 : 1;
     } else yield* this.toWater();
     const feed = function* (this: Anatidae, until: number): Script {
-      while (this.world.time < until) yield* ashore ? this.crop(1, { apart: 0.9, until }) : this.tipUp(1);
+      // Tipping up takes a few seconds: not again just before its turn to look.
+      while (this.world.time < until - (ashore ? 0 : 1.5)) yield* ashore ? this.crop(1, { apart: 0.9, until }) : this.tipUp(1);
     };
     // Until a little into the next group's turn, so someone is always up.
     const look = function* (this: Anatidae, until: number): Script {
       yield* this.settle();
+      if (this.clamors) this.say(this.ecology.call, until - this.world.time);
       yield* this.poseTo({ ...rest, neck: rest.neck + 0.35, neckExt: rest.neckExt + 0.3, head: 0 }, 0.3);
       const left = Math.max(2, until - this.world.time);
       const done = this.world.time + left;
       // A look to one side lasts up to a second: the last one ends on time.
-      yield* this.lookAround(left - 1);
+      yield* this.alongside(this.lookAround(left - 1), () => {
+        if (this.clamors) this.pose.beakOpen = 0.5 + 0.5 * Math.sin(this.world.time * 20);
+      });
+      this.pose.beakOpen = 0;
       yield* this.wait(done - this.world.time);
     };
-    if (group) yield* feed.call(this, start + group * TURN);
-    yield* look.call(this, start + (group + 1) * TURN + 0.6);
-    if (!group) {
-      yield* feed.call(this, end - TURN);
-      yield* look.call(this, end);
-    } else yield* feed.call(this, end - 0.5);
+    for (let t = group; ; t += this.lookouts) {
+      if (t) yield* feed.call(this, t < TURNS ? start + t * TURN : end - 0.5);
+      if (t >= TURNS) break;
+      yield* look.call(this, Math.min(end, start + (t + 1) * TURN + 0.6));
+      if (t === TURNS - 1) break;
+    }
     // All in the same step, the heads of those feeding still low.
     yield* this.wait(end - this.world.time);
   }
@@ -172,10 +195,6 @@ export abstract class Anatidae extends Anseriformes {
   protected lookFirst = 0;
   /** How far it swims with the face under while it looks before a dive. */
   protected lookSwim = 0;
-  /** What it brings up, if anything. */
-  /** Stage units of surface run before it leaves the water. */
-  protected runUp = 8;
-
   /** Half the width and height of the flock in the air after it springs up: a loose group (see TIGHT). */
   protected airSpread: Vec = { x: 16, y: 7.5 };
 
@@ -1660,26 +1679,32 @@ export abstract class Branta extends Anatidae {
   static override behaviors: BehaviorTable<Branta> = {
     forage: {
       eats: 'grass',
-      label: 'Feed',
+      label: 'Graze or tip up',
       cue: 'Mostly grazes ashore, walking and cropping grass with the head down. On the water it dips its head and neck under for water plants, and sometimes upends like a dabbling duck.',
     },
     feedWithLookouts: {
       eats: 'grass',
       label: 'Graze with lookouts',
-      cue: 'The flock grazes together, heads down, while a few birds stand with necks stretched up, watching. They take turns, and an alarm call puts every head up at once.',
+      cue: 'The flock grazes together, heads down, while at any moment a few birds stand with necks stretched up, watching.',
       feeding: true,
       flock: true,
     },
     flyInFormation: {
-      label: 'Take off in a V',
-      cue: 'The low grunting turns to loud honking as they lift off, and in the air the flock falls into a V or a slanting line.',
+      label: 'Take off, then form a V',
+      cue: 'The flock lifts off honking, and in the air it falls into a V.',
       flock: true,
       weight: 2,
+      leaves: true,
     },
   };
 
   protected override feeding: Feeding = 'graze';
   protected override runUp = 7;
+
+  /** In the order they stand in, so that most turns have a bird at an end or in the back row, whose neck shows; birds at the edge of a group watch more [FRA]. */
+  protected override lookoutTurn(): number {
+    return this.placeIn();
+  }
 
   /** Geese hold the neck upright. */
   protected override restingPose() {
@@ -1692,7 +1717,7 @@ export class Brant extends Branta {
     rank: 'species',
     name: 'Branta bernicla',
     common: 'Brant',
-    note: 'A small, dark sea goose with a black head and neck and a partial white necklace. Winter and spring on Discovery Bay, a local specialty, feeding on eelgrass at low tide in the shallows off Gardiner Beach. Rarely seen away from salt water. Flocks fly in long, wavering lines and loose bunches; migrating flocks may fly very high.',
+    note: 'A small, dark sea goose with a black head and neck and a partial white necklace. Winter and spring on Discovery Bay, a local specialty, feeding on eelgrass at low tide in the shallows off Gardiner Beach. Rarely seen away from salt water. Flocks fly in long, wavering lines and tight bunches; migrating flocks may fly very high.',
   };
 
   static override ecology: Partial<Ecology> = {
@@ -1701,7 +1726,8 @@ export class Brant extends Branta {
     presence: [2, 2, 3, 3, 1, 0, 0, 0, 0, 0, 1, 2],
   };
 
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 14, flapRate: 4.5, agility: 0.4 };
+  // 16.4 m/s on average [PEN].
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 16, flapRate: 4.5, agility: 0.4 };
 
   static override look: Partial<Look> = {
     length: 0.64,
@@ -1727,21 +1753,19 @@ export class Brant extends Branta {
     feedWithLookouts: {
       eats: 'eelgrass',
       label: 'Feed with lookouts',
-      cue: 'The flock feeds together in the shallows, tipping up for eelgrass, while a few birds float with heads up, watching.',
+      cue: 'The flock feeds together in the shallows, tipping up for eelgrass, and at any moment about as many birds float with heads up, watching, as are feeding.',
     },
     flyInFormation: {
       label: 'Fly off in a long line',
-      cue: 'Flocks fly in long, wavering lines and loose bunches, calling a low ruk-ruk.',
+      cue: 'The flock flies fast and low over the water in a long, wavering line, side by side or in single file, or bunched close, with throaty calls.',
     },
   };
 
   protected override feeding: Feeding = 'dabble';
   protected override reach = 1;
   protected override runUp = 6;
-  protected override formation = 'line' as const;
-  protected override get formationHeight(): number {
-    return 7;
-  }
+  protected override formation: Formation = { height: 8, shapes: ['line', 'bunch'] };
+  protected override lookouts = 2;
 }
 
 export class CanadaGoose extends Branta {
@@ -1749,7 +1773,7 @@ export class CanadaGoose extends Branta {
     rank: 'species',
     name: 'Branta canadensis',
     common: 'Canada Goose',
-    note: 'Black neck and head with a white chinstrap, brown body. Around Gardiner Beach and the Miller Peninsula shore all year, grazing the grass above the beach and loafing on the water. Winter flocks are made of families that stay together, and they fly in Vs and slanting lines. Flocks may hold over 1,000 birds.',
+    note: 'Black neck and head with a white chinstrap, brown body. Around Gardiner Beach and the Miller Peninsula shore all year, grazing the grass above the beach and loafing on the water. Winter flocks are made of families that stay together, and they fly in Vs. Flocks may hold over 1,000 birds.',
   };
 
   static override ecology: Partial<Ecology> = { scenes: { yard: 2 },
@@ -1776,6 +1800,19 @@ export class CanadaGoose extends Branta {
     legs: '#2a2a2a',
   };
 
+  static override behaviors: BehaviorTable<CanadaGoose> = {
+    flyInFormation: {
+      label: 'Take off, then form a V',
+      cue: 'Necks go up, bills toss and the grunting swells. Then the geese run and lift off one behind another, honking, and in the air they string out into a V, often with one arm longer.',
+    },
+  };
+
+  protected override formation: Formation = {
+    height: 20,
+    shapes: ['V', 'V'],
+    signal: [{ neck: 1.4, neckExt: 1.35, head: 0.1, beakOpen: 0 }, { neck: 1.45, neckExt: 1.35, head: 0.85, beakOpen: 0.5 }],
+  };
+
   // Heavier than a Brant: more bites, and the longest run of the geese.
   protected override grazeBites = 6;
   protected override runUp = 9;
@@ -1793,28 +1830,48 @@ export abstract class Cygnus extends Anatidae {
 
   // Families of two adults and their cygnets, often with a few other families.
   static override ecology: Partial<Ecology> = { groundSpeed: 2.5, posture: 0.2, flockSize: 6, flockSpacing: 1.2, flockJuveniles: 0.4 };
-  static override look: Partial<Look> = { build: 0.7, neckLength: 0.85, legLength: 0.12, headSize: 0.4, beakLength: 2.4, wingSpan: 2.2 };
+  static override look: Partial<Look> = { build: 0.7, neckLength: 0.85, legLength: 0.12, headSize: 0.4, beakLength: 1.1, wingSpan: 2.2 };
 
   static override behaviors: BehaviorTable<Cygnus> = {
     forage: {
       label: 'Upend',
-      cue: 'The neck goes straight down to the bottom, pulling roots and eelgrass. In the shallows the neck alone reaches; in deeper water the whole front of the body tips after it, tail high. It reaches farther than any duck and stays under longer.',
+      cue: 'In the shallows the long neck alone reaches the bottom; in deeper water the body tips up after it, tail high and neck straight down. It pulls eelgrass leaves and digs out roots, treading with its big feet to wash the mud away. It reaches deeper than any dabbling duck.',
     },
     flyInFormation: {
       label: 'Take off together in a line',
-      cue: 'A family takes off together, the gray cygnets with their white parents, and flies low in a line or a shallow V on slow, heavy wingbeats.',
+      cue: 'The family bobs heads and calls, faster and faster, until one bird starts to run, feet slapping the water, and the rest follow. They fly low in a loose, slanting line, the gray young with their white parents.',
       flock: true,
       weight: 2,
+      leaves: true,
     },
   };
 
-  protected override get formationHeight(): number {
-    return 12;
-  }
+  // The bill down nearly to the base of the neck, and up again [TSS].
+  protected override formation: Formation = {
+    height: 12,
+    shapes: ['line', 'line'],
+    signal: [{ neck: 1.4, neckExt: 1.2, head: 0, beakOpen: 0 }, { neck: 0.7, neckExt: 0.6, head: -0.5, beakOpen: 0.4 }],
+  };
 
   protected override feeding: Feeding = 'dabble';
   protected override reach = 2;
   protected override runUp = 16;
+  // "For several seconds" [MCK].
+  protected override treads = 3;
+  protected override digs = true;
+
+  protected override outOfBox(key: string): boolean {
+    return super.outOfBox(key) && !(key === 'forage' && this.freeDigSpot());
+  }
+
+  /** In the shallows first, with the neck alone, then out where it has to upend. */
+  override *forage(): Script {
+    if (this.freeDigSpot()) {
+      yield* this.digInShallows(1);
+      yield* this.moveOnGround(this.inBoxX(85), 2);
+    }
+    yield* this.tipUp(2);
+  }
 
   /** The neck is already long: it reaches down at its length at rest, and the body tips for the rest. */
   protected override get neckStretch(): number {
@@ -1841,7 +1898,7 @@ export class TrumpeterSwan extends Cygnus {
   };
 
   static override ecology: Partial<Ecology> = {
-    call: 'a low, nasal, French-horn honk, hoo-hoo',
+    call: 'hoo-hoo (low and nasal, like a French horn)',
     presence: [1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1],
   };
 

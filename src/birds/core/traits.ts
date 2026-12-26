@@ -5,6 +5,7 @@
  * `look`, and `behaviors`. A class only lists what it changes; everything
  * else is inherited from the classes above it (see reflect.ts).
  */
+import type { NumericPose } from './bird/measures';
 import type { FoodKind } from './food';
 
 /** A behavior is a generator: it yields once per frame and receives dt (seconds). */
@@ -271,6 +272,8 @@ export interface Look {
   /** The edge along the bottom of `epaulet` (its yellow), the part that shows when the patch is hidden. */
   epauletEdge?: string;
   underwing?: string;
+  /** The outer third of the wing, both sides, when it differs from the rest: a white goose's or a gull's black primaries. Not drawn on an 'angled' or 'kinked' wing. */
+  wingTip?: string;
   /** A patch above the base of the tail that contrasts with the back (a harrier's white rump). */
   rump?: string;
   /** Underside of the flight feathers, when paler than the wing linings: drawn as the open wing's trailing half (two-toned underwing). */
@@ -300,6 +303,16 @@ export interface Taxon {
 /** Named places in a scene that aren't food, each with what the field notes call it (see World.place). */
 export const PLACES = { soil: 'bare soil' } as const;
 export type PlaceKind = keyof typeof PLACES;
+
+/** How a flock of geese or swans flies off in formation (see Bird.travelInFormation). */
+export interface Formation {
+  /** In stage units. */
+  height: number;
+  /** Going, and coming back: a V, a slanting, wavering line, or a tight bunch. */
+  shapes?: ['V' | 'line' | 'bunch', 'V' | 'line' | 'bunch'];
+  /** What tells the others it is about to go: it moves between these two poses, faster and faster. Then they run and lift off one behind another; without it they lift off within a second. */
+  signal?: [Partial<NumericPose>, Partial<NumericPose>];
+}
 
 export interface BehaviorSpec {
   label: string;

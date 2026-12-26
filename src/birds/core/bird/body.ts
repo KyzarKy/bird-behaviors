@@ -43,6 +43,7 @@ export abstract class BirdBody {
     const cls = this.constructor as BirdClass;
     this.flight = resolveTraits<FlightProfile>(cls, 'flight');
     this.ecology = resolveTraits<Ecology>(cls, 'ecology');
+    this.floats = this.ecology.swims;
     this.diving = resolveTraits<DiveProfile>(cls, 'diving');
     this.variant = variantsOf(cls).includes(variant) ? variant : 'adult';
     this.look = { ...resolveTraits<Look>(cls, 'look'), ...(this.variant !== 'adult' && cls.variants?.[this.variant]) };
@@ -313,17 +314,20 @@ export abstract class BirdBody {
     // Up on the log the food is on.
     const site = this.meal?.site;
     if (site?.stand && x >= site.stand[0] && x <= site.stand[1]) return site.y;
-    return (this.ecology.swims || this.rowing) && water && x > water.from ? 0 : this.world.floorY(x);
+    return this.floats && water && x > water.from ? 0 : this.world.floorY(x);
   }
 
   /** Sitting on the water. The renderer hides the legs and lowers the body. */
   get afloat(): boolean {
     const water = this.world.habitat.water;
-    return (this.ecology.swims || this.rowing) && !this.airborne && !!water && this.pos.x > water.from && Math.abs(this.pos.y) < 0.05;
+    return this.floats && !this.airborne && !!water && this.pos.x > water.from && Math.abs(this.pos.y) < 0.05;
   }
 
-  /** Down on the water, though it is no swimmer: an eagle rowing a heavy fish ashore (see haulAshore). */
-  rowing = false;
+  /**
+   * Whether it sits on the water, not on the bottom, where there is water: a swimmer does, but not while it stands in the
+   * shallows (see wadeTo), and an eagle does while it rows a heavy fish ashore (see haulAshore).
+   */
+  floats: boolean;
 
   /** How far down it reaches when it upends (tipUp): 0.5 is a teal, 2 is a swan. */
   protected reach = 1;
@@ -337,18 +341,22 @@ export abstract class BirdBody {
 
   get submerged(): boolean {
     const water = this.world.habitat.water;
-    return this.ecology.swims && !this.airborne && !!water && this.pos.x > water.from && this.pos.y < -0.05;
+    return this.ecology.swims && this.floats && !this.airborne && !!water && this.pos.x > water.from && this.pos.y < -0.05;
   }
 
   get onGround(): boolean {
     return !this.airborne && this.pose.rotation === 0 && Math.abs(this.pos.y - this.restY(this.pos.x)) < 0.05;
   }
 
-  /** How far out a bird that doesn't swim can wade: until the water is most of the way up its legs. */
+  /** How far out it can go on foot or afloat: where it doesn't float, as far as it can stand (see standMax). */
   wadeMax(): number {
+    return this.floats ? 100 : this.standMax;
+  }
+
+  /** How far out it can stand on the bottom: until the water is most of the way up its legs. */
+  protected get standMax(): number {
     const water = this.world.habitat.water;
-    if (!water || this.ecology.swims) return 100;
-    return water.from + (this.look.legLength * this.size * 0.6) / SHELVE;
+    return water ? water.from + (this.look.legLength * this.size * 0.6) / SHELVE : 100;
   }
 
   /** Somewhere along the food at x range m: where the animal it saw is, if it is there. */

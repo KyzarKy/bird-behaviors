@@ -612,7 +612,6 @@ export abstract class Larus extends Laridae {
   *footPaddle(): Script {
     const water = this.world.habitat.water;
     const { hz, seconds, bouts, stepBack } = this.paddle;
-    const w = 2 * Math.PI * hz;
     yield* this.travelTo(this.mealRange(true) ? this.foodSpot(4) : { x: water ? water.from - 2 : this.pos.x, y: 0 });
     for (let bout = 0; bout < bouts; bout++) {
       // Marches in place, feet stamping hard enough to spatter the wet sand.
@@ -620,22 +619,13 @@ export abstract class Larus extends Laridae {
       this.turnToFood(() => this.pos.x + this.pose.facing * this.groundReach);
       const front = { x: this.pos.x + this.pose.facing * this.groundReach, y: 0 };
       let shown = stepBack;
-      for (let t = 0, steps = 0; t < seconds; ) {
-        t += yield;
-        this.pose.stride = Math.sin(t * w);
-        this.pose.crouch = 0.15 + 0.1 * Math.abs(Math.sin(t * w));
-        this.pose.head = -0.4;
-        if (Math.floor((t * w) / Math.PI) > steps) {
-          steps++;
-          this.world.burst('dust', this.pos.x + (steps % 2 ? 0.4 : -0.4), 0.1, 2);
-        }
+      yield* this.tread(seconds, hz, (t) => {
         // Halfway through, what the stamping stirred up shows in front of its feet.
         if (!shown && t > seconds / 2) {
           shown = true;
           this.reveal(front);
         }
-      }
-      this.pose.stride = 0;
+      });
       if (!stepBack) {
         // A pause, then it strikes at what came up in front of it.
         yield* this.wait(0.2);

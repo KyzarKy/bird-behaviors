@@ -803,6 +803,7 @@ export abstract class Patagioenas extends Columbidae {
       eats: ['acorns', 'berries'],
       label: 'Feed together in fruiting trees and shrubs',
       cue: 'The flock settles into fruiting trees and shrubs and spreads through them, climbing out along thin branches. Some tip forward and hang upside down by their feet, wings and tail half open, to pick acorns or berries, then drop to a lower branch.',
+      leaves: false,
     },
     wheelTogether: {
       label: 'Wheel around together',

@@ -96,10 +96,10 @@ function readBehaviors(cls: BirdClass): BehaviorInfo[] {
         out.delete(key);
         continue;
       }
-      // A lower class relabels a behavior and keeps its odds, its food, its place, whether it is feeding and whether the
-      // whole flock does it, unless it sets its own. What the scene must have is not carried down: a
+      // A lower class relabels a behavior and keeps its odds, its food, its place, whether it is feeding, whether the
+      // whole flock does it and whether that takes it off the scene, unless it sets its own. What the scene must have is not carried down: a
       // relabel is often a different way of doing it.
-      if (known) known.spec = { weight: known.spec.weight, feeding: known.spec.feeding, eats: known.spec.eats, at: known.spec.at, flock: known.spec.flock, ...spec };
+      if (known) known.spec = { weight: known.spec.weight, feeding: known.spec.feeding, eats: known.spec.eats, at: known.spec.at, flock: known.spec.flock, leaves: known.spec.leaves, ...spec };
       else out.set(key, { key, spec, declaredIn: c, implementedIn: c, overriddenIn: [] });
     }
     for (const info of out.values()) {

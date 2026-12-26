@@ -159,7 +159,10 @@ export abstract class Bird extends FlockingBird {
     // Whatever the last behavior was in the middle of is over: a new pose field is reset here without being listed.
     for (const [key, rest] of Object.entries(this.restingPose()) as [keyof ReturnType<Bird['restingPose']>, number][]) if (!CARRIES_ON.has(key)) p[key] = rest;
     this.stroke = {};
-    this.rowing = false;
+    // Up off its feet in the shallows (see wadeTo).
+    if (this.ecology.swims && !this.floats) this.pos.y = Math.max(0, this.pos.y);
+    this.floats = this.ecology.swims;
+    this.digSpot = null;
     this.bobbing.size = 1;
     this.hold(null);
     this.world.feeders.delete(this);
@@ -310,7 +313,12 @@ export abstract class Bird extends FlockingBird {
   override *fly(): Script {
     // A flock up in the trees (see box) has no ground in its room: with no perch free there, the bird stays put.
     const high = !!this.box && this.box.y[0] > 0.05;
-    const dest = this.findPerch(undefined, 'far') ?? (high ? null : this.groundSpot(this.mid + this.inward * 35, 8));
+    let dest = this.findPerch(undefined, 'far') ?? (high ? null : this.groundSpot(this.mid + this.inward * 35, 8));
+    // A flock out on the water has no ground in its room either: a place on the water, clear of the others (they all came down on one spot).
+    if (dest && this.flock?.on && !this.inBox(dest)) {
+      for (let k = 0; k < 30 && (dest = this.waterSpot() ?? dest) && !this.clearOf(dest, 0.4 - k * 0.005); k++);
+      this.claim = dest;
+    }
     if (!dest) return yield* this.lookAround(rand(2, 4));
     if (!(yield* this.flyOver(dest)) && dest.y <= 0.05) yield* this.moveOnGround(dest.x);
     yield* this.relax();

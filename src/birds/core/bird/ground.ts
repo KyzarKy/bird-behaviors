@@ -160,8 +160,9 @@ export abstract class PerchingBird extends FlyingBird {
   protected waterSpot(): Vec | null {
     const water = this.world.habitat.water;
     if (!this.ecology.swims || !water) return null;
-    // In a flock, near the others unless it is going to its food.
-    const c = this.flock && !this.meal ? this.flock.center().x : null;
+    // In a flock, near the others unless it is going to its food; where they are bound, while they come in from past the edge.
+    const at = this.flock?.center().x ?? 0;
+    const c = this.flock && !this.meal ? (this.box && (at < this.box.x[0] || at > this.box.x[1]) ? this.mid : at) : null;
     const [lo, hi] = this.mealRange() ?? (c === null ? [0, 100] : [c - this.flock!.reach, c + this.flock!.reach]);
     return { x: this.inBoxX(rand(Math.max(water.from + 6, Math.min(lo, 90)), Math.max(water.from + 8, Math.min(hi, 94)))), y: 0 };
   }

@@ -108,6 +108,8 @@ export interface TraceRow {
   scrapes: [number, number, number][];
   /** Specks of dust in the air, and the height of the highest. */
   dust: [number, number];
+  /** Specks of mud stirred up in the water. */
+  mud: number;
   /** Chips lying on the ground (thrown with `stay`, they don't fade) and the size they are drawn. */
   chipsDown: number; chipR: number;
   /** Chips and husks in the air, falling. */
@@ -154,7 +156,7 @@ export function traceState(bird: Bird): TraceState {
   // A swimmer sitting on the water rests on it (onGround), but it floats; it doesn't wade.
   if (bird.afloat) return 'afloat';
   if (bird.onGround) return wet ? 'wading' : 'ground';
-  if (wet && !bird.airborne && !bird.ecology.swims && bird.pos.y < 0) return 'wading';
+  if (wet && !bird.airborne && !bird.floats && bird.pos.y < 0) return 'wading';
   if (wet) return bird.pos.y < -0.05 ? 'under' : 'afloat';
   // Off the ground and not flying: perched, or in the air for a hop (read `alt` to tell them apart).
   return bird.airborne ? 'air' : 'perch';
@@ -229,6 +231,7 @@ export class Tracer implements BirdTrace {
       nests: bird.world.nests.map((n) => ({ x: r2(n.x), y: r2(n.y), w: r2(n.w), h: r2(n.h), grown: r2(n.grown), swing: r2(n.swing), loops: r2(n.loops), tip: r2(n.tip.x), strand: n.strand && ([n.strand.from.x, n.strand.from.y, n.strand.to.x, n.strand.to.y].map(r2) as [number, number, number, number]), left: r2(n.strand?.left ?? 0), bill: ((b) => [r2(b.x), r2(b.y)] as [number, number])(n.weaver.billTip()), carry: n.weaver.pose.carry ?? null, female: n.weaver.variant === 'female' })),
       scrapes: bird.world.scrapes.map((s) => [r2(s.x), r2(s.w), r2(s.deep)]),
       dust: ((d) => [d.length, r2(Math.max(0, ...d.map((q) => q.y)))])(bird.world.particles.filter((q) => q.kind === 'dust' && q.y > 0)),
+      mud: bird.world.particles.filter((q) => q.kind === 'dust' && q.y <= 0).length,
       ...chips(bird),
       gone: bird.world.food.flatMap((f) => f.units.filter((u) => u.gone).map((u): [number, number] => [r2(u.x), r2(u.y)])),
       flock: bird.world.food.filter((f) => f.side && f.away < 1).flatMap((f) => flockSpots(f).map((q): [number, number] => [r2(q.x), r2(q.y)])), carrySize: r2(p.carrySize),

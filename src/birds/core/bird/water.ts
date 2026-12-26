@@ -1,4 +1,4 @@
-import type { Piece } from '../food';
+import type { FoodSite, Piece } from '../food';
 import type { Item, Script, Vec } from '../traits';
 import { DEEP, SHELVE, STAGE, WAVE } from '../World';
 import type { Bird } from '../Bird';
@@ -138,15 +138,15 @@ export abstract class SwimmingBird extends FeedingBird {
     p.patter = Math.min(1, clock / 0.2);
     p.flap = flap * Math.sin(clock * TAU * drawnFlapRate(bird.flight.flapRate));
     p.stride = Math.sin(clock * TAU * 4);
-    if (Math.sign(p.stride) !== Math.sign(was)) this.world.burst('splash', bird.pos.x, 0, 1, -p.facing);
+    if (bird.afloat && Math.sign(p.stride) !== Math.sign(was)) this.world.burst('splash', bird.pos.x, 0, 1, -p.facing);
   }
 
   /**
-   * Run along the surface to `to` in `secs`, wings beating and feet slapping the water: a coot's takeoff run or chase.
+   * Run along the surface to `to` in `secs`, wings beating and feet slapping the water: a coot's takeoff run or chase. Or the ground, for a goose.
    * `pose` holds the head and body while it runs (a charging coot's head low and level). Ends still afloat, feet down.
    */
   protected *runOnWater(to: number, secs: number, pose: Partial<NumericPose> = { pitch: 0.2 }, each?: (t: number, dt: number) => void): Script {
-    if (!this.afloat) return;
+    if (!this.onGround) return;
     const p = this.pose;
     const x0 = this.pos.x;
     p.facing = to >= x0 ? 1 : -1;
@@ -196,7 +196,10 @@ export abstract class SwimmingBird extends FeedingBird {
     yield* this.flyTo({ x: rim.x + rand(8, 16), y: rim.y + rand(6, 10) }, { land: false });
   }
 
-  /** runOnWater, and off the water at its end at running speed, with no stop to wind up. */
+  /** Stage units it runs before it leaves the water. */
+  protected runUp = 8;
+
+  /** runOnWater, and off the water (or the ground) at its end at running speed, with no stop to wind up. */
   protected *runOff(to: number, secs: number, pose: Partial<NumericPose>): Script {
     const speed = (to - this.pos.x) / secs / (1 - RUN_EASE / 2);
     yield* this.runOnWater(to, secs, pose);
@@ -692,6 +695,142 @@ export abstract class SwimmingBird extends FeedingBird {
     yield* this.alongside(this.poseTo({ pitch, head }, 0.14), hold);
   }
 
+  /** A puff of mud hanging in the water. */
+  protected stirMud(x: number, y: number) {
+    this.world.emit('dust', x + rand(-0.5, 0.5), y, { vx: rand(-0.6, 0.6), vy: rand(0.3, 1), gravity: 0, floor: STAGE.bottom, life: 0.9, r: rand(0.2, 0.4) });
+  }
+
+  /** Marches in place for `secs`, each foot stamping `hz` times a second: it spatters wet sand, or in the water stirs up the bottom. `each(t)` runs every frame. */
+  protected *tread(secs: number, hz: number, each?: (t: number) => void): Script {
+    const p = this.pose;
+    const w = TAU * hz;
+    for (let t = 0, steps = 0; t < secs; ) {
+      t += yield;
+      p.stride = Math.sin(t * w);
+      p.crouch = 0.15 + 0.1 * Math.abs(Math.sin(t * w));
+      p.head = -0.4;
+      if (Math.floor((t * w) / Math.PI) > steps) {
+        steps++;
+        const x = this.pos.x + (steps % 2 ? 0.4 : -0.4);
+        if (this.pos.y < 0) for (let i = 0; i < 4; i++) this.stirMud(x + rand(-1, 1), this.pos.y + 0.2);
+        else this.world.burst('dust', x, 0.1, 2);
+      }
+      each?.(t);
+    }
+    p.stride = 0;
+  }
+
+  /** Into the shallows on foot, to stand on the bottom at x, or as far out as it can stand (standMax): a bird swimming there puts its feet down. */
+  protected *wadeTo(x: number): Script {
+    x = Math.min(x, this.standMax);
+    if (this.afloat) {
+      yield* this.moveOnGround(x, 1.5, true);
+      this.floats = false;
+      this.pos.y = this.restY(this.pos.x);
+      this.pose.crouch = 1;
+      yield* this.relax(0.4);
+    } else {
+      this.floats = false;
+      yield* this.travelTo({ x, y: this.restY(x) }, true);
+    }
+  }
+
+  /** Seconds it treads with its feet before it digs, to wash the mud off the roots (a swan); 0 doesn't. */
+  protected treads = 0;
+
+  /** Whether it digs in the shallows (see digInShallows), so that its flock moves there now and then (see Flock.stops). */
+  protected digs = false;
+  /** Its stretch of the shallows while it digs there, one of digSpots. */
+  protected digSpot: [number, number] | null = null;
+
+  /** Where it stands to dig: as far out as it can, and in to where its bill still reaches the water; one that treads has its feet in it. */
+  get digSite(): FoodSite | null {
+    const water = this.world.habitat.water;
+    return water && this.digs ? { x: [this.treads ? water.from + 0.3 : water.from - this.groundReach / 2, this.standMax], y: 0, whole: true } : null;
+  }
+
+  /**
+   * The stretches of it for one bird each, over MIN_GAP apart: all of it for a bird on its own, two for a goose in a flock.
+   * ponytail: one row. More could dig at once in rows one behind another (see LANE), once a bird standing out there is drawn with its legs under the water.
+   */
+  private get digSpots(): [number, number][] {
+    const [lo, hi] = this.digSite!.x;
+    const gap = (MIN_GAP + 0.02) * this.size;
+    const n = this.flock?.on ? 1 + Math.floor((hi - lo) / gap) : 1;
+    const wide = (hi - lo - gap * (n - 1)) / n;
+    return Array.from({ length: n }, (_, i) => [lo + i * (wide + gap), lo + i * (wide + gap) + wide]);
+  }
+
+  /** A place in stretch `spot` with nobody standing by, as far from (or with `near`, near to) where it is as it can be; null if there is none. */
+  private digPlace([lo, hi]: [number, number], near = false): number | null {
+    const xs = Array.from({ length: 6 }, (_, i) => lo + ((hi - lo) * (i + Math.random())) / 6).filter((x) => this.clearOf({ x, y: this.world.floorY(x) }, MIN_GAP));
+    return xs.length ? xs.reduce((a, b) => (Math.abs(b - this.pos.x) < Math.abs(a - this.pos.x) === near ? b : a)) : null;
+  }
+
+  /** A stretch to dig in: in its flock's room, not another's, and with a place in it clear of the rest. Null: no room to dig. */
+  protected freeDigSpot(): [number, number] | null {
+    const site = this.digSite;
+    const box = this.box;
+    if (!site || (box && (box.x[0] > site.x[0] + 0.5 || box.x[1] < site.x[1] - 0.5 || box.y[0] > 0))) return null;
+    const mates = (this.flock?.birds ?? []).filter((b) => b !== this.me) as unknown as SwimmingBird[];
+    const gap = MIN_GAP * this.size;
+    const free = this.digSpots.filter((s) => !mates.some((b) => b.digSpot && b.digSpot[0] < s[1] + gap && b.digSpot[1] > s[0] - gap) && this.digPlace(s) !== null);
+    return free[Math.floor(Math.random() * free.length)] ?? null;
+  }
+
+  /**
+   * Standing in the shallows, if there is room there, `times` over: the bill down to the bottom and into it, digging, then a pull or two until
+   * what it has hold of comes loose, and it lifts its head and swallows it.
+   */
+  protected *digInShallows(times: number): Script {
+    const spot = (this.digSpot = this.freeDigSpot());
+    if (!spot) return;
+    const { from } = this.world.habitat.water!;
+    const p = this.pose;
+    for (let i = 0; i < times; i++) {
+      // A step or two on each time, until another bird has come to stand there.
+      const x = this.digPlace(spot, !i);
+      if (x === null) break;
+      yield* this.wadeTo(x);
+      // Out from the shore, where the plants grow.
+      p.facing = 1;
+      if (this.treads) yield* this.tread(this.treads, 1.6);
+      yield* this.poseTo({ pitch: this.restingPose().pitch - 0.35, crouch: 0.3, neckExt: this.neckStretch }, 0.3);
+      yield* this.reachDown({ neck: -1.3, head: -1.4 }, 0.35, undefined, 0.3);
+      const down = { neck: p.neck, head: p.head };
+      const jabs = Math.ceil(rand(4, 7));
+      for (let j = 0; j < jabs; j++) {
+        const bill = this.billTip();
+        for (let k = 0; k < 3; k++) this.stirMud(bill.x, bill.y + 0.3);
+        yield* this.poseTo({ neck: down.neck + 0.16, head: down.head + 0.3 }, 0.12);
+        yield* this.poseTo(down, 0.1);
+        yield* this.wait(rand(0.02, 0.1));
+      }
+      // A grip on it, and it gives a little at each pull.
+      yield* this.wait(0.05);
+      if (this.atFood()) this.take(1.3);
+      const { pitch } = p;
+      for (const pull of [0.1, 0.18]) {
+        yield* this.poseTo({ pitch: pitch + pull, neck: down.neck + pull * 0.6 }, 0.22);
+        yield* this.wait(0.1);
+      }
+      yield* this.poseTo({ ...this.restingPose() }, 0.3);
+      yield* this.swallowCatch();
+      yield* this.relax(0.2);
+    }
+    // Down on the water again.
+    if (this.pos.x > from) {
+      yield* this.poseTo({ crouch: 1 }, 0.4);
+      this.floats = true;
+      this.pos.y = 0;
+      this.pose.crouch = 0;
+    }
+    this.floats = this.ecology.swims;
+    // Out of the way of the next one.
+    if (this.flock?.on) yield* this.moveOnGround(this.afloat ? from + this.size * rand(0.6, 1.2) : this.world.clampLand(from - this.size * rand(0.6, 1.2)), 1.5);
+    this.digSpot = null;
+  }
+
   /** Under water, on along the bottom for `secs` with the bill in the mud, opening and shutting it to strain out what is in it, kicking. */
   protected *strainMud(secs: number): Script {
     const p = this.pose;
@@ -708,7 +847,7 @@ export abstract class SwimmingBird extends FeedingBird {
       this.pos.y = Math.min(-0.4, this.pos.y + this.world.floorY(bill.x) - 0.35 - bill.y);
       if (t * secs > puffed) {
         puffed += 0.07;
-        this.world.emit('dust', bill.x + rand(-0.5, 0.5), bill.y + 0.4, { vx: rand(-0.6, 0.6), vy: rand(0.3, 1), gravity: 0, floor: STAGE.bottom, life: 0.9, r: rand(0.2, 0.4) });
+        this.stirMud(bill.x, bill.y + 0.4);
       }
       if (t * 3 >= mouthfuls + 1) {
         mouthfuls++;
