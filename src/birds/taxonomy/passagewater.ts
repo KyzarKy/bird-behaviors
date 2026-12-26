@@ -578,8 +578,8 @@ export abstract class Oxyura extends Anatidae {
       }
       t -= gap;
       const breast = this.pos.x + p.facing * this.size * 0.3;
-      if (i < 3) this.world.emit('splash', breast + p.facing * rand(0.2, 0.6), 0.05, { vx: p.facing * 2, vy: 1.5, gravity: 25, life: 0.3, r: 0.15 });
-      else for (let n = 0; n < i; n++) this.world.emit('splash', breast + p.facing * rand(-0.7, 1.3), rand(-0.1, 0.25), { vx: p.facing * rand(0, 1), vy: 0, gravity: 0, life: rand(0.6, 1.3), r: rand(0.14, 0.3) });
+      if (i < 3) this.world.emit('splash', breast + p.facing * rand(0.2, 0.6), 0.05 - this.depth, { vx: p.facing * 2, vy: 1.5, gravity: 25, life: 0.3, r: 0.15 });
+      else for (let n = 0; n < i; n++) this.world.emit('splash', breast + p.facing * rand(-0.7, 1.3), rand(-0.1, 0.25) - this.depth, { vx: p.facing * rand(0, 1), vy: 0, gravity: 0, life: rand(0.6, 1.3), r: rand(0.14, 0.3) });
     }
     // Head forward with the croak as the neck goes down, the tail farther over still.
     this.say('a low croak', 0.9);

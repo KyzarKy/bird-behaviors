@@ -366,10 +366,10 @@ export abstract class Anatidae extends Anseriformes {
     let side: 1 | -1 = this.pos.x < hen ? -1 : 1;
     if (!fits(side)) side = fits(-side) ? (-side as 1 | -1) : hen - lo > hi - hen ? 1 : -1;
     let x = clamp(hen + side * near * this.size, lo, hi);
-    // In a flock, a little nearer or farther if another bird is in that place.
+    // In a flock, a little nearer or farther if another bird is in that place; with no clear place near it, in a lane farther out, behind the rest.
     const free = this.flock ? this.clearWater(x) : x;
     if (Math.abs(free - x) < 0.35 * this.size) x = free;
-    yield* this.swimAcross(x, 0, speed);
+    yield* this.swimAcross(x, x === free ? 0 : -2 * LANE * this.size, speed);
     this.pose.facing = -side as 1 | -1;
     return side;
   }
