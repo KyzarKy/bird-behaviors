@@ -933,9 +933,8 @@ export abstract class Phalacrocoracidae extends Suliformes {
     for (let i = 0; i < this.dives; i++) {
       const { x } = this.foodSpot(4);
       if (this.flock?.on) {
-        // To a place far off it goes at a purposeful pace: idling there would take longer than the dive.
         const clear = this.clearWater(x);
-        yield* this.moveOnGround(clear, Math.abs(clear - this.pos.x) > this.size ? 2 : 0.8, true);
+        yield* this.moveOnGround(clear, this.paceTo(clear, 0.8), true);
       } else yield* this.moveOnGround(x, 0.8);
       // Afloat a moment first: one just down from the air would go straight on under.
       yield* this.wait(0.5);

@@ -1235,9 +1235,10 @@ export class ShortBilledGull extends Larus {
     const water = this.world.habitat.water;
     if (!water) return;
     const x = this.preySpot({ x: water.from + rand(6, 16), y: 0 }).x;
-    yield* this.flyTo({ x, y: 2.5 }, { land: false });
+    // It hangs a little short of the food, and goes on down to it.
+    yield* this.flyTo({ x: x - 4, y: 2.5 }, { land: false });
     yield* this.hoverFor(1.5, { aim: -0.9 });
-    yield* this.dipTo(x + 4, 0.6);
+    yield* this.dipTo(x, 0.6);
     this.take(0.5);
     // Up off the water before heading back to the beach.
     yield* this.flyTo({ x: this.pos.x + 2, y: 4 }, { land: false });
