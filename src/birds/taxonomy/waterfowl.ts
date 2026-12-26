@@ -188,7 +188,7 @@ export abstract class Anatidae extends Anseriformes {
     for (let i = 0; i < this.diveCount; i++) {
       if (i) {
         // Back to its place in the raft, over food deep enough to go under for, and down again with the others.
-        yield* this.moveOnGround(row.x, 1.5, true);
+        yield* this.swimAcross(row.x, -2 * LANE * f.lead.size * (this.placeIn() % 2), 1.5);
         yield* this.waitUntil(start + i * (this.diveTime + Math.max(this.diveRest, 5)) + Math.abs(row.x - row.center) * 0.06);
       }
       yield* this.dive();
