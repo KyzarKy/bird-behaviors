@@ -1372,7 +1372,7 @@ export abstract class Limnodromus extends Scolopacidae {
     },
     roostTogether: {
       label: 'Rest in the marsh at high tide',
-      cue: 'When the tide covers the flats, the flock goes up to salt marsh or a meadow to rest. Most birds lie down close together and sleep, some stand, and a few stay awake and watch.',
+      cue: 'At high tide it goes to the marsh or meadow behind the beach to rest and sleep. There it sits tight until something is nearly upon it, and then the birds flush one at a time.',
       flock: true,
     },
   };
@@ -1380,7 +1380,6 @@ export abstract class Limnodromus extends Scolopacidae {
   // Mostly in standing water, and along its edge.
   protected override wades = true;
   protected override feeds: [number, number] = [-8, 6];
-  protected override sleepsDown = true;
 
   /** One patch for close to half a minute, a brisk walk on, and a start on the next (Burton's timed birds, research/birds/scolopacidae.md). */
   override *forage(): Script {
@@ -1423,7 +1422,7 @@ export abstract class Limnodromus extends Scolopacidae {
   override *roostTogether(): Script {
     const x = 18;
     this.flock?.moveTo(x);
-    yield* super.roostTogether({ around: x });
+    yield* super.roostTogether({ around: x, spacing: 0.9 });
   }
 }
 

@@ -682,7 +682,9 @@ export abstract class Scolopacidae extends Charadriiformes {
    */
   protected *bore(deep: number, hold = 0, eat = false): Script {
     const p = this.pose;
-    const found = eat && (yield* this.glimpse());
+    // On the bottom, where the bill goes in, not up on the water over it.
+    const { x } = this.billTip();
+    const found = eat && (yield* this.glimpse({ x, y: this.world.floorY(x) }));
     yield* this.reachDown({ ...this.over, neck: -1.4, neckExt: 2, crouch: 0.85 }, hold ? 0.25 : 0.12, undefined, deep * this.look.beakLength * 2 * this.frame.hr);
     const down = p.crouch;
     for (let t = 0; t < hold; ) {
@@ -694,13 +696,12 @@ export abstract class Scolopacidae extends Charadriiformes {
     if (eat) this.takeOrHide(found, 0.35);
   }
 
-  /** Flushed alone: up and away one way along the shore in sharp zigzags, and back down near where it rose. */
+  /** Flushed alone: up and away one way along the shore in sharp zigzags, and down again a good way off. */
   protected *zigzagAway(speed = 1.4): Script {
     const x0 = this.pos.x;
     const dir = x0 > 30 ? -1 : 1;
-    for (let i = 0; i < 4; i++)
-      yield* this.flyTo({ x: this.within(x0 + dir * 5 * (i + 1), 2), y: (i % 2 ? 8 : 4) + 3 * i }, { land: false, speed });
-    yield* this.flyTo(this.groundSpot(x0, 8));
+    for (let i = 0; i < 5; i++) yield* this.flyTo({ x: this.within(x0 + dir * 5 * (i + 1), 2), y: (i % 2 ? 4 : 9) + i }, { land: false, speed });
+    yield* this.flyTo(this.groundSpot(x0 + dir * 28, 3));
     yield* this.relax();
   }
 }

@@ -6,7 +6,7 @@ import { seededRandom, withRandom } from './core/seed';
 import { MotionWatch } from './core/motion';
 import { runTraced, type BirdTrace } from './core/trace';
 import { HELD_FISH, type HabitatId, type Look, type Variant } from './core/traits';
-import { BOUGH_BEND, HABITATS, STAGE, World, type Trunk } from './core/World';
+import { BOUGH_BEND, HABITATS, peekSpot, STAGE, World, type Trunk } from './core/World';
 import { CONE_TWIG, FOOD_SITES, GALL_TOP, GRASS_DEPTH, REEF, reefTop, SEED_ROWS, STAND, WELL } from './core/food';
 import { SPECIES } from './taxonomy';
 import { inScene } from '../ui/season';
@@ -5065,6 +5065,9 @@ describe('Killdeer (research/birds/charadriidae.md)', () => {
   }
 });
 
+/** The most of its feeding time a bird of each flock may be within MIN_GAP of another: above the worst of 25 groups of 3 flocks, below the best of them without the rows. */
+const CROWDED = [['Western Sandpiper', 0.38], ['Least Sandpiper', 0.06], ['Short-billed Dowitcher', 0.12], ['Semipalmated Plover', 0.2], ['Black-bellied Plover', 0.24], ['Dunlin', 0.4], ['Sanderling', 0.32]] as const;
+
 describe('Small shorebirds (research/birds/scolopacidae.md, charadriidae.md)', () => {
   const EDGE = HABITATS.beach.water!.from;
   /** Every time the bill goes into the mud: when, for how long, and how deep in bill lengths (`bill` long). */
@@ -5102,6 +5105,10 @@ describe('Small shorebirds (research/birds/scolopacidae.md, charadriidae.md)', (
       expect(held.length / first.length).toBeGreaterThan(0.2);
       expect(Math.max(...jabs.map((q) => q.deep)), 'jabs go less than half the bill in').toBeLessThan(0.52);
       // Now and then the bill meets the mud too soon to go a third of the way in.
+      // The quiver: up and down about nine times a second while it is held in.
+      const long = held.find((q) => q.seconds > 1)!;
+      const dips = peaks(rows.filter((r) => r.t > long.t + 0.25 && r.t < long.t + long.seconds - 0.25), (r) => r.bill[1], 0.03).length;
+      expect(dips / (long.seconds - 0.5), 'quivers, times a second').toBeGreaterThan(4);
       expect(held.filter((q) => q.deep > 0.3).length / held.length, 'probes a third of the bill or more').toBeGreaterThan(0.85);
       expect(second.length, 'and on in a new patch').toBeGreaterThanOrEqual(3);
       expect(Math.abs(second[0].x - first.at(-1)!.x) / size, 'a few steps on').toBeGreaterThan(0.3);
@@ -5138,7 +5145,8 @@ describe('Small shorebirds (research/birds/scolopacidae.md, charadriidae.md)', (
       const { rows } = traceBehavior('Least Sandpiper', 'beach', 'wheel', seed);
       const air = rows.filter((r) => r.state === 'air');
       const up = air.map((r, i) => Math.sign(r.y - (air[i - 1]?.y ?? r.y))).filter((s) => s).filter((s, i, all) => s !== all[i - 1]);
-      expect(up.length, 'up, down, up, down').toBeGreaterThanOrEqual(4);
+      expect(up.length, 'up, down, up, down, up').toBeGreaterThanOrEqual(5);
+      expect(Math.abs(rows.at(-1)!.x - rows[0].x), 'down again a good way off').toBeGreaterThan(12);
       expect(rows.at(-1)!.state).toBe('ground');
     });
 
@@ -5186,7 +5194,7 @@ describe('Small shorebirds (research/birds/scolopacidae.md, charadriidae.md)', (
         }
       });
 
-    for (const [name, most] of [['Western Sandpiper', 'stand'], ['Least Sandpiper', 'stand'], ['Dunlin', 'stand'], ['Short-billed Dowitcher', 'lie'], ['Semipalmated Plover', 'lie'], ['Black-bellied Plover', 'lie']] as const)
+    for (const [name, most] of [['Western Sandpiper', 'stand'], ['Least Sandpiper', 'stand'], ['Dunlin', 'stand'], ['Short-billed Dowitcher', 'stand'], ['Semipalmated Plover', 'lie'], ['Black-bellied Plover', 'lie']] as const)
       it(`${name} roostTogether, seed ${seed}: asleep close together, ${most === 'stand' ? 'most on one leg with the bill tucked back' : 'most of them lying down'}, a few awake`, () => {
         const { birds, size } = traceBehavior(name, 'beach', 'roostTogether', seed);
         const slept = birds.map((b) => b.rows.filter((r) => r.eyeShut === 1));
@@ -5196,6 +5204,9 @@ describe('Small shorebirds (research/birds/scolopacidae.md, charadriidae.md)', (
         const lying = slept.filter((r) => r.length && r.every((q) => q.crouch > 0.9)).length, legs = slept.filter((r) => r.length && r.every((q) => q.legUp === 1)).length;
         expect(lying + legs + awake).toBe(birds.length);
         expect(most === 'stand' ? legs - lying : lying - legs).toBeGreaterThan(0);
+        // Asleep, a sandpiper's head is turned back over its shoulder; a plover's is not (no source).
+        const back = slept.filter((r) => r.length && r.filter((q) => Math.abs(q.headTurn) > 2.5).length > 0.9 * r.length).length;
+        expect(back, 'with the bill in the back feathers').toBe(name.includes('Plover') ? 0 : birds.length - awake);
         const at = birds.map((b) => b.rows.find((r) => r.t >= 9)!);
         const xs = at.map((r) => r.x).sort((a, b) => a - b);
         const gaps = xs.slice(1).map((x, i) => (x - xs[i]) / size);
@@ -5212,14 +5223,76 @@ describe('Small shorebirds (research/birds/scolopacidae.md, charadriidae.md)', (
         for (const b of traceBehavior(name, 'beach', 'wheelTogether', seed).birds) for (const r of b.rows) if (r.x > EDGE) expect(r.depth, `${name} at ${r.t} s`).toBeLessThanOrEqual(0);
   });
 
-  it('sleeping sandpipers turn the head back to tuck the bill; plovers do not', () => {
-    const turned = (name: string) => {
-      const bird = make(name);
-      return (bird as unknown as { tucksBill: boolean }).tucksBill;
-    };
-    expect(['Western Sandpiper', 'Least Sandpiper', 'Dunlin'].every(turned)).toBe(true);
-    expect(['Killdeer', 'Semipalmated Plover', 'Black-bellied Plover'].some(turned)).toBe(false);
+  it('Western Sandpiper forage: often with its head in the water', () => {
+    const bird = make('Western Sandpiper');
+    let runs = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const { rows } = traceBehavior('Western Sandpiper', 'beach', 'forage', seed);
+      const under = rows.some((r) => {
+        if (r.x < EDGE || r.state === 'air') return false;
+        bird.pos = { x: r.x, y: r.y };
+        Object.assign(bird.pose, { neck: r.neck, neckExt: r.neckExt, head: r.head, pitch: r.pitch, crouch: r.crouch, facing: r.facing });
+        return bird.headPoint().y < 0;
+      });
+      if (under) runs++;
+    }
+    expect(runs, 'of 20 runs').toBeGreaterThanOrEqual(15);
   });
+
+  it('Least Sandpiper forage: only sometimes probes', () => {
+    let runs = 0;
+    for (let seed = 1; seed <= 100; seed++) if (thrusts(traceBehavior('Least Sandpiper', 'beach', 'forage', seed).rows, billOf('Least Sandpiper')).some((q) => q.deep > 0.2)) runs++;
+    expect(runs, 'of 100 runs').toBeGreaterThan(10);
+    expect(runs, 'of 100 runs').toBeLessThan(42);
+  });
+
+  for (const name of ['Western Sandpiper', 'Short-billed Dowitcher'])
+    it(`${name} forage: the animal it finds in the shallows is on the bottom, where its bill goes in`, () => {
+      let shown = 0;
+      for (let seed = 1; seed <= 10; seed++)
+        withRandom(seededRandom(seed), () => {
+          const bird = make(name);
+          bird.perform('forage');
+          for (let i = 0; i < 30 * 60 && bird.current; i++) {
+            bird.world.step(1 / 30);
+            bird.update(1 / 30);
+            const q = bird.world.prey;
+            if (!q || q.x < EDGE + 0.3 || !bird.onGround || bird.pose.stride) continue;
+            shown++;
+            expect(q.y - bird.world.floorY(q.x), `seed ${seed}, up from the bottom`).toBeLessThan(0.45);
+            expect(Math.abs(q.x - bird.billTip().x), `seed ${seed}, from the bill`).toBeLessThan(1.2);
+          }
+        });
+      expect(shown, 'frames it shows').toBeGreaterThan(30);
+    });
+
+  // They feed on the upper flats, and a peek may be nearer the water: the animal used to vanish as the bird came for it.
+  for (const name of ['Least Sandpiper', 'Wilson’s Snipe'])
+    it(`${name} forage: an animal it goes for below where it feeds stays put until it is taken`, () => {
+      let lost = 0, took = 0;
+      for (let seed = 1; seed <= 60; seed++)
+        withRandom(seededRandom(seed), () => {
+          const bird = make(name);
+          const { world } = bird;
+          bird.update(1 / 30);
+          world.peek = { kind: 'sandCritters', x: 52 + Math.random() * 6, y: 0, t: 1, seconds: 2 };
+          const spot = peekSpot(world.peek, world.habitat).x;
+          let taken = false, picked = false;
+          world.eat = () => void (taken = true);
+          bird.perform('forage');
+          for (let i = 0; i < 30 * 30 && !taken && bird.current; i++) {
+            world.step(1 / 30);
+            bird.update(1 / 30);
+            if (taken) break;
+            if (world.prey && !picked && Math.abs(world.prey.x - spot) > 2) return;
+            if (picked && !world.prey) return void lost++;
+            picked ||= !!world.prey;
+          }
+          if (taken) took++;
+        });
+      expect(lost, 'vanished on the way').toBe(0);
+      expect(took, 'taken').toBeGreaterThan(15);
+    });
 
   it('marks in flight and on the ground: wing stripes and tail sides of the peeps, the dowitcher’s white back, the Black-bellied Plover’s wing pits, the Semipalmated’s bill', () => {
     const look = (n: string) => make(n).look;
@@ -5231,7 +5304,7 @@ describe('Small shorebirds (research/birds/scolopacidae.md, charadriidae.md)', (
   });
 
   // Feeding on one line, a bird stood within MIN_GAP of another 52 to 77% of the time it fed.
-  for (const name of ['Western Sandpiper', 'Least Sandpiper', 'Short-billed Dowitcher', 'Semipalmated Plover', 'Black-bellied Plover', 'Dunlin', 'Sanderling'])
+  for (const [name, most] of CROWDED)
     it(`${name}: a feeding flock keeps apart, and every run of feeding ends with a bite`, () => {
       let near = 0, all = 0, runs = 0, dry = 0;
       for (const seed of SEEDS)
@@ -5254,7 +5327,7 @@ describe('Small shorebirds (research/birds/scolopacidae.md, charadriidae.md)', (
         });
       expect(runs).toBeGreaterThan(3);
       expect(dry, 'runs without a bite').toBeLessThanOrEqual(1);
-      expect(near / all, 'share of its feeding within MIN_GAP of another').toBeLessThan(0.45);
+      expect(near / all, 'share of its feeding within MIN_GAP of another').toBeLessThan(most);
     });
 });
 
