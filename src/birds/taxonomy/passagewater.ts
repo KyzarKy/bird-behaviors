@@ -1300,6 +1300,11 @@ export abstract class Numenius extends Scolopacidae {
     },
   };
 
+  /** The head tipped down a little, so the curved bill sets off level and droops to its tip. */
+  protected override restingPose() {
+    return { ...super.restingPose(), head: -0.15 };
+  }
+
   /**
    * Hunts by sight: long, often fast walks with one peck, jab or probe at the end of each, most of them for nothing (39% pecks, 38% jabs
    * up to half the bill deep, 23% probes, Dann 1993), and a run at a crab it has seen: one caught on the mud, one followed into its burrow.
@@ -1677,15 +1682,18 @@ export abstract class Gallinago extends Scolopacidae {
     },
   };
 
-  /** Swallows most of what it finds with the bill still in the ground, and lifts it out with the last (Bent 1927). */
+  /** Straight down half the bill or more, again and again; what it finds it often swallows with the bill still in the ground (Bent 1927). */
   protected override *stitchHere(): Script {
-    const { seconds, gap, lift, into } = this.stitch;
-    yield* this.jabBurst(seconds, this.peckPose(0.7), gap, lift, false, into);
+    yield* this.poseTo(this.over, 0.15);
+    this.turnToFood(() => this.pos.x + this.pose.facing * this.groundReach);
+    for (let k = 0; k < 6; k++) yield* this.bore(rand(0.5, 0.9));
     if (Math.random() < 0.6) {
-      if (this.atFood()) this.take(0);
-      this.hold(null);
-      yield* this.wait(0.15);
-    } else this.takeOrHide(yield* this.glimpse(), 0.6);
+      let t = 0;
+      yield* this.alongside(this.bore(0.9, 0.5), (dt) => {
+        if (t < 0.4 && t + dt >= 0.4 && this.atFood()) this.take(), this.hold(null);
+        t += dt;
+      });
+    } else yield* this.bore(0.9, 0.3, true);
     yield* this.relax(0.12);
   }
 

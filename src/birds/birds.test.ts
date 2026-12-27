@@ -1819,9 +1819,6 @@ describe('flock mode reaches every behavior', () => {
     }
   });
 
-  // Only just out of reach: on some seeds a flock gets to it, on others not, so it may be on the list or off it.
-  const BORDERLINE = 'Greater Yellowlegs (beach): forage';
-
   // One hidden animal can show anywhere along its food's site, so a flock's room has to take in all of it. A room with
   // part of the minnows in it counted as at them, and about half of the flocks never moved over to fish.
   it('a flock with part of a hidden food in its room moves over to take in all of it', () => {
@@ -1857,7 +1854,7 @@ describe('flock mode reaches every behavior', () => {
         for (const key of want) if (!seen.has(key)) out.push(`${cls.taxon.common} (${scene}): ${key}`);
       }
     }
-    expect(out.filter((o) => o !== BORDERLINE).sort()).toEqual([...EXPECTED_OUT_OF_REACH].sort());
+    expect(out.sort()).toEqual([...EXPECTED_OUT_OF_REACH].sort());
   });
 });
 

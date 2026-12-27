@@ -3,7 +3,7 @@
  * sandpipers, more gulls and terns, and the auks. Charadriiformes, Laridae and
  * Larus are defined in waterside.ts and extended here.
  */
-import { clamp, MIN_GAP, rand, TAU, type Bird } from '../core/Bird';
+import { clamp, rand, TAU, type Bird } from '../core/Bird';
 import type { FoodKind, FoodSite } from '../core/food';
 import { WAVE } from '../core/World';
 import type { BehaviorTable, DiveProfile, Ecology, FlightProfile, Formation, Item, Look, Script, Taxon, Variants, Vec } from '../core/traits';
@@ -646,12 +646,17 @@ export abstract class Scolopacidae extends Charadriiformes {
   }
 
   /**
-   * Where it stands for its next bite, the food `range` or less from here and at least `min`: clear of the flock by a body length, or by as
-   * much as there is room for. An animal it has seen decides it instead.
+   * Where it stands for its next bite, the food `range` or less from here and at least `min`: of a dozen such places, the best for room
+   * round it and for the way there. An animal it has seen decides it instead.
    */
   protected stopSpot(range: number, min = 0): number {
     let { x } = this.foodSpot(range, min);
-    for (let gap = 1; gap > MIN_GAP && !this.takeLead() && !this.clearOf({ x, y: this.restY(x) }, gap, this.depthAt(x)); gap -= 0.05) ({ x } = this.foodSpot(range, min));
+    // A body length is room enough, and `min` far enough: one with both will do.
+    const good = (q: number) => Math.min(1, this.elbowRoom(q)) + (min ? Math.min(1, Math.abs(q - this.pos.x) / min) : 1);
+    for (let k = 0; k < 11 && !this.takeLead() && good(x) < 1.99; k++) {
+      const q = this.foodSpot(range, min).x;
+      if (good(q) > good(x)) x = q;
+    }
     return x;
   }
 
@@ -1287,7 +1292,7 @@ export class GreaterYellowlegs extends Tringa {
     for (let i = 0; i < 2; i++) {
       if (!this.takeLead()) {
         yield* this.poseTo({ pitch: 0.15, neck: 0.75, head: -0.4 }, 0.25);
-        yield* this.moveOnGround(this.stopSpot(3), 0.3);
+        yield* this.moveOnGround(this.stopSpot(4, this.size * 0.3), 0.3);
         yield* this.wait(rand(0.3, 0.6));
       }
       yield* this.chaseOnFoot(8);
@@ -1305,7 +1310,7 @@ export class GreaterYellowlegs extends Tringa {
     const x0 = this.pos.x;
     const dir = hi - x0 > x0 - lo ? 1 : -1;
     const far = Math.min(6, dir > 0 ? hi - x0 : x0 - lo);
-    yield* this.strainAlong((t) => ({ x: x0 + dir * pace * t }), far / pace, { pitch: -0.05, head: -1 }, { sweep: 1 });
+    yield* this.strainAlong((t) => ({ x: x0 + dir * pace * t }), far / pace, { pitch: -0.5, crouch: 0.15, head: -1.2 }, { sweep: 1 });
     yield* this.relax();
   }
 

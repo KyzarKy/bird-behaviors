@@ -24,6 +24,9 @@ export const MIN_GAP = 0.25;
  */
 export const LANE = 0.14;
 
+/** Units a second a bird on foot moves toward the viewer or away as it changes rows (Bird.depth). */
+export const ROW_PACE = 1.5;
+
 /** Seconds a wagging tail takes to go down, up and back (see Bird.wagTail). No source gives a rate; this one reads as a pump, not a quiver. */
 export const WAG_SECONDS = 0.36;
 /** Pumps a second of the rear bob (Ecology.rearBob). No source gives a rate (research/birds/scolopacidae.md). */
