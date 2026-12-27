@@ -230,6 +230,8 @@ export class Flock {
     for (const b of this.birds) {
       b.flock = null;
       if (b === keep) continue;
+      // With them go the birds in their stories, such as the pelican a gull robs.
+      b.dismiss();
       b.world.feeders.delete(b);
       b.world.restore(b);
     }

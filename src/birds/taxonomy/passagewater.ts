@@ -4,14 +4,15 @@
  * defined in waterfowl.ts, shorebirds.ts and waterside.ts, and add the orders
  * and families that none of those files has: coots, jaegers and pelicans.
  */
-import { Bird, clamp, edgeOn, LANE, rand, TAU } from '../core/Bird';
-import { type FoodKind, SEED_ROWS } from '../core/food';
-import type { BehaviorTable, DiveProfile, Ecology, FlightProfile, Formation, Look, Script, Taxon, Variants } from '../core/traits';
-import { SHELVE } from '../core/World';
+import { Bird, clamp, drawnFlapRate, ease, edgeOn, LANE, rand, TAU } from '../core/Bird';
+import { offStage } from '../core/bird/measures';
+import { type FoodKind, FOODS, SEED_ROWS } from '../core/food';
+import type { BehaviorTable, DiveProfile, Ecology, FlightProfile, Formation, Look, Script, Taxon, Variants, Vec } from '../core/traits';
+import { SHELVE, STAGE } from '../core/World';
 import { Anatidae, Branta, SPRING_CUE, SPRINGS_UP, TIGHT } from './waterfowl';
 import { Alcidae, Charadrius, Scolopacidae } from './shorebirds';
 import { RedTailedHawk } from './raptors';
-import { BaldEagle, Charadriiformes, Laridae, Pelecaniformes } from './waterside';
+import { BaldEagle, Charadriiformes, Laridae, Larus, Pelecaniformes } from './waterside';
 
 type Feeding = 'dabble' | 'dive' | 'graze';
 
@@ -1542,15 +1543,20 @@ export abstract class Sterna extends Laridae {
   };
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 11, agility: 0.8, hover: 0.5, glide: 0.5, flapRate: 4, flapDuty: 1 };
-  static override look: Partial<Look> = { build: 0.35, headSize: 0.7, legLength: 0.1, tailLength: 0.35, tailShape: 'forked', wingSpan: 2.6, beakShape: 'dagger', beakLength: 1 };
+  static override look: Partial<Look> = { build: 0.35, headSize: 0.7, legLength: 0.1, tailLength: 0.4, tailShape: 'forked', tailFork: 0.6, wingSpan: 2.6, wingShape: 'pointed', beakShape: 'dagger', beakLength: 1 };
 
   static override behaviors: BehaviorTable<Sterna> = {
     forage: {
       eats: 'baitfish',
       label: 'Hover and plunge',
-      cue: 'Flies slowly with the head and bill pointed down, stops in a short hover over a small fish, then folds and drops. If it misses it climbs and tries again a short way on. Smaller than a Caspian Tern, with a thin bill and quicker, lighter wingbeats.',
+      roams: true,
+      cue: 'Flies slowly with the head and bill pointed down, stops in a short hover over a small fish, then half folds its wings and drops, from about 3 meters up, and is under for about a second. If it misses it climbs and tries again a short way on. Smaller than a Caspian Tern, with a thin bill and quicker, lighter wingbeats.',
     },
   };
+
+  protected override holdsCrosswise = true;
+  /** It meets the fish head down, on the line of its dive. */
+  protected override sunkPose = { pitch: -1.2, head: -1.2 };
 
   /** Tries before it gives up and goes back to the post. */
   protected attempts = 3;
@@ -1562,19 +1568,24 @@ export abstract class Sterna extends Laridae {
   *plungeDive(): Script {
     const water = this.world.habitat.water;
     if (!water) return;
-    // The first plunge is at the fish it marked; the tries after it go on along the water, back toward shore when there is no room ahead.
-    const x = clamp(this.preySpot({ x: water.from + rand(10, 24), y: 0 }).x - 1, water.from + 6, 93);
-    const step = x + (this.attempts - 1) * 6 > 93 ? -6 : 6;
-    yield* this.flyTo({ x: x - step, y: 7 }, { land: false });
+    // The first plunge is at the fish it marked; the tries after it go on along the water, toward the side with more room, no farther in than it can get under.
+    const [lo, hi] = [water.from + 19, 92];
+    const x = clamp(this.preySpot({ x: water.from + rand(16, 30), y: 0 }).x - 1, lo, hi);
+    const step = x < (lo + hi) / 2 ? Math.min(6, (hi - x) / (this.attempts - 1)) : -Math.min(6, (x - lo) / (this.attempts - 1));
+    // Heights in the scene are relative: it dives from 2.9 m on average (Dunn 1972), lower than a Caspian Tern does.
+    const y = 13;
+    yield* this.billDown(this.flyTo({ x: x - step, y: y + 1 }, { land: false, speed: 0.8 }), -0.8);
     // Often a miss or two before a fish.
     const tries = Math.ceil(rand(0, this.attempts)) || 1;
     for (let i = 0; i < tries; i++) {
       const at = x + i * step;
-      yield* this.flyTo({ x: at, y: 6 }, { land: false, speed: 0.6 });
-      yield* this.hoverFor(1, { aim: -1.2 });
-      yield* this.plungeAt(at + 1, { speed: 1.8, depth: 1, miss: i < tries - 1 });
+      yield* this.billDown(this.flyTo({ x: at, y }, { land: false, speed: 0.5 }), -0.8);
+      yield* this.hoverFor(rand(0.8, 1.8), { aim: -1.2, settle: { x: at, y } });
+      // Straight down, the wings partly closed, and under for about a second (mean 1.0 s, Dunn 1972).
+      yield* this.plungeAt(at + Math.sign(step), { speed: 1.8, fold: { sweep: 0.6, raise: 0.5, pitch: -1.2, twist: 0, bend: 1 }, under: true, stay: rand(0.4, 0.7), miss: i < tries - 1 });
     }
-    yield* this.flyTo(this.findPerch() ?? this.groundSpot(water.from - 8, 6));
+    this.roaming = false;
+    yield* this.flyTo(this.findPerch() ?? this.clearSpot(water.from - 8, 6));
     yield* this.poseTo({ head: 0.7, neck: 1.2 }, 0.15);
     this.hold(null);
     yield* this.relax();
@@ -1601,14 +1612,16 @@ export class CommonTern extends Sterna {
     head: '#f6f6f4',
     cap: '#1b1b1b',
     wing: '#a8b0b8',
+    wingTip: '#6a7178',
     tail: '#f2f2ef',
-    beak: '#d94a2c',
+    beak: '#e8452a',
+    beakBands: [{ color: '#2a2422', from: 0.82, to: 1 }],
     legs: '#d8402a',
     eye: '#1a1410',
   };
   static override variants: Variants = {
     // Juvenile: brownish scaling on the back, a dusky cap and a dark bill.
-    juvenile: { cap: '#3a3a3a', spots: '#9a8a78', beak: '#5a3a2a', legs: '#e0907a' },
+    juvenile: { cap: '#3a3a3a', spots: '#9a8a78', beakBands: undefined, beak: '#5a3a2a', legs: '#e0907a' },
   };
 }
 
@@ -1630,7 +1643,7 @@ export abstract class Stercorariidae extends Charadriiformes {
     forage: {
       eats: 'baitfish',
       label: 'Chase and rob a tern',
-      cue: 'Shadows a tern or gull carrying a fish, matching every twist and turn at speed until the victim drops it. The jaeger then swoops down and catches the fish before it hits the water.',
+      cue: 'Bursts in on a tern or small gull carrying a fish and chases it through every twist and turn until it drops the catch, then swoops and takes the fish in the air. About two chases in three fail: the tern keeps its fish, and the jaeger gives up.',
     },
   };
 
@@ -1638,17 +1651,116 @@ export abstract class Stercorariidae extends Charadriiformes {
     return this.pirate();
   }
 
+  /** One chase after another until one succeeds: two in three fail (32.6% of 95 chases by a lone adult won the fish, Arcos 2000). */
   *pirate(): Script {
     const water = this.world.habitat.water;
     if (!water) return;
-    // A Common Tern coming in from the tide rips with a fish.
-    yield* this.robInFlight(new CommonTern(this.world, false));
+    // The victims are Common Terns coming in from the tide rips with a fish.
+    let victim: Bird;
+    const failures = Math.ceil(rand(0, 3));
+    for (let i = 0; i < failures; i++) yield* this.robInFlight(new CommonTern(this.world, false), false);
+    yield* this.robInFlight((victim = new CommonTern(this.world, false)), true);
     const dir = this.pose.facing;
-    yield* this.flyTo({ x: clamp(this.pos.x + dir * 8, water.from + 2, 95), y: 5 }, { land: false });
+    // Levelling out of the swoop, well over the water.
+    yield* this.flyTo({ x: clamp(this.pos.x + dir * 8, water.from + 2, 95), y: Math.max(8, this.pos.y - 3) }, { land: false });
     yield* this.flyTo(this.findPerch() ?? this.groundSpot(water.from - 8, 6));
     yield* this.poseTo({ head: 0.7, neck: 1.2 }, 0.15);
     this.hold(null);
     yield* this.relax();
+    while (!offStage(victim)) yield;
+  }
+
+  /**
+   * One chase after `victim`, which comes in over the water with a fish and, once the robber is on it, dodges: up, down
+   * and to both sides, in sharp turns and small circles. If it `drops` the fish, the robber catches it before it hits the
+   * water; if not, it pulls away and off with it. Either way it flies out of the scene.
+   */
+  protected *robInFlight(victim: Bird, drops: boolean): Script {
+    const from = this.world.habitat.water!.from;
+    const SPEED = 27, STEP = 1 / 60, LAG = 0.3;
+    const item = (this.meal && FOODS[this.meal.kind].item) || 'fish';
+    victim.pose.carry = item;
+    const y0 = rand(11, 17);
+    let start = Infinity;
+    const line: Vec[] = [];
+    // In a straight line from past the edge until the chase begins, then along `line`, then away, climbing.
+    const out = { x: 1, y: 0.35 };
+    const path = (t: number): Vec => {
+      if (t < start) return { x: STAGE.width + 8 - 17 * t, y: y0 + 0.8 * Math.sin(t * 2) };
+      const k = (t - start) / STEP, i = Math.floor(k), last = line[line.length - 1];
+      if (i < line.length - 1) return { x: line[i].x + (line[i + 1].x - line[i].x) * (k - i), y: line[i].y + (line[i + 1].y - line[i].y) * (k - i) };
+      const more = (k - line.length + 1) * STEP * SPEED;
+      return { x: last.x + out.x * more, y: last.y + out.y * more };
+    };
+    const clock = this.flyOther(victim, path, drawnFlapRate(victim.flight.flapRate), (t) => {
+      const [p, q] = [path(t - 0.02), path(t + 0.02)];
+      this.bankTurn(victim, (q.x - p.x) / 0.04, (q.y - p.y) / 0.04, t < start ? 17 : SPEED);
+    });
+    // Straight at it, fast.
+    let leg: Script<boolean> | null = null;
+    while (victim.pos.x > 90 || Math.hypot(victim.pos.x - this.pos.x, victim.pos.y - this.pos.y) > 15) {
+      const dt = yield;
+      leg ??= this.flyTo({ x: clamp(victim.pos.x, from + 8, 94), y: victim.pos.y + 3 }, { land: false, speed: 1.1 });
+      if (leg.next(dt).done) leg = null;
+    }
+    // The dodging, worked out ahead so the robber can follow it: a course seen from the side, `way` round from heading
+    // right, so a circle shows as a run back and forth, and `climb` its slope.
+    const seconds = drops ? rand(9, 12) : rand(4, 7);
+    let { x, y } = victim.pos, way = Math.PI, climb = 0, spin = 0, slope = 0, next = 0;
+    for (let t = 0; t < seconds + 40; t += STEP) {
+      // It lets go over open water, high enough for the robber to get under the fish.
+      if (t > seconds && (!drops || (x > 78 && x < 87 && y > 13 && Math.abs(Math.cos(way)) > 0.8))) break;
+      if (t >= next) {
+        next = t + rand(0.35, 0.9);
+        spin = Math.random() < 0.3 ? 0 : (Math.random() < 0.5 ? -1 : 1) * rand(3, 6.5);
+        slope = rand(-0.9, 0.9);
+      }
+      // Turned back from the shore and the edge of the scene, and from the water and the sky.
+      const back = x < from + 10 ? 1 : x > 91 ? -1 : 0;
+      if (back && Math.cos(way) * back < 0.7) spin = 6.5 * (Math.sin(way) * back > 0 ? -1 : 1);
+      if (y < 8) slope = 0.8;
+      if (y > 30) slope = -0.8;
+      way += spin * STEP;
+      climb += clamp(slope - climb, -5 * STEP, 5 * STEP);
+      x += SPEED * Math.cos(way) * Math.cos(climb) * STEP;
+      y += SPEED * Math.sin(climb) * STEP;
+      line.push({ x, y });
+    }
+    out.x = Math.cos(way) < 0 ? -0.94 : 0.94;
+    start = clock();
+    const end = start + (line.length - 1) * STEP;
+    // Behind it all the way; one that gets away leaves the robber farther and farther behind at the end.
+    const goal = (t: number): Vec => {
+      const q = path(Math.max(start, t - LAG - (drops ? 0 : 0.5 * ease(clamp((t - end + 1.5) / 1.5, 0, 1)))));
+      return { x: q.x, y: q.y - 0.6 };
+    };
+    yield* this.flyLine(goal, end, clock, SPEED, { from: start, K: 3 });
+    this.pose.roll = 0;
+    if (!drops) {
+      // It gives up: slower, and round over the water while the tern goes.
+      const ends = [from + 8, 92];
+      let k = this.pose.facing > 0 ? 1 : 0;
+      if (Math.abs(ends[k] - this.pos.x) < 8) k = 1 - k;
+      for (; !offStage(victim); k = 1 - k) yield* this.flyTo({ x: ends[k], y: 16 }, { land: false, speed: 0.6 });
+      return;
+    }
+    // The victim lets go of its fish, and the robber drops after it.
+    victim.pose.carry = null;
+    const dir = victim.pose.facing;
+    const tip = victim.billTip();
+    const fish = this.world.emit(item, tip.x, tip.y, { vx: dir * 2, gravity: 6, floor: 0, life: 4, by: this.me });
+    const at = { x: tip.x + dir * 2.4, y: Math.max(1.2, tip.y - 3) };
+    this.startlePrey();
+    yield* this.alongside(this.flyTo(at, { land: false, speed: 1.9 }), () => {
+      // The fish falls to meet it.
+      const k = clamp(1 - Math.hypot(at.x - this.pos.x, at.y - this.pos.y) / 10, 0, 1);
+      fish.x += (at.x - fish.x) * k * 0.2;
+      fish.y += (at.y - fish.y) * k * 0.2;
+    });
+    fish.life = 0;
+    // The dropped fish, caught where it falls.
+    this.aimAt(at);
+    this.take(Infinity, at);
   }
 }
 
@@ -1660,7 +1772,8 @@ export abstract class Stercorarius extends Stercorariidae {
     note: 'Gull-sized, falcon-like piracy specialists. The central tail feathers project as a short point or a long streamer, depending on the species.',
   };
 
-  static override look: Partial<Look> = { tailShape: 'pointed' };
+  // Falcon-like, with a white flash across the outer part (National Zoo, ODFW).
+  static override look: Partial<Look> = { tailShape: 'pointed', wingShape: 'angled' };
 }
 
 export class ParasiticJaeger extends Stercorarius {
@@ -1920,7 +2033,9 @@ export class BrownPelican extends Pelecanus {
   // Dives from 30 to 60 ft up [BW, AU]: heights in the scene are relative, so near the top of the stage (the owner:
   // "a really high dive"), with the ceiling raised to reach it.
   static override flight: Partial<FlightProfile> = { ceiling: 44 };
-  protected diveHeight = 40;
+  diveHeight = 40;
+  /** Seconds the pouch drains before it lifts the bill; longer with a gull waiting in front of it (HeermannsGull.pirate). */
+  drainSeconds = 1.4;
 
   override forage(): Script {
     return this.plungeDive();
@@ -1933,7 +2048,7 @@ export class BrownPelican extends Pelecanus {
     const top = Math.min(this.sky, this.diveHeight);
     // Up high over the school and round in a circle on set wings [AAB-OV], then over into the dive.
     const r = 7;
-    yield* this.flyTo({ x: x - r, y: top - 6 }, { land: false });
+    if (this.pos.y < top - 6) yield* this.flyTo({ x: x - r, y: top - 6 }, { land: false });
     yield* this.soarCircles(rand(3.5, 5.5), { x, y: top }, r);
     // Wings swept back and raised in a V above the back, not tucked tight; a steep head-first drop, twisting to the
     // left [AAB-LH, AAB-OV, ML 668065260, ML 655211889]. The splash a narrow white column about twice the bird's
@@ -1943,7 +2058,7 @@ export class BrownPelican extends Pelecanus {
     // still pointing down, then the head thrown back, bill up, to swallow [AU, ML 668065260].
     this.pose.throat = 1;
     yield* this.poseTo({ head: -1.15, neck: 0.75 }, 0.35);
-    yield* this.tween(1.4, (t) => (this.pose.throat = 1 - 0.6 * t));
+    yield* this.tween(this.drainSeconds, (t) => (this.pose.throat = 1 - 0.6 * t));
     yield* this.poseTo({ head: -1.0, neck: 1.25, throat: 0.25 }, 0.4);
     yield* this.tween(0.8, (t) => (this.pose.throat = 0.25 * (1 - t)));
     yield* this.poseTo({ head: 1.0, neck: 1.4, throat: 0 }, 0.2);
@@ -1954,4 +2069,134 @@ export class BrownPelican extends Pelecanus {
     yield* this.flyTo(this.findPerch() ?? this.groundSpot(water.from - 8, 6));
     yield* this.relax();
   }
+}
+
+// ================================================== The gull that robs pelicans
+
+export class HeermannsGull extends Larus {
+  static override taxon: Taxon = {
+    rank: 'species',
+    name: 'Larus heermanni',
+    common: 'Heermann’s Gull',
+    note: 'Slate-gray body, bright red bill with a black tip, black legs, and a black tail and dark wings edged with white. The head is white in the breeding season; by the time most are here, in late summer and fall, it is streaked with dark gray. A summer-to-fall visitor from Mexico: look for it from July to November off Gardiner Beach and along the Miller Peninsula shore. Young birds are all dark chocolate brown.',
+  };
+
+  static override flight: Partial<FlightProfile> = { flapRate: 3.4, glide: 0.8 };
+
+  static override ecology: Partial<Ecology> = { flockSize: 12,
+    call: 'whee-ow (whining), nasal ow-ow-ow',
+    presence: [0, 0, 0, 0, 0, 1, 2, 3, 3, 2, 1, 0],
+  };
+
+  // research/birds/laridae-2.md (Bent 1921, BirdWeb, Audubon).
+  static override behaviors: BehaviorTable<HeermannsGull> = {
+    soar: {
+      label: 'Soar',
+      cue: 'Glides on long, pointed wings like the larger gulls. In the air it is rarely in a large flock.',
+    },
+    forage: {
+      label: 'Pick along the tideline',
+      cue: 'Walks the tideline and the kelp, picking up small crustaceans, shellfish and insects. Most of its food is fish, taken from the surface in flight or from other birds.',
+    },
+    pirate: {
+      eats: 'baitfish',
+      label: 'Steal a fish',
+      feeding: true,
+      needs: 'water',
+      roams: true,
+      cue: 'Follows a Brown Pelican and settles in front of it as it comes up from a dive, whining while the pouch drains. When the pelican lifts its bill to swallow, the gull snatches the fish from the pouch.',
+    },
+  };
+
+  /** A Brown Pelican comes in and plunges on its own (BrownPelican.plungeDive); the gull goes to it as it comes up. */
+  *pirate(): Script {
+    const water = this.world.habitat.water;
+    if (!water) return;
+    const pelican = new BrownPelican(this.world, false);
+    pelican.drainSeconds = rand(5, 7);
+    // Whole in the scene, wings and all, as it circles; it comes in over the beach, the way it starts its circle.
+    pelican.diveHeight = 26;
+    Object.assign(pelican, { pos: { x: -12, y: 25 }, airborne: true });
+    pelican.pose.facing = 1;
+    pelican.perform('forage');
+    this.party = [pelican];
+    this.others = (dt) => pelican.update(dt);
+    // Follows it, back and forth low over the water below it, until it is down.
+    yield* this.wait(1);
+    const over = () => clamp(pelican.pos.x, water.from + 12, 90);
+    let down: Script<boolean> | null = null;
+    for (let side = -1; !pelican.afloat; ) {
+      const dt = yield;
+      if (!down) down = this.flyTo({ x: over() + side * 9, y: 8 }, { land: false, speed: 0.7 });
+      if (down.next(dt).done) [down, side] = [null, -side];
+    }
+    // Down on the water in front of it, just out of the bill's way, facing it.
+    const f = pelican.pose.facing as 1 | -1;
+    const spot = Math.min(96.5, pelican.billTip().x + f * this.size * 0.55);
+    this.floats = true;
+    // From beyond, so it comes down toward the pelican.
+    yield* this.flyTo({ x: Math.min(99, spot + f * this.size * 0.5), y: 3 }, { land: false });
+    this.pose.facing = f === 1 ? -1 : 1;
+    yield* this.flyTo({ x: spot, y: 0 }, { ease: true });
+    // It waits there, whining, while the pouch drains, until the pelican lifts its bill to swallow.
+    this.say(this.ecology.call, 2);
+    let t = 0;
+    while (pelican.pose.carry && !(pelican.pose.neck > 1.2 && pelican.pose.head > -0.95)) {
+      t += yield;
+      Object.assign(this.pose, { neck: 1, head: 0.25, beakOpen: Math.max(0, Math.sin(t * 5)) * 0.7 });
+    }
+    // Up at it on beating wings, the bill into the pouch.
+    const pose = { pitch: 0.5, neck: 0.9, head: 0.35, beakOpen: 0.6 };
+    const from = { ...this.pos };
+    Object.assign(this, { airborne: true, floats: false });
+    this.pose.wings = 'open';
+    const pouch = (): Vec => {
+      const h = pelican.headPoint(), b = pelican.billTip();
+      return { x: h.x + (b.x - h.x) * 0.55, y: h.y + (b.y - h.y) * 0.55 - 0.3 };
+    };
+    this.startlePrey();
+    yield* this.alongside(this.poseTo(pose, 0.22), (dt) => {
+      this.airTime += dt;
+      this.pose.flap = Math.cos(this.airTime * 25);
+      const reach = this.billWith(pose, { x: 0, y: 0 });
+      const to = pouch(), k = ease(Math.min(1, this.airTime / 0.2));
+      this.pos = { x: from.x + (to.x - reach.x - from.x) * k, y: from.y + (to.y - reach.y - from.y) * k };
+    });
+    const at = this.billTip();
+    this.aimAt(at);
+    pelican.pose.carry = null;
+    this.take(Infinity, at);
+    this.pose.beakOpen = 0;
+    // Off with it, up and away from the pelican, swallowing it on the way back.
+    this.pose.facing = f;
+    this.vel = { x: 4 * f, y: 4 };
+    yield* this.flyTo({ x: clamp(this.pos.x + f * 5, water.from + 4, 95), y: 10 }, { land: false });
+    this.roaming = false;
+    yield* this.swallowInFlight(this.flyTo(this.clearSpot(water.from - 9, 5)));
+    yield* this.partyLeaves();
+    yield* this.relax();
+  }
+
+  static override look: Partial<Look> = {
+    length: 0.48,
+    wingSpan: 2.5,
+    beakLength: 0.9,
+    body: '#6c6f74',
+    belly: '#5f6368',
+    // Outside breeding, as most seen here are (`presence`, August to October).
+    head: '#d3cfc8',
+    headStreaks: '#4a4846',
+    wing: '#3f4348',
+    wingEdge: '#f2f2ef',
+    tail: '#1b1b1b',
+    tailBand: '#f2f2ef',
+    beak: '#d8402a',
+    beakBands: [{ color: '#1c1c1e', from: 0.7, to: 1 }],
+    legs: '#1a1a1a',
+    eye: '#1a1410',
+  };
+  static override variants: Variants = {
+    // First year: dark chocolate brown all over, the bill pinkish with a dark tip.
+    juvenile: { body: '#4e4640', belly: '#4a423c', head: '#4e4640', headStreaks: undefined, wingEdge: undefined, tailBand: undefined, wing: '#3a3430', tail: '#2a2622', beak: '#c08a80' },
+  };
 }

@@ -161,6 +161,8 @@ export abstract class Bird extends FlockingBird {
     this.stroke = {};
     // Up off its feet in the shallows (see wadeTo).
     if (this.ecology.swims && !this.floats) this.pos.y = Math.max(0, this.pos.y);
+    // Cut off while it sat on the water, one that doesn't swim takes wing.
+    else if (this.afloat && !this.ecology.swims) this.airborne = true;
     this.floats = this.ecology.swims;
     this.digSpot = this.feedPlace = null;
     this.bobbing.size = 1;
@@ -178,6 +180,7 @@ export abstract class Bird extends FlockingBird {
     this.hiding = false;
     const spec = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec;
     this.foods = spec ? foodsIn(spec, this.world.habitat.id) : [];
+    this.roaming = !!spec?.roams;
     // Feeding ends any peek, and none start until it is over. An animal of a kind the bird eats that
     // was showing holds still where it is, and the bird starts on that food: if it goes for it, it is the prey (see aimAt).
     const peek = this.world.peek;
@@ -265,6 +268,7 @@ export abstract class Bird extends FlockingBird {
       }
       this.meal = this.lead = this.aim = null;
       this.foods = [];
+      this.roaming = false;
       this.script = null;
     }
   }

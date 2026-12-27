@@ -105,6 +105,7 @@ Description now: "Hovers on fast wingbeats a metre above the water and dips to t
 - Verdict: the dip is right, the last sentence wrong, the rest unsourced.
 - Proposed wording: "Flies low over the water and dips to the surface to pick up small fish and shrimp without landing."
 ### Setting, flock, plumage
+- Adult: black wingtips with large white spots; bill thin, yellow, unmarked; legs yellowish [AU-SBGU, read again 2026-12-26]. Winter head mottled brown [WP-SBGU].
 - Winter: river mouths, lagoons, ponds near the shore, inshore water; seldom far out [AU-SBGU, BOW-SBGU]. Flock size in numbers: no source found. A difference between the sexes: none given [AU-SBGU].
 
 ## California Gull (Larus californicus)
@@ -118,6 +119,7 @@ Description now: "Walks the line of seaweed at the high-tide mark, turning over 
 - Proposed wording: "Walks and wades along the beach, picking through what the tide left for insects, small marine animals and scraps. On the coast in winter it lives largely by scavenging."
 - Also does, not in the app: hovers and dips to pick from land or water [AU-CAGU].
 ### Setting, flock, plumage
+- Adult: black wingtips with white spots; bill yellow with a red and a black mark; dark eye; greenish-yellow legs; nonbreeding birds have dark brown streaks on the back of the head and neck [BW-CAGU, read again 2026-12-26].
 - Winters in nearly every coastal habitat [BW-CAGU]. Sexes alike, male slightly larger [AU-CAGU]. Flock size in winter: no source found.
 
 ## Heermann's Gull (Larus heermanni)
@@ -138,7 +140,7 @@ Description now: "Chases another seabird, here a Caspian Tern, low over the wate
 - Proposed wording: "Follows a Brown Pelican and settles in front of it as it comes up from a dive. When the pelican tips its bill to swallow, the gull grabs the fish from the pouch. It also chases other seabirds until they drop their catch."
 ### Setting, flock, plumage
 - In Washington June-October, in the Strait of Juan de Fuca too; roosting flocks large [BW-HEEG].
-- **Head:** white only in breeding plumage; mottled or dark-streaked the rest of the year [BW-HEEG, AU-HEEG]. The app draws a clean white head and says "white head"; most birds seen here in late summer and fall have the streaked one. Tail has a white tip and the wing a white trailing edge [BW-HEEG], neither in our note.
+- **Head:** white only in breeding plumage; mottled or dark-streaked the rest of the year [BW-HEEG, AU-HEEG]. The app draws a clean white head and says "white head"; most birds seen here in late summer and fall have the streaked one. Tail has a white tip and the wing a white trailing edge; the bill is red with a black tip [BW-HEEG].
 
 ## Bonaparte's Gull (Chroicocephalus philadelphia)
 ### Flight
@@ -157,7 +159,7 @@ Description now: "Flutters low over the water and dips down three or four times 
 - Verdict: the dip is right, the last clause wrong, the count unsourced.
 - Proposed wording: "Flies light and buoyant low over the water, like a tern, and drops again and again to pick small fish and shrimp from the surface, its feet sometimes touching the water."
 ### Setting, flock, plumage
-- Migration and winter flocks are large, up to 100,000 birds [BOW-BOGU]; 50 to 500 along one spit through a winter [BENT-G]. Forages in flocks of its own kind [BW-BOGU]. Sexes alike [AU-BOGU]. Legs pink [BW-BOGU]; the note says orange-red. Black hood in summer, dark ear spot in winter [BW-BOGU]: April-May migrants can have the hood, which the app does not draw.
+- Migration and winter flocks are large, up to 100,000 birds [BOW-BOGU]; 50 to 500 along one spit through a winter [BENT-G]. Forages in flocks of its own kind [BW-BOGU]. Sexes alike [AU-BOGU]. Legs pink; upper outer wing white along the leading edge, with a black line down the trailing edge [BW-BOGU]. Black hood in summer, dark ear spot in winter [BW-BOGU]: April-May migrants can have the hood, which the app does not draw.
 
 ## Common Tern (Sterna hirundo)
 ### Flight
@@ -173,7 +175,8 @@ Description now: "Flies slowly with the head and bill pointed down, stops in a s
 - Add if wanted: "Drops from about 3 meters and is under for about a second."
 - Also does: dips to the surface, chases flying insects, sometimes robs other terns [AU-COTE].
 ### Setting, flock, plumage
-- Migrant in saltwater and sandy-shore habitats May-early June and August-October [BW-COTE]. Compact resting flocks [OD-COTE]; number: no source found. Sexes alike [AU-COTE]. Fall birds have a white forehead and a dark bill [BW-COTE].
+- Wings long, pointed, tapered; tail long and forked [AU-COTE, read again 2026-12-26]; the fork is deep, 6-9 cm [WP-COTE].
+- Migrant in saltwater and sandy-shore habitats May-early June and August-October [BW-COTE]. Compact resting flocks [OD-COTE]; number: no source found. Sexes alike [AU-COTE]. Fall birds have a white forehead and a dark bill; in breeding plumage the bill is red with a dark tip, often gone by July; outer wing feathers dark [BW-COTE].
 
 ### For the browser
 - Hover length on video: Macaulay, Common Tern foraging clips. Dip height and flock path: https://www.allaboutbirds.org/guide/Bonapartes_Gull/lifehistory. California Gull wrack feeding: https://www.allaboutbirds.org/guide/California_Gull/lifehistory. Heermann's Gull victims other than pelicans: https://www.allaboutbirds.org/guide/Heermanns_Gull/lifehistory. Short-billed Gull: https://www.allaboutbirds.org/guide/Short-billed_Gull/lifehistory.
@@ -190,3 +193,5 @@ Description now: "Flies slowly with the head and bill pointed down, stops in a s
 - [NHA] NH Audubon, Bonaparte's Gull Foot-Paddling, https://joyofbirding.nhaudubon.org/bonapartes-gull-foot-paddling/
 - [OD-HEEG], [OD-COTE] Oregon Dept. of Fish and Wildlife, https://myodfw.com/wildlife-viewing/species/heermanns-gull, common-tern
 - [ADW-CAGU] Animal Diversity Web, https://animaldiversity.org/accounts/Larus_californicus/
+- [WP-COTE] Wikipedia, Common tern, https://en.wikipedia.org/wiki/Common_tern, 2026-12-26
+- [WP-SBGU] Wikipedia, Short-billed gull, https://en.wikipedia.org/wiki/Short-billed_gull, 2026-12-26

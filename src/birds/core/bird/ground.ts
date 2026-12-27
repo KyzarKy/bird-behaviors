@@ -2,6 +2,7 @@ import { FOODS, type FoodKind } from '../food';
 import type { PerchKind, PlaceKind, Script, Vec } from '../traits';
 import { STAGE, type Perch, type Trunk } from '../World';
 import { TAU, SHARE_GAP, clamp, rand, ease, faceRoll, angleDiff, drawLength, type NumericPose, type PerchPick } from './measures';
+import { MIN_GAP } from './measures';
 import { FlyingBird } from './flight';
 
 /** On its feet: walking and hopping, perches, trunks and stems, and clambering about in a plant. */
@@ -191,7 +192,14 @@ export abstract class PerchingBird extends FlyingBird {
     // One swimming to a place on the water steps aside on the water, never up onto the shore.
     const shore = this.world.habitat.water?.from ?? Infinity;
     const back = this.afloat && x > shore && x - 2 * this.size <= shore ? 1 : x > this.pos.x ? -1 : x < this.pos.x ? 1 : this.inward;
-    for (let k = 0; k < 4 && mates.some((b) => Math.abs(b.pos.x - x) < this.size * 0.2); k++) x = Math.min(this.inBoxX(x + back * rand(0.25, 0.5) * this.size), this.wadeMax());
+    const site = this.meal?.site;
+    const fed = (q: number) => !!site && q + this.groundReach >= site.x[0] && q - this.groundReach <= site.x[1];
+    const good = (q: number) => (!site || fed(q) || !fed(x)) && (q <= shore || x > shore || !!this.ecology.swims);
+    const room = (q: number) => Math.min(9, ...mates.map((b) => Math.abs(b.pos.x - q) / this.size));
+    if (room(x) < MIN_GAP) {
+      const near = [x, ...Array.from({ length: 24 }, (_, i) => (i + 1) / 8).flatMap((k) => [back, -back].map((way) => Math.min(this.inBoxX(x + way * k * this.size), this.wadeMax()))).filter(good)];
+      x = near.find((q) => room(q) >= MIN_GAP + 0.03) ?? near.reduce((a, q) => (room(q) > room(a) ? q : a));
+    }
     if (!this.onGround || gait === 'none') {
       yield* this.flyOver({ x, y: this.restY(x) });
       return;
@@ -366,6 +374,13 @@ export abstract class PerchingBird extends FlyingBird {
     for (let k = 1; k <= 30 && !this.clearOf(spot, 0.25 - k * 0.004); k++) spot = down(6 + k);
     this.claim = spot;
     yield* this.flyTo(spot);
+  }
+
+  /** A place to come down on the ground about `near`, clear of the flock, farther off and closer to the others where it is crowded. */
+  protected clearSpot(near: number, range: number): Vec {
+    let spot = this.groundSpot(near, range);
+    for (let k = 1; k <= 30 && !this.clearOf(spot, 0.4 - k * 0.009); k++) spot = this.groundSpot(near, range + k);
+    return (this.claim = spot);
   }
 
   /** Drawn at `factor` times the species' length: a flock shows the larger sex larger and juveniles smaller. */

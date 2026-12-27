@@ -23,6 +23,11 @@ export abstract class SwimmingBird extends FeedingBird {
     else if (offFood) yield* this.moveOnGround(spot.x, 2);
   }
 
+  /** How fast it paddles to a dive at x: `idle` about a body length, farther off with purpose, or the way would take longer than the dive. */
+  protected paceTo(x: number, idle: number): number {
+    return Math.abs(x - this.pos.x) > this.size ? 2 : idle;
+  }
+
   /** How far the neck stretches as it reaches down, on top of its length at rest. */
   protected get neckStretch(): number {
     return 0.8 + 0.4 * this.reach;
@@ -412,7 +417,7 @@ export abstract class SwimmingBird extends FeedingBird {
       const [swim, start] = this.diving.bottomRun ? [ahead + this.diving.bottomRun + 3, ahead + this.diving.bottomRun] : [8, 5];
       const to = Math.abs(gap) > swim ? caught.x - side * start : Math.abs(gap) < ahead + this.diving.bottomRun * 0.7 ? caught.x - side * (ahead + 0.3 + this.diving.bottomRun) : null;
       if (to !== null && Math.abs(clamp(to, lo, hi) - from.x) > 0.3) {
-        yield* this.moveOnGround(clamp(to, lo, hi));
+        yield* this.moveOnGround(clamp(to, lo, hi), this.paceTo(clamp(to, lo, hi), 1));
         from = { ...this.pos };
       }
     }
@@ -497,8 +502,8 @@ export abstract class SwimmingBird extends FeedingBird {
     const units = this.world.food.find((f) => f.kind === this.meal?.kind)?.units.length;
     const fish = food && !units ? this.world.prey : null;
     const swim = fish && { from: { x: fish.x, y: fish.y }, to: { x: bodyX + p.facing * off.x, y: bodyY + off.y } };
-    // Down and along to the food, paddling.
-    yield* this.tween(seconds * 0.6, (t) => {
+    // Down and along to the food, paddling, for as long as the way there takes at half its flying speed.
+    yield* this.tween(Math.max(seconds * 0.6, Math.abs(bodyX - start.x) / (this.cruise / 2)), (t) => {
       if (fish && swim) Object.assign(fish, { x: swim.from.x + (swim.to.x - swim.from.x) * t, y: swim.from.y + (swim.to.y - swim.from.y) * t });
       if (lane) this.depth = lane * (1 - Math.min(1, 3 * t));
       this.pos.x = start.x + (bodyX - start.x) * t;
@@ -1072,10 +1077,10 @@ export abstract class SwimmingBird extends FeedingBird {
    * A school of small fish just under the surface round x0, milling about, as long as the behavior lasts: returns what
    * moves them, for `others`. They come into view over a second, and go down out of it once `school.gone`.
    */
-  protected schoolOfFish(x0: number, school: { gone: boolean }, count = 28): (dt: number) => void {
+  protected schoolOfFish(x0: number, school: { gone: boolean }, count = 28, reach = 7): (dt: number) => void {
     const fish = Array.from({ length: count }, () => ({
       p: this.world.emit('fish', x0, -1, { by: this.me, life: Infinity, floor: -Infinity, r: 0.01 }),
-      at: rand(0, TAU), turns: rand(0.7, 1), wide: rand(1.2, 7), deep: rand(-0.7, 0.4), size: rand(5.5, 7.5),
+      at: rand(0, TAU), turns: rand(0.7, 1), wide: rand(1.2, reach), deep: rand(-0.7, 0.4), size: rand(5.5, 7.5),
     }));
     let shown = 0;
     return (dt) => {
