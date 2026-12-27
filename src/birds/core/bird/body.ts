@@ -206,10 +206,15 @@ export abstract class BirdBody {
     this.depth = this.depthTo = this.ownRow;
   }
 
-  /** The depth it is making for, where it stands at x: the rows toward the viewer run together at the water's edge, where the bottom falls away. */
-  protected depthAt(x: number): number {
+  /** How near the viewer it can stand at x: the rows of a flock on the ground run together at the water's edge, where the bottom falls away. */
+  protected nearestAt(x: number): number {
     const water = this.world.habitat.water;
-    return water && this.depthTo > 0 && !this.ecology.swims ? Math.min(this.depthTo, Math.max(0, water.from - x)) : this.depthTo;
+    return water && !this.ecology.swims ? Math.max(0, water.from - x) : Infinity;
+  }
+
+  /** The depth it is making for, where it stands at x. */
+  protected depthAt(x: number): number {
+    return Math.min(this.depthTo, this.nearestAt(x));
   }
 
   /** The part of the ground from `lo` to `hi` on the side of the shrub that x is on, `margin` body lengths clear of the brush under it. */

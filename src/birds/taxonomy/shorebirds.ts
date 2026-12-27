@@ -281,7 +281,7 @@ export abstract class Pluvialis extends Charadriidae {
   /** Now and then it probes for hidden prey instead (BirdWeb, Audubon): the second time of each run. */
   protected override *stab(i: number): Script {
     if (i !== 1) return yield* super.stab(i);
-    yield* this.jabBurst(0.7, this.peckPose(1), [0.18, 0.26], 0.4, true, 0.5);
+    yield* this.jabBurst(0.7, { ...this.peckPose(1), crouch: 0.7 }, [0.18, 0.26], 0.4, true, 0.5);
     yield* this.relax(0.15);
   }
 }
@@ -667,7 +667,13 @@ export abstract class Scolopacidae extends Charadriiformes {
   }
 
   /** Head down and the bill clear of the mud, between two thrusts of it (see bore). */
-  protected readonly over = { pitch: -0.45, neck: -0.7, neckExt: 1, head: -1.3, crouch: 0 };
+  protected get over() {
+    const at = (k: number) => ({ pitch: -0.45 + 0.4 * k, neck: -0.7 + 1.6 * k, neckExt: 1, head: -1.3, crouch: 0 });
+    let k = 0;
+    // Higher where the mud rises ahead of it: standing in the water, facing the shore.
+    for (let tip = this.billWith(at(0)); k < 1 && tip.y < this.world.floorY(tip.x) + 0.15; tip = this.billWith(at(k))) k += 0.1;
+    return at(k);
+  }
 
   /**
    * One thrust of the bill straight down, `deep` of its length into the mud, and clear of it again. Held in for `hold`
@@ -1001,7 +1007,7 @@ export class WesternSandpiper extends Calidris {
   protected override landsBunched = true;
   protected override wades = true;
   // In deeper water than the other peeps, and on the mud the water has just left (BirdWeb, Bent 1927).
-  protected override feeds: [number, number] = [-3, 6];
+  protected override feeds: [number, number] = [-7, 6];
   protected override probeBouts = 5;
 
   /** A few quick thrusts straight down, deep enough in the shallows to put its head under, and on. */

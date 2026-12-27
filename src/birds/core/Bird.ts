@@ -253,7 +253,7 @@ export abstract class Bird extends FlockingBird {
     this.depth += clamp(this.depthTo - this.depth, -drift, drift);
     // The lanes out on the water (depth below 0) end at the shore: a bird coming in has none left when it gets there.
     const water = this.world.habitat.water;
-    if (this.depth > 0 && !this.airborne) this.depth = Math.min(this.depth, Math.max(this.depthAt(this.pos.x), 0));
+    if (!this.airborne) this.depth = Math.min(this.depth, this.nearestAt(this.pos.x));
     if (this.depth < 0 && water && !this.airborne) {
       const most = -0.6 * Math.max(0, this.pos.x - water.from);
       if (this.depth < most) this.depth = this.depthTo = most;

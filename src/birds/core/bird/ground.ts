@@ -3,6 +3,7 @@ import type { PerchKind, PlaceKind, Script, Vec } from '../traits';
 import { STAGE, type Perch, type Trunk } from '../World';
 import { TAU, SHARE_GAP, clamp, rand, ease, faceRoll, angleDiff, drawLength, type NumericPose, type PerchPick } from './measures';
 import { MIN_GAP } from './measures';
+import type { Bird } from '../Bird';
 import { FlyingBird } from './flight';
 
 /** On its feet: walking and hopping, perches, trunks and stems, and clambering about in a plant. */
@@ -195,8 +196,10 @@ export abstract class PerchingBird extends FlyingBird {
     const site = this.meal?.site;
     const fed = (q: number) => !!site && q + this.groundReach >= site.x[0] && q - this.groundReach <= site.x[1];
     const good = (q: number) => (!site || fed(q) || !fed(x)) && (q <= shore || x > shore || !!this.ecology.swims);
-    // A flockmate in another row (see depth) is not in the way.
-    const room = (q: number) => Math.min(9, ...mates.map((b) => Math.hypot(b.pos.x - q, b.depthAt(b.pos.x) - this.depthAt(q)) / this.size));
+    // In a flock that keeps to rows (rowsDeep), a flockmate in another row is not in the way, and one walking counts where it is bound.
+    const rows = this.rowsDeep > 1;
+    const at = (b: Bird) => (rows && b.walkingTo) || b.pos.x;
+    const room = (q: number) => Math.min(9, ...mates.map((b) => Math.hypot(at(b) - q, rows ? b.depthAt(at(b)) - this.depthAt(q) : 0) / this.size));
     if (room(x) < MIN_GAP) {
       const near = [x, ...Array.from({ length: 24 }, (_, i) => (i + 1) / 8).flatMap((k) => [back, -back].map((way) => Math.min(this.inBoxX(x + way * k * this.size), this.wadeMax()))).filter(good)];
       x = near.find((q) => room(q) >= MIN_GAP + 0.03) ?? near.reduce((a, q) => (room(q) > room(a) ? q : a));
@@ -227,6 +230,7 @@ export abstract class PerchingBird extends FlyingBird {
     } else {
       const speed = this.ecology.groundSpeed * speedMul;
       let gone = 0;
+      if (rows) this.walkingTo = x;
       while (Math.abs(x - this.pos.x) > 0.2) {
         const dt = yield;
         this.pos.x += dir * Math.min(speed * dt, Math.abs(x - this.pos.x));
@@ -234,6 +238,7 @@ export abstract class PerchingBird extends FlyingBird {
         this.strideAt((gone += dt * speed));
       }
       p.stride = p.headThrust = 0;
+      if (rows) this.walkingTo = null;
     }
   }
 

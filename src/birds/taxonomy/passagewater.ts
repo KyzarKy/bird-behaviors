@@ -1377,19 +1377,24 @@ export abstract class Limnodromus extends Scolopacidae {
     },
   };
 
-  // Out past the edge, mostly in standing water.
+  // Mostly in standing water, and along its edge.
   protected override wades = true;
-  protected override feeds: [number, number] = [1, 6];
+  protected override feeds: [number, number] = [-8, 6];
   protected override sleepsDown = true;
 
   /** One patch for close to half a minute, a brisk walk on, and a start on the next (Burton's timed birds, research/birds/scolopacidae.md). */
   override *forage(): Script {
-    yield* this.travelTo(this.foodSpot(6));
+    const spot = (ok: (x: number) => boolean) => {
+      let x = this.foodSpot(99).x;
+      for (let k = 0; k < 40 && !ok(x); k++) x = this.foodSpot(99).x;
+      return x;
+    };
+    const wet = this.world.habitat.water?.from ?? 0;
+    const x = spot((q) => q > wet - 0.5);
+    yield* this.travelTo({ x, y: this.restY(x) });
     yield* this.workPatch(rand(23, 28));
     yield* this.relax();
-    let to = this.foodSpot(12).x;
-    for (let k = 0; k < 12 && Math.abs(to - this.pos.x) < this.size * 0.6; k++) to = this.foodSpot(12).x;
-    yield* this.moveOnGround(to, 1.5);
+    yield* this.moveOnGround(spot((q) => Math.abs(q - this.pos.x) > this.size * 0.6), 1.5);
     yield* this.workPatch(rand(5, 7));
     yield* this.relax();
   }
@@ -1400,9 +1405,11 @@ export abstract class Limnodromus extends Scolopacidae {
     const c = this.pos.x;
     yield* this.poseTo(this.over, 0.25);
     this.turnToFood(() => this.pos.x + this.pose.facing * this.groundReach);
+    // Never three of a kind in a row, so the rhythm stays even.
+    let [before, held] = [false, true];
     for (let i = 1; this.world.time < end; i++) {
-      const held = Math.random() < 0.52;
-      yield* this.bore(held ? rand(0.33, 0.95) : rand(0.15, 0.45), held ? rand(0.7, 1.8) : 0, i % 7 === 3);
+      [before, held] = [held, before === held ? !held : Math.random() < 0.52];
+      yield* this.bore(held ? rand(0.33, 0.95) : rand(0.15, 0.45), held ? rand(0.75, 1.6) : 0, i % 7 === 3);
       if (i % 4) continue;
       const dir = Math.abs(this.pos.x - c) > this.size * 0.2 ? Math.sign(c - this.pos.x) : Math.random() < 0.4 ? -this.pose.facing : this.pose.facing;
       const x = this.pos.x + dir * this.size * 0.15;
