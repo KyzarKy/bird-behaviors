@@ -4,20 +4,17 @@
  * defined in waterfowl.ts, shorebirds.ts and waterside.ts, and add the orders
  * and families that none of those files has: coots, jaegers and pelicans.
  */
-import { Bird, clamp, drawnFlapRate, ease, edgeOn, LANE, rand, TAU } from '../core/Bird';
+import { Bird, clamp, drawnFlapRate, ease, edgeOn, LANE, MIN_GAP, rand, TAU } from '../core/Bird';
 import { offStage } from '../core/bird/measures';
 import { type FoodKind, FOODS, SEED_ROWS } from '../core/food';
 import type { BehaviorTable, DiveProfile, Ecology, FlightProfile, Formation, Look, Script, Taxon, Variants, Vec } from '../core/traits';
-import { SHELVE, STAGE } from '../core/World';
+import { SHELVE, STAGE, type World } from '../core/World';
 import { Anatidae, Branta, SPRING_CUE, SPRINGS_UP, TIGHT } from './waterfowl';
 import { Alcidae, Charadrius, Scolopacidae } from './shorebirds';
 import { RedTailedHawk } from './raptors';
 import { BaldEagle, Charadriiformes, Laridae, Larus, Pelecaniformes } from './waterside';
 
 type Feeding = 'dabble' | 'dive' | 'graze';
-
-/** x where the water begins, or the end of the sand on a beach with no water. */
-const edgeOf = (water?: { from: number }) => water?.from ?? 55;
 
 // ============================================================== Shovelers
 
@@ -1293,31 +1290,105 @@ export abstract class Numenius extends Scolopacidae {
   static override behaviors: BehaviorTable<Numenius> = {
     forage: {
       eats: 'sandCritters',
-      label: 'Probe for crabs',
-      cue: 'Pushes the long bill deep into a burrow and holds it there, then draws out a crab, gives it a shake and swallows it whole. A dowitcher probes with a stitching motion and never pulls out anything this big.',
+      label: 'Hunt crabs',
+      cue: 'Walks the flats watching for crabs and runs to catch one before it reaches its burrow, or reaches in after it with the curved bill. It turns the crab in its bill, often breaking off the legs, sometimes rinses it in a pool, and swallows it.',
+    },
+    roostTogether: {
+      label: 'Roost together at high tide',
+      cue: 'At high tide the birds gather in a dense roost, often a long flight from the flats where they feed. They squat on the sand or stand on one leg with the bill tucked into the back, and at least one stays on guard.',
+      flock: true,
     },
   };
 
-  override forage(): Script {
-    return this.reachProbe();
+  /** The head tipped down a little, so the curved bill sets off level and droops to its tip. */
+  protected override restingPose() {
+    return { ...super.restingPose(), head: -0.15 };
   }
 
-  *reachProbe(): Script {
-    const x = clamp(edgeOf(this.world.habitat.water) - rand(3, 8), 6, 95);
-    yield* this.travelTo({ x, y: this.world.floorY(x) });
-    const rest = this.restingPose();
-    for (let i = 0; i < 3; i++) {
-      yield* this.moveOnGround(this.foodSpot(3).x);
-      yield* this.poseTo({ pitch: rest.pitch - 0.5, neck: -0.2, head: -1.1 }, 0.2);
-      const shown = yield* this.glimpse();
-      yield* this.wait(rand(0.2, 0.6));
-      // The long bill comes up with a crab.
-      this.takeOrHide(shown, Infinity);
-      yield* this.poseTo({ pitch: rest.pitch, neck: rest.neck, head: 0.1 }, 0.25);
-      yield* this.poseTo({ head: 0.5 }, 0.12);
-      this.hold(null);
-      yield* this.relax(0.2);
+  /**
+   * Hunts by sight: long, often fast walks with one peck, jab or probe at the end of each, most of them for nothing (39% pecks, 38% jabs
+   * up to half the bill deep, 23% probes, Dann 1993), and a run at a crab it has seen: one caught on the mud, one followed into its burrow.
+   */
+  override *forage(): Script {
+    yield* this.toGround();
+    const burrow = Math.random() < 0.5 ? 0 : 1;
+    for (let i = 0; i < 2; i++) {
+      for (let n = 0; n < 2 && !this.takeLead(); n++) yield* this.tryOnce();
+      yield* this.chaseCrab(i === burrow);
     }
+    yield* this.relax();
+  }
+
+  /** On to another spot, a look, and one stab at it, for nothing. */
+  private *tryOnce(): Script {
+    yield* this.moveOnGround(this.stopSpot(9, this.size * 0.6), rand(1, 1.8));
+    yield* this.poseTo({ neck: 0.7, head: -0.45 }, 0.15);
+    yield* this.wait(rand(0.2, 0.5));
+    const k = Math.random();
+    if (k < 0.39) yield* this.peck(1, 1, false);
+    else {
+      yield* this.poseTo(this.over, 0.15);
+      yield* this.bore(k < 0.77 ? rand(0.2, 0.45) : rand(0.55, 0.9));
+    }
+    yield* this.relax();
+  }
+
+  /** Runs at a crab: snapped up on the mud, or gone down its burrow just ahead of the bird, which reaches in after it. */
+  private *chaseCrab(burrow: boolean): Script {
+    const dir = this.pose.facing;
+    const over = Math.abs(this.billWith({ ...this.over, facing: dir }).x - this.pos.x);
+    yield* this.chaseOnFoot(9, burrow ? { off: over, dry: true } : {});
+    let hole = null as ReturnType<World['cut']> | null;
+    if (burrow) {
+      const crab = [this.world.prey, ...this.world.chased].find((q) => q?.by === this.me);
+      const at = this.pos.x + this.pose.facing * over;
+      const dug = (hole = this.world.cut(at, -0.5, 0, 1, this.me, this.depth));
+      yield* this.tween(0.25, (t) => {
+        dug.w = 1.1 * t;
+        if (crab) (crab.scale = 1 - 0.95 * t), (crab.y = -0.4 * t);
+      });
+      if (crab) crab.scale = 0.01;
+      yield* this.poseTo(this.over, 0.15);
+      yield* this.bore(rand(0.55, 0.9), rand(0.3, 0.7));
+      this.takeOrHide(true);
+    } else yield* this.seize();
+    if (this.pose.carry) {
+      this.hold(this.pose.carry);
+      if (Math.random() < 0.25) yield* this.rinse();
+      yield* this.workCrab();
+    }
+    // The mud closes over the burrow as it opened.
+    if (hole) yield* this.tween(0.25, (t) => void (hole.w = 1.1 * (1 - t)));
+  }
+
+  /** Carries the crab to the water, if that is near, and dips it. */
+  private *rinse(): Script {
+    const water = this.world.habitat.water;
+    const x = (water?.from ?? Infinity) + 1 - this.groundReach;
+    if (Math.abs(x - this.pos.x) > 12 || !this.inBox({ x, y: 0 })) return;
+    yield* this.relax();
+    yield* this.moveOnGround(x, 1.3);
+    this.pose.facing = 1;
+    for (let i = 0; i < 2 && this.pos.x + this.groundReach > water!.from; i++) {
+      yield* this.reachDown(this.peckPose(1, 0), 0.2, -0.2);
+      this.world.burst('splash', this.billTip().x, 0, 3);
+      yield* this.poseTo({ neck: 0.1, head: -0.8 }, 0.15);
+    }
+  }
+
+  /** Turns the crab over in the bill, legs breaking off, and swallows it. */
+  private *workCrab(): Script {
+    const rest = this.restingPose();
+    yield* this.poseTo({ pitch: rest.pitch, neck: rest.neck, head: -0.1, crouch: 0 }, 0.25);
+    for (let i = 0; i < 4; i++) {
+      yield* this.poseTo({ beakOpen: 0.3, head: 0.1, carryTurn: i % 2 ? -0.8 : 1.4 }, 0.13);
+      yield* this.poseTo({ beakOpen: 0, head: -0.1 }, 0.1);
+      const bill = this.billTip();
+      if (i % 2) this.world.burst('chip', bill.x, bill.y, 2, 0, { speed: 0.4, r: 0.12 });
+      yield* this.wait(0.12);
+    }
+    yield* this.poseTo({ carryTurn: 0 }, 0.12);
+    yield* this.tossDown();
   }
 }
 
@@ -1332,7 +1403,7 @@ export class Whimbrel extends Numenius {
   static override ecology: Partial<Ecology> = {
     // Spring groups of up to several hundred (BirdWeb); 30 is the most a flock draws (FLOCK_CAP).
     flockSize: 30,
-    call: 'a rapid, rippling whistle: bibibibibibibi',
+    call: 'bibibibibibibi (a rapid, rippling whistle)',
     presence: [0, 0, 0, 1, 2, 0, 1, 2, 2, 0, 0, 0],
   };
 
@@ -1346,7 +1417,9 @@ export class Whimbrel extends Numenius {
     breast: '#b8a890',
     wing: '#7a6650',
     tail: '#6a5a46',
+    underwing: '#a4927a',
     beak: '#2a2420',
+    beakBend: 0.1,
     legs: '#5a6068',
     eye: '#1c1410',
   };
@@ -1471,6 +1544,7 @@ export abstract class Phalaropus extends Scolopacidae {
 
   // On the water, not in rows on the ground.
   protected override rowsDeep = 1;
+  protected override twoLanes = true;
 
   static override behaviors: BehaviorTable<Phalaropus> = {
     // It lives on the water; no source has it roosting on a beach (research/birds/scolopacidae.md).
@@ -1478,7 +1552,7 @@ export abstract class Phalaropus extends Scolopacidae {
     forage: {
       eats: 'plankton',
       label: 'Spin on the water',
-      cue: 'Swims in quick circles, sometimes ten or more in a row, then picks at the surface. The spin pulls plankton up from below. No other sandpiper swims at all.',
+      cue: 'Spins on the water like a top, about once a second, pecking two or three times in each turn. Its kicking feet push the surface water away, so deeper water rises and brings tiny animals up to its bill.',
     },
   };
 
@@ -1488,23 +1562,64 @@ export abstract class Phalaropus extends Scolopacidae {
     yield* this.relax();
   }
 
-  override *probe(): Script {
+  /** Two bouts of spinning, a short swim between them picking from the surface, each in a place of its own in a flock. */
+  override *forage(): Script {
     if (!this.world.habitat.water) return;
     yield* this.toWater();
-    yield* this.moveOnGround(this.foodSpot(4).x);
-    const p = this.pose;
-    for (let i = 0; i < 5; i++) {
-      for (let k = 0; k < 4; k++) {
-        p.facing = p.facing === 1 ? -1 : 1;
-        yield* this.wait(0.08);
-      }
-      this.world.burst('splash', this.pos.x, 0, 2);
-      yield* this.poseTo({ neck: 0.2, head: -0.9 }, 0.08);
-      // A peck at the plankton the spin draws up.
-      if (this.atFood()) this.take();
-      yield* this.poseTo({ neck: 0.95, head: 0 }, 0.08);
+    for (let i = 0; i < 2; i++) {
+      const place = this.flock?.on ? this.spinPlace() : { x: this.foodSpot(6).x, y: this.depth };
+      if (place) yield* this.swimAcross(place.x, place.y, 1.6);
+      yield* this.spin(Math.round(rand(6, 9)));
+      yield* this.wait(rand(0.2, 0.5));
     }
     yield* this.relax();
+  }
+
+  /** A place clear of the others to turn in, near if there is one. */
+  private spinPlace(): Vec | null {
+    const [lo, hi] = this.mealRange() ?? this.world.swimRange()!;
+    const step = (MIN_GAP + 0.2) * this.size;
+    const all = [0, -2 * LANE * this.size].flatMap((y) => Array.from({ length: 1 + Math.floor((hi - lo) / step) }, (_, i) => ({ x: lo + i * step, y })));
+    return this.freePlace(all.filter((q) => Math.abs(q.x - this.pos.x) < 9)) ?? this.freePlace(all);
+  }
+
+  /**
+   * Turns on the spot, `turns` times, one a second, kicking, and pecks at the surface all the while, two or three times a turn (research: one
+   * turn a second and 180 pecks a minute, Obst et al. 1996). No source says which way it turns: each bout either way.
+   */
+  protected *spin(turns: number): Script {
+    const p = this.pose;
+    const up = { neck: 0.7, neckExt: 1, head: -0.35 };
+    yield* this.poseTo(up, 0.12);
+    const saved = p.head;
+    p.head = -0.85;
+    const low = this.neckTo(() => -0.05);
+    p.head = saved;
+    const way = Math.random() < 0.5 ? 1 : -1;
+    const from = p.facing > 0 ? 0 : Math.PI;
+    const [x0, r] = [this.pos.x, 0.06 * this.size];
+    // Seconds into a peck, 0.3 long, and till the next.
+    let [peck, next, kicks] = [-1, 0.15, 0];
+    for (let t = 0; t < turns; ) {
+      const dt: number = yield;
+      t = Math.min(turns, t + dt);
+      const a = from + way * TAU * t;
+      p.facing = Math.cos(a) >= 0 ? 1 : -1;
+      p.yaw = Math.atan2(Math.sin(a), Math.abs(Math.cos(a)));
+      this.pos.x = x0 + way * r * Math.sin(a);
+      p.stride = Math.sin(t * TAU * 4);
+      if (t * 4 > kicks) kicks++, this.world.burst('splash', this.pos.x, -this.depth, 1, 0, { speed: 0.4, r: 0.14 });
+      if ((next -= dt) <= 0) (peck = 0), (next = rand(0.31, 0.4));
+      if (peck < 0) continue;
+      const before = peck;
+      peck += dt;
+      const k = Math.sin(Math.PI * Math.min(1, peck / 0.3));
+      p.neck = up.neck + (low - up.neck) * k;
+      p.head = up.head + (-0.85 - up.head) * k;
+      if (before < 0.15 && peck >= 0.15 && this.atFood()) this.take();
+      if (peck >= 0.3) peck = -1;
+    }
+    p.yaw = p.stride = 0;
   }
 }
 
@@ -1513,27 +1628,35 @@ export class RedNeckedPhalarope extends Phalaropus {
     rank: 'species',
     name: 'Phalaropus lobatus',
     common: 'Red-necked Phalarope',
-    note: 'A tiny, needle-billed swimmer. Gray above with a white throat and a rusty neck band in breeding plumage; in fall, gray and white with a dark eye patch. Seen on tide rips and quiet water off Gardiner in May and from July to September.',
+    note: 'A tiny, needle-billed swimmer. In breeding plumage the female is the brighter one: dark head, white throat, deep rusty neck. The male is duller, with a white line over the eye. In fall both are gray and white with a dark eye patch. Seen on tide rips and quiet water off Gardiner in May and from July to September.',
   };
 
   static override ecology: Partial<Ecology> = {
-    call: 'a short, sharp kirrit',
+    // 10 to 12 together is regular, more offshore (Oregon Department of Fish and Wildlife).
+    flockSize: 12,
+    call: 'kirrit (short and sharp)',
     presence: [0, 0, 0, 0, 2, 0, 1, 2, 2, 0, 0, 0],
   };
 
   static override look: Partial<Look> = {
     length: 0.18,
-    body: '#4e5660',
+    body: '#666a6e',
     belly: '#f6f4ee',
-    head: '#4a5560',
-    neck: '#c0552e',
+    head: '#666c72',
+    neck: '#b07a5c',
     throat: '#f6f4ee',
-    wing: '#555d66',
-    wingBar: '#f4f2ea',
-    tail: '#454c54',
+    eyeLine: '#f6f4ee',
+    wing: '#6b6f74',
+    wingStripe: '#f4f2ea',
+    backStripes: '#a98a62',
+    tail: '#565c62',
     beak: '#1a1a1a',
     legs: '#4a5058',
     eye: '#111111',
+  };
+  // The brighter sex (BirdWeb, BTO).
+  static override variants: Variants = {
+    female: { body: '#4e5660', head: '#4a5560', neck: '#c0552e', eyeLine: undefined, wing: '#555d66', tail: '#454c54' },
   };
 }
 
@@ -1550,20 +1673,54 @@ export abstract class Gallinago extends Scolopacidae {
   static override look: Partial<Look> = { build: 0.55, neckLength: 0.08, legLength: 0.25, headSize: 0.7, beakLength: 2.4 };
 
   static override behaviors: BehaviorTable<Gallinago> = {
+    forage: {
+      eats: 'worms',
+      label: 'Probe the wet ground',
+      cue: 'Moves slowly through wet grass, pushing its very long bill straight down again and again like a sewing machine. The bendable tip feels for worms and insect larvae, which it often swallows without lifting the bill.',
+    },
+    // Solitary (Audubon, Bent 1927).
+    roostTogether: null,
     flush: {
       label: 'Freeze, then flush',
-      cue: 'Crouches motionless in the grass for seconds, then explodes upward with a harsh rasp and zigzags away before it climbs and circles back. Most people only ever see this part.',
+      cue: 'Crouches motionless in the grass, its stripes like dead stems, until you almost step on it. Then it bursts up with a harsh rasp and zigzags away low and fast. This is how most people see a snipe.',
     },
   };
 
-  // Up the beach, nearest the wet grass.
-  protected override feeds: [number, number] = [-12, -5];
+  /** Straight down half the bill or more, again and again; what it finds it often swallows with the bill still in the ground (Bent 1927), and it lifts out the last. */
+  protected override *stitchHere(last = false): Script {
+    const seen = this.takeLead();
+    if (seen) {
+      // One it saw on the surface it picks up there, standing where the bill comes straight down on it.
+      const side = seen.x > this.pos.x ? 1 : -1;
+      yield* this.moveOnGround(seen.x - side * Math.abs(this.billWith(this.over).x - this.pos.x), 1, true);
+      this.pose.facing = side;
+      yield* this.poseTo(this.over, 0.15);
+      yield* this.bore(0.9, 0.3, true);
+      return yield* this.relax(0.12);
+    }
+    yield* this.poseTo(this.over, 0.15);
+    this.turnToFood(() => this.pos.x + this.pose.facing * this.groundReach);
+    for (let k = 0; k < 6; k++) yield* this.bore(rand(0.5, 0.9));
+    const below = !last && Math.random() < 0.8;
+    let t = 0, shown = false;
+    yield* this.alongside(this.bore(0.9, 0.5), (dt) => {
+      // The worm shows small at the tip of the bill, down in the ground, and goes down there or comes up with the bill.
+      if (t < 0.25 && t + dt >= 0.25 && this.atFood()) this.aimAt(this.billTip()), (shown = true);
+      const worm = [this.world.prey, ...this.world.chased].find((q) => q?.by === this.me);
+      if (worm) Object.assign(worm, this.billTip(), { scale: 0.4 });
+      if (below && t < 0.55 && t + dt >= 0.55 && worm) this.take(), this.hold(null);
+      t += dt;
+    }, { after: true });
+    if (!below) this.takeOrHide(shown, 0.35);
+    yield* this.relax(0.12);
+  }
 
   *flush(): Script {
     yield* this.toGround();
     yield* this.poseTo({ crouch: 0.45, pitch: 0.05, neck: 0.7 }, 0.25);
     yield* this.wait(rand(1.2, 2));
     this.say(this.ecology.call, 1.5);
+    // Low, as it starts (Bent 1927).
     yield* this.zigzagAway();
   }
 }
@@ -1589,6 +1746,7 @@ export class WilsonsSnipe extends Gallinago {
     cap: '#3e3226',
     eyeLine: '#e8d8b0',
     spots: '#d0b070',
+    backStripes: '#d9c08a',
     wing: '#6e5a40',
     tail: '#a8643a',
     beak: '#7a6a50',

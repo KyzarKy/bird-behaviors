@@ -4,6 +4,7 @@
  */
 import { Bird, clamp, MIN_GAP, rand } from '../core/Bird';
 import { STAGE } from '../core/World';
+import type { NumericPose } from '../core/bird/measures';
 import type { BehaviorSpec, BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
 
 // ========================================================= Accipitriformes
@@ -467,6 +468,31 @@ export abstract class Charadriiformes extends Bird {
     common: 'Shorebirds, gulls and auks',
     note: 'The birds of the water’s edge, from sandpipers to puffins.',
   };
+
+  /** Blow after blow at a shell, the head drawn well back each time, in `rounds`, until it breaks: from `down`, the pose with the bill at it, `low` its height. */
+  protected *hammerShell(down: Pick<NumericPose, 'pitch' | 'neck' | 'head'>, low: number, rounds = 2): Script {
+    for (let round = 0; round < rounds; round++) {
+      for (let k = 0; k < 5; k++) {
+        yield* this.poseTo({ neck: down.neck + 0.8, head: down.head + 0.7, pitch: down.pitch + 0.2 }, 0.1);
+        yield* this.reachDown(down, 0.05, low);
+        if (k % 2) this.world.burst('chip', this.billTip().x, this.billTip().y, 2);
+      }
+      yield* this.wait(rand(0.3, 0.5));
+    }
+  }
+
+  /** With the bill in at a shell, twists the head to and fro to lever it, over `seconds`. */
+  protected *twistShell(seconds = 1.1): Script {
+    const p = this.pose;
+    const at = { ...this.billTip() };
+    const { head, pitch } = p;
+    yield* this.tween(seconds, (t) => {
+      const s = Math.sin(t * Math.PI * 8);
+      p.head = head + 0.15 * s;
+      p.pitch = pitch + 0.05 * s;
+      this.pinBill(at);
+    });
+  }
 }
 
 export abstract class Laridae extends Charadriiformes {

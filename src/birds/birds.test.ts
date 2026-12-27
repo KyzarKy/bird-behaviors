@@ -454,6 +454,23 @@ describe('flocks', () => {
     }
   }
 
+  it('a shorebird flushed in zigzags goes the way it faces, also as it comes down', () => {
+    for (const [name, key] of [['Wilson’s Snipe', 'flush'], ['Least Sandpiper', 'wheel']])
+      for (let seed = 1; seed <= 20; seed++)
+        seeded(seed, () => {
+          const b = make(SPECIES.find((c) => c.taxon.common === name)!, 'beach');
+          b.perform(key);
+          let back = 0;
+          for (let i = 0; i < 30 * 40 && b.current; i++) {
+            const { x } = b.pos;
+            b.world.step(1 / 30);
+            b.update(1 / 30);
+            if (b.airborne) back += Math.max(0, (x - b.pos.x) * b.pose.facing);
+          }
+          expect(back, `${name}: units tail first`).toBeLessThan(1);
+        });
+  });
+
   it('a flock turned off as it takes to the air leaves one bird flying on', () => {
     for (const name of ['Ruddy Duck', 'Surf Scoter', 'Greater Scaup'])
       for (let seed = 1; seed <= 8; seed++)
@@ -697,11 +714,12 @@ describe('flock auto mode', () => {
         for (let i = 0; i < 30 * 60; i++) {
           f.update(1 / 30);
           if (i % 30) continue;
-          const xs = f.birds.filter((b) => b.onGround).map((b) => b.pos.x);
+          // One in another row (its depth) stands behind it or in front, not on its spot.
+          const spots = f.birds.filter((b) => b.onGround).map((b) => [b.pos.x, b.depth]);
           const before = stacked;
-          for (const [a, x] of xs.entries()) {
+          for (const [a, [x, d]] of spots.entries()) {
             seen++;
-            if (xs.some((y, k) => k !== a && Math.abs(y - x) < 0.2)) stacked++;
+            if (spots.some(([y, e], k) => k !== a && Math.hypot(y - x, e - d) < 0.2)) stacked++;
           }
           if (stacked > before) when.push(at(i));
         }
@@ -1819,9 +1837,6 @@ describe('flock mode reaches every behavior', () => {
     }
   });
 
-  // Only just out of reach: on some seeds a flock gets to it, on others not, so it may be on the list or off it.
-  const BORDERLINE = 'Greater Yellowlegs (beach): forage';
-
   // One hidden animal can show anywhere along its food's site, so a flock's room has to take in all of it. A room with
   // part of the minnows in it counted as at them, and about half of the flocks never moved over to fish.
   it('a flock with part of a hidden food in its room moves over to take in all of it', () => {
@@ -1857,7 +1872,7 @@ describe('flock mode reaches every behavior', () => {
         for (const key of want) if (!seen.has(key)) out.push(`${cls.taxon.common} (${scene}): ${key}`);
       }
     }
-    expect(out.filter((o) => o !== BORDERLINE).sort()).toEqual([...EXPECTED_OUT_OF_REACH].sort());
+    expect(out.sort()).toEqual([...EXPECTED_OUT_OF_REACH].sort());
   });
 });
 

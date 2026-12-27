@@ -2,7 +2,7 @@ import { FOODS, type FoodKind } from '../food';
 import type { PerchKind, PlaceKind, Script, Vec } from '../traits';
 import { STAGE, type Perch, type Trunk } from '../World';
 import { TAU, SHARE_GAP, clamp, rand, ease, faceRoll, angleDiff, drawLength, type NumericPose, type PerchPick } from './measures';
-import { MIN_GAP } from './measures';
+import { MIN_GAP, ROW_PACE } from './measures';
 import type { Bird } from '../Bird';
 import { FlyingBird } from './flight';
 
@@ -184,22 +184,33 @@ export abstract class PerchingBird extends FlyingBird {
     if (this.ecology.headBob) this.pose.headThrust = (0.5 - ((phase / Math.PI) % 1)) * Number(this.ecology.headBob);
   }
 
+  /**
+   * How far a flockmate on the ground is from x, in body lengths, 9 at most. In a flock that keeps to rows (rowsDeep), one in another row is
+   * farther by that, and one walking counts where it is bound. A row is changed only as fast as a bird walks (see update), so a
+   * standing one counts at the depth it is at, and this one at the depth it will have got to.
+   */
+  protected elbowRoom(x: number): number {
+    const rows = this.rowsDeep > 1;
+    const at = (b: Bird) => (rows && b.walkingTo) || b.pos.x;
+    const mates = this.flock?.birds.filter((b) => b !== this.me && b.onGround) ?? [];
+    const change = (ROW_PACE * Math.abs(x - this.pos.x)) / this.ecology.groundSpeed;
+    const depth = Math.min(this.depth + clamp(this.depthTo - this.depth, -change, change), this.nearestAt(x));
+    return Math.min(9, ...mates.map((b) => Math.hypot(at(b) - x, rows ? (b.walkingTo ? b.depthAt(b.walkingTo) : b.depth) - depth : 0) / this.size));
+  }
+
   /** Walk, run or hop to x, as the species' gait dictates, or by `gait` for one that also uses another. Birds that cannot walk fly. */
   protected *moveOnGround(x: number, speedMul = 1, exact = false, gait = this.ecology.gait): Script {
     x = Math.min(this.inBoxX(x), this.wadeMax());
     // Not right on top of a flockmate standing there (a crowd at the water's edge would read as one bird): a step
     // or two short, back the way it came. Not with `exact`, or on a stretch of its own (spreadOver): those are clear of the others' already.
-    const mates = exact || this.stretch ? [] : (this.flock?.birds.filter((b) => b !== this.me && b.onGround) ?? []);
+    const room = (q: number) => (exact || this.stretch ? 9 : this.elbowRoom(q));
     // One swimming to a place on the water steps aside on the water, never up onto the shore.
     const shore = this.world.habitat.water?.from ?? Infinity;
     const back = this.afloat && x > shore && x - 2 * this.size <= shore ? 1 : x > this.pos.x ? -1 : x < this.pos.x ? 1 : this.inward;
     const site = this.meal?.site;
     const fed = (q: number) => !!site && q + this.groundReach >= site.x[0] && q - this.groundReach <= site.x[1];
     const good = (q: number) => (!site || fed(q) || !fed(x)) && (q <= shore || x > shore || !!this.ecology.swims);
-    // In a flock that keeps to rows (rowsDeep), a flockmate in another row is not in the way, and one walking counts where it is bound.
     const rows = this.rowsDeep > 1;
-    const at = (b: Bird) => (rows && b.walkingTo) || b.pos.x;
-    const room = (q: number) => Math.min(9, ...mates.map((b) => Math.hypot(at(b) - q, rows ? b.depthAt(at(b)) - this.depthAt(q) : 0) / this.size));
     if (room(x) < MIN_GAP) {
       const near = [x, ...Array.from({ length: 24 }, (_, i) => (i + 1) / 8).flatMap((k) => [back, -back].map((way) => Math.min(this.inBoxX(x + way * k * this.size), this.wadeMax()))).filter(good)];
       x = near.find((q) => room(q) >= MIN_GAP + 0.03) ?? near.reduce((a, q) => (room(q) > room(a) ? q : a));

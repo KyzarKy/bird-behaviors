@@ -261,7 +261,14 @@ export abstract class FeedingBird extends PerchingBird {
 
   /** Takes the animal it has had in sight (see reveal) with one quick jab, down to `low`. */
   protected *seize(low = this.peckHeight() ?? -Infinity): Script {
-    yield* this.reachDown(this.peckPose(), 0.09, low);
+    const from = this.lead;
+    let t = 0;
+    // It is at the bill as that gets there, without a jump.
+    yield* this.alongside(this.reachDown(this.peckPose(), 0.09, low), (dt) => {
+      const k = Math.min(1, (t += dt) / 0.09);
+      const bill = this.billTip();
+      if (from) this.aimAt({ x: from.x + (bill.x - from.x) * k, y: Math.min(from.y, from.y + (bill.y - from.y) * k) });
+    }, { after: true });
     this.aimAt(this.billTip());
     this.takeOrHide(true);
     yield* this.wait(0.05);
@@ -780,8 +787,7 @@ export abstract class FeedingBird extends PerchingBird {
   protected foodSpot(range: number, min = 0): Vec {
     const site = this.meal?.site;
     const water = this.world.habitat.water;
-    const [inland, shore] = this.world.habitat.land;
-    const land: [number, number] = [inland, this.wades && water ? this.wadeMax() : shore];
+    const land = this.walkRange;
     const wet: [number, number] | null = water ? [water.from + 4, 94] : null;
     const over = (r: [number, number]) => !!site && site.x[1] >= r[0] && site.x[0] <= r[1];
     // Afloat it stays on the water unless the food is only ashore (geese coming up to graze).

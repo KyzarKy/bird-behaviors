@@ -24,6 +24,9 @@ export const MIN_GAP = 0.25;
  */
 export const LANE = 0.14;
 
+/** Units a second a bird on foot moves toward the viewer or away as it changes rows (Bird.depth). */
+export const ROW_PACE = 1.5;
+
 /** Seconds a wagging tail takes to go down, up and back (see Bird.wagTail). No source gives a rate; this one reads as a pump, not a quiver. */
 export const WAG_SECONDS = 0.36;
 /** Pumps a second of the rear bob (Ecology.rearBob). No source gives a rate (research/birds/scolopacidae.md). */
@@ -52,6 +55,8 @@ export const rand = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
 export const ease = (t: number) => t * t * (3 - 2 * t);
 /** The roll of a bird turning round in the air, for every such turn: `off` is how far it is from heading straight at us or away (0, all but edge-on, `most`) to level again (1). */
 export const edgeOn = (off: number, most = 1.45) => most * (1 - ease(Math.min(1, off)));
+/** How long a body turned by Pose.yaw looks against side-on: end-on, as wide as it is, about 0.4 of its length. */
+export const endOn = (yaw: number) => Math.hypot(Math.cos(yaw), 0.4 * Math.sin(yaw));
 /**
  * How far a clinging bird is turned toward us (`roll`) at `k` of the way across the bark in front, from one edge of the
  * trunk (0) to the other (1): side-on to us half way, foreshortened to its narrowest.
@@ -96,6 +101,8 @@ export interface Pose {
   shake: number;
   /** Roll about the direction of travel. */
   roll: number;
+  /** Turned toward us or away on the spot, in radians from the side `facing` gives: 0 side-on, about 1.57 end-on, drawn as much shorter as endOn says (a phalarope spinning). */
+  yaw: number;
   /** -1 on the far side of a circle in the air .. 1 on the near side: drawn that much smaller or larger (see wheelThrough). */
   near: number;
   /** Body angle: 0 horizontal, positive head-up. */

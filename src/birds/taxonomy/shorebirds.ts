@@ -424,15 +424,7 @@ export abstract class Haematopodidae extends Charadriiformes {
     }
     const down = { pitch: p.pitch, neck: p.neck, head: p.head };
     if (this.opener === 'hammer') {
-      // Blow after blow, the head drawn well back each time, in two rounds, until the shell breaks.
-      for (let round = 0; round < 2; round++) {
-        for (let k = 0; k < 5; k++) {
-          yield* this.poseTo({ neck: down.neck + 0.8, head: down.head + 0.7, pitch: down.pitch + 0.2 }, 0.1);
-          yield* this.reachDown(down, 0.05, low);
-          if (k % 2) this.world.burst('chip', this.billTip().x, this.billTip().y, 2);
-        }
-        yield* this.wait(rand(0.3, 0.5));
-      }
+      yield* this.hammerShell(down, low);
     } else {
       // The bill driven in by quick, hard jerks, a little deeper each time.
       for (let k = 1; k <= 4; k++) {
@@ -442,13 +434,7 @@ export abstract class Haematopodidae extends Charadriiformes {
       const deep = { ...this.billTip() };
       const held = { neck: p.neck, head: p.head };
       // Then the lever: the head twisted to and fro, or the bird steps round the shell, turning its head, bill still in.
-      if (n === 0)
-        yield* this.tween(1.1, (t) => {
-          const s = Math.sin(t * Math.PI * 8);
-          p.head = held.head + 0.15 * s;
-          p.pitch = down.pitch + 0.05 * s;
-          this.pinBill(deep);
-        });
+      if (n === 0) yield* this.twistShell();
       else
         yield* this.tween(1.2, (t) => {
           p.head = held.head - 0.45 * t;
@@ -643,7 +629,7 @@ export abstract class Scolopacidae extends Charadriiformes {
     return this.probe();
   }
 
-  override *roostTogether(opts: { around?: number; spacing?: number } = {}): Script {
+  override *roostTogether(opts: { around?: number; spacing?: number; onRocks?: boolean; twoRows?: boolean } = {}): Script {
     yield* super.roostTogether({ spacing: 0.6, sleep: true, ...opts });
   }
 
@@ -654,13 +640,63 @@ export abstract class Scolopacidae extends Charadriiformes {
       // A run, not a shuffle of a step.
       for (let k = 0; k < 6 && Math.abs(to - this.pos.x) < this.size * 0.6; k++) to = this.foodSpot(8).x;
       yield* this.moveOnGround(to, this.stitch.run);
-      yield* this.stitchHere();
+      yield* this.stitchHere(i === this.probeBouts - 1);
     }
     yield* this.relax();
   }
 
-  /** One stop of a probing run (see stitch). */
-  protected *stitchHere(): Script {
+  /**
+   * Where it stands for its next bite, the food `range` or less from here and at least `min`: of a dozen such places, the best for room
+   * round it and for the way there. An animal it has seen decides it instead.
+   */
+  protected stopSpot(range: number, min = 0): number {
+    let { x } = this.foodSpot(range, min);
+    // A body length is room enough, and `min` far enough: one with both will do. Room counts for more.
+    const good = (q: number) => 3 * Math.min(1, this.elbowRoom(q)) + (min ? Math.min(1, Math.abs(q - this.pos.x) / min) : 1);
+    for (let k = 0; k < 11 && !this.takeLead() && good(x) < 3.99; k++) {
+      const q = this.foodSpot(range, min).x;
+      if (good(q) > good(x)) x = q;
+    }
+    return x;
+  }
+
+  /**
+   * Sees an animal on the food some way off (`range`) and runs after it at `fast` times its pace, while it makes off `flee` units ahead of
+   * the bird. It ends up beside it, the animal `off` ahead of its feet (by default where a peck comes down), with `dry` up on the sand if it can.
+   */
+  protected *chaseOnFoot(range: number, { fast = 2.4, flee = 3, off = this.groundReach, dry = false }: { fast?: number; flee?: number; off?: number; dry?: boolean } = {}): Script {
+    const seen = this.takeLead();
+    let x: number;
+    if (seen) {
+      // Beside the one it saw, or as near as it can go.
+      const [lo, hi] = this.walkRange;
+      x = clamp(this.inBoxX(seen.x + (seen.x > this.pos.x ? -off : off)), lo, hi);
+    } else x = this.stopSpot(range, this.size * 0.7);
+    if (!seen && dry && x > this.pos.x) x = Math.min(x, (this.world.habitat.water?.from ?? Infinity) - 1.2 - off);
+    const far = Math.abs(x - this.pos.x);
+    const dir = far > 0.05 ? (x > this.pos.x ? 1 : -1) : this.pose.facing;
+    const side = seen ? (seen.x > x ? 1 : -1) : dir;
+    const at = x + side * off;
+    const from = seen?.x ?? at - dir * Math.min(flee, far * 0.6);
+    // On the ground, or a little way up from the bottom, at the depth its kind swims.
+    const show = (k: number) => {
+      const q = from + (at - from) * k;
+      const floor = this.world.floorY(q);
+      this.reveal({ x: q, y: floor < 0 ? Math.min(-0.15, Math.max(this.meal!.site.y, floor + 0.3)) : 0 });
+    };
+    show(0);
+    this.pose.facing = dir;
+    yield* this.poseTo({ neck: 0.8, head: -0.35 }, 0.15);
+    yield* this.wait(rand(0.15, 0.35));
+    // One it saw before sits tight till the bird is there.
+    yield* this.alongside(this.moveOnGround(x, fast, true), () => show(seen || far <= 0.05 ? 0 : 1 - Math.min(1, Math.abs(x - this.pos.x) / far)));
+    this.pose.facing = side;
+    if (seen || far <= 0.05) yield* this.tween(0.3, show);
+    show(1);
+  }
+
+  /** One stop of a probing run (see stitch), the last of it or not. */
+  protected *stitchHere(_last = false): Script {
     const { seconds, gap, lift, into } = this.stitch;
     yield* this.jabBurst(seconds, this.peckPose(0.7), gap, lift, false, into);
     this.takeOrHide(yield* this.glimpse(), 0.35);
@@ -696,11 +732,11 @@ export abstract class Scolopacidae extends Charadriiformes {
     if (eat) this.takeOrHide(found, 0.35);
   }
 
-  /** Flushed alone: up and away one way along the shore in sharp zigzags, and down again a good way off. */
-  protected *zigzagAway(speed = 1.4): Script {
+  /** Flushed alone: up and away one way along the shore in sharp, low zigzags, and down again a good way off, with room after the last one to come down ahead of it. */
+  protected *zigzagAway(): Script {
     const x0 = this.pos.x;
     const dir = x0 > 30 ? -1 : 1;
-    for (let i = 0; i < 5; i++) yield* this.flyTo({ x: this.within(x0 + dir * 5 * (i + 1), 2), y: (i % 2 ? 4 : 9) + i }, { land: false, speed });
+    for (let i = 0; i < 5; i++) yield* this.flyTo({ x: this.within(x0 + dir * 4.4 * (i + 1), 2), y: i % 2 ? 2.5 : 5 }, { land: false, speed: 1.4 });
     yield* this.flyTo(this.groundSpot(x0 + dir * 28, 3));
     yield* this.relax();
   }
@@ -718,25 +754,65 @@ export abstract class Arenaria extends Scolopacidae {
 
   static override behaviors: BehaviorTable<Arenaria> = {
     forage: {
-      eats: 'wrack',
-      label: 'Flip stones and weed',
-      cue: 'Pushes its bill under the edge of a stone or a mat of seaweed and heaves it over with a jerk of the neck, then picks off the kelp flies and sand hoppers that were hiding underneath. No sandpiper does this.',
+      eats: ['wrack', 'mussels'],
+      label: 'Flip weed, pry shells',
+      cue: 'Pushes its short bill under a stone or a mat of seaweed and flips it with a jerk of the neck, then picks up the fly larvae and small animals underneath. On the rocks it pries off limpets and hammers barnacles open.',
+    },
+    roostTogether: {
+      label: 'Rest on the rocks at high tide',
+      cue: 'At high tide the flock rests on rocks and jetties above the water, often with other shorebirds of the rocks. Some birds stand on one leg, many tuck the bill into the back feathers, and a few stay awake and watch.',
+      flock: true,
     },
   };
 
-  override forage(): Script {
-    return this.flipStones();
+  /** The weed and the rocks, whichever it is nearer first. */
+  override *forage(): Script {
+    const rocksFirst = this.meal?.kind === 'mussels';
+    if (rocksFirst) yield* this.workRocks();
+    if (this.canReach('wrack')) {
+      if (rocksFirst) this.feedOn('wrack');
+      yield* this.flipStones();
+    }
+    if (rocksFirst || !this.canReach('mussels')) return;
+    this.feedOn('mussels');
+    yield* this.workRocks();
+  }
+
+  override *roostTogether(): Script {
+    yield* super.roostTogether({ onRocks: true, twoRows: true });
+  }
+
+  /** Slowly along the rocks: one shell pried off with the bill under its edge, one hammered open. */
+  private *workRocks(): Script {
+    const hammersFirst = Math.random() < 0.5;
+    for (const hammers of [hammersFirst, !hammersFirst]) {
+      const x = this.stopSpot(6);
+      yield* this.travelTo({ x, y: this.restY(x) });
+      this.turnToFood(() => this.pos.x + this.pose.facing * this.groundReach);
+      yield* this.poseTo({ neck: 0.6, head: -0.7 }, 0.2);
+      yield* this.wait(rand(0.3, 0.6));
+      const low = this.peckHeight() ?? 0;
+      yield* this.reachDown(this.peckPose(1, 0), 0.08, low);
+      const { pitch, neck, head } = this.pose;
+      if (hammers) yield* this.hammerShell({ pitch, neck, head }, low);
+      else yield* this.twistShell(1.3);
+      if (this.atFood()) this.take(0.8);
+      yield* this.poseTo({ neck: neck + 0.5, head: head + 0.4 }, 0.08);
+      yield* this.wait(0.15);
+      yield* this.relax();
+      yield* this.wait(rand(0.4, 0.7));
+    }
   }
 
   *flipStones(): Script {
-    const rock = this.findPerch(['rock', 'log'], 'near');
-    yield* this.travelTo({ x: this.world.clampLand((rock?.x ?? this.pos.x) + rand(-7, -4)), y: 0 });
+    const x = this.stopSpot(8);
+    yield* this.travelTo({ x, y: 0 });
     for (let i = 0; i < 3; i++) {
       yield* this.poseTo({ pitch: -0.3, neck: -0.2, head: -1.1 }, 0.12);
       yield* this.poseTo({ pitch: 0.1, head: -0.2 }, 0.1);
       this.world.burst('dust', this.pos.x + this.pose.facing * this.size * 0.5, 0.3, 4, this.pose.facing);
       yield* this.peck(Math.ceil(rand(2, 3)), 0.8);
-      yield* this.moveOnGround(this.foodSpot(2).x);
+      yield* this.moveOnGround(this.stopSpot(2));
     }
     yield* this.relax();
   }
@@ -753,7 +829,7 @@ export class BlackTurnstone extends Arenaria {
   static override flight: Partial<FlightProfile> = { flapRate: 8 };
 
   static override ecology: Partial<Ecology> = { flockSize: 15,
-    call: 'a rattling skirr-r-r-r-r',
+    call: 'skirr-r-r-r-r (a rattle)',
     presence: [2, 2, 2, 2, 1, 0, 0, 1, 2, 2, 2, 2],
   };
 
@@ -765,10 +841,12 @@ export class BlackTurnstone extends Arenaria {
     breast: '#2d2b2a',
     spots: '#f3f1ec',
     wing: '#3b3836',
-    wingBar: '#f4f3ef',
+    wingStripe: '#f4f3ef',
+    underwing: '#f4f3ef',
+    rump: '#f4f3ef',
     tail: '#1f1e1d',
     beak: '#1b1b1b',
-    legs: '#6d4d46',
+    legs: '#9a5f3c',
     eye: '#1c1310',
   };
 }
@@ -1145,7 +1223,39 @@ export abstract class Tringa extends Scolopacidae {
       label: 'Bob and call',
       cue: 'Dips the whole front of the body in quick bobs while calling. A wary yellowlegs on a mudflat sounds an alarm for every bird in earshot.',
     },
+    roostTogether: {
+      label: 'Rest on the rocks at high tide',
+      cue: 'Where the tide covers its feeding places, it rests on rocks and reefs above the water until they are clear again, often standing on one foot.',
+      flock: true,
+    },
   };
+
+  protected override wades = true;
+
+  override *roostTogether(): Script {
+    yield* super.roostTogether({ onRocks: true });
+  }
+
+  /** Works a fish in the bill round till it lies head first along it, sometimes at the second try, and swallows it. */
+  protected *swallowHeadFirst(): Script {
+    const item = this.pose.carry;
+    if (!item) return;
+    this.hold(item);
+    const rest = this.restingPose();
+    yield* this.poseTo({ pitch: rest.pitch, neck: rest.neck, head: 0.15, crouch: 0 }, 0.2);
+    if (Math.random() < 0.5) {
+      yield* this.poseTo({ carryTurn: 0.8, beakOpen: 0.35, head: 0.3 }, 0.14);
+      yield* this.poseTo({ carryTurn: 0.15, beakOpen: 0.05, head: 0.1 }, 0.12);
+      yield* this.wait(0.2);
+    }
+    yield* this.poseTo({ carryTurn: 0.9, beakOpen: 0.35, head: 0.3 }, 0.14);
+    yield* this.poseTo({ beakOpen: 0.1 }, 0.1);
+    yield* this.poseTo({ carryTurn: Math.PI / 2, beakOpen: 0.35, head: 0.6, neck: 1.1 }, 0.16);
+    this.pose.carryTurn = 0;
+    this.pose.swallow = 0.01;
+    yield* this.gulpDown();
+    yield* this.relax();
+  }
 
   *bob(): Script {
     yield* this.toGround();
@@ -1175,7 +1285,7 @@ export class GreaterYellowlegs extends Tringa {
     forage: {
       eats: 'minnows',
       label: 'Chase minnows',
-      cue: 'Runs through knee-deep water swinging the bill from side to side to scythe up small fish. A Lesser Yellowlegs picks at the surface instead.',
+      cue: 'Wades slowly, then dashes through the shallows after a small fish, lunging and stabbing with its long bill. It turns the fish head first to swallow it. Sometimes it walks along swinging the bill tip from side to side through the water.',
     },
   };
 
@@ -1183,28 +1293,34 @@ export class GreaterYellowlegs extends Tringa {
     return this.chaseMinnows();
   }
 
+  /** Wades and looks, runs a fish down, twice; now and then a walk along swinging the bill first (Audubon, BirdWeb, Bent 1927). */
   *chaseMinnows(): Script {
-    const edge = edgeOf(this.world.habitat.water);
-    const x = Math.min(edge + rand(2, 6), this.wadeMax() - 1);
-    yield* this.travelTo({ x, y: this.world.floorY(x) });
-    // Bill down in the water, ready to sweep it from side to side.
-    yield* this.poseTo({ pitch: -0.1, neck: -0.5, head: -1.1 }, 0.2);
-    for (let i = 0; i < 4; i++) {
-      const dir = i % 2 ? -1 : 1;
-      const x0 = this.pos.x;
-      const x1 = clamp(x0 + dir * 4, edge + 1, this.wadeMax());
-      this.pose.facing = dir;
-      yield* this.tween(0.8, (t) => {
-        this.pos.x = x0 + (x1 - x0) * t;
-        this.pos.y = this.world.floorY(this.pos.x);
-        this.pose.stride = Math.sin(t * 35);
-        this.pose.head = -1.1 + 0.3 * Math.sin(t * 30);
-      });
-      this.world.burst('splash', this.pos.x, this.pos.y, 2);
+    if (!this.world.habitat.water) return;
+    const wade = this.stopSpot(6);
+    yield* this.travelTo({ x: wade, y: this.world.floorY(wade) });
+    if (!this.takeLead() && Math.random() < 0.4) yield* this.swingBill();
+    for (let i = 0; i < 2; i++) {
+      if (!this.takeLead()) {
+        yield* this.poseTo({ pitch: 0.15, neck: 0.75, head: -0.4 }, 0.25);
+        yield* this.moveOnGround(this.stopSpot(4, this.size * 0.3), 0.3);
+        yield* this.wait(rand(0.3, 0.6));
+      }
+      yield* this.chaseOnFoot(8);
+      this.world.burst('splash', this.pos.x, 0, 3, this.pose.facing);
+      yield* this.seize();
+      yield* this.swallowHeadFirst();
     }
-    this.pose.stride = 0;
-    // The last sweep ends in a jab at a minnow.
-    yield* this.peck(1, 1.1);
+    yield* this.relax();
+  }
+
+  /** Walks on through the shallows with the tip of the bill in the water, swinging it from side to side. */
+  private *swingBill(): Script {
+    const [lo, hi] = [this.world.habitat.water!.from + 1, this.wadeMax()];
+    const pace = 0.35 * this.ecology.groundSpeed;
+    const x0 = this.pos.x;
+    const dir = hi - x0 > x0 - lo ? 1 : -1;
+    const far = Math.min(6, dir > 0 ? hi - x0 : x0 - lo);
+    yield* this.strainAlong((t) => ({ x: x0 + dir * pace * t }), far / pace, { pitch: -0.5, crouch: 0.15, head: -1.2 }, { sweep: 1 });
     yield* this.relax();
   }
 
@@ -1217,7 +1333,9 @@ export class GreaterYellowlegs extends Tringa {
     spots: '#f3f1eb',
     wing: '#7c786f',
     tail: '#e8e6df',
+    tailBand: '#8d8a82',
     beak: '#26262a',
+    beakBend: -0.03,
     legs: '#e8c53a',
     eye: '#111111',
     eyeRing: '#f1efe8',

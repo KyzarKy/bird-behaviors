@@ -36,7 +36,7 @@ Drawn alone today, though sources describe flocks of their own kind ([research/b
 Male and female look different, but the app draws one plumage.
 - [ ] **Northern Flicker, Downy, Hairy and Pileated Woodpeckers:** the male's red mustache or red patch on the back of the head. Not drawn on either sex today.
 - [ ] **Osprey:** the necklace is usually the female's; the male's breast is plainer.
-- [ ] **Mourning Dove, Rough-legged Hawk, Short-eared Owl, Barn Owl, Red-necked Phalarope:** smaller differences, one source each so far.
+- [ ] **Mourning Dove, Rough-legged Hawk, Short-eared Owl, Barn Owl:** smaller differences, one source each so far.
 
 #### Future flock behaviors
 Flock behaviors that were taken out because no source described them, and what could take their place. Each needs a cited source before it goes in.

@@ -4,7 +4,7 @@
  *
  * Expects a y-up context scaled to stage units.
  */
-import { clamp, TAU, type Bird, wingReach } from '../birds/core/Bird';
+import { clamp, endOn, TAU, type Bird, wingReach } from '../birds/core/Bird';
 import { conifer } from './conifer';
 import { HELD_FISH, type Item, type Look } from '../birds/core/traits';
 
@@ -408,6 +408,8 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
   // Beak, behind the head circle so the gape meets the face cleanly.
   const depth = { cone: 0.75, stout: 0.95, thin: 0.32, needle: 0.2, dagger: 0.55, hook: 0.9, chisel: 0.45, crossed: 0.8, spoon: 1.25, flat: 1.3 }[k.beakShape] * hr;
   const len = k.beakLength * 2 * hr;
+  // The middle of the bill off the line from its base to its tip, which stays where it is (Bird.billTip).
+  const bow = 2 * (k.beakBend ?? 0) * len;
   const gape = p.beakOpen * (k.gape ?? 0.3);
   ctx.save();
   ctx.translate(hr * 0.75, 0);
@@ -452,6 +454,9 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
     } else if (k.beakShape === 'flat') {
       ctx.quadraticCurveTo(len * 0.35, depth * 0.22, len * 0.75, depth * 0.21);
       ctx.quadraticCurveTo(len, depth * 0.21, len, 0);
+    } else if (bow) {
+      ctx.quadraticCurveTo(len * 0.55, bow + depth * 0.3, len, 0);
+      ctx.quadraticCurveTo(len * 0.55, bow, 0, 0);
     } else {
       ctx.lineTo(len, 0);
     }
@@ -505,6 +510,12 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
       ctx.lineTo(len * 0.97, 0);
       ctx.bezierCurveTo(len * 0.97, -depth * 0.42, len * 0.8, -depth * 0.45, len * 0.6, -depth * 0.28);
       ctx.quadraticCurveTo(len * 0.3, -depth * 0.25, 0, -depth / 2);
+      ctx.closePath();
+      return;
+    }
+    if (bow) {
+      ctx.quadraticCurveTo(len * 0.55, bow, len * 0.98, 0);
+      ctx.quadraticCurveTo(len * 0.55, bow - depth * 0.3, 0, -depth / 2);
       ctx.closePath();
       return;
     }
@@ -940,6 +951,20 @@ export function drawBirds(ctx: Ctx, birds: Bird[]) {
   }
 }
 
+/** Look.backStripes: two lines from the shoulder back along the body. */
+function stripeBack(ctx: Ctx, color: string, a: number, b: number) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = b * 0.11;
+  ctx.beginPath();
+  for (const y of [0.52, 0.2]) {
+    ctx.moveTo(a * 0.42, b * y);
+    ctx.quadraticCurveTo(-a * 0.15, b * (y + 0.12), -a * 0.66, b * (y - 0.16));
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
 export function drawBird(ctx: Ctx, bird: Bird) {
   const p = bird.pose;
   const k = bird.look;
@@ -972,7 +997,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   ctx.translate(bird.pos.x, bird.pos.y + lift - bird.depth);
   ctx.rotate(p.rotation + p.shake);
   const s = 1 + 0.2 * p.near;
-  ctx.scale(p.facing * s, s);
+  ctx.scale(p.facing * s * endOn(p.yaw), s);
   ctx.lineCap = ctx.lineJoin = 'round';
 
   if (lift > 0) {
@@ -1186,6 +1211,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
       shape(ctx, k.spots, () => ctx.arc(-a * 0.55 + i * a * 0.2, -b * (0.3 + 0.28 * (i % 2)), b * 0.08, 0, TAU), false);
     }
   }
+  if (k.backStripes && open) stripeBack(ctx, k.backStripes, a, b);
   ctx.restore();
 
   if (p.carry && p.carryInFeet && !pinned && !(flying && p.feet > 0.05)) drawInFeet(ctx, p.carry, L, bird.frame.foot.x, bird.frame.foot.y, false, p.carrySize);
@@ -1271,6 +1297,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
       shape(ctx, 'transparent', folded);
     }
     if (k.wingSpots) for (const [x, y] of [[-0.62, 0.2], [-0.45, -0.02], [-0.38, 0.3], [-0.2, 0.08], [-0.05, 0.32]]) shape(ctx, k.wingSpots, () => ctx.arc(x * a, y * b, b * 0.08, 0, TAU), false);
+    if (k.backStripes) stripeBack(ctx, k.backStripes, a, b);
     if (k.wingBar) {
       ctx.save();
       ctx.strokeStyle = k.wingBar;

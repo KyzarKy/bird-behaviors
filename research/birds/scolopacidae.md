@@ -225,6 +225,7 @@ Description now: "Pushes its bill under the edge of a stone or a mat of seaweed 
 - Proposed wording: "Pushes its short bill under a stone or a mat of seaweed and flips it with a jerk of the neck, then picks up the fly larvae and small animals underneath. On the rocks it pries off limpets and hammers barnacles open."
 ### Setting, flock, plumage
 - Rocky shores, jetties, kelp beds; also beaches and flats [BW-BLTU, ODFW-BLTU]. Small flocks, sometimes 100 or more [BW-BLTU]. Male slightly more contrasted on the head [BW-BLTU]; a watcher would hardly see it.
+- Marks [BW-BLTU, read again 2026-12-26 through a page-summarizing fetch]: white on the back, the wings and the base of the tail in flight, white underwings, white belly; legs orange-brown.
 
 ## Greater Yellowlegs (Tringa melanoleuca)
 ### Flight
@@ -241,6 +242,7 @@ Description now: "Dips the whole front of the body in quick bobs while calling. 
 - Bobs the front half of the body; often first to give the alarm, which alerts all birds near [BW-GRYE]. Bobs its head and calls loudly when someone approaches [AU-GRYE]. Verdict: right.
 ### Setting, flock, plumage
 - Shallow water. Less social than most; singly or in small parties, 40 is a rare high [BW-GRYE, BENT1]: a flock of 4 fits. Defends a feeding territory in winter [STAN]. Sexes alike [AU-GRYE].
+- Marks [BW-GRYE, read again 2026-12-26]: bill slender and slightly upturned, legs long and bright yellow, tail white with bars near the end.
 
 ## Red-necked Phalarope (Phalaropus lobatus)
 ### Flight
@@ -256,6 +258,7 @@ Description now: "Swims in quick circles, sometimes ten or more in a row, then p
 - Proposed wording: "Spins on the water like a top, about once a second, pecking two or three times in each turn. Its kicking feet push the surface water away, so deeper water rises and brings tiny animals up to its bill."
 ### Setting, flock, plumage
 - **Which sex is drawn now: the breeding female.** The app's colors (dark slate head, rust neck `#c0552e`, white throat, no pale line over the eye) match the female: dark head and cheeks, deep rufous neck, white throat, only a small white spot above the eye [BW-RNPH, BTO]. The breeding **male** is duller, with more white above the eye, making a line [BW-RNPH]. By the project's rule (`look` is the male, `variants.female` the female) it needs both. It is the one bird here whose female is the brighter.
+- Marks [BW-RNPH, read again 2026-12-26]: breeding female dark gray above with brown stripes along the back, deep rufous neck, white throat; the male duller, with a white line at the eye where she has a small spot; a white stripe down the middle of the wing in every plumage.
 - Fall and winter: both sexes gray above, white below, black patch through the eye [AU-RNPH, BOW-RNPH].
 - Tide rips and upwellings at sea, also quiet shallows; 10-12 birds are regular, larger numbers offshore [ODFW-RNPH]; also around drifting seaweed, where it runs about on top to feed [BENT1].
 
@@ -273,6 +276,7 @@ Description now: "Pushes the long bill deep into a burrow and holds it there, th
 - Proposed wording: "Walks the flats watching for crabs and runs to catch one before it reaches its burrow, or reaches in after it with the curved bill. It turns the crab in its bill, often breaking off the legs, sometimes rinses it in a pool, and swallows it."
 ### Setting, flock, plumage
 - Mudflats, also rocky shores, sandy beaches, marsh, fields [AU-WHIM]. Feeds singly or in small groups at low tide [BW-WHIM]; 25-30 feeding birds covered 15-20 yards [BENT2]. Farmland flocks up to several hundred in spring [BW-WHIM]; 40-50 not uncommon in Washington [BENT2]; 8-34 a day at Grays Harbor in April 2026 [FWS]. Flock size 30 fits. Sexes alike [AU-WHIM].
+- Marks [BW-WHIM, read again 2026-12-26]: bill long and curved down, dark and light stripes on the head, brown all over in flight. The page says nothing on wading.
 
 ## Wilson's Snipe (Gallinago delicata)
 ### Probe the sand (`forage`)
@@ -289,6 +293,7 @@ Description now: "Crouches motionless in the grass for seconds, then explodes up
 - Proposed wording: "Crouches motionless in the grass, its stripes like dead stems, until you almost step on it. Then it bursts up with a harsh rasp and zigzags away low and fast. This is how most people see a snipe."
 ### Setting, flock, plumage
 - Solitary; flushes singly, though several may be close by [AU-WISN, BENT1]. Small flocks of up to 50 in flight are recorded [ADW-WISN]. Flock size 1 is right, so `roostTogether` doesn't fit. Sexes alike [BW-WISN].
+- Marks [BW-WISN, read again 2026-12-26]: buff stripes along the head and the back, straight and very long bill, rusty tail that hardly shows on the ground.
 
 ### For the browser
 - Spin direction and turns in a row: https://www.allaboutbirds.org/guide/Red-necked_Phalarope/lifehistory, Macaulay clips; unread: Obst et al. 1996, Nature 384:121 (503).
