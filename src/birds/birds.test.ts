@@ -714,11 +714,12 @@ describe('flock auto mode', () => {
         for (let i = 0; i < 30 * 60; i++) {
           f.update(1 / 30);
           if (i % 30) continue;
-          const xs = f.birds.filter((b) => b.onGround).map((b) => b.pos.x);
+          // One in another row (its depth) stands behind it or in front, not on its spot.
+          const spots = f.birds.filter((b) => b.onGround).map((b) => [b.pos.x, b.depth]);
           const before = stacked;
-          for (const [a, x] of xs.entries()) {
+          for (const [a, [x, d]] of spots.entries()) {
             seen++;
-            if (xs.some((y, k) => k !== a && Math.abs(y - x) < 0.2)) stacked++;
+            if (spots.some(([y, e], k) => k !== a && Math.hypot(y - x, e - d) < 0.2)) stacked++;
           }
           if (stacked > before) when.push(at(i));
         }
