@@ -1473,6 +1473,8 @@ export abstract class Phalaropus extends Scolopacidae {
   protected override rowsDeep = 1;
 
   static override behaviors: BehaviorTable<Phalaropus> = {
+    // It lives on the water; no source has it roosting on a beach (research/birds/scolopacidae.md).
+    roostTogether: null,
     forage: {
       eats: 'plankton',
       label: 'Spin on the water',

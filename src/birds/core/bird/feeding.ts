@@ -414,7 +414,7 @@ export abstract class FeedingBird extends PerchingBird {
     // A fish already showing swims to where the bill comes down (up from deeper than the bill reaches, say) rather
     // than jumping there.
     const fish = this.world.prey;
-    if (fish && this.submergedAt(fish)) {
+    if (fish && (this.submergedAt(fish) || this.submergedAt(at))) {
       const from = { x: fish.x, y: fish.y };
       this.lead = { x: at.x, y: at.y };
       yield* this.tween(0.3, (t) => Object.assign(fish, { x: from.x + (at.x - from.x) * t, y: from.y + (at.y - from.y) * t }));

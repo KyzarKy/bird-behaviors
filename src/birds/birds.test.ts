@@ -454,6 +454,37 @@ describe('flocks', () => {
     }
   }
 
+  it('a flock turned off as it takes to the air leaves one bird flying on', () => {
+    for (const name of ['Ruddy Duck', 'Surf Scoter', 'Greater Scaup'])
+      for (let seed = 1; seed <= 8; seed++)
+        seeded(seed, () => {
+          const f = new Flock(make(SPECIES.find((c) => c.taxon.common === name)!, 'beach'));
+          f.grow();
+          f.perform('flyTogether');
+          for (let i = 0; i < 15 * seed; i++) f.update(1 / 30);
+          f.solo();
+          for (let i = 0; i < 30 * 10; i++) f.update(1 / 30);
+          expect(Number.isFinite(f.lead.pos.x + f.lead.pos.y), name).toBe(true);
+        });
+  });
+
+  it('Bufflehead drakes change rows for the ski display no faster than they move', () =>
+    seeded(3, () => {
+      const f = new Flock(make(SPECIES.find((c) => c.taxon.common === 'Bufflehead')!, 'beach'));
+      f.grow();
+      const drakes = f.birds.filter((b) => b.variant === 'adult');
+      for (let n = 0; n < 6; n++) {
+        drakes[n % drakes.length].perform('skiDisplay');
+        const watches = f.birds.map((b) => new MotionWatch(b));
+        for (let i = 0; i < 30 * 20; i++) {
+          f.update(1 / 30);
+          for (const w of watches) w.step(1 / 30);
+        }
+        for (const w of watches) w.end();
+        expect(watches.flatMap((w) => w.faults.filter((x) => x.kind === 'pop'))).toEqual([]);
+      }
+    }));
+
   // The pelican a gull was robbing stayed in the world's list of feeding birds, and no animal ever peeked again.
   it('Heermann’s Gull: with the flock turned off in the middle of a robbery the pelican is gone too, and animals peek again', () => {
     const cls = flocking.find((c) => c.taxon.common === 'Heermann’s Gull')!;

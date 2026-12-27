@@ -100,7 +100,8 @@ export abstract class FlockingBird extends HuntingBird {
     const birds = this.group;
     const c0 = joins ? joins.from : this.flock && birds.length > 1 && (spread.x || spread.y) ? this.flock.center() : { ...this.pos };
     // In the order they stand in, so none crosses the rest to its place, nor from it down to a row (rowSpot).
-    const place = flockPlaces(birds.length, spread)[joins ? joins.rank : this.placeIn(birds)];
+    // The flock may be turned off on the way (Flock.solo): the one that stays has the only place left.
+    const place = flockPlaces(birds.length, spread)[joins ? Math.min(joins.rank, birds.length - 1) : this.placeIn(birds)];
     const lag = spread.x ? ripple * (0.5 - (0.5 * place.x) / spread.x) : 0;
     const path = [c0, ...turns];
     // A leg runs on a half cosine: its middle, the fastest part, is at flying speed.
