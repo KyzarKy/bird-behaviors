@@ -662,9 +662,9 @@ export abstract class Scolopacidae extends Charadriiformes {
 
   /**
    * Sees an animal on the food some way off (`range`) and runs after it at `fast` times its pace, while it makes off `flee` units ahead of
-   * the bird. It ends up beside it, the animal `off` ahead of its feet (by default where a peck comes down).
+   * the bird. It ends up beside it, the animal `off` ahead of its feet (by default where a peck comes down), with `dry` up on the sand if it can.
    */
-  protected *chaseOnFoot(range: number, { fast = 2.4, flee = 3, off = this.groundReach }: { fast?: number; flee?: number; off?: number } = {}): Script {
+  protected *chaseOnFoot(range: number, { fast = 2.4, flee = 3, off = this.groundReach, dry = false }: { fast?: number; flee?: number; off?: number; dry?: boolean } = {}): Script {
     const seen = this.takeLead();
     let x: number;
     if (seen) {
@@ -672,6 +672,7 @@ export abstract class Scolopacidae extends Charadriiformes {
       const [lo, hi] = this.walkRange;
       x = clamp(this.inBoxX(seen.x + (seen.x > this.pos.x ? -off : off)), lo, hi);
     } else x = this.stopSpot(range, this.size * 0.7);
+    if (!seen && dry && x > this.pos.x) x = Math.min(x, (this.world.habitat.water?.from ?? Infinity) - 1.2 - off);
     const far = Math.abs(x - this.pos.x);
     const dir = far > 0.05 ? (x > this.pos.x ? 1 : -1) : this.pose.facing;
     const side = seen ? (seen.x > x ? 1 : -1) : dir;

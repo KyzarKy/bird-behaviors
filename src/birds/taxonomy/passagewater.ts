@@ -1337,7 +1337,7 @@ export abstract class Numenius extends Scolopacidae {
   private *chaseCrab(burrow: boolean): Script {
     const dir = this.pose.facing;
     const over = Math.abs(this.billWith({ ...this.over, facing: dir }).x - this.pos.x);
-    yield* this.chaseOnFoot(9, burrow ? { off: over } : {});
+    yield* this.chaseOnFoot(9, burrow ? { off: over, dry: true } : {});
     if (burrow) {
       const crab = [this.world.prey, ...this.world.chased].find((q) => q?.by === this.me);
       const at = this.pos.x + this.pose.facing * over;
