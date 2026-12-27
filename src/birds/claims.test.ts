@@ -5274,9 +5274,11 @@ describe('Shorebirds (research/birds/scolopacidae.md, charadriidae.md)', () => {
       const { rows, size, takes } = traceBehavior('Greater Yellowlegs', 'beach', 'forage', seed);
       const fish = takes.filter((q) => rows.filter((r) => r.t > q.t && r.t < q.t + 1).every((r) => r.carry === 'fish'));
       expect(fish.length, 'fish').toBe(2);
+      let dash = 0;
       for (const { t } of fish) {
         const run = rows.filter((r) => r.t > t - 1.2 && r.t < t && r.state === 'wading');
         expect(run.length, 'in the water').toBeGreaterThan(10);
+        dash = Math.max(dash, ...run.map((r) => r.speed / size));
         const eaten = rows.filter((r) => r.t > t && r.t < t + 5);
         expect(Math.max(...eaten.map((r) => r.carryTurn)), 'turned head first').toBeGreaterThan(1.2);
         const last = eaten.filter((r) => r.swallow > 0);
@@ -5284,7 +5286,7 @@ describe('Shorebirds (research/birds/scolopacidae.md, charadriidae.md)', () => {
       }
       const wading = rows.filter((r) => r.state === 'wading' && r.speed > 0.2);
       expect(wading.filter((r) => r.speed / size < 0.4).length / 30, 'slowly, seconds').toBeGreaterThan(0.3);
-      expect(Math.max(...wading.map((r) => r.speed)) / size, 'the dash, body lengths a second').toBeGreaterThan(1.8);
+      expect(dash, 'the dash, body lengths a second').toBeGreaterThan(1.8);
     });
 
     it(`Greater Yellowlegs bob, seed ${seed}: dips the front of the body again and again while calling`, () => {
