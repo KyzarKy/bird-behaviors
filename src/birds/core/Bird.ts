@@ -183,8 +183,9 @@ export abstract class Bird extends FlockingBird {
     this.roaming = !!spec?.roams;
     // Feeding ends any peek, and none start until it is over. An animal of a kind the bird eats that
     // was showing holds still where it is, and the bird starts on that food: if it goes for it, it is the prey (see aimAt).
+    // Not one outside its flock's room, where it can't go.
     const peek = this.world.peek;
-    this.meal = (peek && this.foods.includes(peek.kind) && this.mealOf(peek.kind)) || this.mealOf(this.nearestFood(this.foods));
+    this.meal = (peek && this.foods.includes(peek.kind) && this.canReach(peek.kind) && this.mealOf(peek.kind)) || this.mealOf(this.nearestFood(this.foods));
     this.lead = null;
     if (this.meal) this.world.feeders.add(this);
     if (peek && this.meal) {

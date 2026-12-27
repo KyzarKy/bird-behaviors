@@ -872,12 +872,14 @@ function drawTail(ctx: Ctx, k: Look, a: number, b: number, angle: number, fan: n
   if (k.tailEdge) {
     // A pointed tail is widest short of its tip.
     const end = k.tailShape === 'pointed' ? len * 0.8 : len;
+    // Shut, most of them are under the darker feathers of the middle, if it hides them.
+    const wide = k.tailEdgeHides ? 0.05 + 0.35 * Math.min(1, spread / 0.3) : 0.4;
     for (const s of [1, -1])
       shape(ctx, k.tailEdge, () => {
         ctx.moveTo(0, s * w0);
         ctx.lineTo(-end, s * w1);
-        ctx.lineTo(-end, s * w1 * 0.6);
-        ctx.lineTo(0, s * w0 * 0.75);
+        ctx.lineTo(-end, s * w1 * (1 - wide));
+        ctx.lineTo(0, s * w0 * (1 - wide * 0.625));
         ctx.closePath();
       }, false);
     shape(ctx, 'transparent', outline);
@@ -1201,6 +1203,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   ctx.clip();
   if (k.rump) shape(ctx, k.rump, () => ctx.ellipse(-a * 0.85, b * 0.4, a * 0.32, b * 0.55, 0, 0, TAU), false);
   shape(ctx, k.belly, () => ctx.ellipse(a * 0.05, b * 0.7 * (p.bank - 1), a, b * (0.7 + 0.35 * p.bank), 0, 0, TAU), false);
+  if (k.sides) shape(ctx, k.sides, () => ctx.ellipse(-a * 0.15, -b * 0.3, a * 0.75, b * 0.36, 0.12, 0, TAU), false);
   if (k.breast) shape(ctx, k.breast, () => ctx.arc(a * 0.62, -b * 0.2, b * 0.85, 0, TAU), false);
   if (k.band) shape(ctx, k.band, () => ctx.rect(a * 0.3, -b, a * (k.band2 ? 0.16 : 0.22), b * 2), false);
   if (k.band2) shape(ctx, k.band2, () => ctx.rect(a * 0.66, -b, a * 0.15, b * 2), false);

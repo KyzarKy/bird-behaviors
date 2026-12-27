@@ -4,9 +4,10 @@
  * imported; the other four families (finches, blackbirds, Old World sparrows,
  * starlings) start here.
  *
- * New World sparrows inherit the double-scratch from Passerellidae. Only the
- * ones that feed another way override `forage()`: the Zonotrichia crowned
- * sparrows hop and peck, and the Savannah Sparrow runs.
+ * New World sparrows inherit the double-scratch from Passerellidae, each with
+ * its own share of it (`scratching`). Only the ones that feed another way
+ * override `forage()`: the Zonotrichia crowned sparrows hop and peck, and the
+ * Savannah Sparrow runs.
  */
 import { type Bird, clamp, type FlyOpts, MIN_GAP, type NumericPose, rand } from '../core/Bird';
 import { CONE_TWIG } from '../core/food';
@@ -30,12 +31,17 @@ export abstract class Junco extends Passerellidae {
   static override ecology: Partial<Ecology> = { perches: ['shrub', 'post', 'branch'] };
 
   static override behaviors: BehaviorTable<Junco> = {
+    forage: {
+      eats: { yard: ['fallenSeed', 'litterBugs'], beach: 'fallenSeed' },
+      label: 'Hop and pick',
+      cue: 'Hops quickly over the ground, turning this way and that and stopping to pick up seeds and insects. Now and then it scratches, with a small hop forward and a kick back with both feet.',
+    },
     tailFlash: {
       label: 'Flick the tail, then flush',
-      cue: 'Hops over the ground and keeps snapping the tail open and shut. The white outer feathers flash, and the same white edges show in a flash when it flies up to a low perch. Towhees and other sparrows have no white in the tail.',
+      cue: 'Hops over the ground, now and then opening and shutting the tail a little so the white outer feathers show for an instant. When it flies up to cover it spreads the tail wide and the white flashes. A Spotted Towhee shows white only at the tail corners.',
     },
     feedTogether: {
-      eats: { yard: 'litterBugs', beach: 'wrack' },
+      eats: 'fallenSeed',
       label: 'Feed as a flock',
       cue: 'Winter flocks hop and scratch together on the ground for seeds and insects.',
       feeding: true,
@@ -44,19 +50,40 @@ export abstract class Junco extends Passerellidae {
     },
   };
 
-  /** The tail is fanned the whole time it is in the air, so the white edges show on takeoff. */
+  protected override scratching = 0.15;
+  protected override feedingStops = 6;
+  protected override keepsToCover = false;
+  protected override rowsDeep = 3;
+
+  /** The tail is spread wide the whole time it is in the air, so the white edges show on takeoff. */
   protected override adjustFlightPose() {
     this.pose.tailFan = 0.9;
   }
 
+  /** Some hops off, and nearer the viewer or farther, for a zigzag; and now and then a flick of the tail first. In a flock it keeps to its row. */
+  protected override nextStop(): Vec {
+    if (!this.flock?.on) this.depthTo = this.meal?.kind === 'fallenSeed' ? rand(0, 0.6) * this.size : 0;
+    return this.foodSpot(8, 3);
+  }
+
+  override *peck(...args: Parameters<Passerellidae['peck']>): Script {
+    yield* super.peck(...args);
+    if (Math.random() < 0.3) yield* this.flickTail();
+  }
+
+  /** The tail opened a little and shut again. */
+  protected *flickTail(): Script {
+    yield* this.poseTo({ tailFan: 0.35 }, 0.06);
+    yield* this.wait(0.08);
+    yield* this.poseTo({ tailFan: 0 }, 0.08);
+  }
+
   *tailFlash(): Script {
     yield* this.toGround(8);
-    for (let i = 0; i < 3; i++) {
-      yield* this.moveOnGround(this.foodSpot(4).x);
-      yield* this.peck(2);
-      yield* this.poseTo({ tailFan: 1, tailAngle: this.look.tailCock + 0.3 }, 0.06);
-      yield* this.wait(0.2);
-      yield* this.poseTo({ tailFan: 0, tailAngle: this.look.tailCock }, 0.1);
+    for (let i = 0; i < 4; i++) {
+      yield* this.moveOnGround(this.foodSpot(8).x);
+      yield* this.lookAround(rand(0.4, 0.8));
+      if (i % 2) yield* this.flickTail();
     }
     yield* this.toPerch();
     yield* this.relax();
@@ -77,7 +104,6 @@ export class DarkEyedJunco extends Junco {
     presence: [3, 3, 3, 2, 2, 2, 2, 2, 2, 3, 3, 3],
   };
 
-  // The white outer tail feathers cannot be drawn separately, so the tail is gray rather than black.
   static override look: Partial<Look> = {
     length: 0.15,
     build: 0.65,
@@ -87,7 +113,9 @@ export class DarkEyedJunco extends Junco {
     head: '#2b2d31',
     throat: '#2b2d31',
     wing: '#6b5848',
-    tail: '#80858c',
+    tail: '#2b2d31',
+    tailEdge: '#f4f1ea',
+    tailEdgeHides: true,
     beak: '#e6c9b8',
     legs: '#c8a79a',
   };
@@ -130,6 +158,16 @@ export abstract class Melospiza extends Passerellidae {
 }
 
 export class SongSparrow extends Melospiza {
+  static override behaviors: BehaviorTable<SongSparrow> = {
+    forage: {
+      eats: { yard: ['litterBugs', 'fallenSeed'], beach: ['wrack', 'fallenSeed'] },
+      label: 'Hop, pick, sometimes scratch',
+      cue: 'Hops along close to cover, picking insects and seeds off the ground. Sometimes it scratches, with a small hop forward and a kick back with both feet.',
+    },
+  };
+
+  protected override scratching = 0.3;
+
   static override taxon: Taxon = {
     rank: 'species',
     name: 'Melospiza melodia',
@@ -146,6 +184,8 @@ export class SongSparrow extends Melospiza {
   static override look: Partial<Look> = {
     length: 0.15,
     tailLength: 0.65,
+    // Often held up, on the ground too.
+    tailCock: 0.4,
     tailShape: 'fan',
     body: '#8b6a4a',
     belly: '#efe9df',
@@ -301,15 +341,11 @@ export abstract class Passerella extends Passerellidae {
 
   static override behaviors: BehaviorTable<Passerella> = {
     forage: {
+      eats: ['fallenSeed', 'litterBugs'],
       label: 'Double-scratch',
-      cue: 'Two long bouts of hop-and-kick, with leaves flying a body length behind it, enough to hear from across the yard, then it picks up the beetles and grubs it turned up. A towhee does the same, but a Fox Sparrow is the only one with a spotted, rust-tailed look.',
+      cue: 'Under the brush it jumps forward a little, then kicks back with both feet, again and again, sending a small shower of leaves behind it. It stops often to pick up the seeds and insects it uncovers. A towhee feeds the same way, but a Fox Sparrow is brown, with a heavily spotted breast.',
     },
   };
-
-  override *doubleScratch(): Script {
-    yield* super.doubleScratch();
-    yield* super.doubleScratch();
-  }
 }
 
 export class FoxSparrow extends Passerella {

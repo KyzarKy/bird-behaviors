@@ -244,6 +244,8 @@ export interface Look {
   tailBand?: string;
   /** The outer tail feathers, down both edges of the tail (a pipit's white), widest when the tail is spread. Unset: like the rest. */
   tailEdge?: string;
+  /** `tailEdge` hardly shows while the tail is shut, and comes out as it opens (a junco's). Unset: it shows either way. */
+  tailEdgeHides?: boolean;
   /** Only the outer tips of the tail (a Bewick's Wren's small white corners), widest when the tail is spread. Unset: like the rest. */
   tailCorners?: string;
   /** Insects it holds in the bill are drawn as a sizable beetle or spider, legs and all, not a speck (a bird whose cue shows what it does with one). */
@@ -259,6 +261,8 @@ export interface Look {
   capParted?: boolean;
   throat?: string;
   breast?: string;
+  /** The sides, below the folded wing, where they differ from the belly between them (a towhee's rust). */
+  sides?: string;
   band?: string;
   /** A second breast band in front of the first (a Killdeer's). */
   band2?: string;

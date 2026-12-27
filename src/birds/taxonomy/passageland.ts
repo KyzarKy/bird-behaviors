@@ -207,7 +207,7 @@ export class LincolnsSparrow extends Melospiza {
   *skulk(): Script {
     const brush = this.world.habitat.brush;
     const units = this.world.food.find((f) => f.kind === 'fallenSeed')?.units.filter((u) => brush && u.x > brush.x[0] + 1 && u.x < brush.x[1] - 1);
-    if (!brush || !units?.length) return yield* this.doubleScratch();
+    if (!brush || !units?.length) return yield* super.forage();
     const reach = this.groundReach;
     const under = (x: number) => clamp(x, brush.x[0] + 1, brush.x[1] - 1);
     const seed = () => units[Math.floor(Math.random() * units.length)].x;
