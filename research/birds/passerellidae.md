@@ -64,6 +64,8 @@ Shared description now (junco, towhee, Song, Chipping): "A quick hop forward, th
 - Movement: right [HAR, CCB]. Hearing it first: right for the towhee [BW, AU, GS], no source for the others.
 - Wrack line: Fox and Song Sparrows take small crustaceans at the coast [BW, AU]; scratching in seaweed, or any beach feeding by towhee or junco: no source found. Chicken one foot at a time: no source found ([MDC, Fox] says only that chickens differ in not using both feet together).
 
+In the app (2026-12-26): share of feeding stops with a scratch, chosen to fit the words above, since no source gives a number: towhee and Fox Sparrow 0.9, Song Sparrow 0.3, junco 0.15. Two to four scratches in a row, about 0.35 s each; the sources give 1 to 9 in a row and no duration.
+
 ## Dark-eyed Junco (Junco hyemalis)
 ### Flight
 - Tags "Direct Flight, Rapid Wingbeats" [AU]. Flushed, it rises quickly, tail spread, and flies a short way just above the ground to the nearest foliage; after a pause and some hopping from branch to branch it comes back down near by. Badly scared, it goes farther, tree to tree [GS].
@@ -87,6 +89,7 @@ Description now: "Winter flocks hop and scratch together on the ground for seeds
 - Who is on top: males over females (54 of 64 disputes), larger and older birds over smaller and younger [KET]; dominants feed close together in the center, others spread around the edge [KET, citing earlier work, seen where food was put out in a small circle]. A dispute is mostly one bird advancing and the other stepping aside or leaving [KET]; also raised, fanned tails [ADW-J].
 - Food: seeds of weeds and grasses, caterpillars, beetles, grasshoppers, spiders, some berries [AU]. Rides a grass stem down with its weight, then plucks the seed head on the ground [ADW-J].
 - Sexes: male hood black, female gray and paler [BW, AU].
+- Tail: white outer feathers [BW]. The color of the feathers between them: not noted from any source read; drawn dark like the hood.
 
 ## Spotted Towhee (Pipilo maculatus)
 ### Flight

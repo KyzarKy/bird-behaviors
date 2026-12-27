@@ -141,7 +141,7 @@ A silhouette performs behaviors and you name the species from movement alone. Ne
 
 ## Other ideas
 
-- **Things the renderer cannot draw yet.** White outer tail feathers (junco), a wing epaulet (Red-winged Blackbird), a rump patch (Yellow-rumped Warbler), a head that turns without the neck (owls), and prey carried in hawk and owl talons (voles peek on the ground, but are not drawn in a bird's feet). Each is worked around in the species files today.
+- **Things the renderer cannot draw yet.** A wing epaulet (Red-winged Blackbird), a rump patch (Yellow-rumped Warbler), a head that turns without the neck (owls), and prey carried in hawk and owl talons (voles peek on the ground, but are not drawn in a bird's feet). Each is worked around in the species files today.
 - **Prey that reacts.** Baitfish scatter from a diving bird, the small-bird flock flushes from a hawk, a vole bolts. Today food only peeks on its own timer.
 - **Sound.** Real recordings in place of the text mnemonics.
 - **Tide and time of day** on the beach habitat, changing which behaviors are available.
