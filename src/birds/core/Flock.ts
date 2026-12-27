@@ -173,7 +173,10 @@ export class Flock {
       this.birds.push(b);
       b.joinNear(lead, k, gap);
     }
-    for (const b of this.birds) b.scale(Flock.scaleOf(b));
+    for (const b of this.birds) {
+      b.scale(Flock.scaleOf(b));
+      b.takeRow();
+    }
     this.turn = null;
   }
 
@@ -242,6 +245,7 @@ export class Flock {
     this.away = this.passedOn = false;
     // One bird is drawn at the species' size, whatever its plumage, so plumages compare side by side.
     keep.scale(1);
+    keep.takeRow();
     return keep;
   }
 

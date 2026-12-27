@@ -175,7 +175,7 @@ export abstract class Bird extends FlockingBird {
     this.current = this.last = key;
     this.aim = null;
     this.walkingTo = null;
-    this.depthTo = 0;
+    this.depthTo = this.ownRow;
     this.stretch = null;
     this.hiding = false;
     const spec = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec;
@@ -253,6 +253,7 @@ export abstract class Bird extends FlockingBird {
     this.depth += clamp(this.depthTo - this.depth, -drift, drift);
     // The lanes out on the water (depth below 0) end at the shore: a bird coming in has none left when it gets there.
     const water = this.world.habitat.water;
+    if (this.depth > 0 && !this.airborne) this.depth = Math.min(this.depth, Math.max(this.depthAt(this.pos.x), 0));
     if (this.depth < 0 && water && !this.airborne) {
       const most = -0.6 * Math.max(0, this.pos.x - water.from);
       if (this.depth < most) this.depth = this.depthTo = most;
@@ -330,7 +331,7 @@ export abstract class Bird extends FlockingBird {
       // In either lane, for a flock that keeps in two.
       let lane: number | undefined;
       for (let k = 0; k < 30 && (dest = this.waterSpot() ?? dest) && !this.clearOf(dest, 0.4 - k * 0.005, (lane = this.twoLanes ? -2 * LANE * this.size * (k % 2) : undefined)); k++);
-      this.depthTo = lane ?? 0;
+      this.depthTo = lane ?? this.ownRow;
       this.claim = dest;
     }
     if (!dest) return yield* this.lookAround(rand(2, 4));
@@ -411,12 +412,12 @@ export abstract class Bird extends FlockingBird {
    * High-tide roost: the flock packs into a tight row on the upper beach, all facing the same way, hunched. Listed
    * by the shorebirds. With `sleep` it is a sleeping flock instead (see sleepInFlock). `opts`: `spacing` and `mates` (body lengths between birds and between the two of a pair, see
    * rowSpot), `loaf` (some sleep, the rest preen), `onRocks` (the row is centred on the rocks, and the birds over them
-   * stand on top) and `spread` (at the end they spread out over the shore, away from each other, to feed again).
+   * stand on top), `around` (x of the middle of the row, elsewhere than where the flock is) and `spread` (at the end they spread out over the shore, away from each other, to feed again).
    */
-  *roostTogether(opts: { spacing?: number; loaf?: boolean; sleep?: boolean; mates?: number; onRocks?: boolean; spread?: boolean } = {}): Script {
+  *roostTogether(opts: { spacing?: number; loaf?: boolean; sleep?: boolean; mates?: number; onRocks?: boolean; around?: number; spread?: boolean } = {}): Script {
     const { land, water, props } = this.world.habitat;
     const rocks = opts.onRocks ? props.filter((o) => o.kind === 'rock') : [];
-    const around = rocks.length ? (Math.min(...rocks.map((o) => o.x - o.w / 2)) + Math.max(...rocks.map((o) => o.x + o.w / 2))) / 2 : undefined;
+    const around = rocks.length ? (Math.min(...rocks.map((o) => o.x - o.w / 2)) + Math.max(...rocks.map((o) => o.x + o.w / 2))) / 2 : opts.around;
     // The flock's room takes in the rocks and runs up to the water's edge, the rocks at that end and open shore behind
     // them, so birds that don't fit on the rocks stand on the sand beside them instead of on one another.
     if (around !== undefined) this.flock?.moveTo(water ? Math.min(around, water.from - FRAME.width / 2) : around);
@@ -433,7 +434,7 @@ export abstract class Bird extends FlockingBird {
     const y = rocks.length ? this.world.rockTop(spot.x) : 0;
     yield* this.wait(this.stagger * 2);
     // Sleepers on their feet stand nearer the viewer than those lying down, so their legs show.
-    if (opts.sleep && this.sleepRole !== 'lie') this.depthTo = this.size * 0.25;
+    if (opts.sleep) this.depthTo = this.sleepRole === 'lie' ? 0 : this.size * 0.25;
     yield* this.travelTo({ x: spot.x, y });
     if (this.onGround && y === 0) yield* this.moveOnGround(spot.x, 1, true);
     if (opts.sleep) {

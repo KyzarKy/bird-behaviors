@@ -285,6 +285,8 @@ export interface Look {
   /** The edge along the bottom of `epaulet` (its yellow), the part that shows when the patch is hidden. */
   epauletEdge?: string;
   underwing?: string;
+  /** A patch where the underwing meets the body (a Black-bellied Plover's black wing pits): only seen in flight. */
+  wingPit?: string;
   /** The outer third of the wing, both sides, when it differs from the rest: a white goose's or a gull's black primaries. Not drawn on an 'angled' or 'kinked' wing. */
   wingTip?: string;
   /** White spots in the dark `wingTip` (the "mirrors" of many gulls). */

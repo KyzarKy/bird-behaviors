@@ -120,16 +120,16 @@ export abstract class FeedingBird extends PerchingBird {
    * `bites` times a few steps on and a few pecks at the plants, the head and neck kept low all the while, walking too.
    * `row` is the row of fallen seed it works along (SEED_ROWS), walking toward the viewer to it first. `apart` is the
    * body lengths it keeps from a flockmate grazing at its own depth, so their heads and tails don't run together.
-   * It stops at the world time `until`, partway through its pecks if need be.
+   * It stops at the world time `until`, partway through its pecks if need be. `pace` is how fast it walks.
    */
-  protected *crop(bites: number, { row = { x: 0, depth: this.depthTo }, apart = MIN_GAP, until = Infinity } = {}): Script {
+  protected *crop(bites: number, { row = { x: 0, depth: this.depthTo }, apart = MIN_GAP, until = Infinity, pace = 1 } = {}): Script {
     const low = this.grazing;
     this.depthTo = row.depth;
     for (let i = 0; i < bites; i++) {
       yield* this.poseTo(low, 0.2);
       const x = this.grazeStep(apart) + row.x;
       yield* this.stepToDepth(9);
-      if (Math.abs(x - this.pos.x) > 0.2 && this.world.time < until - 1.5) yield* this.moveOnGround(x);
+      if (Math.abs(x - this.pos.x) > 0.2 && this.world.time < until - 1.5) yield* this.moveOnGround(x, pace);
       // A walk ends up to 0.2 short: onto a seed it leans the rest of the way.
       const short = this.meal?.site.units && Math.abs(x - this.pos.x) < 0.3 ? x - this.pos.x : 0;
       const x0 = this.pos.x;
@@ -780,7 +780,8 @@ export abstract class FeedingBird extends PerchingBird {
   protected foodSpot(range: number, min = 0): Vec {
     const site = this.meal?.site;
     const water = this.world.habitat.water;
-    const land = this.world.habitat.land;
+    const [inland, shore] = this.world.habitat.land;
+    const land: [number, number] = [inland, this.wades && water ? this.wadeMax() : shore];
     const wet: [number, number] | null = water ? [water.from + 4, 94] : null;
     const over = (r: [number, number]) => !!site && site.x[1] >= r[0] && site.x[0] <= r[1];
     // Afloat it stays on the water unless the food is only ashore (geese coming up to graze).

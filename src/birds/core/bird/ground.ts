@@ -195,7 +195,8 @@ export abstract class PerchingBird extends FlyingBird {
     const site = this.meal?.site;
     const fed = (q: number) => !!site && q + this.groundReach >= site.x[0] && q - this.groundReach <= site.x[1];
     const good = (q: number) => (!site || fed(q) || !fed(x)) && (q <= shore || x > shore || !!this.ecology.swims);
-    const room = (q: number) => Math.min(9, ...mates.map((b) => Math.abs(b.pos.x - q) / this.size));
+    // A flockmate in another row (see depth) is not in the way.
+    const room = (q: number) => Math.min(9, ...mates.map((b) => Math.hypot(b.pos.x - q, b.depthAt(b.pos.x) - this.depthAt(q)) / this.size));
     if (room(x) < MIN_GAP) {
       const near = [x, ...Array.from({ length: 24 }, (_, i) => (i + 1) / 8).flatMap((k) => [back, -back].map((way) => Math.min(this.inBoxX(x + way * k * this.size), this.wadeMax()))).filter(good)];
       x = near.find((q) => room(q) >= MIN_GAP + 0.03) ?? near.reduce((a, q) => (room(q) > room(a) ? q : a));
