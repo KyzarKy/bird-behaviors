@@ -110,6 +110,8 @@ export interface TraceRow {
   scrapes: [number, number, number][];
   /** Specks of dust in the air, and the height of the highest. */
   dust: [number, number];
+  /** x of each leaf in the air. */
+  leaves: number[];
   /** Specks of mud stirred up in the water. */
   mud: number;
   /** Chips lying on the ground (thrown with `stay`, they don't fade) and the size they are drawn. */
@@ -233,6 +235,7 @@ export class Tracer implements BirdTrace {
       nests: bird.world.nests.map((n) => ({ x: r2(n.x), y: r2(n.y), w: r2(n.w), h: r2(n.h), grown: r2(n.grown), swing: r2(n.swing), loops: r2(n.loops), tip: r2(n.tip.x), strand: n.strand && ([n.strand.from.x, n.strand.from.y, n.strand.to.x, n.strand.to.y].map(r2) as [number, number, number, number]), left: r2(n.strand?.left ?? 0), bill: ((b) => [r2(b.x), r2(b.y)] as [number, number])(n.weaver.billTip()), carry: n.weaver.pose.carry ?? null, female: n.weaver.variant === 'female' })),
       scrapes: bird.world.scrapes.map((s) => [r2(s.x), r2(s.w), r2(s.deep)]),
       dust: ((d) => [d.length, r2(Math.max(0, ...d.map((q) => q.y)))])(bird.world.particles.filter((q) => q.kind === 'dust' && q.y > 0)),
+      leaves: bird.world.particles.filter((q) => q.kind === 'leaf').map((q) => r2(q.x)),
       mud: bird.world.particles.filter((q) => q.kind === 'dust' && q.y <= 0).length,
       ...chips(bird),
       gone: bird.world.food.flatMap((f) => f.units.filter((u) => u.gone).map((u): [number, number] => [r2(u.x), r2(u.y)])),

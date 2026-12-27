@@ -466,6 +466,15 @@ export class World {
     }
   }
 
+  /** A bird's feet rake the ground from x back to `to`, and what is loose there flies on: leaves where some are drawn, the litter or the leaves among fallen seed; sand on a beach; nothing off the lawn. */
+  kickUp(x: number, to: number) {
+    const dirX = Math.sign(to - x);
+    const seed = this.site('fallenSeed');
+    const leaves = [this.habitat.litter, seed?.x].some((r) => r && Math.max(x, to) >= r[0] && Math.min(x, to) <= r[1]);
+    if (this.habitat.ground === 'sand') this.burst('dust', to, 0.2, 3, dirX);
+    else if (leaves) this.burst('leaf', to, 0.2, 4, dirX);
+  }
+
   /** Cut a hole in the bark (or the `ground`, see Hole) at x, y, `w` by `h`; it lasts until `by`'s behavior ends. Grow it by changing its size. */
   cut(x: number, y: number, w: number, h: number, by?: Bird, ground?: number): Hole {
     const hole = { x, y, w, h, by, ground };
