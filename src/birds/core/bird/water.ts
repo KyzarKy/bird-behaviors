@@ -502,8 +502,8 @@ export abstract class SwimmingBird extends FeedingBird {
     const units = this.world.food.find((f) => f.kind === this.meal?.kind)?.units.length;
     const fish = food && !units ? this.world.prey : null;
     const swim = fish && { from: { x: fish.x, y: fish.y }, to: { x: bodyX + p.facing * off.x, y: bodyY + off.y } };
-    // Down and along to the food, paddling.
-    yield* this.tween(seconds * 0.6, (t) => {
+    // Down and along to the food, paddling, for as long as the way there takes at half its flying speed.
+    yield* this.tween(Math.max(seconds * 0.6, Math.abs(bodyX - start.x) / (this.cruise / 2)), (t) => {
       if (fish && swim) Object.assign(fish, { x: swim.from.x + (swim.to.x - swim.from.x) * t, y: swim.from.y + (swim.to.y - swim.from.y) * t });
       if (lane) this.depth = lane * (1 - Math.min(1, 3 * t));
       this.pos.x = start.x + (bodyX - start.x) * t;
