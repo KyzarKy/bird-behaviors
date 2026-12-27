@@ -468,13 +468,16 @@ describe('flocks', () => {
         });
   });
 
-  it('Bufflehead drakes change rows for the ski display no faster than they move', () =>
-    seeded(3, () => {
+  it('Bufflehead drakes change rows for the ski display no faster than they move', () => {
+    for (const seed of [1, 2, 3, 4]) seeded(seed, () => {
       const f = new Flock(make(SPECIES.find((c) => c.taxon.common === 'Bufflehead')!, 'beach'));
       f.grow();
       const drakes = f.birds.filter((b) => b.variant === 'adult');
       for (let n = 0; n < 6; n++) {
-        drakes[n % drakes.length].perform('skiDisplay');
+        // Not out of the middle of a dive.
+        const drake = drakes[n % drakes.length];
+        for (let i = 0; i < 30 * 60 && (drake.current !== null || !drake.afloat); i++) f.update(1 / 30);
+        drake.perform('skiDisplay');
         const watches = f.birds.map((b) => new MotionWatch(b));
         for (let i = 0; i < 30 * 20; i++) {
           f.update(1 / 30);
@@ -483,7 +486,8 @@ describe('flocks', () => {
         for (const w of watches) w.end();
         expect(watches.flatMap((w) => w.faults.filter((x) => x.kind === 'pop'))).toEqual([]);
       }
-    }));
+    });
+  });
 
   // The pelican a gull was robbing stayed in the world's list of feeding birds, and no animal ever peeked again.
   it('Heermann’s Gull: with the flock turned off in the middle of a robbery the pelican is gone too, and animals peek again', () => {
