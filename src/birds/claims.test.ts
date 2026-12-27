@@ -8209,7 +8209,7 @@ describe('Scratching sparrows (research/birds/passerellidae.md)', () => {
   for (const seed of SEEDS) {
     for (const species of [TOWHEE, FOX])
       it(`${species} forage, seed ${seed}: a small hop forward, then a kick back with both feet, a few times in one place, leaves flying out behind; then it picks up what it uncovered`, () => {
-        const { rows, takes, size } = traceBehavior(species, 'yard', 'forage', seed);
+        const { rows, takes, pecks, size } = traceBehavior(species, 'yard', 'forage', seed);
         const all = scratches(rows);
         expect(all.length, 'scratches').toBeGreaterThanOrEqual(2);
         for (const { from, to } of all) {
@@ -8229,6 +8229,7 @@ describe('Scratching sparrows (research/birds/passerellidae.md)', () => {
         const bouts = all.filter((s, i) => i === all.length - 1 || rows[all[i + 1].from].t - rows[s.to].t > 0.3);
         for (const b of bouts) {
           expect(rows.slice(b.to, b.to + 6).every((r) => r.head < -0.5 && r.kick === 0), 'looks at the bared spot').toBe(true);
+          expect(pecks.find((p) => p.t > rows[b.to].t)!.t - rows[b.to].t, 'for a moment').toBeGreaterThan(0.2);
           const found = takes.find((q) => q.t > rows[b.to].t);
           expect(found && found.t - rows[b.to].t, 'seconds until it picks something up').toBeLessThan(1.2);
         }
@@ -8299,27 +8300,32 @@ describe('Scratching sparrows (research/birds/passerellidae.md)', () => {
 
   it('how much each one scratches: a towhee and a Fox Sparrow at nearly every stop, a Song Sparrow sometimes, a junco now and then; never in seaweed', () => {
     const share = (name: string, scene: HabitatId) => {
-      let [stops, raked, wrack, times] = [0, 0, 0, 0];
+      let [stops, raked, wrack, times, open] = [0, 0, 0, 0, 0];
       for (let seed = 1; seed <= 40; seed++) {
         const { rows, pecks } = traceBehavior(name, scene, 'forage', seed);
         const all = scratches(rows);
         stops += pecks.length;
         times += all.length;
+        // Out on the lawn, 5 units (a body length) from the brush.
+        if (scene === 'yard') open += pecks.filter((p) => p.x < HABITATS.yard.brush!.x[0] - 5).length;
         const at = pecks.map((p) => all.some((s) => rows[s.to].t <= p.t && p.t - rows[s.to].t < 0.7));
         raked += at.filter(Boolean).length;
         wrack += pecks.filter((p, i) => at[i] && p.x > 30).length;
       }
-      return { share: raked / stops, wrack, times: times / raked };
+      return { share: raked / stops, wrack, times: times / raked, open };
     };
     for (const name of [TOWHEE, FOX]) {
       const s = share(name, 'yard');
       expect(s.share, name).toBeGreaterThan(0.8);
       expect(s.times, `${name}: a few in a row`).toBeGreaterThan(1.6);
+      expect(s.open, `${name}: out in the open`).toBe(0);
     }
-    const song = share(SONG, 'yard').share;
+    const { share: song, open } = share(SONG, 'yard');
+    expect(open, `${SONG}: out in the open`).toBe(0);
     expect(song, SONG).toBeGreaterThan(0.18);
     expect(song, SONG).toBeLessThan(0.45);
-    const junco = share(JUNCO, 'yard').share;
+    const { share: junco, open: lawn } = share(JUNCO, 'yard');
+    expect(lawn, `${JUNCO}: out on the open grass too`).toBeGreaterThan(10);
     expect(junco, JUNCO).toBeGreaterThan(0.05);
     expect(junco, JUNCO).toBeLessThan(0.25);
     expect(share(SONG, 'beach').wrack, 'scratches in the wrack').toBe(0);
