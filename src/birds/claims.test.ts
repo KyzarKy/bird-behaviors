@@ -5206,6 +5206,12 @@ describe('Small shorebirds (research/birds/scolopacidae.md, charadriidae.md)', (
       });
   }
 
+  it('the rows of a flock run together at the water: no bird is drawn under it, flying or standing', () => {
+    for (const seed of SEEDS)
+      for (const name of ['Sanderling', 'Western Sandpiper'])
+        for (const b of traceBehavior(name, 'beach', 'wheelTogether', seed).birds) for (const r of b.rows) if (r.x > EDGE) expect(r.depth, `${name} at ${r.t} s`).toBeLessThanOrEqual(0);
+  });
+
   it('sleeping sandpipers turn the head back to tuck the bill; plovers do not', () => {
     const turned = (name: string) => {
       const bird = make(name);

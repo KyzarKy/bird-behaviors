@@ -192,6 +192,7 @@ Description now: "Takes off calling, swings out over the water and back in a low
 - Verdict: calling and circling back are right; "over the water", the flash of white bellies: no source found for this species.
 - Proposed wording: "Flies up with thin, reedy cries, the flock circling and turning together, and drops back down close to where it started. A bird flushed alone zigzags away like a snipe."
 ### Setting, flock, plumage
+- In flight: a white stripe down the wing, white on either side of the tail; yellow legs [BW-LESA, read again 2026-12-26 through a page-summarizing fetch]. No source gives a number for a "small group"; the app draws 8.
 - Drier spots than the other small sandpipers [BOW-LESA], sheltered muddy marsh edges [AU-LESA]. Small groups [BW-LESA]. Sexes alike [AU-LESA].
 
 ## Short-billed Dowitcher (Limnodromus griseus)
