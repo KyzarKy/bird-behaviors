@@ -1682,15 +1682,22 @@ export abstract class Gallinago extends Scolopacidae {
     },
   };
 
-  /** Straight down half the bill or more, again and again; what it finds it often swallows with the bill still in the ground (Bent 1927). */
-  protected override *stitchHere(): Script {
+  /** Straight down half the bill or more, again and again; what it finds it often swallows with the bill still in the ground (Bent 1927), and it lifts out the last. */
+  protected override *stitchHere(last = false): Script {
     yield* this.poseTo(this.over, 0.15);
     this.turnToFood(() => this.pos.x + this.pose.facing * this.groundReach);
     for (let k = 0; k < 6; k++) yield* this.bore(rand(0.5, 0.9));
-    if (Math.random() < 0.6) {
+    // One it saw on the surface it picks up there.
+    if (!last && !this.takeLead() && Math.random() < 0.8) {
       let t = 0;
       yield* this.alongside(this.bore(0.9, 0.5), (dt) => {
-        if (t < 0.4 && t + dt >= 0.4 && this.atFood()) this.take(), this.hold(null);
+        // The worm shows at the tip of the bill, down in the ground, and is gone.
+        if (t < 0.25 && t + dt >= 0.25 && this.atFood()) {
+          this.aimAt(this.billTip());
+          const worm = [this.world.prey, ...this.world.chased].find((q) => q?.by === this.me);
+          if (worm) worm.scale = 0.4;
+        }
+        if (t < 0.55 && t + dt >= 0.55 && this.atFood()) this.take(), this.hold(null);
         t += dt;
       });
     } else yield* this.bore(0.9, 0.3, true);

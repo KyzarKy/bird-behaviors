@@ -1,4 +1,4 @@
-import type { FoodSite, Piece } from '../food';
+import { FOODS, type FoodSite, type Piece } from '../food';
 import type { Item, Script, Vec } from '../traits';
 import { DEEP, SHELVE, STAGE, WAVE } from '../World';
 import type { Bird } from '../Bird';
@@ -1037,7 +1037,8 @@ export abstract class SwimmingBird extends FeedingBird {
       p.neck = this.neckTo(level);
       const bill = this.billTip();
       if (mud && t > puffs * 0.12) puffs++, this.stirMud(bill.x, bill.y + 0.3);
-      if (t > (bites + 1) * 1.2 && this.atFood()) {
+      // A hidden animal is not taken unseen.
+      if (t > (bites + 1) * 1.2 && this.atFood() && !FOODS[this.meal!.kind].hidden) {
         // Swallowed as it goes.
         bites++;
         this.take();

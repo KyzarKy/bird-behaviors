@@ -640,7 +640,7 @@ export abstract class Scolopacidae extends Charadriiformes {
       // A run, not a shuffle of a step.
       for (let k = 0; k < 6 && Math.abs(to - this.pos.x) < this.size * 0.6; k++) to = this.foodSpot(8).x;
       yield* this.moveOnGround(to, this.stitch.run);
-      yield* this.stitchHere();
+      yield* this.stitchHere(i === this.probeBouts - 1);
     }
     yield* this.relax();
   }
@@ -651,9 +651,9 @@ export abstract class Scolopacidae extends Charadriiformes {
    */
   protected stopSpot(range: number, min = 0): number {
     let { x } = this.foodSpot(range, min);
-    // A body length is room enough, and `min` far enough: one with both will do.
-    const good = (q: number) => Math.min(1, this.elbowRoom(q)) + (min ? Math.min(1, Math.abs(q - this.pos.x) / min) : 1);
-    for (let k = 0; k < 11 && !this.takeLead() && good(x) < 1.99; k++) {
+    // A body length is room enough, and `min` far enough: one with both will do. Room counts for more.
+    const good = (q: number) => 3 * Math.min(1, this.elbowRoom(q)) + (min ? Math.min(1, Math.abs(q - this.pos.x) / min) : 1);
+    for (let k = 0; k < 11 && !this.takeLead() && good(x) < 3.99; k++) {
       const q = this.foodSpot(range, min).x;
       if (good(q) > good(x)) x = q;
     }
@@ -666,10 +666,16 @@ export abstract class Scolopacidae extends Charadriiformes {
    */
   protected *chaseOnFoot(range: number, { fast = 2.4, flee = 3, off = this.groundReach }: { fast?: number; flee?: number; off?: number } = {}): Script {
     const seen = this.takeLead();
-    const x = this.stopSpot(range, this.size * 0.7);
+    let x: number;
+    if (seen) {
+      // Beside the one it saw, or as near as it can go.
+      const [lo, hi] = this.walkRange;
+      x = clamp(this.inBoxX(seen.x + (seen.x > this.pos.x ? -off : off)), lo, hi);
+    } else x = this.stopSpot(range, this.size * 0.7);
     const far = Math.abs(x - this.pos.x);
     const dir = far > 0.05 ? (x > this.pos.x ? 1 : -1) : this.pose.facing;
-    const at = x + dir * off;
+    const side = seen ? (seen.x > x ? 1 : -1) : dir;
+    const at = x + side * off;
     const from = seen?.x ?? at - dir * Math.min(flee, far * 0.6);
     // On the ground, or a little way up from the bottom, at the depth its kind swims.
     const show = (k: number) => {
@@ -681,12 +687,15 @@ export abstract class Scolopacidae extends Charadriiformes {
     this.pose.facing = dir;
     yield* this.poseTo({ neck: 0.8, head: -0.35 }, 0.15);
     yield* this.wait(rand(0.15, 0.35));
-    yield* this.alongside(this.moveOnGround(x, fast, true), () => show(far > 0.05 ? 1 - Math.min(1, Math.abs(x - this.pos.x) / far) : 1));
+    // One it saw before sits tight till the bird is there.
+    yield* this.alongside(this.moveOnGround(x, fast, true), () => show(seen || far <= 0.05 ? 0 : 1 - Math.min(1, Math.abs(x - this.pos.x) / far)));
+    this.pose.facing = side;
+    if (seen || far <= 0.05) yield* this.tween(0.3, show);
     show(1);
   }
 
-  /** One stop of a probing run (see stitch). */
-  protected *stitchHere(): Script {
+  /** One stop of a probing run (see stitch), the last of it or not. */
+  protected *stitchHere(_last = false): Script {
     const { seconds, gap, lift, into } = this.stitch;
     yield* this.jabBurst(seconds, this.peckPose(0.7), gap, lift, false, into);
     this.takeOrHide(yield* this.glimpse(), 0.35);
