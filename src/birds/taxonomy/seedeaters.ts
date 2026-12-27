@@ -1517,7 +1517,6 @@ export abstract class Passeridae extends Passeriformes {
       // The one it squabbles with out in the open, the rest along the seed; in rows apart in depth.
       const spot = lead.within(home + [-1.6, 1.25, 2.05, 2.85][i] * lead.size, 4);
       b.depthTo = [0.3, 0.3, 0.6, 0.3][i] * b.size;
-      if (!b.onGround) b.depth = b.depthTo;
       yield* b.wait([0, 0, 0.5, 1][i]);
       yield* b.flyTo({ x: spot, y: 0 });
       while (!over && lead.current === b.current && b.world.time < until) {

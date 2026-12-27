@@ -4,7 +4,7 @@ import { PLACES, type BehaviorTable, type DiveProfile, type Ecology, type Flight
 import { FRAME } from './Flock';
 import { recorder } from './record';
 import { DEEP, STAGE, type World } from './World';
-import { LANE, TAU, WAG_SECONDS, REAR_BOBS, offStage, clamp, rand, CARRIES_ON } from './bird/measures';
+import { LANE, MIN_GAP, TAU, WAG_SECONDS, REAR_BOBS, offStage, clamp, rand, CARRIES_ON } from './bird/measures';
 import { FlockingBird } from './bird/flocking';
 
 export { TAU, MIN_GAP, LANE, drawnFlapRate, clamp, ease, edgeOn, rand, drawLength, wingReach, ON_WOOD } from './bird/measures';
@@ -249,12 +249,13 @@ export abstract class Bird extends FlockingBird {
     const done = this.script.next(dt).done;
     this.rollOver(dt);
     if (this.clearOfCrown) this.behind = this.hiding;
-    const drift = (this.airborne ? 4 : this.pose.stride ? 1.5 : 0) * dt;
-    this.depth += clamp(this.depthTo - this.depth, -drift, drift);
+    // In the air a flock has its own shape: a bird is out of its row as it climbs, and back in it as it comes down.
+    const low = this.airborne && this.rowsDeep > 1 ? 1 - clamp((this.pos.y - this.restY(this.pos.x)) / (1.2 * this.size), 0, 1) : 1;
+    const drift = (this.airborne ? (this.rowsDeep > 1 ? 14 : 4) : this.pose.stride ? 1.5 : 0) * dt;
+    this.depth += clamp(this.depthTo * low - this.depth, -drift, drift);
     // The lanes out on the water (depth below 0) end at the shore: a bird coming in has none left when it gets there.
     const water = this.world.habitat.water;
-    // Flying it draws in well before the water: low over it in a row nearer the viewer, it would show under the surface.
-    this.depth = Math.min(this.depth, this.nearestAt(this.pos.x) / (this.airborne ? 2 : 1));
+    this.depth = Math.min(this.depth, this.nearestAt(this.pos.x));
     if (this.depth < 0 && water && !this.airborne) {
       const most = -0.6 * Math.max(0, this.pos.x - water.from);
       if (this.depth < most) this.depth = this.depthTo = most;
@@ -335,7 +336,10 @@ export abstract class Bird extends FlockingBird {
       this.depthTo = lane ?? this.ownRow;
       this.claim = dest;
     }
+    // In rows, to a clear place in its own.
+    for (let k = 0; this.rowsDeep > 1 && dest && k < 20 && !this.clearOf(dest, MIN_GAP + 0.05, this.depthAt(dest.x)); k++) dest = this.groundSpot(this.mid + this.inward * 35, 12);
     if (!dest) return yield* this.lookAround(rand(2, 4));
+    if (this.rowsDeep > 1) this.claim = dest;
     if (!(yield* this.flyOver(dest)) && dest.y <= 0.05) yield* this.moveOnGround(dest.x);
     yield* this.relax();
   }
@@ -570,8 +574,9 @@ export abstract class Bird extends FlockingBird {
     yield* this.settle();
     yield* this.relax(0.3);
     for (;;) {
-      // Right on top of a flockmate, however they got there: a step aside.
-      if (this.onGround && this.flock?.birds.some((b) => b !== this && b.onGround && Math.abs(b.pos.x - this.pos.x) < this.size * 0.2))
+      // Right on top of a flockmate, however they got there: a step aside. In a flock in rows, one in its own row.
+      const rows = this.rowsDeep > 1;
+      if (this.onGround && this.flock?.birds.some((b) => b !== this && b.onGround && Math.hypot(b.pos.x - this.pos.x, rows ? b.depth - this.depth : 0) < this.size * (rows ? MIN_GAP : 0.2)))
         yield* this.moveOnGround(this.pos.x + (this.atShore || Math.random() < 0.5 ? -1 : 1) * rand(0.4, 0.7) * this.size);
       yield* this.lookAround(rand(1, 3));
     }

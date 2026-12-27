@@ -11,10 +11,12 @@ import { STAGE } from './World';
  * - `pop`: its body goes up or down with a jerk as it leaves the water without flying, or comes back (a leap into a dive, a climb
  *   onto a rock); or, taking off from under the surface (the shallows, a plunge), it is out of the water faster than it flies.
  *   A swimmer that puts its feet down on the bottom isn't watched: it goes up 0.1 body lengths at once.
+ *   Or it is drawn that much higher or lower in the next frame because it changed rows in its flock (Bird.depth) faster than it moves.
+ * - `onwater`: a bird that doesn't swim stands on the surface, not on the bottom, or flies over the water in a row so near the viewer that it is drawn under it.
  * - `dash`: swims along under water faster than it flies, for more than a body length and a half.
  * - `stuck`: stays on one spot in midair, though its kind can't hover.
  */
-export type FaultKind = 'backward' | 'jump' | 'pop' | 'dash' | 'stuck';
+export type FaultKind = 'backward' | 'jump' | 'pop' | 'onwater' | 'dash' | 'stuck';
 export interface Fault {
   kind: FaultKind;
   behavior: string;
@@ -39,10 +41,11 @@ export class MotionWatch {
   seen = 0;
   /** Going backward in the frame just watched, however briefly. */
   back = false;
-  private was: { x: number; y: number; body: number; mode: string } | null = null;
+  private was: { x: number; y: number; body: number; depth: number; mode: string } | null = null;
   private run: Fault | null = null;
   private rush: Fault | null = null;
   private still: Fault | null = null;
+  private wet: Fault | null = null;
   private time = 0;
 
   constructor(private readonly bird: Bird) {}
@@ -55,7 +58,7 @@ export class MotionWatch {
     // Out past the edge, down in a chimney or deep under water nobody sees it, and scripts put it where they need it.
     const seen = b.pos.x >= 0 && b.pos.x <= STAGE.width && b.pose.murk < 0.5 && b.rim === null;
     const mode = b.airborne ? 'air' : b.submerged || b.afloat ? 'water' : 'land';
-    this.was = seen ? { x: b.pos.x, y: b.pos.y, body: b.pos.y + b.frame.cy, mode } : null;
+    this.was = seen ? { x: b.pos.x, y: b.pos.y, body: b.pos.y + b.frame.cy, depth: b.depth, mode } : null;
     this.back = false;
     if (!seen || !was) return this.end();
     this.seen += dt;
@@ -71,6 +74,15 @@ export class MotionWatch {
     const rise = Math.abs(this.was!.body - was.body);
     if (mode !== was.mode && mode !== 'air' && was.mode !== 'air' && Math.min(b.pos.x, was.x) > from && Math.max(b.pos.y, was.y) > 0 && rise > POP * b.size * dt) this.faults.push(fault('pop', rise));
     if (mode === 'air' && was.y < 0 && was.x > from && dy > BURST * b.cruise * dt) this.faults.push(fault('pop', dy));
+
+    const row = Math.abs(b.depth - was.depth);
+    if (row > (mode === 'air' || was.mode === 'air' ? BURST * b.cruise : POP * b.size) * dt) this.faults.push(fault('pop', row));
+    // Within a step of the shore it is still on the sand, and one that rests on the water for a moment (Bird.floats) sits on it.
+    const sunk = mode === 'air' ? b.depth > 0.05 * b.size && b.pos.y < b.size : b.pos.y < 0.3 && b.pos.y > b.world.floorY(b.pos.x) + 0.04 * b.size;
+    if (!b.ecology.swims && !b.floats && b.pos.x > from && sunk) {
+      this.wet ??= fault('onwater');
+      this.wet.seconds += dt;
+    } else this.endWet();
 
     if (mode === 'water' && was.mode === 'water' && b.submerged && Math.abs(dx) > b.cruise * dt) {
       this.rush ??= fault('dash');
@@ -97,6 +109,7 @@ export class MotionWatch {
     this.endRun();
     this.endRush();
     this.endStill();
+    this.endWet();
   }
 
   private endRun() {
@@ -107,6 +120,11 @@ export class MotionWatch {
   private endRush() {
     if (this.rush && this.rush.far > DASH) this.faults.push(this.rush);
     this.rush = null;
+  }
+
+  private endWet() {
+    if (this.wet && this.wet.seconds > 0.1) this.faults.push(this.wet);
+    this.wet = null;
   }
 
   private endStill() {

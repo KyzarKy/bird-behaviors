@@ -102,6 +102,19 @@ describe('the movement check (MotionWatch)', () => {
     w.step(1 / 30);
     expect(w.faults.map((f) => f.kind)).toEqual(['pop']);
   });
+  it('catches a flock bird that changes rows in one frame, and a bird that doesn’t swim standing on the water or drawn under it', () => {
+    const run = (step: (b: Bird, i: number) => void) => {
+      const b = make(SPECIES.find((s) => s.taxon.common === 'Dunlin')!, 'beach');
+      const w = new MotionWatch(b);
+      for (let i = 0; i < 30; i++) step(b, i), w.step(1 / 30);
+      w.end();
+      return w.faults.map((f) => f.kind);
+    };
+    expect(run((b, i) => ((b.pos = { x: 50, y: 0 }), (b.depth = i < 15 ? 0 : 1.7)))).toEqual(['pop']);
+    expect(run((b) => (b.pos = { x: 61, y: 0 }))).toEqual(['onwater']);
+    expect(run((b) => (b.pos = { x: 61, y: b.world.floorY(61) }))).toEqual([]);
+    expect(run((b, i) => ((b.airborne = true), (b.pose.facing = 1), (b.pos = { x: 61 + i * 0.4, y: 1.5 }), (b.depth = 3)))).toEqual(['onwater']);
+  });
   it('catches a wader in the shallows that is up over the water in the next frame', () => {
     const b = make(SPECIES.find((s) => s.taxon.common === 'Great Blue Heron')!, 'beach');
     b.pos = { x: 62, y: b.world.floorY(62) };

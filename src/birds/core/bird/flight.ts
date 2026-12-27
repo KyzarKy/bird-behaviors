@@ -85,6 +85,8 @@ export abstract class FlyingBird extends BirdBody {
     // a flock that is away (see flyTogether) goes on past the edge, out of sight, and a bird still out there comes back in.
     const off = exit || this.flock?.away ? 20 : Math.max(0, 1 - this.pos.x, this.pos.x - 99);
     let goal = { x: clamp(target.x, 1 - off, 99 + off), y: target.y };
+    // One that doesn't swim comes down on the bottom of the shallows, not on the water.
+    if (land && target.y === 0 && goal.x > (this.world.habitat.water?.from ?? Infinity)) goal.y = this.restY(goal.x);
     let reached = true;
     // Which way a turn back toward the goal goes (see below), kept for the whole leg.
     let side = 0;
