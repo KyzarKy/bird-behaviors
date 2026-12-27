@@ -174,6 +174,7 @@ export function drawBackdrop(ctx: Ctx, world: World) {
     }
   }
   drawEggs(ctx, world);
+  drawWash(ctx, world);
 }
 
 /** Bare earth round the foot of a tree: the near half of a ring on the ground, its edge ragged with grass. */
@@ -275,6 +276,28 @@ function drawEggs(ctx: Ctx, world: World) {
   }
 }
 
+/** The wave on the sand, under the birds: a flock stands in rows on it, and the front ones are nearer than the water's edge we see it by. */
+function drawWash(ctx: Ctx, world: World) {
+  const water = world.habitat.water;
+  if (water && world.surf > 0) {
+    // The sand the waves reach is dark and wet, and a thin sheet of water runs up it with foam at its front.
+    const { wash, surf } = world;
+    ctx.fillStyle = `rgba(110, 95, 70, ${0.45 * surf})`;
+    ctx.fillRect(water.from - WAVE.reach, -0.7, WAVE.reach, 0.7);
+    if (water.from - wash > 0.3) {
+      ctx.fillStyle = 'rgba(90, 150, 185, 0.8)';
+      ctx.beginPath();
+      ctx.moveTo(wash, -0.35);
+      ctx.lineTo(wash, 0.15);
+      ctx.lineTo(water.from, 0.55);
+      ctx.lineTo(water.from + 5, 0);
+      ctx.lineTo(water.from, -0.35);
+      ctx.fill();
+      for (let i = 0; i < 6; i++) disc(ctx, '#ffffff', 0.42 - i * 0.045, wash + i * 0.5, 0.2 + (i % 2) * 0.08);
+    }
+  }
+}
+
 export function drawForeground(ctx: Ctx, world: World) {
   const brush = world.habitat.brush;
   if (brush) {
@@ -333,24 +356,6 @@ export function drawForeground(ctx: Ctx, world: World) {
       const wash = world.swell(x) * 1.3;
       if (rock > -0.3 && wash > 0.25)
         for (let y = Math.min(rock, wash) + 0.1; y > 0; y -= 0.55) disc(ctx, 'rgba(255,255,255,0.8)', (0.3 + 0.15 * Math.sin(x * 9 + y * 5)) * big, x, y);
-    }
-  }
-
-  if (water && world.surf > 0) {
-    // The sand the waves reach is dark and wet, and a thin sheet of water runs up it with foam at its front.
-    const { wash, surf } = world;
-    ctx.fillStyle = `rgba(110, 95, 70, ${0.45 * surf})`;
-    ctx.fillRect(water.from - WAVE.reach, -0.7, WAVE.reach, 0.7);
-    if (water.from - wash > 0.3) {
-      ctx.fillStyle = 'rgba(90, 150, 185, 0.8)';
-      ctx.beginPath();
-      ctx.moveTo(wash, -0.35);
-      ctx.lineTo(wash, 0.15);
-      ctx.lineTo(water.from, 0.55);
-      ctx.lineTo(water.from + 5, 0);
-      ctx.lineTo(water.from, -0.35);
-      ctx.fill();
-      for (let i = 0; i < 6; i++) disc(ctx, '#ffffff', 0.42 - i * 0.045, wash + i * 0.5, 0.2 + (i % 2) * 0.08);
     }
   }
 

@@ -4,7 +4,7 @@ import { PLACES, type BehaviorTable, type DiveProfile, type Ecology, type Flight
 import { FRAME } from './Flock';
 import { recorder } from './record';
 import { DEEP, STAGE, type World } from './World';
-import { LANE, TAU, WAG_SECONDS, REAR_BOBS, offStage, clamp, rand, CARRIES_ON } from './bird/measures';
+import { LANE, MIN_GAP, TAU, WAG_SECONDS, REAR_BOBS, offStage, clamp, rand, CARRIES_ON } from './bird/measures';
 import { FlockingBird } from './bird/flocking';
 
 export { TAU, MIN_GAP, LANE, drawnFlapRate, clamp, ease, edgeOn, rand, drawLength, wingReach, ON_WOOD } from './bird/measures';
@@ -175,7 +175,7 @@ export abstract class Bird extends FlockingBird {
     this.current = this.last = key;
     this.aim = null;
     this.walkingTo = null;
-    this.depthTo = 0;
+    this.depthTo = this.ownRow;
     this.stretch = null;
     this.hiding = false;
     const spec = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec;
@@ -249,10 +249,13 @@ export abstract class Bird extends FlockingBird {
     const done = this.script.next(dt).done;
     this.rollOver(dt);
     if (this.clearOfCrown) this.behind = this.hiding;
-    const drift = (this.airborne ? 4 : this.pose.stride ? 1.5 : 0) * dt;
-    this.depth += clamp(this.depthTo - this.depth, -drift, drift);
+    // In the air a flock has its own shape: a bird is out of its row as it climbs, and back in it as it comes down.
+    const low = this.airborne && this.rowsDeep > 1 ? 1 - clamp((this.pos.y - this.restY(this.pos.x)) / (1.2 * this.size), 0, 1) : 1;
+    const drift = (this.airborne ? (this.rowsDeep > 1 ? 14 : 4) : this.pose.stride ? 1.5 : 0) * dt;
+    this.depth += clamp(this.depthTo * low - this.depth, -drift, drift);
     // The lanes out on the water (depth below 0) end at the shore: a bird coming in has none left when it gets there.
     const water = this.world.habitat.water;
+    this.depth = Math.min(this.depth, this.nearestAt(this.pos.x));
     if (this.depth < 0 && water && !this.airborne) {
       const most = -0.6 * Math.max(0, this.pos.x - water.from);
       if (this.depth < most) this.depth = this.depthTo = most;
@@ -330,10 +333,13 @@ export abstract class Bird extends FlockingBird {
       // In either lane, for a flock that keeps in two.
       let lane: number | undefined;
       for (let k = 0; k < 30 && (dest = this.waterSpot() ?? dest) && !this.clearOf(dest, 0.4 - k * 0.005, (lane = this.twoLanes ? -2 * LANE * this.size * (k % 2) : undefined)); k++);
-      this.depthTo = lane ?? 0;
+      this.depthTo = lane ?? this.ownRow;
       this.claim = dest;
     }
+    // In rows, to a clear place in its own.
+    for (let k = 0; this.rowsDeep > 1 && dest && k < 20 && !this.clearOf(dest, MIN_GAP + 0.05, this.depthAt(dest.x)); k++) dest = this.groundSpot(this.mid + this.inward * 35, 12);
     if (!dest) return yield* this.lookAround(rand(2, 4));
+    if (this.rowsDeep > 1) this.claim = dest;
     if (!(yield* this.flyOver(dest)) && dest.y <= 0.05) yield* this.moveOnGround(dest.x);
     yield* this.relax();
   }
@@ -411,12 +417,12 @@ export abstract class Bird extends FlockingBird {
    * High-tide roost: the flock packs into a tight row on the upper beach, all facing the same way, hunched. Listed
    * by the shorebirds. With `sleep` it is a sleeping flock instead (see sleepInFlock). `opts`: `spacing` and `mates` (body lengths between birds and between the two of a pair, see
    * rowSpot), `loaf` (some sleep, the rest preen), `onRocks` (the row is centred on the rocks, and the birds over them
-   * stand on top) and `spread` (at the end they spread out over the shore, away from each other, to feed again).
+   * stand on top), `around` (x of the middle of the row, elsewhere than where the flock is) and `spread` (at the end they spread out over the shore, away from each other, to feed again).
    */
-  *roostTogether(opts: { spacing?: number; loaf?: boolean; sleep?: boolean; mates?: number; onRocks?: boolean; spread?: boolean } = {}): Script {
+  *roostTogether(opts: { spacing?: number; loaf?: boolean; sleep?: boolean; mates?: number; onRocks?: boolean; around?: number; spread?: boolean } = {}): Script {
     const { land, water, props } = this.world.habitat;
     const rocks = opts.onRocks ? props.filter((o) => o.kind === 'rock') : [];
-    const around = rocks.length ? (Math.min(...rocks.map((o) => o.x - o.w / 2)) + Math.max(...rocks.map((o) => o.x + o.w / 2))) / 2 : undefined;
+    const around = rocks.length ? (Math.min(...rocks.map((o) => o.x - o.w / 2)) + Math.max(...rocks.map((o) => o.x + o.w / 2))) / 2 : opts.around;
     // The flock's room takes in the rocks and runs up to the water's edge, the rocks at that end and open shore behind
     // them, so birds that don't fit on the rocks stand on the sand beside them instead of on one another.
     if (around !== undefined) this.flock?.moveTo(water ? Math.min(around, water.from - FRAME.width / 2) : around);
@@ -433,7 +439,7 @@ export abstract class Bird extends FlockingBird {
     const y = rocks.length ? this.world.rockTop(spot.x) : 0;
     yield* this.wait(this.stagger * 2);
     // Sleepers on their feet stand nearer the viewer than those lying down, so their legs show.
-    if (opts.sleep && this.sleepRole !== 'lie') this.depthTo = this.size * 0.25;
+    if (opts.sleep) this.depthTo = this.sleepRole === 'lie' ? 0 : this.size * 0.25;
     yield* this.travelTo({ x: spot.x, y });
     if (this.onGround && y === 0) yield* this.moveOnGround(spot.x, 1, true);
     if (opts.sleep) {
@@ -568,8 +574,9 @@ export abstract class Bird extends FlockingBird {
     yield* this.settle();
     yield* this.relax(0.3);
     for (;;) {
-      // Right on top of a flockmate, however they got there: a step aside.
-      if (this.onGround && this.flock?.birds.some((b) => b !== this && b.onGround && Math.abs(b.pos.x - this.pos.x) < this.size * 0.2))
+      // Right on top of a flockmate, however they got there: a step aside. In a flock in rows, one in its own row.
+      const rows = this.rowsDeep > 1;
+      if (this.onGround && this.flock?.birds.some((b) => b !== this && b.onGround && Math.hypot(b.pos.x - this.pos.x, rows ? b.depth - this.depth : 0) < this.size * (rows ? MIN_GAP : 0.2)))
         yield* this.moveOnGround(this.pos.x + (this.atShore || Math.random() < 0.5 ? -1 : 1) * rand(0.4, 0.7) * this.size);
       yield* this.lookAround(rand(1, 3));
     }

@@ -49,7 +49,6 @@ Flock behaviors that were taken out because no source described them, and what c
 - [ ] **Bufflehead:** lost the group courtship, which the sources give only for the Goldeneye.
 - [ ] **Common and Caspian Terns:** lost the dread ("Panic flight").
 - [ ] **Alcids (murres, auklet, guillemot, Marbled Murrelet):** lost "Feed together". They forage singly underwater.
-- [ ] **Sanderling, Western and Least Sandpipers:** lost "Wheel as a flock", which the sources give only for the Dunlin.
 - [ ] **European Starling:** read the All About Birds murmuration article and cite its wording for "Wheel before roosting".
 
 ### 2. Animations that match their descriptions

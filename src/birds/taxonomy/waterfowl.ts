@@ -1140,9 +1140,9 @@ export class Bufflehead extends Bucephala {
     const s = this.size;
     const dir = -(yield* this.swimBeside(hen, 1.4, speed, 2.2)) as 1 | -1;
     while (!here()) yield;
-    yield* this.bobHead(7);
-    // In a flock, the nearest to us, so that he is seen among the others.
-    this.depth = this.depthTo = 0.02;
+    // In a flock, out to the nearest to us meanwhile, so that he is seen among the others.
+    this.depthTo = 0.02;
+    yield* this.alongside(this.bobHead(7), (dt) => void (this.depth = Math.min(0.02, this.depth + 0.25 * s * dt)));
     yield* this.runOff(this.pos.x + dir * 0.3 * s, 0.25, { pitch: 0.2 });
     this.vel.y /= 2; // Low over her.
     const low = { land: false, speed: 0.5, hold: { neck: 0 } };

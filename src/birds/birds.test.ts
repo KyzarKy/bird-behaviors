@@ -102,6 +102,19 @@ describe('the movement check (MotionWatch)', () => {
     w.step(1 / 30);
     expect(w.faults.map((f) => f.kind)).toEqual(['pop']);
   });
+  it('catches a flock bird that changes rows in one frame, and a bird that doesn’t swim standing on the water or drawn under it', () => {
+    const run = (step: (b: Bird, i: number) => void) => {
+      const b = make(SPECIES.find((s) => s.taxon.common === 'Dunlin')!, 'beach');
+      const w = new MotionWatch(b);
+      for (let i = 0; i < 30; i++) step(b, i), w.step(1 / 30);
+      w.end();
+      return w.faults.map((f) => f.kind);
+    };
+    expect(run((b, i) => ((b.pos = { x: 50, y: 0 }), (b.depth = i < 15 ? 0 : 1.7)))).toEqual(['pop']);
+    expect(run((b) => (b.pos = { x: 61, y: 0 }))).toEqual(['onwater']);
+    expect(run((b) => (b.pos = { x: 61, y: b.world.floorY(61) }))).toEqual([]);
+    expect(run((b, i) => ((b.airborne = true), (b.pose.facing = 1), (b.pos = { x: 61 + i * 0.4, y: 1.5 }), (b.depth = 3)))).toEqual(['onwater']);
+  });
   it('catches a wader in the shallows that is up over the water in the next frame', () => {
     const b = make(SPECIES.find((s) => s.taxon.common === 'Great Blue Heron')!, 'beach');
     b.pos = { x: 62, y: b.world.floorY(62) };
@@ -440,6 +453,41 @@ describe('flocks', () => {
         }));
     }
   }
+
+  it('a flock turned off as it takes to the air leaves one bird flying on', () => {
+    for (const name of ['Ruddy Duck', 'Surf Scoter', 'Greater Scaup'])
+      for (let seed = 1; seed <= 8; seed++)
+        seeded(seed, () => {
+          const f = new Flock(make(SPECIES.find((c) => c.taxon.common === name)!, 'beach'));
+          f.grow();
+          f.perform('flyTogether');
+          for (let i = 0; i < 15 * seed; i++) f.update(1 / 30);
+          f.solo();
+          for (let i = 0; i < 30 * 10; i++) f.update(1 / 30);
+          expect(Number.isFinite(f.lead.pos.x + f.lead.pos.y), name).toBe(true);
+        });
+  });
+
+  it('Bufflehead drakes change rows for the ski display no faster than they move', () => {
+    for (const seed of [1, 2, 3, 4]) seeded(seed, () => {
+      const f = new Flock(make(SPECIES.find((c) => c.taxon.common === 'Bufflehead')!, 'beach'));
+      f.grow();
+      const drakes = f.birds.filter((b) => b.variant === 'adult');
+      for (let n = 0; n < 6; n++) {
+        // Not out of the middle of a dive.
+        const drake = drakes[n % drakes.length];
+        for (let i = 0; i < 30 * 60 && (drake.current !== null || !drake.afloat); i++) f.update(1 / 30);
+        drake.perform('skiDisplay');
+        const watches = f.birds.map((b) => new MotionWatch(b));
+        for (let i = 0; i < 30 * 20; i++) {
+          f.update(1 / 30);
+          for (const w of watches) w.step(1 / 30);
+        }
+        for (const w of watches) w.end();
+        expect(watches.flatMap((w) => w.faults.filter((x) => x.kind === 'pop'))).toEqual([]);
+      }
+    });
+  });
 
   // The pelican a gull was robbing stayed in the world's list of feeding birds, and no animal ever peeked again.
   it('Heermann’s Gull: with the flock turned off in the middle of a robbery the pelican is gone too, and animals peek again', () => {

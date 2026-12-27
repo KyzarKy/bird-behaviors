@@ -142,6 +142,7 @@ Description now: "When the tide covers the feeding flats, the flock packs close 
 - **Feeds alone, flies and roosts in flocks**; defends feeding spots [BW-SEPL]. So a flock should spread out to feed.
 - **Flock size 600 is doubtful.** Its one source gives 200 to 600 for the larger flocks, down to a few birds, in a sentence whose subject is "Semipalmated sandpipers" on the plover's page [NZP-SEPL]. Birds of the World: smaller, more dispersed flocks than other shorebirds [BOW-SEPL]. Bent: several hundred common in migration, earlier 30 or 40 [BENT2]. Grays Harbor in April 2026: 1 to 500 birds counted in a day, over the whole site [FWS]. 600 is the top of a range, not a typical flock. No source gives a typical number; 30-40 is the only small figure found.
 - Sexes look alike in the field [AU-SEPL, ADW-SEPL].
+- Marks [BW-SEPL, read again 2026-12-26 through a page-summarizing fetch]: one dark breast band, orange bill with a black tip (breeding), yellow-orange legs. It says nothing of a wing stripe.
 
 ## Black-bellied Plover (Pluvialis squatarola)
 ### Flight
@@ -153,6 +154,7 @@ Description now: "When the tide covers the feeding flats, the flock packs close 
 ### Setting, flock, plumage
 - Tidal sand and mud flats. Spreads out to feed, roosts and flies in flocks [BW-BBPL, BOW-BBPL].
 - Flock size 150: from a maximum at one California roost (code comment). Bent quotes flocks as usually small, up to 30, except before the last flight north (Manitoba) [BENT2]. Grays Harbor in April 2026: 42 to 225 in a day, whole site [FWS]. The app's own note says "small numbers" here, which 150 does not fit.
+- In flight the black axillaries contrast with white under-wing coverts, and the white rump shows in all plumages [BW-BBPL, read again 2026-12-26].
 - Breeding male solid black from chin to belly, female browner [BW-BBPL]; fall and winter birds alike, as drawn.
 
 ### For the browser

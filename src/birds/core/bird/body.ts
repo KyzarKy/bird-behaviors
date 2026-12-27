@@ -189,6 +189,34 @@ export abstract class BirdBody {
     return (place % 3) * size * 0.3;
   }
 
+  /** How many rows deep (see depth) its flock stands and feeds on the ground, each bird keeping to a row of its own. */
+  protected rowsDeep = 1;
+
+  /** Whether it walks on into the shallows after food that lies there, as deep as it stands (standMax), not only up to the end of the sand. */
+  protected wades = false;
+
+  /** Its own row in the flock (rowsDeep), as a depth: 0 alone. */
+  protected get ownRow(): number {
+    const f = this.flock;
+    return this.rowsDeep > 1 && f?.on ? this.rowDepth(f.birds.indexOf(this.me) % this.rowsDeep) : 0;
+  }
+
+  /** Into its own row at once, as a flock is made or broken up. */
+  takeRow() {
+    this.depth = this.depthTo = this.ownRow;
+  }
+
+  /** How near the viewer it can stand at x: the rows of a flock on the ground run together at the water's edge, where the bottom falls away. */
+  protected nearestAt(x: number): number {
+    const water = this.world.habitat.water;
+    return water && !this.ecology.swims ? Math.max(0, water.from - x) : Infinity;
+  }
+
+  /** The depth it is making for, where it stands at x. */
+  protected depthAt(x: number): number {
+    return Math.min(this.depthTo, this.nearestAt(x));
+  }
+
   /** The part of the ground from `lo` to `hi` on the side of the shrub that x is on, `margin` body lengths clear of the brush under it. */
   protected clearOfBrush([lo, hi]: readonly [number, number], margin: number, x = this.pos.x): [number, number] {
     const brush = this.world.habitat.brush?.x;

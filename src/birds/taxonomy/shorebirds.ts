@@ -3,7 +3,8 @@
  * sandpipers, more gulls and terns, and the auks. Charadriiformes, Laridae and
  * Larus are defined in waterside.ts and extended here.
  */
-import { clamp, rand, type Bird } from '../core/Bird';
+import { clamp, rand, TAU, type Bird } from '../core/Bird';
+import type { FoodKind, FoodSite } from '../core/food';
 import { WAVE } from '../core/World';
 import type { BehaviorTable, DiveProfile, Ecology, FlightProfile, Formation, Item, Look, Script, Taxon, Variants, Vec } from '../core/traits';
 import { Charadriiformes, Laridae, Larus, PADDLE } from './waterside';
@@ -29,14 +30,17 @@ export abstract class Charadriidae extends Charadriiformes {
     forage: {
       eats: { yard: 'grassBugs', beach: 'sandCritters' },
       label: 'Run, stop, peck',
-      cue: 'A burst of fast running, a dead stop with the body drawn upright and the head cocked, then one stab at an insect in the grass or a small crab or worm on the sand. A sandpiper walks steadily and probes without stopping to look.',
+      cue: 'Runs a few quick steps, stops dead with the head up to look, then stabs once at an insect in the grass or a worm or a small crab on the sand.',
     },
     roostTogether: {
       label: 'Roost together at high tide',
-      cue: 'When the tide covers the feeding flats, the flock packs close together on the upper beach, every bird facing the same way into the wind, many hunched with the bill tucked into the back feathers, until the water drops again.',
+      cue: 'When the tide covers the flats, the flock settles close together high on the beach. Many birds squat with the breast on the sand, some stand, and a few stay awake and watch until the water drops again.',
       flock: true,
     },
   };
+
+  // Plovers feed spread out (research/birds/charadriidae.md).
+  protected override rowsDeep = 3;
 
   /** Metres-ish of stage between stops; the genus sets how far it runs each time. */
   protected runLength = 14;
@@ -44,6 +48,15 @@ export abstract class Charadriidae extends Charadriiformes {
 
   override forage(): Script {
     return this.runStopPeck();
+  }
+
+  override *roostTogether(): Script {
+    yield* super.roostTogether({ spacing: 0.8, sleep: true });
+  }
+
+  /** What it does to the prey it has spotted at stop `i` of a run. */
+  protected *stab(_i: number): Script {
+    yield* this.peck(1, 1.1);
   }
 
   /** Bobs at each stop: the head hitched up and brought down, the body tipping with it. */
@@ -80,7 +93,7 @@ export abstract class Charadriidae extends Charadriiformes {
       // Where the bill will come down, unless it already has its eye on one.
       const at = { x: this.pos.x + this.pose.facing * this.groundReach, y: this.restY(this.pos.x) };
       yield* this.stopAndLook(this.footStirs && i === 1, () => void (this.takeLead() ?? this.reveal(at)));
-      yield* this.peck(1, 1.1);
+      yield* this.stab(i);
       this.nextFood();
     }
     yield* this.relax();
@@ -96,7 +109,7 @@ export abstract class Charadriidae extends Charadriiformes {
   private *stopAndLook(stir = false, seen?: () => void): Script {
     const rest = this.restingPose();
     const p = this.pose;
-    const tall = { pitch: rest.pitch + 0.35, neck: rest.neck + 0.15, neckExt: 1, head: this.bobs ? 0 : -0.35 };
+    const tall = { pitch: rest.pitch + 0.35, neck: rest.neck + 0.15, neckExt: 1, head: 0 };
     yield* this.poseTo(tall, 0.08);
     yield* this.wait(rand(0.3, 0.6));
     for (let k = 0; this.bobs && k < 2; k++) {
@@ -137,6 +150,8 @@ export abstract class Charadrius extends Charadriidae {
 
   // Short runs, a few steps each.
   protected override runLength = 12;
+  // The Killdeer and the Semipalmated Plover both do it (BirdWeb).
+  protected override footStirs = true;
 
   /**
    * From its nest: up off the eggs, and three times a short run and then the act, facing away: down on its shanks, tail
@@ -221,11 +236,6 @@ export class Killdeer extends Charadrius {
   };
 
   protected override bobs = true;
-  protected override footStirs = true;
-
-  override *roostTogether(): Script {
-    yield* super.roostTogether({ spacing: 0.8, sleep: true });
-  }
 
   static override ecology: Partial<Ecology> = {
     // Flocks of 10 to 100 or more outside the breeding season (Hinterland Who's Who).
@@ -267,6 +277,13 @@ export abstract class Pluvialis extends Charadriidae {
   // Long runs and long stands: it scans a wide patch of flat from a distance.
   protected override runLength = 18;
   protected override runCount = 3;
+
+  /** Now and then it probes for hidden prey instead (BirdWeb, Audubon): the second time of each run. */
+  protected override *stab(i: number): Script {
+    if (i !== 1) return yield* super.stab(i);
+    yield* this.jabBurst(0.7, { ...this.peckPose(1), crouch: 0.7 }, [0.18, 0.26], 0.4, true, 0.5);
+    yield* this.relax(0.15);
+  }
 }
 
 export class BlackBelliedPlover extends Pluvialis {
@@ -277,11 +294,19 @@ export class BlackBelliedPlover extends Pluvialis {
     note: 'Fall and winter birds are gray, spangled with white, with a heavy black bill and black armpits that show in flight. Small numbers on Gardiner Beach and the Discovery Bay flats from fall to spring.',
   };
 
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 15, flapRate: 5 };
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 15, flapRate: 4 };
+
+  static override behaviors: BehaviorTable<BlackBelliedPlover> = {
+    forage: {
+      eats: 'sandCritters',
+      label: 'Run, stop, peck',
+      cue: 'Runs a few steps, stops with its head high and looks, then pecks at a worm, a small clam or a crab. Sometimes it probes the sand for hidden prey.',
+    },
+  };
 
   static override ecology: Partial<Ecology> = {
-    // Up to 150 loaf together at high tide in the Tijuana River estuary (San Diego County Bird Atlas).
-    flockSize: 150,
+    // Usually up to 30 (Bent 1929); 150 is the most counted at one roost. Spread out to feed (BirdWeb).
+    flockSize: 30, flockSpacing: 2,
     posture: 0.4,
     call: 'plee-oo-ee (three plaintive notes)',
     presence: [1, 1, 1, 2, 2, 0, 1, 2, 2, 2, 1, 1],
@@ -299,7 +324,9 @@ export class BlackBelliedPlover extends Pluvialis {
     breast: '#b5b4ae',
     spots: '#f0f0ea',
     wing: '#7c7d79',
-    underwing: '#111111',
+    underwing: '#eceae4',
+    wingPit: '#111111',
+    rump: '#f6f5f0',
     tail: '#6d6e6a',
     beak: '#1a1a1a',
     legs: '#3a3a3a',
@@ -578,55 +605,103 @@ export abstract class Scolopacidae extends Charadriiformes {
     forage: {
       eats: 'sandCritters',
       label: 'Probe the sand',
-      cue: 'Walks without stopping and pushes the bill in again and again, like a sewing machine, feeling for worms and tiny crabs. Compare where each species feeds: Western in the shallows, Dunlin at the edge, Least on the dry mud above.',
+      cue: 'Walks over the wet mud and pushes the bill in again and again, like a sewing machine, feeling for worms and tiny crustaceans.',
     },
     roostTogether: {
       label: 'Roost together at high tide',
-      cue: 'When the tide covers the feeding flats, the flock packs close together on the upper beach, every bird facing the same way into the wind, many hunched with the bill tucked into the back feathers, until the water drops again.',
+      cue: 'When the tide covers the feeding flats, the flock gathers close together above the water to rest. Some birds stand on one leg, many tuck the bill into the back feathers, and a few stay awake and watch.',
       flock: true,
     },
   };
 
-  /** Where it feeds relative to the water's edge: negative is up the beach. */
-  protected feedOffset = -2;
-  /** Quick bill thrusts per probe. A picker uses one or two, a prober many. */
-  protected probeStitch = 3;
+  // A flock feeds and stands three deep, so neighbors don't run together.
+  protected override rowsDeep = 3;
+  protected override sleepsDown = false;
+  protected override tucksBill = true;
+
+  /** The part of the flats it feeds over: how far from the water's edge its bill goes down, from and to (up the beach is negative). */
+  protected feeds: [number, number] = [-12, 6];
+  /** How often it stops to probe in a run. */
   protected probeBouts = 3;
   /**
-   * For a bird that stitches (Dunlin): it runs between stops, and at each works the bill up and down in the mud for
-   * `seconds`, one thrust every `gap` seconds and `into` units into it, before it finds something. Unset: a walk and `probeStitch` small thrusts.
+   * At each stop it works the bill up and down in the mud for `seconds`, one thrust every `gap` seconds and `into` units
+   * into it, before it finds something. `run` is its pace between stops.
    */
-  protected stitch: { seconds: number; gap: [number, number]; lift: number; into: number; run: number } | null = null;
+  protected stitch = { seconds: 0.6, gap: [0.16, 0.22] as [number, number], lift: 0.5, into: 0.4, run: 1 };
+
+  /** Its food only where it feeds, and as far as an animal it has seen there. */
+  protected override mealOf(kind: FoodKind | undefined): { kind: FoodKind; site: FoodSite } | null {
+    const meal = super.mealOf(kind);
+    const water = this.world.habitat.water;
+    if (!meal || !water || meal.kind !== 'sandCritters') return meal;
+    const seen = this.world.peek?.kind === kind ? [this.world.peek!.x] : [];
+    const x: [number, number] = [Math.max(meal.site.x[0], Math.min(water.from + this.feeds[0], ...seen)), Math.min(meal.site.x[1], Math.max(water.from + this.feeds[1], ...seen))];
+    return x[1] - x[0] > 1 ? { ...meal, site: { ...meal.site, x } } : meal;
+  }
 
   override forage(): Script {
     return this.probe();
   }
 
+  override *roostTogether(opts: { around?: number; spacing?: number } = {}): Script {
+    yield* super.roostTogether({ spacing: 0.6, sleep: true, ...opts });
+  }
+
   *probe(): Script {
-    const edge = edgeOf(this.world.habitat.water);
-    const centre = edge + this.feedOffset;
-    const x = this.mealRange(true) ? this.foodSpot(6).x : clamp(centre + rand(-4, 0), 6, 95);
-    yield* this.travelTo({ x, y: this.world.floorY(x) });
-    const rest = this.restingPose();
+    yield* this.travelTo(this.foodSpot(6));
     for (let i = 0; i < this.probeBouts; i++) {
-      const st = this.stitch;
-      const next = () => (this.mealRange(true) ? this.foodSpot(st ? 8 : 4).x : clamp(this.pos.x + rand(-4, 2), centre - 6, centre + 2));
-      let to = next();
+      let to = this.foodSpot(8).x;
       // A run, not a shuffle of a step.
-      for (let k = 0; st && k < 6 && Math.abs(to - this.pos.x) < this.size * 0.6; k++) to = next();
-      yield* this.moveOnGround(to, st?.run);
-      if (st) {
-        yield* this.jabBurst(st.seconds, this.peckPose(0.7), st.gap, st.lift, false, st.into);
-        this.takeOrHide(yield* this.glimpse(), 0.35);
-        yield* this.relax(0.12);
-        continue;
-      }
-      yield* this.poseTo({ pitch: rest.pitch - 0.45, neck: -0.3, head: -1 }, 0.07);
-      const shown = yield* this.glimpse();
-      for (let k = 0; k < this.probeStitch * 2; k++) yield* this.poseTo({ neck: k % 2 ? -0.3 : -0.55 }, 0.04);
-      this.takeOrHide(shown);
-      yield* this.relax(0.1);
+      for (let k = 0; k < 6 && Math.abs(to - this.pos.x) < this.size * 0.6; k++) to = this.foodSpot(8).x;
+      yield* this.moveOnGround(to, this.stitch.run);
+      yield* this.stitchHere();
     }
+    yield* this.relax();
+  }
+
+  /** One stop of a probing run (see stitch). */
+  protected *stitchHere(): Script {
+    const { seconds, gap, lift, into } = this.stitch;
+    yield* this.jabBurst(seconds, this.peckPose(0.7), gap, lift, false, into);
+    this.takeOrHide(yield* this.glimpse(), 0.35);
+    yield* this.relax(0.12);
+  }
+
+  /** Head down and the bill clear of the mud, between two thrusts of it (see bore). */
+  protected get over() {
+    const at = (k: number) => ({ pitch: -0.45 + 0.4 * k, neck: -0.7 + 1.6 * k, neckExt: 1, head: -1.3, crouch: 0 });
+    let k = 0;
+    // Higher where the mud rises ahead of it: standing in the water, facing the shore.
+    for (let tip = this.billWith(at(0)); k < 1 && tip.y < this.world.floorY(tip.x) + 0.15; tip = this.billWith(at(k))) k += 0.1;
+    return at(k);
+  }
+
+  /**
+   * One thrust of the bill straight down, `deep` of its length into the mud, and clear of it again. Held in for `hold`
+   * seconds it quivers fast up and down; with none it is a quick jab. With `eat` it comes up with something.
+   */
+  protected *bore(deep: number, hold = 0, eat = false): Script {
+    const p = this.pose;
+    // On the bottom, where the bill goes in, not up on the water over it.
+    const { x } = this.billTip();
+    const found = eat && (yield* this.glimpse({ x, y: this.world.floorY(x) }));
+    yield* this.reachDown({ ...this.over, neck: -1.4, neckExt: 2, crouch: 0.85 }, hold ? 0.25 : 0.12, undefined, deep * this.look.beakLength * 2 * this.frame.hr);
+    const down = p.crouch;
+    for (let t = 0; t < hold; ) {
+      t += yield;
+      p.crouch = down - 0.05 * (1 - Math.cos(t * TAU * 9)) * Math.min(1, (hold - t) / 0.1);
+    }
+    yield* this.poseTo(this.over, hold ? 0.2 : 0.12);
+    if (found) this.aimAt(this.billTip());
+    if (eat) this.takeOrHide(found, 0.35);
+  }
+
+  /** Flushed alone: up and away one way along the shore in sharp zigzags, and down again a good way off. */
+  protected *zigzagAway(speed = 1.4): Script {
+    const x0 = this.pos.x;
+    const dir = x0 > 30 ? -1 : 1;
+    for (let i = 0; i < 5; i++) yield* this.flyTo({ x: this.within(x0 + dir * 5 * (i + 1), 2), y: (i % 2 ? 4 : 9) + i }, { land: false, speed });
+    yield* this.flyTo(this.groundSpot(x0 + dir * 28, 3));
     yield* this.relax();
   }
 }
@@ -706,13 +781,6 @@ export abstract class Calidris extends Scolopacidae {
     note: 'The small “peeps” and their larger relatives. They feed and travel in tight flocks that lift together and turn as one.',
   };
 
-  static override behaviors: BehaviorTable<Calidris> = {
-    wheel: {
-      label: 'Flush and wheel',
-      cue: 'Takes off calling, swings out over the water and back in a low, fast arc. In a flock the whole group turns at once and the flash alternates between dark backs and white bellies.',
-    },
-  };
-
   /** Alone: out over the water in one level swing, and down on another stretch of the shore. */
   *wheel(): Script {
     const edge = edgeOf(this.world.habitat.water);
@@ -731,21 +799,27 @@ export abstract class Calidris extends Scolopacidae {
     const f = this.flock;
     if (!f) return yield* this.wheel();
     const edge = edgeOf(this.world.habitat.water);
-    f.moveTo(edge - 22);
+    const { turns, home } = this.wheelCourse(edge);
+    f.moveTo(home + 1);
     // Spread along the shore, a little unevenly; birds that ran ahead of a wave stop above where it reaches.
-    const row = this.rowSpot(edge - 40, edge - (this.landingRun ? WAVE.reach + 1 : 5), 0.6, undefined, edge - 23, 1).x;
+    const row = this.rowSpot(edge - 40, edge - (this.landingRun ? WAVE.reach + 1 : 5), 0.6, undefined, home, 1).x;
     if (f.station(this).rank === 0) this.say(this.ecology.call, 2);
-    const h = this.wheelHeight;
-    const turns = [{ x: edge + 24, y: h }, { x: edge + 10, y: h - 1 }, { x: edge + 25, y: h + 1 }, { x: edge + 11, y: h - 1 }, { x: edge + 23, y: h }, { x: edge - 23, y: h - 1 }];
     const through = yield* this.wheelThrough(turns, { speed: 0.95, spread: { x: 13, y: 5.5 }, ripple: 0.3 });
-    // Landing on the run: down a few steps short of its place, and on up the beach.
-    const x = row + this.landingRun;
+    // Landing on the run: down a few steps short of its place, and on up the beach. Or all in a bunch, and then out to its place.
+    const x = this.landsBunched ? this.rowSpot(edge - 40, edge - 5, 0.3, undefined, home).x : row + this.landingRun;
     // Down within a moment of each other, the ones going farthest up the beach first, so none runs through birds already standing.
     const speed = Math.hypot(x - this.pos.x, this.pos.y) / (this.cruise * (through + 0.75 + (0.6 * (row - edge + 40)) / 35 - this.world.time));
     yield* this.flyTo({ x, y: 0 }, { speed: clamp(speed, 0.4, 1.6) });
     yield* this.moveOnGround(row, 2, true);
     yield* this.relax();
   }
+  /** The turns of the flock's flight, and the middle of the stretch of shore it comes down on. */
+  protected wheelCourse(edge: number): { turns: Vec[]; home: number } {
+    const h = this.wheelHeight;
+    return { turns: [{ x: edge + 24, y: h }, { x: edge + 10, y: h - 1 }, { x: edge + 25, y: h + 1 }, { x: edge + 11, y: h - 1 }, { x: edge + 23, y: h }, { x: edge - 23, y: h - 1 }], home: edge - 23 };
+  }
+  /** Whether the flock comes down in a tight bunch and scatters from there. */
+  protected landsBunched = false;
   /** How high over the water the middle of the flock wheels. */
   protected wheelHeight = 9;
   /** How far it runs on as the flock lands (wheelTogether). */
@@ -854,7 +928,6 @@ export class Dunlin extends Calidris {
 
   static override flight: Partial<FlightProfile> = { flapRate: 9 };
 
-  // The sources describe flock wheeling for the Dunlin and the Sanderling; the other Calidris here wait for a source.
   static override behaviors: BehaviorTable<Dunlin> = {
     forage: {
       eats: 'sandCritters',
@@ -879,7 +952,6 @@ export class Dunlin extends Calidris {
     presence: [2, 2, 2, 1, 1, 0, 0, 0, 1, 2, 3, 3],
   };
 
-  protected override feedOffset = -3;
   protected override probeBouts = 4;
   protected override stitch = { seconds: 1, gap: [0.16, 0.22] as [number, number], lift: 0.5, into: 0.6, run: 1.8 };
 
@@ -916,8 +988,37 @@ export class WesternSandpiper extends Calidris {
     presence: [0, 0, 0, 2, 3, 1, 2, 3, 2, 0, 0, 0],
   };
 
-  // Partly webbed toes let it wade belly-deep, often pushing the whole head under.
-  protected override feedOffset = 1.5;
+  static override behaviors: BehaviorTable<WesternSandpiper> = {
+    forage: {
+      eats: 'sandCritters',
+      label: 'Probe at the water’s edge',
+      cue: 'Walks steadily along the edge of the water and through the shallows, probing the mud again and again for worms and tiny crustaceans, often with its head in the water. Its longer bill lets it feed in deeper water than the other small sandpipers.',
+    },
+    wheel: {
+      label: 'Flush and circle back',
+      cue: 'Calls as it takes wing, circles and comes down again farther along the shore, showing a white stripe along each wing and white on both sides of the tail.',
+    },
+    wheelTogether: {
+      label: 'Wheel as a flock',
+      cue: 'The whole flock springs up at once and bunches tight, wheeling, rising and falling together. The white bellies flash at each turn. Then it lands as suddenly, and the birds scatter to feed.',
+      flock: true,
+      weight: 2,
+    },
+  };
+
+  protected override landsBunched = true;
+  protected override wades = true;
+  // In deeper water than the other peeps, and on the mud the water has just left (BirdWeb, Bent 1927).
+  protected override feeds: [number, number] = [-7, 6];
+  protected override probeBouts = 5;
+
+  /** A few quick thrusts straight down, deep enough in the shallows to put its head under, and on. */
+  protected override *stitchHere(): Script {
+    yield* this.poseTo(this.over, 0.12);
+    this.turnToFood(() => this.pos.x + this.pose.facing * this.groundReach);
+    for (let k = 0; k < 4; k++) yield* this.bore(rand(0.5, 0.95), 0, k === 3);
+    yield* this.relax(0.12);
+  }
 
   static override look: Partial<Look> = {
     length: 0.16,
@@ -928,6 +1029,8 @@ export class WesternSandpiper extends Calidris {
     spots: '#b86f3a',
     wing: '#7a6e60',
     wingBar: '#f1ede4',
+    wingStripe: '#f6f3ec',
+    tailEdge: '#f6f3ec',
     tail: '#6a5f52',
     beak: '#1e1e1e',
     legs: '#2a2a2a',
@@ -945,15 +1048,65 @@ export class LeastSandpiper extends Calidris {
 
   static override flight: Partial<FlightProfile> = { flapRate: 12 };
 
+  static override behaviors: BehaviorTable<LeastSandpiper> = {
+    forage: {
+      eats: 'sandCritters',
+      label: 'Pick over the mud',
+      cue: 'Walks slowly with its head down along the upper edge of the flats, picking tiny crustaceans and insects off the surface. It only sometimes probes.',
+    },
+    roostTogether: {
+      label: 'Roost in a small group',
+      cue: 'At high tide it rests above the water alone or in a small group, not in the packed flocks of other sandpipers. Some birds stand on one leg, many tuck the bill into the back feathers, and one or two stay awake and watch.',
+      flock: true,
+    },
+    wheel: {
+      label: 'Flush in zigzags',
+      cue: 'A bird flushed alone darts away in irregular zigzags like a snipe, calling, and shows a white stripe down each wing.',
+    },
+    wheelTogether: {
+      label: 'Flush and circle as a flock',
+      cue: 'The little flock flies up with thin, reedy cries, circles the area, turning this way and that together, and drops down again close to where it started.',
+      flock: true,
+      weight: 2,
+    },
+  };
+
   static override ecology: Partial<Ecology> = {
+    // Alone or in small groups (BirdWeb, Audubon); no source gives a number for a small group.
+    flockSize: 8,
     posture: 0.1,
     call: 'kreep (thin and rising)',
     presence: [0, 0, 0, 2, 2, 0, 1, 2, 2, 1, 0, 0],
   };
 
-  // A picker, not a prober: stays above the wet sand and takes food from the surface.
-  protected override feedOffset = -8;
-  protected override probeStitch = 1;
+  // Higher up on the flats than the others.
+  protected override feeds: [number, number] = [-12, -4];
+  protected override probeBouts = 1;
+
+  /** A picker, not a prober: head down, a step or two, a peck or two, and now and then one probe (BirdWeb, Audubon). */
+  override *forage(): Script {
+    yield* this.travelTo(this.foodSpot(6));
+    yield* this.peck(1, 0.9);
+    yield* this.crop(5, { pace: 0.5 });
+    if (Math.random() < 0.25) yield* this.stitchHere();
+    yield* this.relax();
+  }
+
+  override *roostTogether(): Script {
+    yield* super.roostTogether({ spacing: 0.9 });
+  }
+
+  override *wheel(): Script {
+    yield* this.toGround();
+    this.say(this.ecology.call, 1.5);
+    yield* this.zigzagAway();
+  }
+
+  /** Round over where it was, and down there again. */
+  protected override wheelCourse(edge: number): { turns: Vec[]; home: number } {
+    const home = clamp(this.flock?.center().x ?? this.pos.x, 24, edge - 14);
+    return { turns: [[13, 8], [-13, 10], [12, 8], [-11, 9], [8, 7]].map(([x, y]) => ({ x: home + x, y })), home };
+  }
 
   static override look: Partial<Look> = {
     length: 0.14,
@@ -966,7 +1119,9 @@ export class LeastSandpiper extends Calidris {
     breast: '#a79078',
     eyeLine: '#efe8d8',
     wing: '#74604a',
+    wingStripe: '#f2ede2',
     tail: '#5f4e3a',
+    tailEdge: '#f2ede2',
     beak: '#1c1c1c',
     legs: '#c9c05a',
     eye: '#111111',

@@ -417,7 +417,9 @@ export abstract class SwimmingBird extends FeedingBird {
       const [swim, start] = this.diving.bottomRun ? [ahead + this.diving.bottomRun + 3, ahead + this.diving.bottomRun] : [8, 5];
       const to = Math.abs(gap) > swim ? caught.x - side * start : Math.abs(gap) < ahead + this.diving.bottomRun * 0.7 ? caught.x - side * (ahead + 0.3 + this.diving.bottomRun) : null;
       if (to !== null && Math.abs(clamp(to, lo, hi) - from.x) > 0.3) {
-        yield* this.moveOnGround(clamp(to, lo, hi), this.paceTo(clamp(to, lo, hi), 1));
+        // Its clear place first, so it paddles there at the pace of the way it has to go.
+        const spot = this.flock?.on ? this.clearWater(clamp(to, lo, hi)) : clamp(to, lo, hi);
+        yield* this.moveOnGround(spot, this.paceTo(spot, 1), true);
         from = { ...this.pos };
       }
     }

@@ -100,7 +100,8 @@ export abstract class FlockingBird extends HuntingBird {
     const birds = this.group;
     const c0 = joins ? joins.from : this.flock && birds.length > 1 && (spread.x || spread.y) ? this.flock.center() : { ...this.pos };
     // In the order they stand in, so none crosses the rest to its place, nor from it down to a row (rowSpot).
-    const place = flockPlaces(birds.length, spread)[joins ? joins.rank : this.placeIn(birds)];
+    // The flock may be turned off on the way (Flock.solo): the one that stays has the only place left.
+    const place = flockPlaces(birds.length, spread)[joins ? Math.min(joins.rank, birds.length - 1) : this.placeIn(birds)];
     const lag = spread.x ? ripple * (0.5 - (0.5 * place.x) / spread.x) : 0;
     const path = [c0, ...turns];
     // A leg runs on a half cosine: its middle, the fastest part, is at flying speed.
@@ -609,16 +610,21 @@ export abstract class FlockingBird extends HuntingBird {
     }
   }
 
-  /** What it does in a sleeping flock: two birds spread through it watch, every third sleeps standing, the rest lie down. */
+  /** Whether most of a sleeping flock lie down, and every third bird stands; else the other way round. */
+  protected sleepsDown = true;
+  /** Whether it sleeps with its head turned back and the bill in the feathers. */
+  protected tucksBill = false;
+
+  /** What it does in a sleeping flock: two birds spread through it watch, the rest lie or stand (sleepsDown). */
   protected get sleepRole(): 'watch' | 'stand' | 'lie' {
     const n = this.group.length;
     const i = this.group.indexOf(this);
     if (n > 3 && (i === 1 || i === (n >> 1) + 1)) return 'watch';
-    return i % 3 === 2 ? 'stand' : 'lie';
+    return (i % 3 === 2) === this.sleepsDown ? 'stand' : 'lie';
   }
 
   /**
-   * Asleep in its place in the flock: most birds crouched on the ground, every third standing on one foot, all opening
+   * Asleep in its place in the flock: some birds crouched on the ground, some standing on one foot (sleepsDown), all opening
    * their eyes for a look round from time to time; two birds spread through the flock stay awake and watch.
    */
   protected *sleepInFlock(seconds = rand(11, 14)): Script {
@@ -636,10 +642,10 @@ export abstract class FlockingBird extends HuntingBird {
     const stance = this.sleepRole === 'stand' ? { crouch: 0.1, legUp: 1 } : { crouch: 0.95, pitch: 0.05 };
     yield* this.wait(rand(0, 0.8));
     while (this.world.time < end) {
-      yield* this.poseTo({ ...stance, neck: rest.neck - 0.6, neckExt: 0.5, head: -0.25, eyeShut: 1, puff: 0.5 }, 0.5);
+      yield* this.poseTo({ ...stance, neck: rest.neck - 0.6, neckExt: 0.5, head: -0.25, eyeShut: 1, puff: 0.5, ...(this.tucksBill ? { headTurn: 2.7 } : {}) }, 0.5);
       yield* this.wait(Math.min(rand(3, 5), Math.max(0, end - this.world.time)));
       if (this.world.time >= end) break;
-      yield* this.poseTo({ neck: rest.neck, neckExt: 1, head: 0.1, eyeShut: 0 }, 0.25);
+      yield* this.poseTo({ neck: rest.neck, neckExt: 1, head: 0.1, eyeShut: 0, headTurn: 0 }, 0.25);
       yield* this.wait(rand(0.5, 1));
     }
     yield* this.relax(0.4);

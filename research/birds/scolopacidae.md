@@ -154,7 +154,7 @@ Description now: "Walks without stopping and pushes the bill in again and again,
 Description now: "When the tide covers the feeding flats, the flock packs close together on the upper beach, every bird facing the same way into the wind, many hunched with the bill tucked into the back feathers, until the water drops again."
 - Shorebirds in general: at high tide they rest, preen, digest and sleep in groups or large flocks on the upper beach or nearby, returning to places used before [QLD]. One leg tucked up is common in sandpipers, turnstones and plovers [NZP-LEG]. **Facing into the wind: no source found for any species.**
 - Whimbrel: right. Dense roosts at high tide, often a long flight from the feeding flats [BW-WHIM]. They squat on the sand with the bill tucked, or stand on one leg, with at least one bird on guard [BENT2]. One flock roosted at the water's lower edge and moved only when the rising water reached it [DANN].
-- Dowitcher: partly. At high tide it goes to salt marsh or meadow to rest and sleep, lying close and flushing singly [BENT1]. Not the upper beach.
+- Dowitcher: partly. At high tide it goes to salt marsh or meadow to rest and sleep. There it often "lies close", which in Bent means that it sits tight until nearly stepped on, as a snipe does; the birds flush singly [BENT1] (corrected 2026-12-26: it does not say that they lie close together, or that most lie down). Not the upper beach.
 - Turnstone: rocks and jetties, often with other rock shorebirds [key-snippet, All About Birds]. Not packed on sand.
 - Yellowlegs: offshore rocks and reefs where feeding is tidal [ADW-GRYE]; often stands on one foot [STAN].
 - Least: usually roosts alone or in small groups [BW-LESA], so a packed flock of 20 is wrong for it.
@@ -192,6 +192,7 @@ Description now: "Takes off calling, swings out over the water and back in a low
 - Verdict: calling and circling back are right; "over the water", the flash of white bellies: no source found for this species.
 - Proposed wording: "Flies up with thin, reedy cries, the flock circling and turning together, and drops back down close to where it started. A bird flushed alone zigzags away like a snipe."
 ### Setting, flock, plumage
+- In flight: a white stripe down the wing, white on either side of the tail; yellow legs [BW-LESA, read again 2026-12-26 through a page-summarizing fetch]. No source gives a number for a "small group"; the app draws 8.
 - Drier spots than the other small sandpipers [BOW-LESA], sheltered muddy marsh edges [AU-LESA]. Small groups [BW-LESA]. Sexes alike [AU-LESA].
 
 ## Short-billed Dowitcher (Limnodromus griseus)

@@ -1239,9 +1239,17 @@ export class SemipalmatedPlover extends Charadrius {
 
   static override flight: Partial<FlightProfile> = { flapRate: 7 };
 
+  static override behaviors: BehaviorTable<SemipalmatedPlover> = {
+    forage: {
+      eats: 'sandCritters',
+      label: 'Run, stop, peck',
+      cue: 'Runs a few quick steps with its head up, stops dead and stands still to look, then dabs at a worm or a small crustacean. Sometimes it holds one foot forward and trembles it on the sand to make prey move.',
+    },
+  };
+
   static override ecology: Partial<Ecology> = {
-    // Flocks of 200 to 600 (Smithsonian National Zoo).
-    flockSize: 600,
+    // 30 or 40 (Bent 1929); several hundred is the top of the range, on migration. Flocks smaller and more spread out than other shorebirds' (Birds of the World).
+    flockSize: 35, flockSpacing: 2,
     call: 'chu-WEE (a rising, two-note whistle)',
     presence: [0, 0, 0, 1, 2, 1, 1, 2, 2, 1, 0, 0],
   };
@@ -1259,6 +1267,7 @@ export class SemipalmatedPlover extends Charadrius {
     wing: '#7a6a54',
     tail: '#6a5c48',
     beak: '#e0902a',
+    beakBands: [{ color: '#1e1a18', from: 0.55, to: 1 }],
     legs: '#d8902a',
     eye: '#1c1410',
     eyeRing: '#e0a82a',
@@ -1348,17 +1357,73 @@ export abstract class Limnodromus extends Scolopacidae {
     rank: 'genus',
     name: 'Limnodromus',
     common: 'Dowitchers',
-    note: 'Medium sandpipers with a very long, straight bill. They feed in dense flocks in belly-deep water, probing the mud without looking up.',
+    note: 'Medium sandpipers with a very long, straight bill. They feed in dense flocks in shallow water, often up to the belly.',
   };
 
   static override flight: Partial<FlightProfile> = { flapRate: 6, cruiseSpeed: 15 };
   static override ecology: Partial<Ecology> = { gait: 'walk', groundSpeed: 5, posture: 0.2 };
   static override look: Partial<Look> = { build: 0.5, neckLength: 0.12, legLength: 0.35, headSize: 0.6, beakShape: 'needle', beakLength: 2.4 };
 
-  // Wades out past the edge and probes far more often than a peep does.
-  protected override feedOffset = 3;
-  protected override probeStitch = 10;
-  protected override probeBouts = 4;
+  static override behaviors: BehaviorTable<Limnodromus> = {
+    forage: {
+      eats: 'sandCritters',
+      label: 'Probe one patch',
+      cue: 'Stands in the shallows, sometimes belly deep, and drives its long bill straight down about once a second, like a slow sewing machine: quick jabs, and deeper probes held in with a quiver, feeling for worms, small clams and crustaceans. After half a minute it walks on a few steps and starts on a new patch.',
+    },
+    roostTogether: {
+      label: 'Rest in the marsh at high tide',
+      cue: 'At high tide it goes to the marsh or meadow behind the beach to rest and sleep. There it sits tight until something is nearly upon it, and then the birds flush one at a time.',
+      flock: true,
+    },
+  };
+
+  // Mostly in standing water, and along its edge.
+  protected override wades = true;
+  protected override feeds: [number, number] = [-8, 6];
+
+  /** One patch for close to half a minute, a brisk walk on, and a start on the next (Burton's timed birds, research/birds/scolopacidae.md). */
+  override *forage(): Script {
+    const spot = (ok: (x: number) => boolean) => {
+      let x = this.foodSpot(99).x;
+      for (let k = 0; k < 40 && !ok(x); k++) x = this.foodSpot(99).x;
+      return x;
+    };
+    const wet = this.world.habitat.water?.from ?? 0;
+    const x = spot((q) => q > wet - 0.5);
+    yield* this.travelTo({ x, y: this.restY(x) });
+    yield* this.workPatch(rand(23, 28));
+    yield* this.relax();
+    yield* this.moveOnGround(spot((q) => Math.abs(q - this.pos.x) > this.size * 0.6), 1.5);
+    yield* this.workPatch(rand(5, 7));
+    yield* this.relax();
+  }
+
+  /** About one thrust a second round one spot: half quick jabs, half probes held in; now and then a slow step, or round to the other side. */
+  private *workPatch(seconds: number): Script {
+    const end = this.world.time + seconds;
+    const c = this.pos.x;
+    yield* this.poseTo(this.over, 0.25);
+    this.turnToFood(() => this.pos.x + this.pose.facing * this.groundReach);
+    // Never three of a kind in a row, so the rhythm stays even.
+    let [before, held] = [false, true];
+    for (let i = 1; this.world.time < end; i++) {
+      [before, held] = [held, before === held ? !held : Math.random() < 0.52];
+      yield* this.bore(held ? rand(0.33, 0.95) : rand(0.15, 0.45), held ? rand(0.75, 1.6) : 0, i % 7 === 3);
+      if (i % 4) continue;
+      const dir = Math.abs(this.pos.x - c) > this.size * 0.2 ? Math.sign(c - this.pos.x) : Math.random() < 0.4 ? -this.pose.facing : this.pose.facing;
+      const x = this.pos.x + dir * this.size * 0.15;
+      const m = this.mealRange();
+      const bill = x + dir * this.groundReach;
+      if (!m || (bill > m[0] && bill < m[1] && x < this.wadeMax())) yield* this.moveOnGround(x, 0.3);
+    }
+  }
+
+  /** Up in the grass above the beach, not on the sand by the water (Bent 1927). */
+  override *roostTogether(): Script {
+    const x = 18;
+    this.flock?.moveTo(x);
+    yield* super.roostTogether({ around: x, spacing: 0.9 });
+  }
 }
 
 export class ShortBilledDowitcher extends Limnodromus {
@@ -1384,6 +1449,8 @@ export class ShortBilledDowitcher extends Limnodromus {
     spots: '#3a3028',
     wing: '#5f5448',
     tail: '#d8d0c0',
+    rump: '#f6f3ea',
+    wingEdge: '#e6e0d2',
     beak: '#2a2a2a',
     legs: '#8a9a5a',
     eye: '#1a1410',
@@ -1402,7 +1469,12 @@ export abstract class Phalaropus extends Scolopacidae {
   static override ecology: Partial<Ecology> = { gait: 'walk', groundSpeed: 2.5, swims: true, posture: 0.2 };
   static override look: Partial<Look> = { build: 0.5, neckLength: 0.18, legLength: 0.15, headSize: 0.7, beakShape: 'needle', beakLength: 1.1 };
 
+  // On the water, not in rows on the ground.
+  protected override rowsDeep = 1;
+
   static override behaviors: BehaviorTable<Phalaropus> = {
+    // It lives on the water; no source has it roosting on a beach (research/birds/scolopacidae.md).
+    roostTogether: null,
     forage: {
       eats: 'plankton',
       label: 'Spin on the water',
@@ -1484,22 +1556,15 @@ export abstract class Gallinago extends Scolopacidae {
     },
   };
 
-  // Stays up in the wet grass behind the sand and probes fast.
-  protected override feedOffset = -10;
-  protected override probeStitch = 6;
+  // Up the beach, nearest the wet grass.
+  protected override feeds: [number, number] = [-12, -5];
 
   *flush(): Script {
     yield* this.toGround();
     yield* this.poseTo({ crouch: 0.45, pitch: 0.05, neck: 0.7 }, 0.25);
     yield* this.wait(rand(1.2, 2));
     this.say(this.ecology.call, 1.5);
-    const x0 = this.pos.x;
-    const dir = x0 > 30 ? -1 : 1;
-    for (let i = 0; i < 4; i++) {
-      yield* this.flyTo({ x: this.within(x0 + dir * 5 * (i + 1), 2), y: (i % 2 ? 8 : 4) + 3 * i }, { land: false, speed: 1.4 });
-    }
-    yield* this.flyTo(this.groundSpot(x0, 8));
-    yield* this.relax();
+    yield* this.zigzagAway();
   }
 }
 
