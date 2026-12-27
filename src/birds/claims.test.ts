@@ -5113,7 +5113,7 @@ describe('Small shorebirds (research/birds/scolopacidae.md, charadriidae.md)', (
       const { rows, size, pecks, takes } = traceBehavior('Least Sandpiper', 'beach', 'forage', seed);
       expect(pecks.reduce((n, p) => n + p.n, 0), 'pecks').toBeGreaterThanOrEqual(8);
       expect(takes.length).toBeGreaterThanOrEqual(4);
-      const at = rows.filter((r) => r.t > pecks[0].t && r.t < pecks.at(-1)!.t);
+      const at = rows.filter((r) => r.t > pecks[1].t && r.t < pecks.at(-1)!.t);
       expect(Math.max(...at.map((r) => r.speed)) / size, 'slowly, body lengths a second').toBeLessThan(1);
       expect(Math.max(...at.map((r) => r.head)), 'head down, walking too').toBeLessThan(-0.6);
       expect(Math.max(...at.map((r) => r.bill[0])), 'up from the water').toBeLessThan(EDGE - 1.5);

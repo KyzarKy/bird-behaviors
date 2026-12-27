@@ -629,12 +629,13 @@ export abstract class Scolopacidae extends Charadriiformes {
    */
   protected stitch = { seconds: 0.6, gap: [0.16, 0.22] as [number, number], lift: 0.5, into: 0.4, run: 1 };
 
-  /** Its food only where it feeds. */
+  /** Its food only where it feeds, and as far as an animal it has seen there. */
   protected override mealOf(kind: FoodKind | undefined): { kind: FoodKind; site: FoodSite } | null {
     const meal = super.mealOf(kind);
     const water = this.world.habitat.water;
     if (!meal || !water || meal.kind !== 'sandCritters') return meal;
-    const x: [number, number] = [Math.max(meal.site.x[0], water.from + this.feeds[0]), Math.min(meal.site.x[1], water.from + this.feeds[1])];
+    const seen = this.world.peek?.kind === kind ? [this.world.peek!.x] : [];
+    const x: [number, number] = [Math.max(meal.site.x[0], Math.min(water.from + this.feeds[0], ...seen)), Math.min(meal.site.x[1], Math.max(water.from + this.feeds[1], ...seen))];
     return x[1] - x[0] > 1 ? { ...meal, site: { ...meal.site, x } } : meal;
   }
 
@@ -1084,6 +1085,7 @@ export class LeastSandpiper extends Calidris {
   /** A picker, not a prober: head down, a step or two, a peck or two, and now and then one probe (BirdWeb, Audubon). */
   override *forage(): Script {
     yield* this.travelTo(this.foodSpot(6));
+    yield* this.peck(1, 0.9);
     yield* this.crop(5, { pace: 0.5 });
     if (Math.random() < 0.25) yield* this.stitchHere();
     yield* this.relax();
