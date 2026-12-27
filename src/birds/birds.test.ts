@@ -454,6 +454,23 @@ describe('flocks', () => {
     }
   }
 
+  it('a shorebird flushed in zigzags goes the way it faces, also as it comes down', () => {
+    for (const [name, key] of [['Wilson’s Snipe', 'flush'], ['Least Sandpiper', 'wheel']])
+      for (let seed = 1; seed <= 20; seed++)
+        seeded(seed, () => {
+          const b = make(SPECIES.find((c) => c.taxon.common === name)!, 'beach');
+          b.perform(key);
+          let back = 0;
+          for (let i = 0; i < 30 * 40 && b.current; i++) {
+            const { x } = b.pos;
+            b.world.step(1 / 30);
+            b.update(1 / 30);
+            if (b.airborne) back += Math.max(0, (x - b.pos.x) * b.pose.facing);
+          }
+          expect(back, `${name}: units tail first`).toBeLessThan(1);
+        });
+  });
+
   it('a flock turned off as it takes to the air leaves one bird flying on', () => {
     for (const name of ['Ruddy Duck', 'Surf Scoter', 'Greater Scaup'])
       for (let seed = 1; seed <= 8; seed++)

@@ -732,11 +732,11 @@ export abstract class Scolopacidae extends Charadriiformes {
     if (eat) this.takeOrHide(found, 0.35);
   }
 
-  /** Flushed alone: up and away one way along the shore in sharp zigzags between the heights `low` and `high`, each `climb` higher than the last, and down again a good way off. */
-  protected *zigzagAway({ low = 4, high = 9, climb = 1 }: { low?: number; high?: number; climb?: number } = {}): Script {
+  /** Flushed alone: up and away one way along the shore in sharp, low zigzags, and down again a good way off, with room after the last one to come down ahead of it. */
+  protected *zigzagAway(): Script {
     const x0 = this.pos.x;
     const dir = x0 > 30 ? -1 : 1;
-    for (let i = 0; i < 5; i++) yield* this.flyTo({ x: this.within(x0 + dir * 5 * (i + 1), 2), y: (i % 2 ? low : high) + climb * i }, { land: false, speed: 1.4 });
+    for (let i = 0; i < 5; i++) yield* this.flyTo({ x: this.within(x0 + dir * 4.4 * (i + 1), 2), y: i % 2 ? 2.5 : 5 }, { land: false, speed: 1.4 });
     yield* this.flyTo(this.groundSpot(x0 + dir * 28, 3));
     yield* this.relax();
   }

@@ -1721,7 +1721,7 @@ export abstract class Gallinago extends Scolopacidae {
     yield* this.wait(rand(1.2, 2));
     this.say(this.ecology.call, 1.5);
     // Low, as it starts (Bent 1927).
-    yield* this.zigzagAway({ low: 2.5, high: 5, climb: 0 });
+    yield* this.zigzagAway();
   }
 }
 
