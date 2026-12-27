@@ -417,9 +417,9 @@ export abstract class Bird extends FlockingBird {
    * High-tide roost: the flock packs into a tight row on the upper beach, all facing the same way, hunched. Listed
    * by the shorebirds. With `sleep` it is a sleeping flock instead (see sleepInFlock). `opts`: `spacing` and `mates` (body lengths between birds and between the two of a pair, see
    * rowSpot), `loaf` (some sleep, the rest preen), `onRocks` (the row is centred on the rocks, and the birds over them
-   * stand on top), `around` (x of the middle of the row, elsewhere than where the flock is) and `spread` (at the end they spread out over the shore, away from each other, to feed again).
+   * stand on top), `twoRows` (sleepers on the ground stand every other one half a body length nearer the viewer), `around` (x of the middle of the row, elsewhere than where the flock is) and `spread` (at the end they spread out over the shore, away from each other, to feed again).
    */
-  *roostTogether(opts: { spacing?: number; loaf?: boolean; sleep?: boolean; mates?: number; onRocks?: boolean; around?: number; spread?: boolean } = {}): Script {
+  *roostTogether(opts: { spacing?: number; loaf?: boolean; sleep?: boolean; mates?: number; onRocks?: boolean; twoRows?: boolean; around?: number; spread?: boolean } = {}): Script {
     const { land, water, props } = this.world.habitat;
     const rocks = opts.onRocks ? props.filter((o) => o.kind === 'rock') : [];
     const around = rocks.length ? (Math.min(...rocks.map((o) => o.x - o.w / 2)) + Math.max(...rocks.map((o) => o.x + o.w / 2))) / 2 : opts.around;
@@ -437,9 +437,10 @@ export abstract class Bird extends FlockingBird {
     const lo = Math.max(land[0] + 3, box[0]);
     const spot = this.rowSpot(lo, Math.max(lo, Math.min((water ? water.from : land[1]) - 3, box[1], open)), opts.spacing ?? 0.6, opts.mates, around);
     const y = rocks.length ? this.world.rockTop(spot.x) : 0;
+    const front = opts.twoRows && y === 0 ? 0.5 * this.size * (this.placeIn() % 2) : null;
     yield* this.wait(this.stagger * 2);
     // Sleepers on their feet stand nearer the viewer than those lying down, so their legs show.
-    if (opts.sleep) this.depthTo = this.sleepRole === 'lie' ? 0 : this.size * 0.25;
+    if (opts.sleep) this.depthTo = front ?? (this.sleepRole === 'lie' ? 0 : this.size * 0.25);
     yield* this.travelTo({ x: spot.x, y });
     if (this.onGround && y === 0) yield* this.moveOnGround(spot.x, 1, true);
     if (opts.sleep) {

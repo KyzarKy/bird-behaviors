@@ -629,7 +629,7 @@ export abstract class Scolopacidae extends Charadriiformes {
     return this.probe();
   }
 
-  override *roostTogether(opts: { around?: number; spacing?: number; onRocks?: boolean } = {}): Script {
+  override *roostTogether(opts: { around?: number; spacing?: number; onRocks?: boolean; twoRows?: boolean } = {}): Script {
     yield* super.roostTogether({ spacing: 0.6, sleep: true, ...opts });
   }
 
@@ -732,11 +732,11 @@ export abstract class Scolopacidae extends Charadriiformes {
     if (eat) this.takeOrHide(found, 0.35);
   }
 
-  /** Flushed alone: up and away one way along the shore in sharp zigzags, and down again a good way off. */
-  protected *zigzagAway(speed = 1.4): Script {
+  /** Flushed alone: up and away one way along the shore in sharp zigzags between the heights `low` and `high`, each `climb` higher than the last, and down again a good way off. */
+  protected *zigzagAway({ low = 4, high = 9, climb = 1 }: { low?: number; high?: number; climb?: number } = {}): Script {
     const x0 = this.pos.x;
     const dir = x0 > 30 ? -1 : 1;
-    for (let i = 0; i < 5; i++) yield* this.flyTo({ x: this.within(x0 + dir * 5 * (i + 1), 2), y: (i % 2 ? 4 : 9) + i }, { land: false, speed });
+    for (let i = 0; i < 5; i++) yield* this.flyTo({ x: this.within(x0 + dir * 5 * (i + 1), 2), y: (i % 2 ? low : high) + climb * i }, { land: false, speed: 1.4 });
     yield* this.flyTo(this.groundSpot(x0 + dir * 28, 3));
     yield* this.relax();
   }
@@ -779,7 +779,7 @@ export abstract class Arenaria extends Scolopacidae {
   }
 
   override *roostTogether(): Script {
-    yield* super.roostTogether({ spacing: 0.35, onRocks: true });
+    yield* super.roostTogether({ onRocks: true, twoRows: true });
   }
 
   /** Slowly along the rocks: one shell pried off with the bill under its edge, one hammered open. */
@@ -829,7 +829,7 @@ export class BlackTurnstone extends Arenaria {
   static override flight: Partial<FlightProfile> = { flapRate: 8 };
 
   static override ecology: Partial<Ecology> = { flockSize: 15,
-    call: 'a rattling skirr-r-r-r-r',
+    call: 'skirr-r-r-r-r (a rattle)',
     presence: [2, 2, 2, 2, 1, 0, 0, 1, 2, 2, 2, 2],
   };
 

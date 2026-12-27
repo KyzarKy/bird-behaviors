@@ -8,7 +8,7 @@ import { Bird, clamp, drawnFlapRate, ease, edgeOn, LANE, MIN_GAP, rand, TAU } fr
 import { offStage } from '../core/bird/measures';
 import { type FoodKind, FOODS, SEED_ROWS } from '../core/food';
 import type { BehaviorTable, DiveProfile, Ecology, FlightProfile, Formation, Look, Script, Taxon, Variants, Vec } from '../core/traits';
-import { SHELVE, STAGE } from '../core/World';
+import { SHELVE, STAGE, type World } from '../core/World';
 import { Anatidae, Branta, SPRING_CUE, SPRINGS_UP, TIGHT } from './waterfowl';
 import { Alcidae, Charadrius, Scolopacidae } from './shorebirds';
 import { RedTailedHawk } from './raptors';
@@ -1338,12 +1338,13 @@ export abstract class Numenius extends Scolopacidae {
     const dir = this.pose.facing;
     const over = Math.abs(this.billWith({ ...this.over, facing: dir }).x - this.pos.x);
     yield* this.chaseOnFoot(9, burrow ? { off: over, dry: true } : {});
+    let hole = null as ReturnType<World['cut']> | null;
     if (burrow) {
       const crab = [this.world.prey, ...this.world.chased].find((q) => q?.by === this.me);
       const at = this.pos.x + this.pose.facing * over;
-      const hole = this.world.cut(at, -0.5, 0, 1, this.me, this.depth);
+      const dug = (hole = this.world.cut(at, -0.5, 0, 1, this.me, this.depth));
       yield* this.tween(0.25, (t) => {
-        hole.w = 1.1 * t;
+        dug.w = 1.1 * t;
         if (crab) (crab.scale = 1 - 0.95 * t), (crab.y = -0.4 * t);
       });
       if (crab) crab.scale = 0.01;
@@ -1351,10 +1352,13 @@ export abstract class Numenius extends Scolopacidae {
       yield* this.bore(rand(0.55, 0.9), rand(0.3, 0.7));
       this.takeOrHide(true);
     } else yield* this.seize();
-    if (!this.pose.carry) return;
-    this.hold(this.pose.carry);
-    if (Math.random() < 0.25) yield* this.rinse();
-    yield* this.workCrab();
+    if (this.pose.carry) {
+      this.hold(this.pose.carry);
+      if (Math.random() < 0.25) yield* this.rinse();
+      yield* this.workCrab();
+    }
+    // The mud closes over the burrow as it opened.
+    if (hole) yield* this.tween(0.25, (t) => void (hole.w = 1.1 * (1 - t)));
   }
 
   /** Carries the crab to the water, if that is near, and dips it. */
@@ -1399,7 +1403,7 @@ export class Whimbrel extends Numenius {
   static override ecology: Partial<Ecology> = {
     // Spring groups of up to several hundred (BirdWeb); 30 is the most a flock draws (FLOCK_CAP).
     flockSize: 30,
-    call: 'a rapid, rippling whistle: bibibibibibibi',
+    call: 'bibibibibibibi (a rapid, rippling whistle)',
     presence: [0, 0, 0, 1, 2, 0, 1, 2, 2, 0, 0, 0],
   };
 
@@ -1630,7 +1634,7 @@ export class RedNeckedPhalarope extends Phalaropus {
   static override ecology: Partial<Ecology> = {
     // 10 to 12 together is regular, more offshore (Oregon Department of Fish and Wildlife).
     flockSize: 12,
-    call: 'a short, sharp kirrit',
+    call: 'kirrit (short and sharp)',
     presence: [0, 0, 0, 0, 2, 0, 1, 2, 2, 0, 0, 0],
   };
 
@@ -1684,23 +1688,30 @@ export abstract class Gallinago extends Scolopacidae {
 
   /** Straight down half the bill or more, again and again; what it finds it often swallows with the bill still in the ground (Bent 1927), and it lifts out the last. */
   protected override *stitchHere(last = false): Script {
+    const seen = this.takeLead();
+    if (seen) {
+      // One it saw on the surface it picks up there, standing where the bill comes straight down on it.
+      const side = seen.x > this.pos.x ? 1 : -1;
+      yield* this.moveOnGround(seen.x - side * Math.abs(this.billWith(this.over).x - this.pos.x), 1, true);
+      this.pose.facing = side;
+      yield* this.poseTo(this.over, 0.15);
+      yield* this.bore(0.9, 0.3, true);
+      return yield* this.relax(0.12);
+    }
     yield* this.poseTo(this.over, 0.15);
     this.turnToFood(() => this.pos.x + this.pose.facing * this.groundReach);
     for (let k = 0; k < 6; k++) yield* this.bore(rand(0.5, 0.9));
-    // One it saw on the surface it picks up there.
-    if (!last && !this.takeLead() && Math.random() < 0.8) {
-      let t = 0;
-      yield* this.alongside(this.bore(0.9, 0.5), (dt) => {
-        // The worm shows at the tip of the bill, down in the ground, and is gone.
-        if (t < 0.25 && t + dt >= 0.25 && this.atFood()) {
-          this.aimAt(this.billTip());
-          const worm = [this.world.prey, ...this.world.chased].find((q) => q?.by === this.me);
-          if (worm) worm.scale = 0.4;
-        }
-        if (t < 0.55 && t + dt >= 0.55 && this.atFood()) this.take(), this.hold(null);
-        t += dt;
-      });
-    } else yield* this.bore(0.9, 0.3, true);
+    const below = !last && Math.random() < 0.8;
+    let t = 0, shown = false;
+    yield* this.alongside(this.bore(0.9, 0.5), (dt) => {
+      // The worm shows small at the tip of the bill, down in the ground, and goes down there or comes up with the bill.
+      if (t < 0.25 && t + dt >= 0.25 && this.atFood()) this.aimAt(this.billTip()), (shown = true);
+      const worm = [this.world.prey, ...this.world.chased].find((q) => q?.by === this.me);
+      if (worm) Object.assign(worm, this.billTip(), { scale: 0.4 });
+      if (below && t < 0.55 && t + dt >= 0.55 && worm) this.take(), this.hold(null);
+      t += dt;
+    }, { after: true });
+    if (!below) this.takeOrHide(shown, 0.35);
     yield* this.relax(0.12);
   }
 
@@ -1709,7 +1720,8 @@ export abstract class Gallinago extends Scolopacidae {
     yield* this.poseTo({ crouch: 0.45, pitch: 0.05, neck: 0.7 }, 0.25);
     yield* this.wait(rand(1.2, 2));
     this.say(this.ecology.call, 1.5);
-    yield* this.zigzagAway();
+    // Low, as it starts (Bent 1927).
+    yield* this.zigzagAway({ low: 2.5, high: 5, climb: 0 });
   }
 }
 
