@@ -4,7 +4,7 @@ import type { DiveProfile, Ecology, FlightProfile, Item, Look, Script, Variant, 
 import { Flock, type Box } from '../Flock';
 import { DEEP, peekSpot, SHELVE, STAGE, type World } from '../World';
 import type { Bird } from '../Bird';
-import { SPEED, clamp, rand, ease, drawLength, wingReach, type Pose, type NumericPose } from './measures';
+import { SPEED, clamp, rand, ease, endOn, drawLength, wingReach, type Pose, type NumericPose } from './measures';
 
 /** What a bird is at one moment: its traits, where it is and how it is held, what it is doing it for (its food, its flock and the room it keeps to), where each part of it is drawn, and the small steps every script is made of. */
 export abstract class BirdBody {
@@ -195,6 +195,12 @@ export abstract class BirdBody {
   /** Whether it walks on into the shallows after food that lies there, as deep as it stands (standMax), not only up to the end of the sand. */
   protected wades = false;
 
+  /** Where it goes on foot: the land, and on into the shallows if it `wades`. */
+  get walkRange(): [number, number] {
+    const [inland, shore] = this.world.habitat.land;
+    return [inland, this.wades && this.world.habitat.water ? this.wadeMax() : shore];
+  }
+
   /** Its own row in the flock (rowsDeep), as a depth: 0 alone. */
   protected get ownRow(): number {
     const f = this.flock;
@@ -290,6 +296,7 @@ export abstract class BirdBody {
     return {
       shake: 0,
       roll: 0,
+      yaw: 0,
       near: 0,
       pitch: this.ecology.posture,
       neck: 0.95,
@@ -559,7 +566,7 @@ export abstract class BirdBody {
     const p = this.pose;
     const cos = Math.cos(p.pitch);
     const sin = Math.sin(p.pitch);
-    const bx = (x * cos - y * sin) * p.facing;
+    const bx = (x * cos - y * sin) * p.facing * endOn(p.yaw);
     const by = (x * sin + y * cos) * Math.cos(p.roll) + this.frame.cy;
     const rc = Math.cos(p.rotation + p.shake);
     const rs = Math.sin(p.rotation + p.shake);

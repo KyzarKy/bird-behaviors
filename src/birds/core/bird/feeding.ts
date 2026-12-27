@@ -780,8 +780,7 @@ export abstract class FeedingBird extends PerchingBird {
   protected foodSpot(range: number, min = 0): Vec {
     const site = this.meal?.site;
     const water = this.world.habitat.water;
-    const [inland, shore] = this.world.habitat.land;
-    const land: [number, number] = [inland, this.wades && water ? this.wadeMax() : shore];
+    const land = this.walkRange;
     const wet: [number, number] | null = water ? [water.from + 4, 94] : null;
     const over = (r: [number, number]) => !!site && site.x[1] >= r[0] && site.x[0] <= r[1];
     // Afloat it stays on the water unless the food is only ashore (geese coming up to graze).

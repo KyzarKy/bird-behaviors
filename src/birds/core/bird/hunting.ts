@@ -673,7 +673,11 @@ export abstract class HuntingBird extends SwimmingBird {
     this.pose.swallow = 0.01;
     this.hold(item);
     yield* this.wait(0.2);
-    // Down in gulps.
+    yield* this.gulpDown();
+  }
+
+  /** Swallows the catch in its bill head first, in gulps, the bill raised. */
+  protected *gulpDown(): Script {
     for (const s of [0.35, 0.7, 1]) {
       yield* this.poseTo({ swallow: s, beakOpen: 0.35, neck: 1.1 }, 0.16);
       yield* this.poseTo({ beakOpen: 0.2, neck: 1.25 }, 0.12);

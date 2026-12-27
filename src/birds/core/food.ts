@@ -328,6 +328,8 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     voles: { x: [5, 17], y: 0 },
     // Along the top of the drift log.
     ants: { x: [21, 31], y: 1.6, stand: [19.5, 32.5] },
+    // In the wet ground up from the water's edge.
+    worms: { x: [46, 53], y: 0 },
     wrack: { x: [33, 42], y: 0 },
     carrion: { x: [36, 39], y: 0 },
     swarm: { x: [33, 43], y: 5, spread: 2.5 },

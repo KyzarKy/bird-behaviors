@@ -218,6 +218,8 @@ export interface Look {
   crop?: boolean;
   /** Size of a fish held in the bill, as a multiple of the usual 0.38 of the bird's length; the fish it chases is drawn as big. */
   catchSize?: number;
+  /** How far the bill bows between its base and its tip, as a share of its length: above 0 it curves down to the tip (a curlew's), below 0 a little up (a yellowlegs'). Unset: straight. */
+  beakBend?: number;
   /** 'flat' is a duck's: deep at the base, a little dished along the top, the broad flat tip rounded. */
   beakShape: 'cone' | 'stout' | 'thin' | 'needle' | 'dagger' | 'hook' | 'chisel' | 'crossed' | 'spoon' | 'flat';
   /** 'plumes' is a short pointed tail with its long middle feathers drawn out to a thin point (a Long-tailed Duck drake's). */
@@ -261,6 +263,8 @@ export interface Look {
   /** A second breast band in front of the first (a Killdeer's). */
   band2?: string;
   spots?: string;
+  /** Pale lines running the length of the back (a snipe's). */
+  backStripes?: string;
   /** A few dark spots on the folded wing (a Mourning Dove's). `spots` are on the underparts. */
   wingSpots?: string;
   eyeLine?: string;

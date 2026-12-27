@@ -543,7 +543,7 @@ export class Flock {
     const lead = this.lead;
     const wet = lead.world.swimRange();
     const afloat = lead.afloat && !!wet;
-    const ranges: [number, number][] = [afloat ? wet! : lead.world.habitat.land];
+    const ranges: [number, number][] = [afloat ? wet! : lead.walkRange];
     if (wet && (lead.crossesShore || (!afloat && lead.ecology.swims))) ranges.push(afloat ? lead.world.habitat.land : wet);
     return ranges;
   }
