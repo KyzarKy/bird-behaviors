@@ -6141,9 +6141,10 @@ describe('Dunlin and Sanderling', () => {
         // Thrusts: the bill comes from well off the mud down to it.
         let thrusts = 0, up = false, first = 0, last = 0;
         for (const q of r) {
-          if (q.bill[1] > 0) up = true;
-          // Into the sand, not just onto it.
-          else if (up && q.bill[1] < -0.02 * size) (up = false), thrusts++ ? (last = q.t) : (first = last = q.t);
+          const under = Math.min(0, -0.3 * (q.bill[0] - EDGE)) - q.bill[1];
+          if (under < 0) up = true;
+          // Into the sand, or the bottom where there is water over it, not just onto it.
+          else if (up && under > 0.02 * size) (up = false), thrusts++ ? (last = q.t) : (first = last = q.t);
         }
         expect(thrusts, 'thrusts in one stop').toBeGreaterThanOrEqual(4);
         expect((thrusts - 1) / (last - first), 'thrusts a second').toBeGreaterThan(3);

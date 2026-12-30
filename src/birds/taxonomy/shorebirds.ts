@@ -636,10 +636,8 @@ export abstract class Scolopacidae extends Charadriiformes {
   *probe(): Script {
     yield* this.travelTo(this.foodSpot(6));
     for (let i = 0; i < this.probeBouts; i++) {
-      let to = this.foodSpot(8).x;
       // A run, not a shuffle of a step.
-      for (let k = 0; k < 6 && Math.abs(to - this.pos.x) < this.size * 0.6; k++) to = this.foodSpot(8).x;
-      yield* this.moveOnGround(to, this.stitch.run);
+      yield* this.moveOnGround(this.foodSpot(8, this.size * 0.5).x, this.stitch.run);
       yield* this.stitchHere(i === this.probeBouts - 1);
     }
     yield* this.relax();
