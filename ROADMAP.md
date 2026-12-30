@@ -27,7 +27,7 @@ Drawn alone today, though sources describe flocks of their own kind ([research/b
 - [ ] **American Robin:** large flocks outside the breeding season, feeding in berry trees. First, as its own PR.
 - [ ] **Yellow-rumped Warbler:** flocks in winter and migration.
 - [ ] **Western Bluebird:** small winter flocks, flying over or eating berries.
-- [ ] **White-throated Sparrow:** loose flocks on the ground, kicking the leaf litter. Here it is usually one bird among other sparrows, so it may fit a mixed flock better.
+- [ ] **White-throated Sparrow:** loose flocks on the ground, kicking the leaf litter. Here it is one or a few birds among White-crowned and Golden-crowned Sparrows (BirdWeb), so it stays alone in the app until there are mixed flocks.
 - [ ] **Ring-necked Pheasant:** winter flocks split by sex, so a flock must be able to be all hens or all cocks.
 - [ ] **Common Nighthawk:** migrating flocks of hundreds, passing over.
 - [ ] **To look up:** Varied Thrush (neither source says) and Song Sparrow (loose winter flocks, one source).
