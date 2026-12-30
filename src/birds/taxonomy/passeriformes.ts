@@ -685,18 +685,18 @@ export abstract class Passerellidae extends Passeriformes {
   protected scratching = 0.9;
   /** Stops in one run of feeding. */
   protected feedingStops = 4;
-  /** Whether it keeps to the brush while it feeds on seed there, or goes out over the whole patch. */
-  protected keepsToCover = true;
+  /** Where it feeds on the seed by the shrub: under the brush, on the open ground beside it, or all over the patch. */
+  protected feedsIn: 'cover' | 'open' | 'both' = 'cover';
   protected override rowsDeep = 3;
 
   override *forage(): Script {
-    this.stayInCover();
+    this.toItsPart();
     const had = this.taken;
     for (let i = 0; i < this.feedingStops; i++) {
       // Now and then on to the other thing it eats here, half way through.
       if (i * 2 === this.feedingStops && !this.pose.carry && Math.random() < 0.5) {
         this.nextFood();
-        this.stayInCover();
+        this.toItsPart();
       }
       // A latecomer whose neighbors had all the seed near it ends at the nearest that is left.
       const left = i === this.feedingStops - 1 && this.taken === had && this.flock?.on ? this.seedLeft() : undefined;
@@ -750,11 +750,11 @@ export abstract class Passerellidae extends Passeriformes {
     return this.foodSpot(4);
   }
 
-  /** Seed lies under the shrub and out on the open grass: a bird of cover takes what is under the shrub. In a flock its own stretch of the patch comes first. */
-  private stayInCover() {
+  /** Seed lies under the shrub and out on the open grass, and it keeps to its part of that (feedsIn). In a flock its own stretch of the patch comes first. */
+  private toItsPart() {
     const { brush } = this.world.habitat;
-    if (!this.keepsToCover || this.flock?.on) return;
-    const [lo, hi] = brush?.x ?? [0, 0];
+    if (this.feedsIn === 'both' || this.flock?.on) return;
+    const [lo, hi] = !brush ? [0, 0] : this.feedsIn === 'cover' ? brush.x : [this.meal?.site.x[0] ?? 0, brush.x[0] - 0.5];
     this.stretch = brush && this.meal?.kind === 'fallenSeed' ? { x: (lo + hi) / 2, reach: (hi - lo) / 2 } : null;
   }
 

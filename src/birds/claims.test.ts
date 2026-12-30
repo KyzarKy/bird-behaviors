@@ -8520,8 +8520,9 @@ describe('Scratching sparrows (research/birds/passerellidae.md)', () => {
       const s = share(name, 'yard');
       expect(s.share, `${name}: at times`).toBeGreaterThan(0.03);
       expect(s.share, `${name}: much less than a towhee`).toBeLessThan(0.25);
-      expect(s.open, `${name}: out on open ground`).toBeGreaterThan(10);
+      expect(s.open, `${name}: out on open ground`).toBeGreaterThan(50);
     }
+    expect(share(CHIPPING, 'yard').open, `${CHIPPING}: out on open ground`).toBeGreaterThan(30);
     expect(share(SAVANNAH, 'yard').share, `${SAVANNAH}: hardly`).toBeLessThan(0.12);
     expect(share(CHIPPING, 'yard').times || 0, `${CHIPPING}: never`).toBe(0);
   });

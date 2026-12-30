@@ -51,7 +51,7 @@ export abstract class Junco extends Passerellidae {
 
   protected override scratching = 0.15;
   protected override feedingStops = 6;
-  protected override keepsToCover = false;
+  protected override feedsIn = 'both' as const;
 
   /** The tail is spread wide the whole time it is in the air, so the white edges show on takeoff. */
   protected override adjustFlightPose() {
@@ -232,7 +232,7 @@ export abstract class Zonotrichia extends Passerellidae {
   protected alertPitch = 0.5;
 
   protected override scratching = 0.15;
-  protected override keepsToCover = false;
+  protected override feedsIn: 'cover' | 'open' = 'open';
 
   override *peck(...args: Parameters<Passerellidae['peck']>): Script {
     yield* super.peck(...args);
@@ -449,7 +449,6 @@ export abstract class Passerculus extends Passerellidae {
   // "Occasionally", and weakly.
   protected override scratching = 0.05;
   protected override feedingStops = 5;
-  protected override keepsToCover = false;
 
   protected override nextStop(): Vec {
     return this.foodSpot(10, 4);

@@ -48,7 +48,7 @@ export abstract class Spizella extends Passerellidae {
   // Scratching is "virtually absent" in the genus (research/birds/passerellidae.md [CCB]).
   protected override scratching = 0;
   protected override feedingStops = 6;
-  protected override keepsToCover = false;
+  protected override feedsIn = 'open' as const;
 
   protected override nextStop(): Vec {
     return this.foodSpot(8, 3);
@@ -123,7 +123,7 @@ export class WhiteThroatedSparrow extends Zonotrichia {
   protected override alertPitch = 0.6;
   // "Often" (Audubon), as well as a Song Sparrow does; less than the towhee.
   protected override scratching = 0.6;
-  protected override keepsToCover = true;
+  protected override feedsIn: 'cover' | 'open' = 'cover';
 
   /** Half the time a leaf or two flipped aside with the bill first. */
   protected override *pick(finds: boolean): Script {
