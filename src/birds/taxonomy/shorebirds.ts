@@ -629,17 +629,15 @@ export abstract class Scolopacidae extends Charadriiformes {
     return this.probe();
   }
 
-  override *roostTogether(opts: { around?: number; spacing?: number; onRocks?: boolean; twoRows?: boolean } = {}): Script {
+  override *roostTogether(opts: Parameters<Bird['roostTogether']>[0] = {}): Script {
     yield* super.roostTogether({ spacing: 0.6, sleep: true, ...opts });
   }
 
   *probe(): Script {
     yield* this.travelTo(this.foodSpot(6));
     for (let i = 0; i < this.probeBouts; i++) {
-      let to = this.foodSpot(8).x;
       // A run, not a shuffle of a step.
-      for (let k = 0; k < 6 && Math.abs(to - this.pos.x) < this.size * 0.6; k++) to = this.foodSpot(8).x;
-      yield* this.moveOnGround(to, this.stitch.run);
+      yield* this.moveOnGround(this.foodSpot(8, this.size * 0.5).x, this.stitch.run);
       yield* this.stitchHere(i === this.probeBouts - 1);
     }
     yield* this.relax();
@@ -934,6 +932,11 @@ export class Sanderling extends Calidris {
       flock: true,
       weight: 2,
     },
+    roostTogether: {
+      label: 'Roost together at high tide',
+      cue: 'At high tide the flock roosts on the beach, closely packed and all facing into the wind, some birds standing and others squatting. They jostle for the places least exposed to it.',
+      flock: true,
+    },
   };
 
   protected override landingRun = 6;
@@ -948,6 +951,39 @@ export class Sanderling extends Calidris {
   override *wheelTogether(): Script {
     this.world.surfers.set(this, 1);
     yield* super.wheelTogether();
+  }
+
+  /** Packed, all facing the wind off the water; one after another the bird at that edge gives up its place and trots past the rest to the sheltered end. */
+  override *roostTogether(): Script {
+    const n = this.group.length;
+    const GAP = 0.35 * this.size, EVERY = 1.6, trips = Math.min(4, n - 1);
+    // Its place in the row (rowSpot), taken before anyone moves.
+    const place = this.placeIn();
+    const start = this.world.time + 5;
+    yield* super.roostTogether({
+      sleep: false,
+      spacing: 0.35,
+      // Room behind them for the ones that move there.
+      around: edgeOf(this.world.habitat.water) - 20,
+      then: function* (this: Sanderling): Script {
+        const settle = () => this.poseTo({ crouch: place % 2 ? 0.95 : 0.15, neck: this.restingPose().neck - 0.35, neckExt: 0.6, head: 0.1, puff: 0.4 }, 0.4);
+        yield* settle();
+        const turn = n - 1 - place;
+        if (turn < trips) {
+          yield* this.waitUntil(start + turn * EVERY);
+          yield* this.relax(0.2);
+          const x = this.pos.x - n * GAP;
+          // In front of the others, and into its own row again beside the last of them.
+          this.depthTo = 0.95 * this.size;
+          yield* this.moveOnGround(x + 2 * GAP, 1.3, true);
+          this.depthTo = this.ownRow;
+          yield* this.moveOnGround(x, 1.3, true);
+          this.pose.facing = 1;
+          yield* settle();
+        }
+        yield* this.waitUntil(start + trips * EVERY + rand(3, 5));
+      }.bind(this),
+    });
   }
 
   override forage(): Script {
@@ -1010,7 +1046,7 @@ export class Dunlin extends Calidris {
     forage: {
       eats: 'sandCritters',
       label: 'Probe the sand',
-      cue: 'Makes short runs over the wet sand, stopping to push the bill in several times a second in a rapid stitch, like a sewing machine, feeling for small clams, worms and tiny crustaceans. Compare where each species feeds: Western in the shallows, Dunlin at the edge, Least on the dry mud above.',
+      cue: 'Makes short runs over the wet sand, stopping to push the bill in several times a second in a rapid stitch, like a sewing machine, mostly less than a quarter inch deep, feeling for small clams, worms and tiny crustaceans. Compare where each species feeds: Western in the shallows, Dunlin at the edge, Least on the dry mud above.',
     },
     wheel: {
       label: 'Flush and wheel',
@@ -1031,7 +1067,13 @@ export class Dunlin extends Calidris {
   };
 
   protected override probeBouts = 4;
-  protected override stitch = { seconds: 1, gap: [0.16, 0.22] as [number, number], lift: 0.5, into: 0.6, run: 1.8 };
+  protected override stitch = { seconds: 1, gap: [0.16, 0.22] as [number, number], lift: 0.5, into: 0.17, run: 1.8 };
+
+  /** Mostly under a quarter inch deep (`into`, in its own size), at one stop in four half the bill (scolopacidae.md, AAB-LH). */
+  protected override *stitchHere(): Script {
+    this.stitch.into = Math.random() < 0.25 ? 0.6 : 0.17;
+    yield* super.stitchHere();
+  }
 
   static override look: Partial<Look> = {
     length: 0.2,

@@ -306,7 +306,7 @@ export class GreaterScaup extends Aythya {
   static override behaviors: BehaviorTable<GreaterScaup> = {
     forage: {
       label: 'Dive',
-      cue: 'Springs forward and goes under with a small jump, then pulls mussels and clams off the bottom. It comes up close to where it went down and swallows the bigger ones at the surface.',
+      cue: 'Springs forward and goes under with a small jump, then pulls mussels and clams off the bottom. It comes up close to where it went down and swallows the bigger ones at the surface. In soft mud it pushes the bill in and opens and closes it fast while swimming forward.',
     },
   };
 
@@ -357,7 +357,7 @@ export class LesserScaup extends Aythya {
   static override behaviors: BehaviorTable<LesserScaup> = {
     forage: {
       label: 'Dive',
-      cue: 'Goes under at a slant, stays down about 20 seconds, and comes up a few yards away. Small clams and snails are swallowed on the bottom; a bigger one is brought up. Then it dives again, over and over.',
+      cue: 'Goes under at a slant, stays down about 20 seconds, and comes up a few yards away. Small clams and snails are swallowed on the bottom; a bigger one is brought up. In mud it swims forward with the bill pushed in, opening and closing it fast. Then it dives again, over and over.',
     },
   };
 
@@ -1291,7 +1291,7 @@ export abstract class Numenius extends Scolopacidae {
     forage: {
       eats: 'sandCritters',
       label: 'Hunt crabs',
-      cue: 'Walks the flats watching for crabs and runs to catch one before it reaches its burrow, or reaches in after it with the curved bill. It turns the crab in its bill, often breaking off the legs, sometimes rinses it in a pool, and swallows it.',
+      cue: 'Walks the flats watching for crabs and runs to catch one before it reaches its burrow, or reaches in after it with the curved bill. If water is near, it rinses the mud off the crab. It turns it in its bill, breaking off legs and usually the largest claw, and swallows it.',
     },
     roostTogether: {
       label: 'Roost together at high tide',
@@ -1354,7 +1354,7 @@ export abstract class Numenius extends Scolopacidae {
     } else yield* this.seize();
     if (this.pose.carry) {
       this.hold(this.pose.carry);
-      if (Math.random() < 0.25) yield* this.rinse();
+      yield* this.rinse();
       yield* this.workCrab();
     }
     // The mud closes over the burrow as it opened.
@@ -2327,7 +2327,7 @@ export class HeermannsGull extends Larus {
       feeding: true,
       needs: 'water',
       roams: true,
-      cue: 'Follows a Brown Pelican and settles in front of it as it comes up from a dive, whining while the pouch drains. When the pelican lifts its bill to swallow, the gull snatches the fish from the pouch.',
+      cue: 'Follows a Brown Pelican and settles in front of it as it comes up from a dive, whining while the pouch drains. When the pelican lifts its bill to swallow, the gull snatches the fish from the pouch. Several gulls may mob one pelican until it spills some of its catch. They also rob terns and smaller gulls, sometimes after a long chase.',
     },
   };
 

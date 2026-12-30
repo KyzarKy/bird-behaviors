@@ -7,12 +7,12 @@ Description now, on all three: "Reaches out from a perch, snips a berry with the
 
 ## Western Tanager (Piranga ludoviciana)
 ### Flight
-- Tags "Direct Flight, Flitter, Hovering" [AU]. Wingbeats, takeoff, height: no source found.
+- Tags "Direct Flight, Flitter, Hovering" [AU]. Wingbeats, takeoff, height: no source found. **2026-12-30:** Swift, with fast, strong wingbeats; can hover a few seconds. [AAB-LH 2026-12]
 
 ### Work along the canopy (`forage`)
 Description now: "Moves from branch to branch at a slow pace, stopping to stare for several seconds before reaching out to take an insect or a berry. Compare the pause length with a warbler's."
 - Mostly in treetops. Usually feeds deliberately, "peering about slowly" for insects in foliage [AU]. Gleans from foliage and branches and flies out for insects in the air [BW, AU]. Sluggish, much like a vireo, and keeps to the shade of foliage, so it is hard to see [BOW].
-- Length of the pause ("several seconds"), and the warbler comparison: no source found.
+- Length of the pause ("several seconds"), and the warbler comparison: no source found. **2026-12-30:** While it watches for insects it sits quite still but for side-to-side turns of the head. Length: still open. [AAB-LH 2026-12]
 - Verdict: right in manner; the seconds are unsourced. Missing: treetops, sallies.
 - Proposed wording: "Works through the treetops slowly and deliberately, stopping to peer about before it reaches for an insect among the leaves. Now and then it flies out to catch one in the air."
 
@@ -27,8 +27,12 @@ Description now: "Moves from branch to branch at a slow pace, stopping to stare 
 - Usually alone or in pairs, occasionally migrates in flocks [BW]. Flock of 1 fits.
 - Male: yellow and black, red head or face. One yellow and one white wing bar [BW]. Our look has a single `wingBar` color. Female: duller yellow, gray back and wings, two wing bars [BW, AU].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Western_Tanager/lifehistory
+- Spends most of its time high in trees and shrubs, quietly and methodically picking from twigs, leaves and flowers. Also watches for insects, quite still but for side-to-side turns of the head, then sallies. Swift flier with fast, strong wingbeats; can hover a few seconds. Clips the wings off dragonflies first. More fruit in fall and winter.
+
 ### For the browser
-- Pause length, hover, handling of berries: https://www.allaboutbirds.org/guide/Western_Tanager/lifehistory and /food
+- Pause length, handling of berries: https://www.allaboutbirds.org/guide/Western_Tanager/food (not on the Life History page)
 
 ## Black-headed Grosbeak (Pheucticus melanocephalus)
 ### Flight
@@ -60,8 +64,12 @@ Description now: "Takes a seed to a branch and works it between the two halves o
 - Migrating flocks may form after breeding [BW]; otherwise no flock described. Flock of 1 fits.
 - Male: black head, rusty-orange breast, nape and rump, black back and wings, white wing patches. Female: streaked buff and brown, dark crown, white line above the eye and below the cheek, two white wing bars [BW]. The note says "buff eyebrow"; BirdWeb says white.
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Black-headed_Grosbeak/lifehistory
+- Picks most food in treetops and understory; now and then lunges, or snatches an insect in the air. Hops along branches, cracks seeds and hard insects in the bill. Display flight 8 to 10 s: flutters up from a perch several feet, singing, wings and tail spread, and lands back on the same perch. Loose flocks in fall and winter. Nothing on carrying a seed to a branch.
+
 ### For the browser
-- Seed handling, whether berries are swallowed whole: https://www.allaboutbirds.org/guide/Black-headed_Grosbeak/lifehistory and /food; a video of a wild bird on weed seeds.
+- Whether berries are swallowed whole: https://www.allaboutbirds.org/guide/Black-headed_Grosbeak/food; a video of a wild bird on weed seeds.
 
 ## Lazuli Bunting (Passerina amoena)
 ### Flight
@@ -100,8 +108,12 @@ Description now: "Sings from the top of a bush with the head thrown back, and re
 - Flocks after breeding and on migration, in brushy fields [AU, BW, EDW]; no size found. Pairs in summer. Flock of 1 fits.
 - Male: sky blue, rusty breast, white belly, two white wing bars, black wings and tail per [BW] (ours are blue-gray). Female: buffy brown, unstreaked, cinnamon wash on the chest, two narrow wing bars [BW, AU].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Lazuli_Bunting/lifehistory
+- Low in the understory: hops on the ground, sits on shrubs, short flights between shrubs on fast wingbeats. Eats berries as well as seeds (serviceberry, chokecherry). Males sing from the taller shrubs; chase in fast, erratic flights through the brush. Threat by either sex: crown up, tail flicks, chips. Small flocks before migration.
+
 ### For the browser
-- Seed handling, song perch: https://www.allaboutbirds.org/guide/Lazuli_Bunting/lifehistory and /food
+- Seed handling: https://www.allaboutbirds.org/guide/Lazuli_Bunting/food
 
 ## Sources
 Read 2026-12-25.

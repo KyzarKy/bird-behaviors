@@ -145,6 +145,10 @@ Description now: "The flock settles into one weedy patch or tree and feeds toget
 - **Flock size: the app's 200 is not typical.** Never in large flocks as House Finches are, a dozen at most the rule; once about 15 at a pool, over 100 in a day at one place (California form, ours) [GS]. Small flocks [BW, AU]. 2 to over 200, with others [ADW-PF]; 20-30 after breeding, now and then [ST-PF]. About 12 fits. Spacing: no source found.
 - Male red, female brown and streaked with a pale eyebrow and dark whisker; first-year males look like females [BW, AU].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Purple_Finch/lifehistory
+- Threat: leans at the other, neck stretched, bill pointed; then stands up tall with the bill open or down; then pecks. Females usually beat males. Courting male hops with feathers fluffed, singing softly, often a twig or grass in the bill; then about a foot straight up, and wings drooped with the bill to the sky. No flock size.
+
 ## Pine Siskin (Spinus pinus)
 ### Flight; Fly to a new spot (`fly`)
 Description now: "Deep, rolling bounds, a call on each dip. The pattern repeats along the whole flight line, so you hear the rhythm before you see the bird."
@@ -159,12 +163,16 @@ Description now: "Lands on the tip of a seed head or twig and swings upside down
 - Verdict: hanging right. **Last sentence wrong**: goldfinches hang too [BW-goldfinch, COU], and chickadees and crossbills are not the only others.
 - Proposed wording: "Climbs about cones, twig tips and seed heads, often hanging upside down to pull out the small seeds. Chickadees and goldfinches hang this way too."
 ### Feed together (`feedTogether`)
-- A big feeding flock can be quite silent but for the patter of falling bud scales and seed hulls; the flock may land in a tree and leave it all at once seconds later [GS]. When alarmed a flock of 39 gave a sharp chip "and then all took wing" [NEH].
+- A big feeding flock can be quite silent but for the patter of falling bud scales and seed hulls; the flock may land in a tree and leave it all at once seconds later [GS]. When alarmed a flock of 39 gave a sharp chip "and then all took wing" [NEH]. **2026-12-30:** Contradicted as a rule: the flock calls all the time, feeding and in flight. Read [GS] as one flock, and do not write "quiet". [AAB-LH 2026-12]
 - Verdict: incomplete. Leaving as one: right [GS, NEH]. "Each bird on its own seed head": no source found.
 - Proposed wording: "The flock spreads through one tree or weedy patch, birds perched every way up, and hulls and bud scales patter down. Then all of them leave at once."
 ### Setting, flock, plumage
 - Flocks all year, even when nesting [BW, AU]; half a dozen to fifty or more [GS]; over 2,000 in winter on the outer coast [BW]. The app's 30 fits. Spacing: "compact" in flight [GS], no figure. Often with goldfinches in winter [AU].
 - Sexes practically alike [GS]; yellow varies, males often have more [BW]. No variant needed.
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Pine_Siskin/lifehistory
+- Flits in the top of the canopy; hangs upside down at branch tips to empty cones; comes to the ground for seeds and shoots; sometimes takes insects in the air. Hops onto a dandelion head to pin it to the ground. Flock calls all the time, feeding and in its undulating flight ([GS] has a big feeding flock quite silent). Threat: head low, wings and tail spread; then a lunge; a fight can carry two birds yards up. Males court in circling song flights.
 
 ## American Goldfinch (Spinus tristis)
 ### Flight; Fly to a new spot (`fly`)
@@ -185,12 +193,16 @@ Description now: "Lands on the tip of a seed head or twig and swings upside down
 - Flocks outside breeding [BW, AU], "of varying size", with 6-8 in a winter half day and 40 in a May morning at one place [GS]; "small groups" [ADW-AG]. Typical number: no source found that supports the app's 300. In flight looser than siskins [GS].
 - Male in breeding plumage yellow with black forehead; female duller, no black cap [BW, AU].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/American_Goldfinch/lifehistory
+- Balances on seed heads of thistle and dandelion to pull the seeds. Bouncy flight with frequent calls. No flock size, nothing on when in the bound it calls.
+
 ## Evening Grosbeak (Hesperiphona vespertina)
 ### Flight
 - "Strongly undulating", each bird on its own, flock always loose, like giant goldfinches [GS]; "Flitter, Rapid Wingbeats, Undulating" [AU]. One passing flock: high and very direct, calling all the way [HEL]. Verdict on `fly`: right.
 ### Crack a seed (`forage`)
 Description now: "One large seed at a time, held in the huge bill and cracked with an audible pop. It sheds the hulls rather than carrying them off, and eats few seeds per visit compared with a House Finch."
-- Cracks large seeds with ease [AU]. Splits wild cherry pits on the ground and takes out the kernels [HEL]. Pulls box elder seeds neatly out of their winged cases [BUT]. Pulls frozen wild apples apart, dropping all but the seeds, and cracks those; the flock always lands on the ground first, all together, when it comes to feed [FN]. Works a cherry in the bill to take off skin and flesh, then cracks the stone [key-snippet, AAB].
+- Cracks large seeds with ease [AU]. Splits wild cherry pits on the ground and takes out the kernels [HEL]. Pulls box elder seeds neatly out of their winged cases [BUT]. Pulls frozen wild apples apart, dropping all but the seeds, and cracks those; the flock always lands on the ground first, all together, when it comes to feed [FN]. Works a cherry in the bill to take off skin and flesh, then cracks the stone [key-snippet, AAB]. **2026-12-30:** The cherry is confirmed on the page itself; it swallows the seed. [AAB-LH 2026-12]
 - What falls: husks and broken bits, which smaller finches pick up underneath [BZ-EG, weak; key-snippet, Condor 81:211].
 - How long per seed: no source found. Audible pop: no source found.
 - Verdict: incomplete. Big seeds and cracking right. **"Eats few seeds per visit": no source found, and [AU] says it eats very large amounts**: drop it.
@@ -205,10 +217,14 @@ Description now: "One large seed at a time, held in the huge bill and cracked wi
 - Small loose flocks: 6 to 8, a dozen or fewer in summer, many more in fall and winter [GS]; winter flocks of 15 and about 50 [BUT], 6-10 up to 30 [NH]. The app's 20 fits. Spacing: no source found.
 - Male yellow with dark head and big white wing patch; female grayish with less white [BW, AU]. Bill pale, **greenish in spring and summer** [BW, AU]; the app's text says ivory and the drawing is greenish. Either is right for part of the year; make them agree.
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Evening_Grosbeak/lifehistory
+- Works a cherry in the bill to take off skin and flesh, then cracks the stone and swallows the seed. Usually in the tops of trees and shrubs, sometimes on the ground for fallen fruit; also catches insects in flight. Flocks in winter, small groups or pairs in summer; little quarreling. No song display.
+
 ### For the browser (All About Birds, Macaulay)
-- Evening Grosbeak: seconds per seed, sound, what falls. https://www.allaboutbirds.org/guide/Evening_Grosbeak/lifehistory and video (evegro)
-- Purple Finch: flock size, seed handling. https://www.allaboutbirds.org/guide/Purple_Finch/lifehistory
-- Goldfinch: typical winter flock size. https://www.allaboutbirds.org/guide/American_Goldfinch/lifehistory
+- Evening Grosbeak: seconds per seed, sound, what falls: not on the Life History page; video (evegro)
+- Purple Finch: flock size, seed handling: not on the Life History page.
+- Goldfinch: typical winter flock size: not on the Life History page.
 - Siskin: does it flutter while hanging; when in the bound it calls. https://search.macaulaylibrary.org/catalog?taxonCode=pinsis&mediaType=video
 
 ## Sources

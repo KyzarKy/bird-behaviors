@@ -86,6 +86,10 @@ Description now: "Between sallies it works the twigs like any other warbler, pic
 - Company: bluebirds, feeding on the ground and in low oaks with them [BENT p. 270].
 - Male and female differ: male blue-gray, black breast, much white between the wing bars; female duller, two white bars [BW]. Winter birds of both sexes are browner and much duller [BW].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Yellow-rumped_Warbler/lifehistory
+- Flits through conifer canopies; clings to bark more than most warblers; often sits on an open branch and sallies. In winter in flocks on berry bushes, sometimes huge and all of its own kind. To a bird too close: body level, tail fanned and raised to a right angle. Courting male fluffs, raises wings and crown, hops from perch to perch. Swift, agile flight, often calling as it turns. Nothing on returning to the same perch.
+
 ## Orange-crowned Warbler (Leiothlypis celata)
 ### Flight
 - Flits from perch to perch [AU]. No other flight description found.
@@ -109,6 +113,10 @@ Description now: "Between sallies it works the twigs like any other warbler, pic
 - Flock: mostly alone; sometimes in mixed flocks with chickadees, kinglets, juncos, vireos and other warblers after breeding and on migration [BW, AU]. `flockSize` 1 is right.
 - Sexes look alike [AU].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Orange-crowned_Warbler/lifehistory
+- Flits quickly through shrubs, trees and vines, from the ground to the treetops, picking from leaves and buds, usually perched; sometimes sallies, or hovers under a leaf. Also pokes in leaf litter, bark and moss; pierces flowers for nectar; visits sap wells. Male raises the crown to show orange when displaying or threatened. Joins mixed flocks.
+
 ## Wilson's Warbler (Cardellina pusilla)
 ### Flight
 - Very active, hopping from branch to branch [BW, AU]; makes short, abrupt upward flights to the undersides of leaves [BENT p. 630]. After a sally it does not come back to the same perch, unlike a flycatcher [BENT p. 631].
@@ -131,6 +139,10 @@ Description now: "Stands on a low twig and flips the tail up and around in a jer
 - Flock: mostly solitary outside the breeding season, though it joins mixed flocks to feed [BW]. `flockSize` 1 is right.
 - Sexes: male a round black cap; females and young a duller, dark cap, **but females of the western Washington breeding race have dark black caps** [BW]; some females have the full cap [AU]. So the local female differs little from the male.
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Wilsons_Warbler/lifehistory
+- Always moving, low to middle levels; often twitches its tail while flitting about; picks from leaves and twigs, hovers or sallies. Rival: wings dropped, tail cocked, hops between branches with harsh calls.
+
 ## Townsend's Warbler (Setophaga townsendi)
 ### Flight
 - From treetop to treetop, always moving on; the length of each flight follows the distance to the next fir or spruce [BENT pp. 287-288]. White outer tail feathers show in flight [BW].
@@ -148,6 +160,10 @@ Description now: "Stands on a low twig and flips the tail up and around in a jer
 - Flock: outside the breeding season often in mixed flocks with chickadees, kinglets and other warblers, rarely in flocks of its own kind [BW]. `flockSize` 1 is right.
 - Sexes: male black throat, black cheek and crown stripes; female a light or mostly yellow throat and olive stripes [BW, AU].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Townsends_Warbler/lifehistory
+- Picks insects from conifer needles and buds, mostly in the canopy, lower when feeding young; sometimes takes insects in the air. Visits flowers on migration, apparently for nectar. Head lowered, wings and tail flared: used both in courting and as a threat. Nothing on hovering or inner versus outer branches.
+
 ## Black-throated Gray Warbler (Setophaga nigrescens)
 ### Flight
 - No source found beyond changing trees between songs [BENT p. 280].
@@ -157,7 +173,7 @@ Description now: "Stands on a low twig and flips the tail up and around in a jer
 - How: gleans from foliage while climbing about on limbs [BW]; leans far over to peer under every leaf and reaches up to the twigs overhead, leaving none out [BENT p. 279]; hovers briefly, and flies out after insects [AU].
 - Pace: forages "methodically" and is tame [BOW]. This supports the note's "slower and more deliberate".
 - Food: oakworms and other green caterpillars above all [AU, BENT p. 279].
-- Verdict (inherited text): "never pauses" and "flits" are wrong for this bird; the rest is right but incomplete.
+- Verdict (inherited text): "never pauses" and "flits" are wrong for this bird; the rest is right but incomplete. **2026-12-30:** Confirms it: slow, deliberate hops while it looks around. [AAB-LH 2026-12]
 - Proposed wording: "Works methodically along the limbs of oaks and firs, leaning over to look under each leaf and reaching up to the twigs above for green caterpillars. Now and then it hovers for a moment or flies out after an insect."
 ### Sing
 - Perches on or near the top of a young evergreen, sings again and again without moving, then flies to another tree of the same kind and repeats [BENT p. 280, Washington]. A series of buzzes, rising, then falling [AU].
@@ -166,11 +182,15 @@ Description now: "Stands on a low twig and flips the tail up and around in a jer
 - Flock: joins mixed flocks, mainly on migration [BW, AU]. `flockSize` 1 is right.
 - Sexes: male a black throat; female a gray or whitish throat and grayer overall [BW, AU].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Black-throated_Gray_Warbler/lifehistory
+- Slow, deliberate hops while it looks around; picks caterpillars from leaves. Lower to middle levels of open conifer woods; the male sings from prominent perches. Mixed flocks on migration and in winter. Agrees that "flits, never pauses" is wrong. Nothing on inner or outer branches.
+
 ### For the browser (these five)
-- Orange-crowned: dead leaf clusters, sap wells, posture there: https://www.allaboutbirds.org/guide/Orange-crowned_Warbler/lifehistory ; Remsen, Ellerman & Cole 1989, Wilson Bull. 101:645-648 (SORA redirects)
-- Yellow-rumped: does it return to the same perch, how it takes berries, winter flock size: https://www.allaboutbirds.org/guide/Yellow-rumped_Warbler/lifehistory
-- Wilson's: tail movement and how often, on video: https://www.allaboutbirds.org/guide/Wilsons_Warbler/lifehistory and Macaulay
-- Townsend's and Black-throated Gray, inner or outer branches: https://www.allaboutbirds.org/guide/Townsends_Warbler/lifehistory , https://www.allaboutbirds.org/guide/Black-throated_Gray_Warbler/lifehistory ; Morrison 1982, Auk 99:503-513 (SORA redirects)
+- Orange-crowned: dead leaf clusters, posture there: not on the Life History page; Remsen, Ellerman & Cole 1989, Wilson Bull. 101:645-648 (SORA redirects)
+- Yellow-rumped: does it return to the same perch, how it takes berries: not on the Life History page.
+- Wilson's: how often the tail moves: Macaulay video
+- Townsend's and Black-throated Gray, inner or outer branches: not on the Life History pages; Morrison 1982, Auk 99:503-513 (SORA redirects)
 
 ## Sources
 - [BW] Seattle Audubon BirdWeb, Common Yellowthroat, https://www.birdweb.org/birdweb/bird/common_yellowthroat, accessed 2026-12-10

@@ -22,7 +22,7 @@ Description now, on both: "Flutters in place at the very end of a branch, pickin
 
 ## Shared: Flick the wings (`flickWings`)
 Description now, on both: "Both wings snap open and shut about every second, even when the bird is otherwise still. Hutton's Vireo, which looks similar, does not do this."
-- Both kinglets flick often, as they move about [BW]. Golden-crowned: "when moving amongst foliage" [EDW]; frequently opens and closes the wings with a quivering motion [BENT]; twitches them as it hops [ADW-G]. Ruby-crowned: constant [BOW], continuous while foraging [ADW-R], nervously as it nears a watcher [AU].
+- Both kinglets flick often, as they move about [BW]. Golden-crowned: "when moving amongst foliage" [EDW]; frequently opens and closes the wings with a quivering motion [BENT]; twitches them as it hops [ADW-G]. Ruby-crowned: constant [BOW], continuous while foraging [ADW-R], nervously as it nears a watcher [AU]. **2026-12-30:** Ruby-crowned: constantly, confirmed. [AAB-LH 2026-12]
 - **Rate ("about every second")**: no source found. Even when still: no source found; sources tie it to moving and foraging.
 - Hutton's Vireo does flick, only less: see `vireonidae.md`. That sentence is **wrong**. It also only concerns the Ruby-crowned, the one that looks similar.
 - Verdict: wrong in part.
@@ -52,13 +52,17 @@ Description now, on both: "Small winter flocks work through the conifers togethe
 - Male: orange in the middle of the yellow crown; female all yellow [BW, AU]. Black border, white face, black line through the eye [BW]. Legs black, feet yellow [BW].
 - Crown raised in fights between males: leans far forward and down, crown up, wings and tail flicking while it sings [AU]. Not in the app.
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Golden-crowned_Kinglet/lifehistory
+- Picks from branch tips, needle tufts and under bark; also hovers to take prey under leaves, pecks at needle bases, and hawks insects in the air. In winter also in brush piles and low trees. Male flares the crown at intruders with rapid calls. Hanging and flock size aren't on the page.
+
 ## Ruby-crowned Kinglet (Corthylio calendula)
 ### Flight
 - Tags "Direct Flight, Flitter, Rapid Wingbeats" [AU].
 
 ### Hover-glean at a twig tip (`forage`)
 - Forages actively from treetops to low brush, over foliage, twigs and larger limbs. "Often hovers while taking items from foliage", sometimes catches insects in the air [AU]. Hovers to get at the undersides of leaves and twigs, less often hangs [BW].
-- Verdict: the hover is right; "never lands on" and the chickadee line should go. In our yard it belongs low, in the shrub and leafy sprays as much as in the fir.
+- Verdict: the hover is right; "never lands on" and the chickadee line should go. In our yard it belongs low, in the shrub and leafy sprays as much as in the fir. **2026-12-30:** It usually feeds high in tree foliage, so high places in the yard are right too. [AAB-LH 2026-12]
 - Proposed wording: "Flits through twigs and brush, picking tiny insects from the leaves. It often hovers for a moment at a leaf or twig tip, then moves on. It hangs upside down less than the Golden-crowned Kinglet."
 
 ### Flash the red crest (`crestFlash`)
@@ -74,8 +78,12 @@ Description now: "Crown feathers lift to show a small patch of red, with scoldin
 - Flock of 1 is right; joins mixed flocks (above).
 - White broken eye-ring, black bar behind the lower wing bar, black legs and yellow feet [BW]. Male and female alike except the crown [BW, BOW].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Ruby-crowned_Kinglet/lifehistory
+- Usually feeds high in tree foliage, hovering and pecking at leaves and branches. Flicks its wings constantly. Loud, long song.
+
 ## For the browser
-- Flick rate (count on a video), share of hovering and hanging, flock size: https://www.allaboutbirds.org/guide/Golden-crowned_Kinglet/lifehistory and https://www.allaboutbirds.org/guide/Ruby-crowned_Kinglet/lifehistory; Macaulay Library videos, taxonCode=gockin and ruckin
+- Flick rate (count on a video), share of hovering and hanging, flock size: not on the Life History pages; Macaulay Library videos, taxonCode=gockin and ruckin
 - Foraging percentages: Condor 86(2):139-145, 1984, https://sora.unm.edu/sites/default/files/journals/condor/v086n02/p0139-p0145.pdf (redirects to a landing page)
 
 ## Sources

@@ -108,6 +108,10 @@ Description now: "Hovers on fast wingbeats a metre above the water and dips to t
 - Adult: black wingtips with large white spots; bill thin, yellow, unmarked; legs yellowish [AU-SBGU, read again 2026-12-26]. Winter head mottled brown [WP-SBGU].
 - Winter: river mouths, lagoons, ponds near the shore, inshore water; seldom far out [AU-SBGU, BOW-SBGU]. Flock size in numbers: no source found. A difference between the sexes: none given [AU-SBGU].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Short-billed_Gull/lifehistory
+- Flies low and dips with the bill, sometimes dives; wades or swims in shallows; drops shells on rocks; robs shorebirds of worms on mudflats; dips the head deep for crayfish; catches insects in flight.
+
 ## California Gull (Larus californicus)
 ### Flight
 - Takes off with a run or jumps straight into flight [ADW-CAGU]. Hangs in the wind as under Soar.
@@ -122,6 +126,10 @@ Description now: "Walks the line of seaweed at the high-tide mark, turning over 
 - Adult: black wingtips with white spots; bill yellow with a red and a black mark; dark eye; greenish-yellow legs; nonbreeding birds have dark brown streaks on the back of the head and neck [BW-CAGU, read again 2026-12-26].
 - Winters in nearly every coastal habitat [BW-CAGU]. Sexes alike, male slightly larger [AU-CAGU]. Flock size in winter: no source found.
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/California_Gull/lifehistory
+- Runs through swarms of flies with the bill open; picks from the surface, plunges after fish. Resting birds often stand on one leg or sit, eyes closed. (Nothing on wrack.)
+
 ## Heermann's Gull (Larus heermanni)
 ### Flight
 - Like that of the larger gulls, nothing distinctive [BENT-G]. Rarely in large flocks in the air [BW-HEEG].
@@ -134,13 +142,17 @@ Description now: as for the Short-billed Gull.
 ### Steal a fish (`pirate`)
 Description now: "Chases another seabird, here a Caspian Tern, low over the water, matching every twist, until the victim drops its catch. It lands with the stolen fish and swallows it fast."
 - **Main victim: the Brown Pelican** [BW-HEEG, AU-HEEG, OD-HEEG, BENT-G]. The gull waits by the pelican as it surfaces and snatches the fish from the bill or pouch. One or two gulls sit about a foot in front of it, whining; the pelican drains its pouch for 5-10 seconds; when it lifts the bill to swallow, the gull lunges, sometimes with its head in the pouch. It then follows the same pelican to the next dive [BENT-G].
-- It also harasses other birds until they drop or bring up their catch [AU-HEEG], which supports a chase. Terns by name as victims: no source found (a search excerpt puts the start of a pelican robbery at a fast, straight flight toward the diving bird [key-snippet, Tershy et al. 1990]).
+- It also harasses other birds until they drop or bring up their catch [AU-HEEG], which supports a chase. Terns by name as victims: no source found (a search excerpt puts the start of a pelican robbery at a fast, straight flight toward the diving bird [key-snippet, Tershy et al. 1990]). **2026-12-30:** Terns are named: it also steals fish from smaller gulls, terns and boobies, sometimes after a long chase. Several gulls together mob a pelican with a full pouch. So a tern chase is right as a second form; the app shows only the pelican. [AAB-LH 2026-12]
 - Landing with the fish, swallowing it fast: no source found.
 - Verdict: incomplete. A chase is right in general; the well-documented victim and method are missing. The Brown Pelican is already in the app, so it could be the victim with no new bird drawn: a pelican plunges, the gull lands in front of it and grabs from the pouch.
 - Proposed wording: "Follows a Brown Pelican and settles in front of it as it comes up from a dive. When the pelican tips its bill to swallow, the gull grabs the fish from the pouch. It also chases other seabirds until they drop their catch."
 ### Setting, flock, plumage
 - In Washington June-October, in the Strait of Juan de Fuca too; roosting flocks large [BW-HEEG].
 - **Head:** white only in breeding plumage; mottled or dark-streaked the rest of the year [BW-HEEG, AU-HEEG]. The app draws a clean white head and says "white head"; most birds seen here in late summer and fall have the streaked one. Tail has a white tip and the wing a white trailing edge; the bill is red with a black tip [BW-HEEG].
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Heermanns_Gull/lifehistory
+- Mostly dips its head into the water, flying or floating; sometimes plunges right under. Several gulls mob a pelican with a full pouch until it spills some, and seize it. Also steals fish from smaller gulls, terns and boobies, sometimes after a long chase. Small flocks, often resting among other gulls and terns.
 
 ## Bonaparte's Gull (Chroicocephalus philadelphia)
 ### Flight
@@ -154,12 +166,16 @@ Description now: as for the Short-billed Gull.
 ### Skim and dip (`skimDips`)
 Description now: "Flutters low over the water and dips down three or four times in a row to pick plankton and tiny shrimp from the surface, climbing between dips. Tern-like, and nothing a Larus gull does."
 - Drops lightly to the surface, picks the morsel up with the bill, the feet perhaps touching the water [BENT-G]. Dips or plunges from a few meters up; also sits on the water and jabs at floating prey like a phalarope [BOW-BOGU, AU-BOGU].
-- Prey: small fish (sand lance, herring), krill, other crustaceans [AU-BOGU]. "Three or four times in a row": no source found. A flock works upwind just above the water, dipping [key-snippet, All About Birds].
+- Prey: small fish (sand lance, herring), krill, other crustaceans [AU-BOGU]. "Three or four times in a row": no source found. A flock works upwind just above the water, dipping [key-snippet, All About Birds]. **2026-12-30:** Read now: the flock flies upwind just over the water, dipping, rises at the end of the food and is carried back to the end of the line. [AAB-LH 2026-12]
 - "Nothing a Larus gull does": wrong, see Dip-feed above.
 - Verdict: the dip is right, the last clause wrong, the count unsourced.
 - Proposed wording: "Flies light and buoyant low over the water, like a tern, and drops again and again to pick small fish and shrimp from the surface, its feet sometimes touching the water."
 ### Setting, flock, plumage
 - Migration and winter flocks are large, up to 100,000 birds [BOW-BOGU]; 50 to 500 along one spit through a winter [BENT-G]. Forages in flocks of its own kind [BW-BOGU]. Sexes alike [AU-BOGU]. Legs pink; upper outer wing white along the leading edge, with a black line down the trailing edge [BW-BOGU]. Black hood in summer, dark ear spot in winter [BW-BOGU]: April-May migrants can have the hood, which the app does not draw.
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Bonapartes_Gull/lifehistory
+- Dips and dives from the air; in shallows pivots and spins like a phalarope to stir up prey. "Conveyor belt": a flock flies upwind just over the water, dipping, rises at the end of the food and is carried back by the wind to the end of the line. Picks fly larvae from cast-up weed. Robs mergansers, grebes, yellowlegs and plovers. Feeds in cohesive flocks.
 
 ## Common Tern (Sterna hirundo)
 ### Flight
@@ -178,8 +194,12 @@ Description now: "Flies slowly with the head and bill pointed down, stops in a s
 - Wings long, pointed, tapered; tail long and forked [AU-COTE, read again 2026-12-26]; the fork is deep, 6-9 cm [WP-COTE].
 - Migrant in saltwater and sandy-shore habitats May-early June and August-October [BW-COTE]. Compact resting flocks [OD-COTE]; number: no source found. Sexes alike [AU-COTE]. Fall birds have a white forehead and a dark bill; in breeding plumage the bill is red with a dark tip, often gone by July; outer wing feathers dark [BW-COTE].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Common_Tern/lifehistory
+- Rowing wingbeats; takes fish near the surface on the wing or plunges to just under it; steals from other terns and gulls. Alone, in small groups or hundreds.
+
 ### For the browser
-- Hover length on video: Macaulay, Common Tern foraging clips. Dip height and flock path: https://www.allaboutbirds.org/guide/Bonapartes_Gull/lifehistory. California Gull wrack feeding: https://www.allaboutbirds.org/guide/California_Gull/lifehistory. Heermann's Gull victims other than pelicans: https://www.allaboutbirds.org/guide/Heermanns_Gull/lifehistory. Short-billed Gull: https://www.allaboutbirds.org/guide/Short-billed_Gull/lifehistory.
+- Hover length on video: Macaulay, Common Tern foraging clips. Bonaparte's dip height; California Gull and wrack: not on the Life History pages.
 - Refused: mass.gov Common Tern (403); openpolar.no abstract of the Deer Island gull and tern study (bot check); Tershy, Breese & Meyer 1990, Condor 92:1076 (SORA redirects).
 
 ## Sources (part added 2026-12-25; all accessed that day)

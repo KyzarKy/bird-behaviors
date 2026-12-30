@@ -15,11 +15,11 @@ Description now, on both: "A slow hop, a pause with the head tilted one way and 
 ### Peer and glean (`forage`)
 - Hops from twig to twig, pausing to peer about. Often hovers momentarily to pick an item from foliage [AU]. Searches beneath leaves and hovers briefly in front of foliage [BW]. Generally less active than kinglets [BW], though Audubon has it hopping about "actively" in the oaks [AU].
 - Caterpillars, beetles, crickets, spiders; some berries and galls [AU, BW].
-- Verdict: incomplete: the brief hover is missing, and it is not very slow.
+- Verdict: incomplete: the brief hover is missing, and it is not very slow. **2026-12-30:** Disagrees on the pace: slow and deliberate. It also hangs upside down at tips. [AAB-LH 2026-12]
 - Proposed wording: "Hops from twig to twig, pausing to peer about and look under leaves, then picks off a caterpillar or beetle. Often it hovers for a moment to reach one. It is less restless than a kinglet."
 
 ### Against the Ruby-crowned Kinglet
-- **It does flick its wings.** "like kinglets, they flick their wings" [BW]; twitches them in kinglet style when excited [AU]. Less often than a kinglet; one can be watched for ten minutes without a flick [CB-snippet].
+- **It does flick its wings.** "like kinglets, they flick their wings" [BW]; twitches them in kinglet style when excited [AU]. Less often than a kinglet; one can be watched for ten minutes without a flick [CB-snippet]. **2026-12-30:** Confirms it: agitated, it flicks them fast, much like a Ruby-crowned Kinglet. [AAB-LH 2026-12]
 - So two app texts are **wrong**: the species note ("it never flicks its wings") and the kinglets' `flickWings` ("Hutton's Vireo, which looks similar, does not do this").
 - Marks that hold: larger, thicker bill, blue-gray legs and feet (kinglet: black legs, yellow feet), no black bar behind the lower wing bar [BW, AU]. Broken eye-ring in the note: true but no help, since the kinglet's is broken too [BW, BOW for the kinglet]; the vireo's broken at the top [CB-snippet].
 - Proposed note text: "Looks like a Ruby-crowned Kinglet, but it is bigger and slower, with a thicker bill, blue-gray legs and no black bar behind the white wing bar. It flicks its wings much less often."
@@ -32,6 +32,10 @@ Description now, on both: "A slow hop, a pause with the head tilted one way and 
 - One or two at a time in winter flocks of Bushtits, chickadees and Ruby-crowned Kinglets [BW]. No flock of its own kind described: flock of 1 fits.
 - Sexes alike [BOW, AU].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Huttons_Vireo/lifehistory
+- Slow and deliberate, fairly high in the foliage, also at branch tips. Picks quickly as it moves along, hovers, or hangs upside down at tips; chases flying insects; takes sap from wells. Agitated, it flicks its wings fast, much like a Ruby-crowned Kinglet. Courting male: tail spread, plumage fluffed, nasal call.
+
 ## Warbling Vireo (Vireo gilvus; now Western Warbling Vireo)
 - **Name:** split in 2025 into Eastern and Western Warbling Vireo; ours is the Western [AU, ABC]. Scientific name of the Western: not on the pages read. Owner's decision.
 
@@ -39,7 +43,7 @@ Description now, on both: "A slow hop, a pause with the head tilted one way and 
 - Tags or style: no source found.
 
 ### Peer and glean (`forage`)
-- Hops along twigs searching among the leaves; also picks insects off leaf undersides while hovering briefly [AU]. Moves along twigs and branches, mostly high in treetops [BW]. The Western also comes down to low shrubs [ABC].
+- Hops along twigs searching among the leaves; also picks insects off leaf undersides while hovering briefly [AU]. Moves along twigs and branches, mostly high in treetops [BW]. The Western also comes down to low shrubs [ABC]. **2026-12-30:** The Western takes its prey largely from twigs, not leaves; the Eastern (the bird of [JAMES]) is the leaf picker. The app and both proposed wordings below say leaves: to be corrected with this bird's batch. [AAB-LH 2026-12]
 - Ontario (Eastern), 132 captures: 59% taken by hovering, 32% from a perch, 10% in the air; 97% from leaves. Some of the perched ones hanging from a branch end. Works the tips of live branches in the outer foliage, searches from nearby twigs, stays long in one tree; mean height 7.7 m [JAMES]. No figures found for the Western.
 - Caterpillars the most common prey [ABC]. Berries late summer and fall, red-osier dogwood here [BW].
 - Verdict: incomplete: search from a perch is right, but a short hover to the leaf is common, maybe the usual catch.
@@ -60,9 +64,16 @@ Description now: "Warbles from inside the foliage and keeps picking caterpillars
 - Vireos: generally alone or in pairs [BW]. Mixed flocks only on the wintering grounds [ABC]. Flock of 1 fits.
 - Sexes similar; white eyebrow, no wing bars, faint line through the eye [AU]. Matches the note.
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12] (the page of the Eastern bird)
+- https://www.allaboutbirds.org/guide/Warbling_Vireo/lifehistory
+- Mainly in treetops; picks from leaves, sometimes twigs; also hovers, stalks and sallies. Beats large caterpillars on the perch. Courting male comes at her head-on, body swaying from side to side, wings quivering, to about an inch. Alone in summer, mixed flocks later.
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12] (the page of our bird)
+- https://www.allaboutbirds.org/guide/Western_Warbling_Vireo/lifehistory
+- Takes prey largely from twigs rather than leaves; from just above the ground to near the top. Alone or with its mate in summer, mixed flocks in winter. Mobs jays with harsh calls, bill snapping on contact.
+
 ## For the browser
-- Hutton's: flick rate against the kinglet, share of hovering: https://www.allaboutbirds.org/guide/Huttons_Vireo/lifehistory and /species-compare
-- Western Warbling Vireo: foraging, scientific name: https://www.allaboutbirds.org/guide/Western_Warbling_Vireo/lifehistory
+- Hutton's: flick rate against the kinglet, share of hovering: https://www.allaboutbirds.org/guide/Huttons_Vireo/species-compare
 
 ## Sources
 Read 2026-12-25.

@@ -194,6 +194,10 @@ Description now: "Hangs almost motionless over one spot on set wings with the ta
 - Open ground with trees or poles: lawn or grass below the snag, the fir and the oak. Voles right [AU-R].
 - Alone or a pair, mates staying together all year where resident [BOW-R]. Sexes alike in color, female larger (48-66 cm against 43-56) [AU-R], about 1.15 times.
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Red-tailed_Hawk/lifehistory
+- Chases off other hawks, eagles and Great Horned Owls. Courting pair flies with legs hanging, or chases and swoops, sometimes locking talons. Nothing on the perch hunt, on kiting or on the tail (the Cool Facts and other pages weren't read).
+
 ## Rough-legged Hawk (Buteo lagopus)
 Researched 2026-12-25.
 ### Flight
@@ -222,6 +226,10 @@ Description now: "Just as often it sits on a pole or a fence post at the edge of
 - Singly or in pairs, rarely large groups [BW-RL]. Some winter roosts are large and shared with other hawks [HW-RL]. Alone is right.
 - **Male and female differ visibly.** Male: several dark bands at the tail tip, grayer above, belly mottled or a dark bib on the upper chest, wrist spots faint. Female: one dark tail band, solid black belly, black wrists, brown above, pale head [HW-RL, BW-RL, NPS-RL]. Overlap occurs, so "usually" [HW-RL]. The app draws one bird with a solid belly band and the note says "a dark tip": that is the female. Needs a male look and `variants.female`.
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Rough-legged_Hawk/lifehistory
+- Hovers facing into the wind and drops on prey; flies low with graceful flaps and glides; hunts from poles, posts, trees and haystacks, mostly in winter. Also chases prey, eats carrion, robs hawks and ravens. Most active at dawn and dusk. Perches alone; defends a winter territory, but may roost in company. Male may dive and stall again and again.
+
 ## Sharp-shinned Hawk (Accipiter striatus)
 Researched 2026-12-25.
 ### Flight
@@ -230,7 +238,7 @@ Researched 2026-12-25.
 ### Ambush dash (`Accipiter.dashFromCover`)
 Description now: "Waits out of sight in the trees, then comes through the yard a few feet off the ground, hugging cover, flushes the small birds from the bush and grabs one, and pops up onto a branch on the far side to eat it. Over in seconds. Compare its size and how twisty the line is with the other accipiter."
 - Wait: mostly perches inside foliage until small birds come near, or creeps up through dense cover, then bursts out "with incredibly swift flight" [AU-S]; stealth, then a burst of speed [BW-S].
-- Or it flies fast among the trees or low over the ground, threading around obstacles [AU-S]. Works along hedgerows and brushy fence lines [MDC-S]. Accipiters pooled: 60% of attacks from fast, mostly contour-hugging flight, 40% from a perch [TOL].
+- Or it flies fast among the trees or low over the ground, threading around obstacles [AU-S]. Works along hedgerows and brushy fence lines [MDC-S]. Accipiters pooled: 60% of attacks from fast, mostly contour-hugging flight, 40% from a perch [TOL]. **2026-12-30:** In open country it follows the ground very low to stay hidden; 3 to 6 shallow beats and a short glide; it surprises at close range, not from a height. [AAB-LH 2026-12]
 - Surprise: 85.4% of attacks, against 45% for Cooper's in the same area; "surprise" means hidden for the last 15 m [ROTH06-snippet].
 - Chases birds "through the branches" [MDC-S]; uses thick vegetation as cover [TPF-S].
 - Success: accipiters pooled 33% [TOL]. Most dashes miss.
@@ -246,10 +254,14 @@ Description now: "Waits out of sight in the trees, then comes through the yard a
 - Alone; migrants pass in numbers but "as individuals, not in flocks" [AU-S].
 - Sexes alike in color [no difference given in AU-S, BW-S], very unlike in size: male 24-27 cm and 87-114 g, female 29-34 cm and 150-218 g [AU-S]; males average 57% of the female's mass [BOW-S]. Length ratio about 1.24; the app's `femaleSize` is 1.1, and its 0.30 m is between the two sexes.
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Sharp-shinned_Hawk/lifehistory
+- Bursts from a hidden perch; takes birds in the air or on the ground; surprises at close range, not from a height. In open country it sometimes flies very low, following the ground, to stay hidden. Tail as rudder at speed in thick woods. Flap-flap-glide: 3 to 6 shallow beats, a short glide; steady flapping only in a chase; soars on updrafts. May pounce on a mouse from a perch 3 ft up. Sometimes small groups on migration.
+
 ### For the browser (these three hawks)
-- Red-tailed: tail and wings while kiting, seconds, angle of the drop, mantling: https://www.allaboutbirds.org/guide/Red-tailed_Hawk/lifehistory and Macaulay video (rethaw)
-- Rough-legged: hover height and seconds, feet, tail: https://www.allaboutbirds.org/guide/Rough-legged_Hawk/lifehistory , https://www.hawkmountain.org/raptors/rough-legged-hawk (403)
-- Sharp-shinned: where it eats, flushing birds from shrubs, wing angle in a soar: https://www.allaboutbirds.org/guide/Sharp-shinned_Hawk/lifehistory , https://www.hawkmountain.org/raptors/sharp-shinned-hawk
+- Red-tailed: tail and wings while kiting, seconds, angle of the drop, mantling: not on the Life History page; Macaulay video (rethaw)
+- Rough-legged: hover height and seconds, feet, tail: not on the Life History page; https://www.hawkmountain.org/raptors/rough-legged-hawk (403)
+- Sharp-shinned: where it eats, flushing birds from shrubs, wing angle in a soar: not on the Life History page; https://www.hawkmountain.org/raptors/sharp-shinned-hawk
 
 ## Sources
 - [BW] Seattle Audubon BirdWeb, Bald Eagle, https://www.birdweb.org/birdweb/bird/bald_eagle, accessed 2026-12-10

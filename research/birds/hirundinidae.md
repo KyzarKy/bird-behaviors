@@ -65,13 +65,17 @@ Description now: "Song is delivered from a perch, head back and bill open, mostl
 - Highly acrobatic; more fluttery than the Tree Swallow [BW]; faster beats, less gliding [AU]. On clear, warm days circles at a great height; otherwise sweeps low over fields, ponds and streams in loose flocks [BENT 380].
 ### Hawk insects on the wing, alone and together (`forage`, `feedTogether`)
 - Food only from the air, often high [BOW]. Joins other swallows and White-throated Swifts [AU].
-- Proposed wording (`forage`): "Circles high over the trees with quick, fluttery wingbeats and short glides, turning sharply after small flying insects. It comes down low over water in bad weather. A Tree Swallow beats its wings more slowly and glides more."
+- Proposed wording (`forage`): "Circles high over the trees with quick, fluttery wingbeats and short glides, turning sharply after small flying insects. It comes down low over water in bad weather. A Tree Swallow beats its wings more slowly and glides more." **2026-12-30:** Corrected: long glides between quick, shallow beats, and low over water and fields with no word on bad weather ([BW, AU] tie it to that). The Tree Swallow still glides the most of any swallow. [AAB-LH 2026-12]
 ### Setting, flock, plumage
 - Forest edge with snags, towns, open water [BW]. In our scenes: high over the yard and the beach; rests on the bare snag.
-- Flocks of several hundred are common when feeding and on migration [BOW]; nests alone or up to 25 pairs [BW]. `flockSize` 30 is low for a big flock, fine for a loose one.
+- Flocks of several hundred are common when feeding and on migration [BOW]; nests alone or up to 25 pairs [BW]. `flockSize` 30 is low for a big flock, fine for a loose one. **2026-12-30:** Groups up to several hundred: confirms it. [AAB-LH 2026-12]
 - Female duller, with a smudged face [AU, BW]: the female variant is right. White goes over the eye and shows as two rump patches [BW].
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Violet-green_Swallow/lifehistory
+- Feeds in groups up to several hundred, with other swallows and swifts; skims low over water and fields, in any weather by this page, and also high up. Quick, shallow wingbeats between long glides; looks fluttery and a little off balance. Suns itself and preens often.
 ### For the browser
-- Glide share, height, mobbing: https://www.allaboutbirds.org/guide/Violet-green_Swallow/lifehistory
+- Glide share in numbers, mobbing: not on the Life History page.
 
 ## Tree Swallow (Tachycineta bicolor)
 ### Flight
@@ -84,8 +88,12 @@ Description now: "Song is delivered from a perch, head back and bill open, mostl
 - Open country near water [AU, BW]. In our scenes: over the lawn and the shallows; rests on the snag and fence.
 - Traveling flocks of 20-30 [BENT 386]: `flockSize` 20 is right. Late summer 1,000 or more [MDC-T].
 - Male and female adults alike; a first-year female is brown above, like a juvenile without the gray breast band [BW]. The app has adult and juvenile: right, first-year female missing.
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Tree_Swallow/lifehistory
+- Glides more than any other swallow. Usually feeds within 40 ft of the ground, dawn to dusk, with twists and turns; many may gather in one swarm of insects. Bathes by skimming the body on the water, then rises fast shaking off drops. Plays with feathers in the air: drops one, others race for it. Flocks swarm and dive at predators.
 ### For the browser
-- Glide share, spacing on a perch: https://www.allaboutbirds.org/guide/Tree_Swallow/lifehistory ; Blake 1948 (Auk 65:54-62)
+- Glide share in numbers, spacing on a perch: not on the Life History page; Blake 1948 (Auk 65:54-62)
 
 ## Barn Swallow (Hirundo rustica)
 ### Flight
@@ -97,8 +105,12 @@ Description now: "Song is delivered from a perch, head back and bill open, mostl
 - Open land with buildings, near water [BW]. In our scenes: low over the lawn and the water; rests on the fence.
 - 15-50 at one fence in late summer [HUT]; up to about 5,000 at a roost [BENT 453]. `flockSize` 12 is a little low.
 - Female slightly duller, with a shorter tail [BW]: the female variant is right. Juveniles have much shorter tails [BW]. White spots in the spread tail [AU, MDC-B]: not drawn.
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Barn_Swallow/lifehistory
+- Smooth, fluid wingbeats, wingtips drawn back at the end of each stroke. Lower than most swallows, nearly touching ground or water. Mostly single, fairly large insects, not swarms. In cold weather picks flies off walls. Drinks and bathes on the wing: a mouthful, or the belly touched to the surface. Rivals may grapple and tumble to the ground. Mobs hawks and gulls.
 ### For the browser
-- Drinking, height while feeding: https://www.allaboutbirds.org/guide/Barn_Swallow/lifehistory ; Park et al. 2001 full text for beats a second
+- Park et al. 2001 full text for beats a second
 
 ## Sources
 All accessed 2026-12-25.

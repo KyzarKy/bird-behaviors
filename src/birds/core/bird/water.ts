@@ -377,11 +377,12 @@ export abstract class SwimmingBird extends FeedingBird {
   /**
    * Go under, swim to the food and take it there, and come up again. Loons, grebes, cormorants,
    * sea ducks and auks are unrelated and all hunt this way, so the routine lives here. Without food
-   * it surfaces `dx` away. `leap` is the forward jump some of them make to get under. Without food, `on` says how far the
+   * it surfaces `dx` away. `spring` is how high the forward jump is that some of them make to get under, or works it out there from how far
+   * ahead the dive takes the body. Without food, `on` says how far the
    * body slides on ahead while it goes down, and how deep, as a share of the water there: two birds diving side by side
    * part under water instead of becoming one shape.
    */
-  protected *diveUnder(seconds: number, dx: number, leap = 0, on?: { ahead: number; deep: number }): Script {
+  protected *diveUnder(seconds: number, dx: number, spring: number | ((far: number) => number) = 0, on?: { ahead: number; deep: number }): Script {
     const water = this.world.habitat.water;
     if (!this.afloat || !water) return;
     const p = this.pose;
@@ -466,6 +467,7 @@ export abstract class SwimmingBird extends FeedingBird {
       }
     };
     if (food) yield* this.poise();
+    const leap = typeof spring === 'number' ? spring : spring(Math.abs(bodyX - from.x));
     // Over and under in a forward roll: with a leap the head comes up first, without one it goes on down from where
     // the bird was looking.
     const neck = leap ? 0.95 : p.neck;

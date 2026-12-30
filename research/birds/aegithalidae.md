@@ -35,8 +35,12 @@ Description now: "On cold nights the flock gathers in a sheltered tree and the b
 - Often mixes with kinglets, chickadees and warblers [BHA].
 - Sexes: female pale-eyed, male and juvenile dark-eyed [BW, AU, ESA]. "White" eye [BW]; the "pale yellow" of our note: no source read. Otherwise alike.
 - Tail longer than the body [YOS]; brown cap on coastal birds [AU, ESA]. Our look has both.
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Bushtit/lifehistory
+- Busy flocks move through foliage picking from leaves and twigs, soft calls all the while; often hangs upside down. Flocks are large and stable; sometimes two flocks roost together, huddled on cold nights. No flock number or crossing rhythm in what was read.
 ### For the browser
-- Seconds between birds crossing a gap; "fluffed" at roost; eye color: https://www.allaboutbirds.org/guide/Bushtit/lifehistory and /id; Macaulay video of a flock crossing (taxon bushti).
+- Seconds between birds crossing a gap; eye color: https://www.allaboutbirds.org/guide/Bushtit/id; Macaulay video of a flock crossing (taxon bushti).
 - Condor 74:478-479 and Auk 99:424-430 on digitalcommons.usf.edu (the site refuses automatic PDF reads): row, perch height, temperature.
 
 ## Sources

@@ -61,9 +61,12 @@ Description now: "The drake raises the crest into a big round fan and lowers it 
 - Proposed crestFan wording (replaces the one above; no "may", per the no-"sometimes" rule): "Courting a hen, with other drakes around her, the drake fans the crest into a big round white disc edged in black, larger than the rest of the head, shaking his head; lowered, it trails behind as a thin white stripe. Then he jerks the head back until it touches his back, crest raised, with a froglike croak, and the hen bobs her head."
 - Proposed forage wording: "Swims with its head underwater to look, then dives after small fish and crayfish in clear, shallow water, pushed by its feet." ("quick", "sheltered coves, not open bay" have no source.)
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Hooded_Merganser/lifehistory
+- Takes off by running over the water, beats fast, glides only as it lands and skids to a stop. Hunts by sight in shallow clear water, feet only; also feeds swimming with just the head under. Pairs or groups up to 40. Display: crest up and head shaking; most elaborate, the head jerked back to touch the back, crest up, with a frog-like croak. One or more hens and several males.
+
 ### For the browser (All About Birds, Johnsgard 1961, Macaulay video)
-- Takeoff: running on water [ADW] vs leaping straight up [MDC]; gliding only before landing; wing whistle — https://www.allaboutbirds.org/guide/Hooded_Merganser/id and https://www.allaboutbirds.org/guide/Hooded_Merganser/lifehistory
-- Peering underwater before diving; shallow water; dive length — https://www.allaboutbirds.org/guide/Hooded_Merganser/lifehistory
+- Peering underwater before diving, and dive length: not on the Life History page. Macaulay video.
 - Crest display sequence, hold time and repeats; head-shake and head-throw postures; how many males — Johnsgard 1961, https://digitalcommons.usf.edu/wilson_bulletin/vol73/iss3/1 (PDF refused fetch)
 - Crest raise/lower speed, lowered head look, head-throw angle — Macaulay video search, https://search.macaulaylibrary.org/catalog?taxonCode=hoomer&mediaType=video
 
@@ -120,6 +123,10 @@ Description now: "From fall into winter, several drakes gather round the hens an
 - A female encourages a male by nodding her head back and forth, or by paddling with her head held low [AAB-M]
 - Doesn't dive; dabbles, tipping forward in the water for seeds and water plants; also walks the shore picking at plants and prey [AAB-M]. Often with other dabbling ducks [AAB-M]
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Mallard/lifehistory
+- Tips up, doesn't dive; also picks on shore. Several males round one hen: head shakes, a look over the shoulder, rising in the water with a wing flap; she nods, or paddles with the head low.
+
 ## Harlequin Duck (Histrionicus histrionicus)
 ### Flight, takeoff, flocks
 - "Flight is swift, with abrupt turns. Flocks are small and compact." [DAD]. "Erratic, Rapid Wingbeats" [AU-H]. Males chase hens "flying low to the water" [WCS]. Low along rivers inland [AU-H, BW-H]. Wings whistle softly at close range [SDJV-H].
@@ -155,6 +162,10 @@ Description now: "Climbs onto a wave-washed rock to rest, head tucked, often in 
 - Holds its position in very rough water [AAB-H]. Winter food: crabs, amphipods, barnacles, mussels, limpets, periwinkles, snails [AAB-H]
 - Very social outside breeding, large groups where food is rich [AAB-H]
 - Pair displays through winter: head-nodding, and "rushing", the pair scooting low-headed over the water at an intruder [AAB-H]
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Harlequin_Duck/lifehistory
+- Dives with its feet, wings held slightly out for steering; down to 70 ft, up to 45 s. Small food is swallowed below, larger brought up. Pairs nod their heads; "rushing": both, heads low, scoot fast over the water at an intruder. Large groups at good feeding places.
 
 ## Long-tailed Duck (Clangula hyemalis)
 ### Flight, takeoff, flocks
@@ -193,6 +204,10 @@ Description now: "The drake throws the head up and back, cocks the long tail and
 
 ### In the app now (2026-12-22)
 - Both descriptions rewritten from the proposed wordings above. The leap, coming up well away and the silent scoters are gone: no source. Yodel is a flock behavior, several drakes round a hen [BOR, ADW-L].
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Long-tailed_Duck/lifehistory
+- Dives by beating the partly opened wings, not with its feet; to 200 ft; food from the bottom. Social in winter. Males shake the head and toss the bill.
 
 ## Red-breasted Merganser (Mergus serrator)
 ### Flight, takeoff, flocks
@@ -235,6 +250,10 @@ Description now: "A group lines up and drives a school of small fish into very s
 - Courtship: the male holds the head high, then curtsies: tips up, rear in the air, bill high; shakes the head side to side. The female often jabs him with the bill.
 - Nothing on a forward roll at the dive, or on which end of the fish goes down first: both dropped from the cue.
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Red-breasted_Merganser/lifehistory
+- Needs a running start to fly. Looks for fish swimming with its eyes just under. Lines of birds herd minnows into tight places. Courting: head held high, then a curtsy, rear up, bill held high; the hen often jabs at him.
+
 ## Greater White-fronted Goose (Anser albifrons)
 ### Flight, takeoff, flocks
 - "V-shaped flocks" with a high-pitched call [DAD]; "wavering lines" [AU-W]; "Direct Flight, Formation" [AU-W]. Speed: mean 17.8 m/s (s.d. 2.37, n = 10) [PEN].
@@ -274,6 +293,10 @@ Description now: "The whole flock calls as it lifts off and climbs into lines an
 
 ### In the app since 2026-12-22
 The four cues follow the proposed wordings above, except: Feed leaves out "with the flock" (one bird does it alone; the flock version is Graze with lookouts), and "body still" is left out of the lookouts (only a LEAD). "For weed" is our wording for the plants it upends for: [AU-W] gives the posture and a plant diet, not which water plants. The alarm and the flock lifting off at it are not shown: no source read.
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Greater_White-fronted_Goose/lifehistory
+- Single file or V, laughs in flight; comes in to land teetering from side to side like a falling leaf. Grazes, picks grain, tips up.
 
 ## Ruddy Duck (Oxyura jamaicensis)
 ### Flight, takeoff, flocks
@@ -317,14 +340,18 @@ Best source: Clark & Brennan 2024, high-speed video of captive drakes [CB].
 - Tail "held erect or horizontal to the water" [ADW-D].
 - Predators of adults: Red-tailed Hawk, Great Horned Owl, red fox, mink, possibly Swainson's Hawk. Escapes them by sinking below the surface [ADW-D].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Ruddy_Duck/lifehistory
+- Strains mouthfuls of mud on the bottom; dives rather than flies from danger. Display: tail straight up, bill beaten on the swollen neck, bubbles, a belch at the end; also runs over the water, tail lowered, feet popping.
+
 ## For the browser (all but the Hooded Merganser, 2026-12-22)
 All About Birds, Macaulay and every page marked LEAD:
-- Mallard: grunt-whistle timing, https://www.allaboutbirds.org/news/what-to-watch-for-duck-courtship-video/ ; hen's part, flock size, https://www.allaboutbirds.org/guide/Mallard/lifehistory ; first wingbeat, https://www.startribune.com/how-ducks-get-cleared-for-takeoff/600196833
-- Harlequin: bobbing, diving between waves, head tucked on rocks, takeoff, https://www.allaboutbirds.org/guide/Harlequin_Duck/lifehistory and Macaulay video
-- Long-tailed: leap at the dive, wings at entry, where it surfaces, head-toss length, https://www.allaboutbirds.org/guide/Long-tailed_Duck/lifehistory and Macaulay video; landing, https://www.birdforum.net/opus/Long-tailed_Duck ; Alison 1975, https://sora.unm.edu/sites/default/files/journals/om/om018.pdf
+- Mallard: grunt-whistle timing, https://www.allaboutbirds.org/news/what-to-watch-for-duck-courtship-video/ ; flock size; first wingbeat, https://www.startribune.com/how-ducks-get-cleared-for-takeoff/600196833
+- Harlequin: bobbing, diving between waves, head tucked on rocks, takeoff: Macaulay video (not on the Life History page)
+- Long-tailed: leap at the dive, wings at entry, where it surfaces, head-toss length: Macaulay video (not on the Life History page); landing, https://www.birdforum.net/opus/Long-tailed_Duck ; Alison 1975, https://sora.unm.edu/sites/default/files/journals/om/om018.pdf
 - Red-breasted Merganser: forward roll, fish head first, Macaulay video; Auk 82:639; Auk 87:164; Auk 28:341 (SORA)
-- White-fronted Goose: spacing, alarm, takeoff, landing, https://www.allaboutbirds.org/guide/Greater_White-fronted_Goose/lifehistory ; Lazarus 1978, https://wildfowl.wwt.org.uk/index.php/wildfowl/article/view/564 ; flight height, Weiser et al. 2024, https://pubs.usgs.gov/publication/70251828
-- Ruddy: tail last, splash, day sleeping, https://www.allaboutbirds.org/guide/Ruddy_Duck/lifehistory ; Condor 90:168; display video ML 618729479, 618729262 (slow motion), 618729464 (normal speed); Chew Valley, https://wildfowl.wwt.org.uk/index.php/wildfowl/article/view/844
+- White-fronted Goose: spacing, alarm, takeoff: not on the Life History page (it has the landing); Lazarus 1978, https://wildfowl.wwt.org.uk/index.php/wildfowl/article/view/564 ; flight height, Weiser et al. 2024, https://pubs.usgs.gov/publication/70251828
+- Ruddy: tail last, splash, day sleeping: not on the Life History page; Condor 90:168; display video ML 618729479, 618729262 (slow motion), 618729464 (normal speed); Chew Valley, https://wildfowl.wwt.org.uk/index.php/wildfowl/article/view/844
 
 Refused or unreadable, 2026-12-22: allaboutbirds.org/news, birdforum.net, mass.gov, pubs.usgs.gov, tethys.pnnl.gov, J. Exp. Biol. PDFs (403); startribune.com (429); wildfowl.wwt.org.uk (expired certificate); SORA (redirects to a landing page); Springer (login redirect); PMC and Blue Jay (bot check); archive.org biostor-199833 (over 10 MB); Bent 1923 at repository.si.edu, Ducks Unlimited white-fronted goose page (404). Pages that returned no article text: bioone.org, hakai.org, onthewingphotography.com.
 
@@ -365,8 +392,12 @@ Description now: "The low grunting turns to loud honking as they lift off, and i
 - Pastures, lawns, golf courses, fields, bays and estuaries [BW-C]: fits yard lawn and beach grass. Short grass is the food; eelgrass in the shallows is sourced.
 - Flocks of families; may hold over 1,000 birds, mixed with Cackling Geese [BW-C]. Spacing on the ground: no source found. Sexes alike, male slightly larger [AU-C].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Canada_Goose/lifehistory
+- Grazes, eats grain, tips forward with the neck under in shallows. V formation, experienced birds taking turns in front. Threat: head pumping, open bill, hiss, neck feathers quivering.
+
 ### For the browser
-https://www.allaboutbirds.org/guide/Canada_Goose/lifehistory : alarm, turns on watch, spacing. Raveling 1969, Auk 86:671-681 (SORA): takeoff timing.
+Alarm, turns on watch, spacing: not on the Life History page. Raveling 1969, Auk 86:671-681 (SORA): takeoff timing.
 
 ## Cackling Goose (Branta hutchinsii)
 ### Flight
@@ -387,8 +418,12 @@ Descriptions now: same as Canada Goose.
 ### Setting, flock, plumage
 - Fields, pastures, city parks near water, salt marshes, tidal flats [BW-CK]. Often in Canada Goose flocks, single birds or families [BW-CK]. Rests on one or both legs; sleeps in rafts on the water [BW-CK]. Sexes alike, male slightly larger [BW-CK].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Cackling_Goose/lifehistory
+- Walks slowly grazing, pulls and cuts with the bill edge; digs up roots. Families keep together in the flock and dispute food.
+
 ### For the browser
-https://www.allaboutbirds.org/guide/Cackling_Goose/lifehistory : lookouts, takeoff.
+Lookouts, takeoff: not on the Life History page.
 
 ## Snow Goose (Anser caerulescens)
 ### Flight
@@ -429,8 +464,12 @@ Description now: "The whole flock calls as it lifts off and climbs into lines an
 - White with black primaries [BW-S]: only the outer part of the open wing is black, not the whole underwing.
 - Leg color: "orange" [BW-S], "pink-orange" [AU-S], "dark pink" [PGC]. The app's pink fits.
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Snow_Goose/lifehistory
+- Feeds on foot; sleeps sitting, on one leg or afloat; roosts at night on the water. Can dive a short way from danger.
+
 ### For the browser
-https://www.allaboutbirds.org/guide/Snow_Goose/lifehistory (does it ever tip up? lookouts).
+Does it ever tip up, and lookouts: not on the Life History page.
 
 ## Brant (Branta bernicla)
 ### Flight
@@ -463,8 +502,12 @@ Description now: "Flocks fly in long, wavering lines and loose bunches, calling 
 - Shallow bays, eelgrass, mudflats, shore [BW-B]: the beach's eelgrass and mud fit. Dungeness and West Sequim Bay, November into May, most widespread February to April [BW-B].
 - Feeds in flocks at most times [AU-B]; families stay units in the flock [CBP]. Sexes alike, male slightly larger [AU-B].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Brant/lifehistory
+- Grazes eelgrass bared by the tide or tips up in shallows. Adults hold a feeding space round their young; pairs with young rank highest. Threat: head low, bill open.
+
 ### For the browser
-https://www.allaboutbirds.org/guide/Brant/lifehistory ; [key-snippet: AAB, often densely packed flocks rather than lines or Vs]. Takeoff from Macaulay video.
+[key-snippet: AAB, often densely packed flocks rather than lines or Vs]: not in what was read of the Life History page. Takeoff from Macaulay video.
 
 ## Trumpeter Swan (Cygnus buccinator)
 ### Flight
@@ -493,8 +536,12 @@ Description now: "A family takes off together, the gray cygnets with their white
 - Bill massive and all black [AU-TS], straight [TSS-ID]. Drawn 1.1 heads long since 2026-12-26 (it was 2.4, thin as an egret's); no measured ratio of bill to head found.
 - Estuaries, bays, farm fields, November to April [BW-T]. Families and small groups [BKO]. Sexes alike, male slightly larger [AU-TS].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Trumpeter_Swan/lifehistory
+- Fast, shallow beats, pairs or families, lower than other swans. Skims, dips the neck, tips up, pumps its feet to free roots; ducks feed around it. Digs for tubers on land. Rubs the bill on the oil gland and spreads the oil.
+
 ### For the browser
-https://www.allaboutbirds.org/guide/Trumpeter_Swan/lifehistory ; Macaulay video for seconds per upend and wingbeats.
+Macaulay video for seconds per upend and wingbeats.
 
 ## American Wigeon (Mareca americana)
 ### Flight
@@ -530,8 +577,12 @@ Description now: "Comes up the beach and crops short grass like a small goose, w
 - Drake: white crown, green band behind the eye; hen plain gray head [BW-A, AU-A].
 - Display: neck forward, head low, bill open, folded wingtips raised to show the white patches; several drakes to one hen [AU-A]. Not in the app.
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/American_Wigeon/lifehistory
+- Nibbles from the surface or tips up; plucks on land. Swims about more than other dabblers. Springs up when startled, fast and erratic. With coots in winter. Slow high whistle in display.
+
 ### For the browser
-https://www.allaboutbirds.org/guide/American_Wigeon/lifehistory (tipping up; pace of grazing). Ryan 1981, Wilson Bull. 93:274; Knapton & Knudsen 1978.
+Pace of grazing. Ryan 1981, Wilson Bull. 93:274; Knapton & Knudsen 1978.
 
 ## Northern Pintail (Anas acuta)
 ### Flight
@@ -555,8 +606,12 @@ Description now: "From fall into winter, several drakes gather round the hens an
 ### Setting, flock, plumage
 - Shallow muddy water, flooded fields [BW-P, BOW-P]; large roosting and feeding flocks in fall and winter [BOW-P]. Drake: brown head, white neck stripe, long tail; hen mottled, shorter pointed tail, gray bill [AU-P, BW-P].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Northern_Pintail/lifehistory
+- Swims with the tail pointed up. Springs up at once, wheels and darts. Courting: neck stretched up, bill tipped down, whistle; preens behind the wing to show the green patch. Migrates in long wavy lines.
+
 ### For the browser
-https://www.allaboutbirds.org/guide/Northern_Pintail/lifehistory (displays, reach).
+How deep it reaches: not on the Life History page.
 
 ## Green-winged Teal (Anas crecca)
 ### Flight
@@ -582,8 +637,12 @@ Description now: same text as Northern Pintail.
 - Mud at the water's edge: the beach's mud fits. Often rests out of the water, even on low snags or branches [AU-T]. Small flocks, thousands at times [AU-T, BW-GT]. Feeds night or day [AU-T].
 - Drake: chestnut head, green patch, white bar on the side of the chest; hen mottled brown, strong eyeline [AU-T].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Green-winged_Teal/lifehistory
+- Straight up from the water. Plucks or strains along the surface, dips or tips up, probes mudflats. Now and then dives. Up to 25 males court one hen.
+
 ### For the browser
-Johnson & Rohwer 2000 (page opened with no article text); https://www.allaboutbirds.org/guide/Green-winged_Teal/lifehistory.
+Johnson & Rohwer 2000 (page opened with no article text).
 
 ## Northern Shoveler (Spatula clypeata)
 ### Flight
@@ -610,8 +669,12 @@ Description now: "Swims in tight circles with the big bill laid flat on the wate
 - Drake: green head, white breast, chestnut sides, yellow eye; hen mottled brown, orange legs, large gray and orange bill [BW-NS, AU-NS]. The bill is "very large, spatulate", the best mark [BW-NS]: drawn long, deep and broad at the tip. The female's bill is not the drake's black.
 - Wilson's Phalaropes follow swimming shovelers for what they stir up [EDW-CF].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Northern_Shoveler/lifehistory
+- Bill down in the water, swung from side to side as it swims; sometimes large groups swim in circles to stir up food. Rests on land.
+
 ### For the browser
-https://www.allaboutbirds.org/guide/Northern_Shoveler/lifehistory ; Macaulay 120999511 and https://vimeo.com/2799243 (pinwheel: speed, how it starts).
+Pinwheel, speed and how it starts: Macaulay 120999511 and https://vimeo.com/2799243.
 
 ## In the app since 2026-12-26 (the four dabblers above)
 The proposed wordings are used, with small differences: the teal's tipping up is "for weed", the pintail feels for "seeds and weed", and the shovelers' circle names the food (tiny animals and seeds).

@@ -128,7 +128,7 @@ Researched 2026-12-25. Keys ending in -snippet were seen only in a search result
 - Tags "Direct Flight, Flap/Glide, Soaring" [AU-P]. Level flight up to 150 km/h, over 320 km/h in a dive [PON].
 ### Stoop (`Falconidae.stoop`)
 Description now: "Climbs, then folds the wings and falls at a small bird in a steep dive with a hard pull-out. How high it starts is the clue: a Peregrine from far above, a kestrel from a hover only a few feet up."
-- Start: flies very high, then stoops [AU-P, TPF-P]; also from a high perch [MDC-P]. Western Washington, winter: most stoops at Dunlins began 50-80 m up; only 2 of 11 stooping flights began at 1000 m or more [BUCH].
+- Start: flies very high, then stoops [AU-P, TPF-P]; also from a high perch [MDC-P]. Western Washington, winter: most stoops at Dunlins began 50-80 m up; only 2 of 11 stooping flights began at 1000 m or more [BUCH]. **2026-12-30:** Stoops from 300 to 3,000 ft above the prey; also level chases, and picks birds out of big flocks. [AAB-LH 2026-12]
 - Angle: over tide flats the falcon worked into position above the flock, then stooped straight down, wings rigid, held open or tucked in [DEK]. Trained birds diving 60 m along a dam peaked at 50.75 degrees below horizontal [PON] (a set-up flight, so not the wild angle).
 - Wing shape: tucked closer as it speeds up, a diamond shape first, then a tight tuck [PON]. A review calls the stages teardrop (start, fastest), cupped (hand-wings opened to steer) and M (wrists forward, for the strike and the pull-out) [GOW].
 - Pull-out: draws level and attacks the bottom end of the flock, or passes low over it [DEK]. On the dam the path flattened from 50.75 to 0 degrees in 1.2 s [PON].
@@ -145,6 +145,10 @@ Description now: "Climbs, then folds the wings and falls at a small bird in a st
 - Alone; a pair sometimes hunts together [TPF-P]. Sexes alike, female larger [BW-P, MDC-P].
 - Dust bath: one male seen on a bare plowed field in Germany, bending forward and shaking [DUST].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Peregrine_Falcon/lifehistory
+- Watches from a high perch, or flaps slowly or soars very high; stoops from 300 to 3,000 ft above the prey, wings closed; grabs it or strikes with the feet, then catches it and bites the neck. Also level chases, picks birds out of big flocks, sometimes hunts on the ground. Cruises 24 to 33 mph, 67 in a chase, stoop put at up to 238.
+
 ## American Kestrel (Falco sparverius)
 Researched 2026-12-25.
 ### Flight
@@ -160,7 +164,7 @@ Description now: "Hangs in one spot 30 feet up, head steady and tail fanned, win
 - Verdict: incomplete, last sentence wrong.
 - Proposed wording: "Faces the wind and hangs over one spot, wings beating fast with short glides between, the tail shifting with each gust and the head perfectly still. It may drop lower a time or two before it plunges on a vole or a grasshopper. A Rough-legged Hawk hovers too, but it is many times bigger."
 ### Stoop (`forage`, inherited)
-- A kestrel's "stoop" is the plunge onto prey seen from a perch or a hover, and the catch is usually on the ground, though it also takes prey in the air [TPF-K]. Flapping chases and stoops together were 2% of its hunting time [TOL]. Some birds get good at catching small birds and insects in flight [BOW-K].
+- A kestrel's "stoop" is the plunge onto prey seen from a perch or a hover, and the catch is usually on the ground, though it also takes prey in the air [TPF-K]. Flapping chases and stoops together were 2% of its hunting time [TOL]. Some birds get good at catching small birds and insects in flight [BOW-K]. **2026-12-30:** It scans from a perch, the same one all day or a new one every few minutes; small prey may be eaten on the ground, larger is carried up. Supports the perch hunt. [AAB-LH 2026-12]
 - Climbing and falling at a flock: no source found for this species.
 - Verdict: wrong as its main feeding behavior.
 - **What is missing is its main hunt, from a perch:** 88% of hunting time in Missouri, hovering 10%, success 76% from a perch and 52% from a hover [TOL]. Watches from a high perch, wire or post, and swoops down [AU-K, HW-K]. This is the same movement as the buteos' `forage` with a smaller bird, voles and grasshoppers.
@@ -184,9 +188,13 @@ Description now: "Perched on a wire or post, it bobs its tail up and down every 
 - Male: blue-gray wings, rusty tail with one broad black band near the tip, few spots. Female: rusty wings and back with black bars, many tail bars, streaked breast [BW-K, MDC-K, TPF-K]. The two variants are right.
 - Size: female about 10% heavier [BOW-K]; HawkWatch says about equal [HW-K].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/American_Kestrel/lifehistory
+- Scans from a perch, the same one all day or a new one every few minutes; pounces and seizes with one or both feet; small prey may be eaten on the ground, larger carried to a perch. Male display: climbs and dives again and again, a few klee calls at the top of each climb. Harasses larger hawks. No hover or tail figures on the page.
+
 ### For the browser (both falcons)
-- Peregrine: feet at the strike, the second catch, wing shape in a wild stoop: Macaulay video (perfal), https://www.allaboutbirds.org/guide/Peregrine_Falcon/lifehistory
-- Kestrel: hover height and seconds, dust bath: https://www.allaboutbirds.org/guide/American_Kestrel/lifehistory ; Macaulay assets 613725365, 615391199 and 128312241 came up for "dust bathing" (species not confirmed)
+- Peregrine: wing shape in a wild stoop: Macaulay video (perfal)
+- Kestrel: hover height and seconds, dust bath: not on the Life History page; Macaulay assets 613725365, 615391199 and 128312241 came up for "dust bathing" (species not confirmed)
 
 ## Sources
 - [BW] Seattle Audubon BirdWeb, Merlin, https://www.birdweb.org/birdweb/bird/merlin, accessed 2026-12-10

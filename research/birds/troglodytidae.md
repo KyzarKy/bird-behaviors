@@ -64,7 +64,7 @@ Description now: "Body low and tail up, it threads between roots and fallen logs
 - Creeps about near the ground under dense tangles [AU]; brush piles, fallen logs, stream banks [BW]; root tangles, much of it under overhanging banks, in and out of sight at the foot of a big tree [YOS].
 - Picks prey from leaves, twigs, trunks and the ground [AU], and from the surface of water [BW]. As easy on a nearly vertical twig as on a root [YOS].
 - Many beetles, many spiders [AU]. Tail always held up at a steep angle [YOS, BW].
-- "Body low", "looks like a mouse": no source found.
+- "Body low", "looks like a mouse": no source found. **2026-12-30:** "Mouselike as it scurries" along fallen trees and roots: sourced now, so the app may keep it. [AAB-LH 2026-12]
 - Verdict: right for this wren (it fits less well for Bewick's, above).
 - Proposed wording: "Tail cocked, it skips and creeps between roots, fallen branches and brush close to the ground, in and out of sight, poking into every crevice for spiders and beetles."
 - Setting in the yard: the brush under the shrub, the foot of the fir, the leaf litter by the fence. Not open lawn.
@@ -72,7 +72,7 @@ Description now: "Body low and tail up, it threads between roots and fallen logs
 Description now: "Rapid knee-bends on a stump or root, the tail dipping with the body. Given when it is alarmed or interested, often with chips."
 - Never quiet: "constantly twitching about from side to side, frequently bobbing down and up", always with the short tail cocked [YOS]; "squats every now and then" [YOS]. "Habitually teeters and bobs" [STAN-WIWR]. Often bobs and bows [ESA].
 - What moves: the whole body goes down and up; the tail stays cocked. "The tail dipping with the body" as a separate dip: no source found.
-- How often: "frequently", all the time, not only in alarm. Bobs per second, bobs per bout: no source found. "Alarmed or interested", "with chips": no source found.
+- How often: "frequently", all the time, not only in alarm. Bobs per second, bobs per bout: no source found. "Alarmed or interested", "with chips": no source found. **2026-12-30:** Often bobs head or body even when standing still: confirms a habit. [AAB-LH 2026-12]
 - Verdict: incomplete, partly unsourced. The bob is a habit, not a signal.
 - Proposed wording: "Hardly ever still: it twitches from side to side and keeps bobbing its whole body down and up, the stubby tail cocked the whole time."
 ### Sing (`sing`, Troglodytidae)
@@ -91,8 +91,12 @@ Description now: "A burst of song far bigger than the bird: it sings from a low 
 ### Setting, flock, plumage
 - Conifer forest with dense undergrowth, by streams [BW, AU]. Resident in western Washington all year [BW]. Solitary [YOS]; wrens do not flock [BW]. flockSize 1 is right.
 - Sexes alike [AU]. Dark brown, barred flanks, buff eyebrow, stubby upright tail [BW, AU]: our look is right.
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Pacific_Wren/lifehistory
+- Hops slowly on or just above the ground, looking into crevices, rotten wood and upturned roots; picks or probes. Mouselike as it scurries along fallen trees and roots; can cling to trunks like a creeper. Often bobs its head or body even when standing still. Short flights, fast wingbeats, in the understory. Sings from prominent perches in the understory; with a female near, flutters his wings and swings the cocked tail side to side. Alone or paired, no flocks.
 ### For the browser
-- Song posture (head), bob rate and what sets it off: https://www.allaboutbirds.org/guide/Pacific_Wren/overview and /lifehistory; Macaulay video (pacwre1).
+- Song posture (head), bob rate: https://www.allaboutbirds.org/guide/Pacific_Wren/overview; Macaulay video (pacwre1).
 - The dusting paper's PDF, for posture: https://digitalcommons.usf.edu/jfo/vol66/iss4/4
 
 ## Sources

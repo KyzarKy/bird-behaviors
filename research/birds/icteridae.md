@@ -145,13 +145,17 @@ Description now: "A feeding flock walks across the grass picking up insects, wor
 - Winter flocks often number hundreds, at times thousands; 200 to 1,200 counted, along with "small flocks" passing over [GS-BB]. "Large flocks", often with other blackbirds [AU-BB]. The app's 20 is on the low side for winter; no source gives a typical size here.
 - Male glossy black, pale eye; female dull gray-brown, dark eye [AU-BB, BW-BB, GS-BB]. She is about a quarter smaller [GS-BB]; "male slightly larger" [AU-BB]. App colors right.
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Brewers_Blackbird/lifehistory
+- Feeds on the ground, mostly in the open; perches much higher, often on wires. Sometimes takes insects in the air; walks on lily pads by marshes. Flocks with other blackbirds and starlings. Males on guard perches dive at hawks, owls and gulls. No head jerk, rolling flock or roost gathering on the page.
+
 ### For the browser
-- https://www.allaboutbirds.org/guide/Brewers_Blackbird/lifehistory : feeding flock, roost, flight, head jerk.
+- Rolling flock, noisy roost, head jerk: not on the Life History page.
 - https://digitalcommons.usf.edu/condor/vol54/iss1/1 (Williams 1952, Condor 54:3-47): the ruff-out in full, duration.
 
 ## Brown-headed Cowbird (Molothrus ater)
 Last researched: 2026-12-25.
-Not found: flight style beyond "noisy flights" of females looking for nests, wingbeat rate, spacing, whether a flock rolls, a pre-roost chorus for this species.
+Not found: flight style beyond "noisy flights" of females looking for nests, wingbeat rate, spacing, whether a flock rolls, a pre-roost chorus for this species. **2026-12-30:** Flight found: straight, with constant wingbeats. [AAB-LH 2026-12]
 
 ### Walk and peck (`forage`)
 Description now: as for Brewer's Blackbird (family text).
@@ -172,7 +176,7 @@ Description now: "The male puffs up, spreads wings and tail, and bows head down 
 - Length: clips of one display, trimmed to match, were about 3.4 s [OR12].
 - To another male: longer, wings wider, bow deeper [OR12, RON15]. At its strongest he topples forward until bill or head touches the ground [LASK p. 159].
 - To a female: weaker and more variable [OR12]: a nod with ruffled neck, a half bow, or now and then a deep bow with wings and tail spread [LASK p. 159]. Females respond more to the weaker form [OR12].
-- Who: males, to one bird close by (within about half a meter for perched song), in long bouts [OR12]. Groups of males perch together singing and displaying [AU-CB]; three or four stand on the ground facing inward, a few inches apart, and bow to one another over and over [LASK, ADW-CB]. Males also point the bill straight up at each other as a threat [LASK]. Females bow very rarely [LASK].
+- Who: males, to one bird close by (within about half a meter for perched song), in long bouts [OR12]. Groups of males perch together singing and displaying [AU-CB]; three or four stand on the ground facing inward, a few inches apart, and bow to one another over and over [LASK, ADW-CB]. Males also point the bill straight up at each other as a threat [LASK]. Females bow very rarely [LASK]. **2026-12-30:** Several males may do the display together: confirms it. [AAB-LH 2026-12]
 - He also sings alone, with little or no display [OR12].
 - "Bubbling", "glugging": no source read describes the sound so.
 - Verdict: right, incomplete. Missing: he faces another bird, the wings pump, and the bow is deepest between males.
@@ -184,8 +188,12 @@ Description now: "The male puffs up, spreads wings and tail, and bows head down 
 - After breeding, flocks generally 50-200; enormous mixed winter flocks [STAN-CB]. The app's 15 is below that range. Social at all seasons [STAN-CB].
 - Male glossy black with a brown head; female plain dusty brown with a dark, sparrow-like bill, and smaller, 6-8 in against 7.5-8.7 in [AU-CB]. As in the app.
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Brown-headed_Cowbird/lifehistory
+- Feeds on the ground, usually in mixed flocks with blackbirds and starlings; takes insects livestock stir up. Flies straight with constant wingbeats. Song display: back and chest feathers raised, wings lifted, tail spread, then a bow forward; several males may do it together.
+
 ### For the browser
-- https://www.allaboutbirds.org/guide/Brown-headed_Cowbird/lifehistory and /id : flight, tail while feeding, flock, sound of the song.
+- Tail while feeding, sound of the song: https://www.allaboutbirds.org/guide/Brown-headed_Cowbird/id
 - Macaulay video (bnhcow): the display's rhythm; tail angle while feeding.
 
 ## Western Meadowlark (Sturnella neglecta)
@@ -227,8 +235,12 @@ Description now: "Chest thrust out and head back so the yellow and the black V s
 - Spacing: loose [GS-WM], no number.
 - Male and female look alike [ABC-WM; AU-WM gives one description for both]. One variant is right. Three light head stripes: one over each eye, one over the crown [GS-WM]. The V is partly veiled in fall [AU-WM, GS-WM].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Western_Meadowlark/lifehistory
+- Flocks feed on foot over open fields, probing; gapes: pushes the bill in and pries it open; pokes under clods. Flies in short, quail-like bursts, fast stiff beats and short glides. Males chase for up to 3 minutes; "jump flight" at a boundary: several feet straight up, wings fluttering above the back, legs hanging.
+
 ### For the browser
-- https://www.allaboutbirds.org/guide/Western_Meadowlark/lifehistory and /id : flight, singing posture, tail flick.
+- Singing posture, tail flick: https://www.allaboutbirds.org/guide/Western_Meadowlark/id
 - Macaulay video (wesmea): singing posture, seconds between songs, whether the tail moves with song.
 
 ### Sources for the three birds above (accessed 2026-12-25)

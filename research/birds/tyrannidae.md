@@ -59,8 +59,12 @@ Description now: "Song is delivered from a perch, head back and bill open, mostl
 - Conifer edges, burns, clearings with tall snags [BW, BOW]. In our yard: the snag top, then the fir top.
 - Alone or in a pair with 40-45 ha [BOW]. Attacks intruders at the nest, snapping the bill [BENT 296-297].
 - Sexes alike [AU]. Dark sides, white stripe down the front, big head, short tail [AU, BW]; the look matches. A white tuft may show above the wing [AU]: not drawn.
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Olive-sided_Flycatcher/lifehistory
+- Flight strong, fast and straight, like a kingbird's, in a chase or a sally. Chases rivals; the pair then raise their crests, click their bills and pump tail and body. Alone; hardly ever in mixed flocks.
 ### For the browser
-- Share of returns, sally distance, tail at rest: https://www.allaboutbirds.org/guide/Olive-sided_Flycatcher/lifehistory ; Leck 1971 (Wilson Bull. 83:310-311)
+- Share of returns, sally distance, tail at rest: not on the Life History page; Leck 1971 (Wilson Bull. 83:310-311)
 
 ## Western Flycatcher (Empidonax difficilis)
 ### Flight
@@ -86,6 +90,10 @@ Description now: "Perched upright, the tail jerks sharply upward and drops back 
 ### Setting, flock, plumage
 - Wet, shady forest, streamsides, alder and maple [BW, AU]. In our yard: low limbs and leafy sprays of the oak, inner boughs of the fir. The food is insects on leaves and twigs as well as the swarm.
 - Alone or in pairs. Both sexes given as one [AU]. Teardrop eye-ring, wide bill, orange or yellow lower half [AU, BW]: the look has one bill color.
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Western_Flycatcher/lifehistory
+- Hunts from inside a tree or big shrub, near the middle of it, mostly within 30 ft of the ground, below the canopy; takes insects in the air or off leaves, sometimes off the ground. Chases other small flycatchers. No tail flick on the page.
 ### For the browser
 - Tail and wing flick, direction and rate: https://www.allaboutbirds.org/guide/Western_Flycatcher/id and video, taxon `wesfly`
 
@@ -95,17 +103,21 @@ Description now: "Perched upright, the tail jerks sharply upward and drops back 
 ### Sally for insects (`forage`)
 - Perch: exposed and high, treetops, the outer canopy, wires; nearly 75% in trees [VER]. Audubon puts it lower: an exposed perch in the shady middle or lower levels [AU]. Dead branch at the wood's edge [BENT 284].
 - 87% of flights into open air, 7.4% over grass, about 1% off leaves or branches [VER]. Hovering at leaves, twigs and tall grass does occur [BW, AU].
-- Half the flights go down; the long ones start high and go down [VER].
+- Half the flights go down; the long ones start high and go down [VER]. **2026-12-30:** Disagrees: sallies mostly level, about 12 ft out, also up, only occasionally down. [VER] counted flights and is the stronger source; safe wording names no direction. [AAB-LH 2026-12]
 - Returns: 38% to the same spot [VER]; "usually" the same or a nearby perch [BOW]. The two fit if nearby perches count.
 - Click of the bill at the catch [BENT 284].
 - Verdict: generic text right but incomplete.
-- Proposed wording: "Sits upright on a bare branch at the edge of the tree and flies out into the open, often slanting down, to snap up a fly. It lands back on the same branch or one close by, and may be off again within seconds."
+- Proposed wording: "Sits upright on a bare branch at the edge of the tree and flies out into the open, often slanting down, to snap up a fly. It lands back on the same branch or one close by, and may be off again within seconds." **2026-12-30:** Leave out "often slanting down" (see above). [AAB-LH 2026-12]
 ### Sing (`sing`)
 - A burry, falling, nasal "pee-eeer", through hot afternoons, and at dawn and dusk, late into the evening [AU]. Dawn song: "tswee-tee-teet" twice, then "bzew" [BENT 285].
 - Proposed wording: "A harsh, nasal peeer that slides down, repeated from a bare branch even on hot afternoons and until late in the evening."
 ### Setting, flock, plumage
 - Open woods and edges [BW]; on the dry northeastern Olympic Peninsula [BW]. In our yard: outer oak limbs, the snag.
 - Alone or in pairs; the male attacks jays near the nest [BENT 284-285]. Sexes alike [AU]. Two pale wing bars, no eye-ring [BW]; the look matches.
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Western_Wood-Pewee/lifehistory
+- Long waits on an open perch, often the end of a dead branch; returns to the same or a near one. Sallies are mostly level, about 12 ft out; also upward, only occasionally downward. Swallows small insects in the air, brings larger ones back. Snaps its bill at intruders. Alone outside breeding.
 ### For the browser
 - Tail still, wing flutter on landing: https://www.allaboutbirds.org/guide/Western_Wood-Pewee/id
 
@@ -115,7 +127,7 @@ Description now: "Perched upright, the tail jerks sharply upward and drops back 
 ### Sally for insects (`forage`)
 - Perch: fence wire, post, low tree or bush, top of a tall weed [BENT 64, BW], high or low [AU].
 - Quick flights to take prey from the air or off the ground [BW]. Also hovers over the field, then drops to the ground after prey [BW, AU]; BW calls this common.
-- Prefers flying insects less than 5 ft above the ground, and usually returns to the same perch [BK].
+- Prefers flying insects less than 5 ft above the ground, and usually returns to the same perch [BK]. **2026-12-30:** It may take two or more insects before it goes back. [AAB-LH 2026-12]
 - Sometimes takes two or more insects in one trip [AAB-snippet].
 - Food: wasps, bees, beetles, grasshoppers; a few berries [AU, BW].
 - Verdict: generic text right but incomplete: the hover and the drop to the ground are missing. `hoverHunt` fits this bird too, so it belongs where both can use it.
@@ -136,12 +148,16 @@ Description now: "Leaves its perch in a steep climb, calling, to chase a bigger 
 - Open country with scattered trees, posts and wires [BW, AU]. In our yard: the rail fence, the snag, the lawn for grasshoppers.
 - Alone or in small flocks on migration [BW, AU]; up to 200 [ABC]. `flockSize` 1 fits.
 - Sexes alike [AU]. Black tail with narrow white outer edges [AU, BW]: the app's note says so, but `look` has no `tailEdge`, so they are not drawn, and the chase shows them off. Red crown patch hidden except in display [BW].
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Western_Kingbird/lifehistory
+- Acrobatic catches in the air; may take two or more insects before going back to its perch, where it shakes them or beats them on the wood. Also swoops to the ground, and hovers to pick insects off plants. Chases Red-tailed Hawks and kestrels with a harsh buzz, snapping bill and raised red crown feathers. Alone outside breeding.
 ### For the browser
-- Sally distance and return share: Blancher & Robertson 1984 (Condor 86:305-313); https://www.allaboutbirds.org/guide/Western_Kingbird/lifehistory
+- Sally distance and return share in numbers: Blancher & Robertson 1984 (Condor 86:305-313)
 
 ## Say's Phoebe (Sayornis saya)
 ### Flight
-- Strong wing strokes, a somewhat zigzag line, not usually high [BENT 170]. Wingbeat rate: no source found.
+- Strong wing strokes, a somewhat zigzag line, not usually high [BENT 170]. Wingbeat rate: no source found. **2026-12-30:** Disagrees: straight, buoyant, graceful. Leave "zigzag" out. [AAB-LH 2026-12]
 ### Sally for insects (`forage`)
 - Perch: low, a small bush, tall weed, rock, seldom higher than a fence post [BENT 170]; within 1-2 m of the ground [BOW].
 - Catches prey in the air with a loud click of the bill, or picks it off the ground, then back to the perch with a flick of the tail [BENT 170-171]. Also from low leaves [AU, BW].
@@ -167,8 +183,12 @@ Description now: "Leaves the post and hovers a few feet over short grass, bill p
 - Open, dry country and farmland, no forest [AU, BW]. In our yard: the rail fence, lawn, bare soil, low shrub.
 - Alone or in pairs: no flock in any source read. Uncommon to rare in western Washington, March [BW].
 - Sexes alike [AU]. Gray-brown, orange-buff belly, black tail [AU]; the look matches. Pale outer wing feathers show in flight [BW]: not drawn.
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Says_Phoebe/lifehistory
+- Sits on low shrubs, even grasses; sallies for insects or pounces on the ground. Wags or pumps the tail often when perched, but less than the Eastern or Black Phoebe. Flight straight, buoyant, graceful. Hovering isn't mentioned. Male flutters his wings and chatters at nest sites. Mostly alone outside breeding.
 ### For the browser
-- Hover height and length, tail rhythm: https://www.allaboutbirds.org/guide/Says_Phoebe/lifehistory and video, taxon `saypho`
+- Hover height and length, tail rhythm: not on the Life History page; video, taxon `saypho`
 
 ## Sources
 All accessed 2026-12-25.

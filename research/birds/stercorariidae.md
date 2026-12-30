@@ -25,8 +25,12 @@ Description now: "Shadows a tern or gull carrying a fish, matching every twist a
 - Alone or in small groups on migration [BW]: a flock size of 1 is right.
 - Dark, light and intermediate forms; light birds have a blackish cap, white collar, often a breast band [BW]. The pointed central tail feathers are lost outside the breeding season [BW], so fall adults may lack them. Sexes differ in size only (male smaller) [ADW].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Parasitic_Jaeger/lifehistory
+- Chases seabirds until they give up or bring up their catch. (No times.)
+
 ### For the browser
-- Seconds per chase, and whether the fish is caught before the water: Macaulay, Parasitic Jaeger clips; https://www.allaboutbirds.org/guide/Parasitic_Jaeger/lifehistory.
+- Seconds per chase, and whether the fish is caught before the water: Macaulay, Parasitic Jaeger clips (not on the Life History page).
 - Unread: Taylor 1979, Ibis 121:274 (durations against terns); Belisle & Giroux 1995, Condor 97:771 (SORA redirects).
 
 ## Sources (accessed 2026-12-25)
