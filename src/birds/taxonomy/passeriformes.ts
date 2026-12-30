@@ -689,20 +689,35 @@ export abstract class Passerellidae extends Passeriformes {
 
   override *forage(): Script {
     this.stayInCover();
+    const had = this.taken;
     for (let i = 0; i < this.feedingStops; i++) {
       // Now and then on to the other thing it eats here, half way through.
       if (i * 2 === this.feedingStops && !this.pose.carry && Math.random() < 0.5) {
         this.nextFood();
         this.stayInCover();
       }
-      // A flock can have every seed near it in the bill at once: each bird leaves the last one it took to be found again as it moves on.
-      if (this.flock?.on) this.world.restore(this);
-      yield* this.travelTo(this.nextStop());
+      // A latecomer whose neighbors had all the seed near it ends at the nearest that is left.
+      const left = i === this.feedingStops - 1 && this.taken === had && this.flock?.on ? this.seedLeft() : undefined;
+      yield* this.travelTo(left ?? this.nextStop());
       // No source has any of them scratch in seaweed.
-      if (this.meal?.kind !== 'wrack' && Math.random() < this.scratching) yield* this.doubleScratch();
-      else yield* this.peck(Math.ceil(rand(1, 3)));
+      const finds = this.taken - had < this.fairShare;
+      if (this.meal?.kind !== 'wrack' && Math.random() < this.scratching) yield* this.doubleScratch(undefined, finds);
+      else yield* this.peck(Math.ceil(rand(1, 3)), 1, finds);
     }
     yield* this.relax();
+  }
+
+  /** Seeds it takes in one run at most: in a flock its share of what lies there, so there is one for everyone. Its other pecks find nothing. */
+  private get fairShare(): number {
+    const seeds = this.meal?.site.units;
+    return seeds && this.flock?.on ? Math.max(1, Math.floor(seeds.length / this.flock.birds.length)) : Infinity;
+  }
+
+  /** Beside the nearest piece of its food nobody has taken, if it comes in pieces. */
+  private seedLeft(): Vec | undefined {
+    const far = (u: Vec) => Math.abs(u.x - this.pos.x);
+    const seed = this.world.food.find((f) => f.kind === this.meal?.kind)?.units.filter((u) => !u.gone && this.inBox(u)).sort((a, b) => far(a) - far(b))[0];
+    return seed && { x: this.beside(seed.x, ...this.walkRange), y: 0 };
   }
 
   /** Where it feeds next. */
@@ -718,11 +733,11 @@ export abstract class Passerellidae extends Passeriformes {
     this.stretch = brush && this.meal?.kind === 'fallenSeed' ? { x: (lo + hi) / 2, reach: (hi - lo) / 2 } : null;
   }
 
-  /** A few scratches in a row in one place, then a look at the bared spot, and what lay there picked up. */
-  *doubleScratch(times = Math.ceil(rand(1, 4))): Script {
+  /** A few scratches in a row in one place, then a look at the bared spot, and what lay there picked up, if it `finds` anything. */
+  *doubleScratch(times = Math.ceil(rand(1, 4)), finds = true): Script {
     for (let i = 0; i < times; i++) yield* this.scratchHop();
     yield* this.wait(rand(0.25, 0.5));
-    yield* this.peck(Math.ceil(rand(1, 3)));
+    yield* this.peck(Math.ceil(rand(1, 3)), 1, finds);
   }
 
   /**
@@ -736,6 +751,7 @@ export abstract class Passerellidae extends Passeriformes {
     const x0 = this.pos.x;
     const pitch = this.restingPose().pitch - 0.4;
     yield* this.poseTo({ pitch, neck: 0.2, head: -0.9, crouch: 0 }, 0.08);
+    this.hopping = true;
     yield* this.tween(0.1, (t) => {
       this.pos.x = x0 + f * this.size * 0.12 * t;
       this.pos.y = this.size * 0.08 * Math.sin(Math.PI * t);
@@ -750,6 +766,7 @@ export abstract class Passerellidae extends Passeriformes {
       p.pitch = pitch + 0.25 * (1 - t);
     });
     this.pos = { x: x0, y: 0 };
+    this.hopping = false;
     yield* this.poseTo({ kickNear: 0, kickFar: 0 }, 0.06);
   }
 }

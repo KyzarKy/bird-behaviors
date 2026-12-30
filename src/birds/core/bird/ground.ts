@@ -231,12 +231,14 @@ export abstract class PerchingBird extends FlyingBird {
         const x0 = this.pos.x;
         const d0 = this.depth;
         const toward = clamp(this.depthTo - d0, -1.2, 1.2);
+        this.hopping = true;
         yield* this.tween(0.16 / speedMul, (t) => {
           this.pos.x = x0 + dir * step * t;
           this.pos.y = this.restY(this.pos.x) + this.size * high * Math.sin(Math.PI * t);
           this.depth = d0 + toward * t;
           p.crouch = 0.3 * Math.sin(Math.PI * t);
         });
+        this.hopping = false;
         yield* this.wait(0.07);
       }
     } else {
