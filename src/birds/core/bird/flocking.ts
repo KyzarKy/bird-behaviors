@@ -606,12 +606,12 @@ export abstract class FlockingBird extends HuntingBird {
     yield* this.poseTo({ cover: this.peeks() ? 0.7 : 1 }, 0.25);
   }
 
-  /** Whether this bird is one of the few of the flock in view in the shrub: up to four, clear of one another, with leaves round the head. */
+  /** Whether this bird is one of the few of the flock in view in the shrub: up to four, clear of one another, and in the leaves, not on top of them. */
   private peeks(): boolean {
     const seen: Vec[] = [];
     for (const b of this.flock?.birds ?? [this.me]) {
       const at = b.claim ?? b.pos;
-      const leafy = this.world.habitat.foliage.some((c) => Math.hypot(at.x - c.x, at.y + b.size * 0.5 - c.y) < c.r - b.size * 0.2);
+      const leafy = this.world.habitat.foliage.some((c) => Math.hypot(at.x - c.x, at.y + b.size * 0.25 - c.y) < c.r);
       if (!leafy || seen.length === 4 || seen.some((q) => Math.hypot(q.x - at.x, q.y - at.y) < this.size * 0.85)) continue;
       if (b === this.me) return true;
       seen.push(at);
