@@ -6,7 +6,7 @@ Each file follows [research-brief.md](../../.claude/skills/true-up/research-brie
 
 `flocks-and-sexes.md` covers all families: which birds flock, and where male and female look different.
 
-Every bird in the app has a section (since 2026-12-25). Marks: `[key-snippet]` was seen only in a search excerpt, so it is a lead, not a source. "For the browser" lists pages that could not be read, All About Birds above all (it answers with a bot check), with the question each would settle. `anatidae-2.md` and `laridae-2.md` continue their families' files.
+Every bird in the app has a section (since 2026-12-25). Marks: `[key-snippet]` was seen only in a search excerpt, so it is a lead, not a source. "For the browser" lists pages that could not be read, All About Birds above all (it answers with a bot check), with the question each would settle. The Life History pages of 123 birds were read in a browser on 2026-12-30: "All About Birds, Life History" in each section, key [AAB-LH 2026-12] (their Food and Behavior parts; a few sentences may have been missed, so "not on the page" means not in what was read). `anatidae-2.md` and `laridae-2.md` continue their families' files.
 
 ## To check
 Facts the app states or draws that rest on a weak source or none. The owner chose to keep them until they are checked (2026-12-23). Take a line off once a source is read, and fix the app if it disagrees.

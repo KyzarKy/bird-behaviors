@@ -118,6 +118,10 @@ Description now: "A loud roll on whatever rings loudest: a dead limb, sometimes 
 - Mature conifers and big trees; in the Puget lowlands now less common than the Downy [BW]. In the yard: fir, snag, oak trunk and large limbs.
 - No flock; separate winter territories, pairs from midwinter [AU]. flockSize 1 is right.
 - Bill nearly as long as the head [AU]. Outer tail feathers clean white [AU]. The app has only one adult and no red: it needs a male (red band) and a female.
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Hairy_Woodpecker/lifehistory
+- Hitches up trunks or along big limbs, leaning on the tail, both feet springing at once. Never on weed stalks, cattails or reeds; sometimes at the foot of a tree. Conflict: both wings raised over the back at about 45 degrees, head craned back, shrill cries. Courting: neck stretched, bill high, head bobbing side to side, wing flicks, circling a trunk; fast looping chases.
 ### For the browser
 - What a female Downy or Hairy has where the male's red is; Pileated female forehead: the /id pages of https://www.allaboutbirds.org/guide/Hairy_Woodpecker, Downy_Woodpecker and Pileated_Woodpecker. Drum sounds: /sounds.
 

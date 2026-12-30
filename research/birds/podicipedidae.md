@@ -93,6 +93,10 @@ Description now: "Squeezes the air out of its feathers and settles until the bac
 - Sexes similar [AU-HOGR].
 - The note's "a few to a dozen": "small flocks" is supported, the number has no source.
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Horned_Grebe/lifehistory
+- Dives and stabs with the bill; also picks from the surface and catches flying insects. Large flocks sometimes dive in step.
+
 ## Red-necked Grebe (Podiceps grisegena)
 ### Flight and `fly`
 - Rises "not without considerable pattering", beating with wings and feet; cannot rise from ground or ice [BENT p. 15]. Clumsy takeoff, seldom seen flying except in migration [AU-RNGR; BOW-RNGR].
@@ -115,6 +119,10 @@ Description now: "Squeezes the air out of its feathers and settles until the bac
 - Bill mostly black, the base of the upper half and most of the lower orange-yellow; dark brown eye; in winter a black crown, gray sides of the head, a white crescent up from the throat, front of the neck white or light gray [ADW-RNGR]. The yellow is less obvious in winter; gray wings with white secondaries [WP-RNGR, citing Mullarney et al. 1999] (added 2026-12-26). Drawn before with an all-yellow bill.
 - Washington's wintering birds are solitary [BW-RNGR]; "solitary bird of offshore waters" [AU-RNGR]. `flockSize` 1 right. Protected bays, also miles offshore [BW-RNGR].
 - Sexes similar, male slightly larger [AU-RNGR].
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Red-necked_Grebe/lifehistory
+- Puts the head partly under to scan, like a loon. Small fish swallowed headfirst, usually below; larger prey brought up, shaken and bitten. Winters mostly alone.
 
 ## Pied-billed Grebe (Podilymbus podiceps)
 ### Flight and `fly`
@@ -144,8 +152,12 @@ Description now: "In winter the flock rests together on open water."
 - Bill and throat: breeding adults have a whitish bill with a black band and a black throat [BW-PBGR]; bluish white with a black vertical bar, a white ring round the eye and whitish under-tail coverts, breeding from about April or May to October; in winter the bill is flesh-colored with no black and the throat pale [ADW-PBGR] (added 2026-12-26). The app draws the winter bird (pale throat, plain bill), so it has no band. A breeding look would need both the band (`Look.beakBands`) and the black throat.
 - `flockSize` 1 right. Salt bays in winter, but prefers fresh water [AU-PBGR, BW-PBGR]. Sexes similar [AU-PBGR]; males larger [BOW-PBGR].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Pied-billed_Grebe/lifehistory
+- From danger it crash-dives (head and tail raised, a splash), dives head first, or sinks without a trace; or hides with only eyes and nostrils out. Crushes crayfish in the bill. Needs a long flapping run to take off.
+
 ### For the browser (all three)
-- Takeoff length, feeding dive entry, a look under before diving: https://www.allaboutbirds.org/guide/Horned_Grebe/lifehistory , https://www.allaboutbirds.org/guide/Red-necked_Grebe/lifehistory , https://www.allaboutbirds.org/guide/Pied-billed_Grebe/lifehistory
+- Takeoff length in numbers, and how the Horned Grebe goes under when feeding: not on the Life History pages. Macaulay video.
 
 ## Sources (added 2026-12-25)
 - [BENT] Bent 1919, Life Histories of North American Diving Birds, US National Museum Bulletin 107 (public domain), https://archive.org/download/lifehistoriesofn00bentrich/lifehistoriesofn00bentrich_djvu.txt ; Horned pp. 23-25, Red-necked ("Holboell's") pp. 14-18, Pied-billed pp. 44-46. Names before "in BENT" are observers he quotes. Old, but first-hand descriptions of movement.

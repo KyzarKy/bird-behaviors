@@ -84,11 +84,15 @@ Description now: "Walks the drift of seaweed at the tideline, snapping up the ke
 - Verdict on the description: incomplete, partly contradicted. Kelp flies at beach kelp right [TR79], but the one observation has the gull sitting still and snapping at passing flies, not walking the drift [TR79]; "sand hoppers" no source found; "walks ... picking" at the tideline right in general [AAB-LH, UPS]; lawn worms right, but via foot-paddling [OD08].
 - Proposed wording: "Walks the beach and the tideline at low water, watching for small animals and pouncing on them, and pulls limpets and chitons off the rocks. Where kelp rots on the beach in late summer it sits by the drift and snaps up kelp flies as they pass. On a lawn it takes worms."
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Glaucous-winged_Gull/lifehistory
+- Walks or swims along looking; pounces, plunges, or dives shallowly; rips limpets and barnacles off rocks; drops clams, oysters and crabs from high up on rocks or pavement; dips and plunges for herring. "Choking" display: head down, bill open. Rests in groups, sometimes very large. (Nothing on wind, one leg or treading.)
+
 ### For the browser (All About Birds and video)
 - Soaring wing posture (flat, bowed, bent at the wrist), circling, wingbeat rhythm: https://www.allaboutbirds.org/guide/Glaucous-winged_Gull/id ; https://www.allaboutbirds.org/guide/Glaucous-winged_Gull/overview ; Macaulay video https://search.macaulaylibrary.org/catalog?taxonCode=glwgul&mediaType=video
 - Gull vs eagle wing shape ("more uniformly broad than a gull"): https://www.allaboutbirds.org/guide/Great_Black-backed_Gull/species-compare
-- Long call sequence (head down then thrown back; wings?): https://academy.allaboutbirds.org/decoding-gull-behavior/ and https://www.allaboutbirds.org/guide/Glaucous-winged_Gull/lifehistory ; Macaulay video as above.
-- Loafing flock: facing into the wind, one leg, bill tucked, bickering: https://www.allaboutbirds.org/guide/Glaucous-winged_Gull/lifehistory ; Macaulay video as above.
+- Long call sequence (head down then thrown back; wings?): https://academy.allaboutbirds.org/decoding-gull-behavior/ ; Macaulay video as above. (The Life History page has only "choking".)
+- Loafing flock: facing into the wind, one leg, bill tucked, bickering: not on the Life History page; Macaulay video as above.
 - Foot-paddling posture and prey on wet sand; foraging on beach wrack (sand hoppers?): https://www.allaboutbirds.org/guide/Glaucous-winged_Gull/food ; Macaulay video.
 - Clam drop height, repeated drops, follow-down: Barash et al. 1975 full text (SORA https://sora.unm.edu/sites/default/files/journals/wilson/v087n01/p0060-p0064.pdf, redirects; USF https://digitalcommons.usf.edu/wilson_bulletin/vol87/iss1/8, PDF 403 to fetch).
 

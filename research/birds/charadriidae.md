@@ -74,10 +74,14 @@ Description now: "Crouches, spreads the rusty tail, drags one wing and flutters 
   - "When the intruder has followed far enough the bird flies off, healthy": right (about 100 yards in one account) [BENT].
 - Proposed wording: "Crouches with its tail toward the intruder, spreads the rusty tail down against the ground, beats one wing on the ground and waves the other over its back, calling. It runs a few feet, crouches and does it again, always moving away from the nest. When the intruder has followed far enough the bird flies off, healthy."
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Killdeer/lifehistory
+- Runs and halts. When it stops to look at an intruder it bobs up and down, almost as if it hiccupped. First runs from danger rather than flying. Near the nest: calls loudly, bobs, runs off.
+
 ### For the browser (All About Birds)
 - Ordinary flight: a search snippet credits AAB with "rapid, with stiff, intermittent wingbeats" and birds that "circle overhead, calling repeatedly" when disturbed; rump colour shown in flight — https://www.allaboutbirds.org/guide/Killdeer/id
-- Foraging: run-stop rhythm, head at the stop, foot-trembling; any prey on beaches (crabs?) — https://www.allaboutbirds.org/guide/Killdeer/lifehistory
-- Distraction display wording and any roosting or winter-flock notes — https://www.allaboutbirds.org/guide/Killdeer/lifehistory
+- Foraging: head at the stop, foot-trembling; any prey on beaches (crabs?): not on the Life History page.
+- Roosting or winter-flock notes: not on the Life History page.
 - Video (Macaulay Library, https://search.macaulaylibrary.org/catalog?taxonCode=killde&mediaType=video):
   - Forage: run length (steps or body lengths) and duration; how long the stop is; head at the stop (cocked sideways? nose down?); the bob; foot-trembling.
   - Broken-wing: one wing up over the back and the other beating the ground (as [DE44]); tail pressed down; length of each run; the fly-off.
@@ -144,6 +148,10 @@ Description now: "When the tide covers the feeding flats, the flock packs close 
 - Sexes look alike in the field [AU-SEPL, ADW-SEPL].
 - Marks [BW-SEPL, read again 2026-12-26 through a page-summarizing fetch]: one dark breast band, orange bill with a black tip (breeding), yellow-orange legs. It says nothing of a wing stripe.
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Semipalmated_Plover/lifehistory
+- Quick dashes, then a pause to look and listen; pulls worms from their burrows with a tug; rarely wades over an inch deep; stirs mud with its feet. Chases others from good feeding places on migration too.
+
 ## Black-bellied Plover (Pluvialis squatarola)
 ### Flight
 - **Wingbeat: 4 a second** (eight counts, 225 to 250 a minute) [BENT2]. The app has 5.
@@ -157,8 +165,12 @@ Description now: "When the tide covers the feeding flats, the flock packs close 
 - In flight the black axillaries contrast with white under-wing coverts, and the white rump shows in all plumages [BW-BBPL, read again 2026-12-26].
 - Breeding male solid black from chin to belly, female browner [BW-BBPL]; fall and winter birds alike, as drawn.
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Black-bellied_Plover/lifehistory
+- Runs, pauses, looks and listens, then seizes prey or moves on. More active at the roost as the tide falls; flies to the first flats about 2 hours after high tide. In winter keeps a feeding territory (under 0.15 acre) and chases others; in fields they feed close together.
+
 ### For the browser
-- Seconds per run and stop, head angle at the stop: Macaulay clips of both species; https://www.allaboutbirds.org/guide/Semipalmated_Plover/lifehistory, https://www.allaboutbirds.org/guide/Black-bellied_Plover/lifehistory.
+- Seconds per run and stop, head angle at the stop: Macaulay clips of both species (not on the Life History pages).
 - Pienkowski thesis, "Distances moved while foraging" (p. 134) and foot vibration (p. 140): https://etheses.durham.ac.uk/id/eprint/7868/1/7868_4865.PDF (over 10 MB).
 
 ### Sources (part added 2026-12-25; all accessed that day)

@@ -61,6 +61,10 @@ Description now: "Rises up on the water, stretches the neck and whistles with th
 - Verdict on the description: wrong on posture, otherwise incomplete. Bill open, red mouth, spring, near the nest cliffs: right [AAB-ID, AU, AAB-LH]. "Pairs do this together": partly supported (pairs duet [AAB-ID]), but the low whistle is also given by unpaired males [WP→Nelson 1984]. Water chases and circling are missing [AU, AAB-LH].
 - Proposed wording (posture depends on Nelson via Wikipedia; confirm on video first): "On the water near the nest cliffs in spring, hunches with the tail a little raised and the wings slightly out, throws the head back and whistles with the bill open, showing the scarlet mouth. Mates whistle in duets, and a male chases or circles his mate on the water, sometimes after her underwater."
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Pigeon_Guillemot/lifehistory
+- Wings drive it, feet steer, along the bottom, looking into crevices, a quick jab; small prey swallowed below, larger brought up and softened in the bill.
+
 ### For the browser
 - Landing on water (skid? splash? feet forward?), aerial wingbeat rhythm, whether it swings wide on turns: Macaulay Library video, https://search.macaulaylibrary.org/catalog?taxonCode=piggui&mediaType=video
 - Hunch-whistle posture (head back vs neck stretched; body raised or hunched; two birds together?): Macaulay video as above; Britannica auks page (403 to fetch) https://www.britannica.com/animal/charadriiform/Auks-suborder-Alcae, which a search snippet suggests describes the hunch-whistle "on shore or water, with tail cocked, the head drawn back, the bill agape" (not read).
@@ -74,12 +78,12 @@ Description now: "Small flocks sit close together on the water, diving and resur
 - "flocks of up to 30 birds a common sight in the winter"; "more pelagic and gregarious than Marbled Murrelets" [BW-ANMU].
 - "flocks often banking and turning in unison" (in flight) [AU-ANMU].
 - Forages "while swimming underwater"; "within about 60' of surface" [AU-ANMU]; wings as flippers [BW-ANMU]; "will often plunge directly from the air into the water to forage" [BW-ANMU].
-- Diving together: a search-result snippet of All About Birds says that when foraging in a flock "they sometimes dive nearly simultaneously" (not read; for the browser).
+- Diving together: a search-result snippet of All About Birds says that when foraging in a flock "they sometimes dive nearly simultaneously" (not read; for the browser). **2026-12-30:** Read now, and confirmed: sometimes nearly at the same moment. [AAB-LH 2026-12]
 - How close they sit: no source found. Resurfacing together: no source found.
 - Verdict on the description: incomplete. Small flocks right [BW-ANMU]. "Sit close together" no source found. "Diving ... as a group" supported only by an unread AAB snippet, and as "sometimes" "nearly simultaneously". "Resurfacing as a group" no source found.
 - Proposed wording (pending the browser check): "Small flocks sit together on the water. When feeding they sometimes dive at almost the same moment."
 ### For the browser
-- Simultaneous diving, resurfacing together, spacing in the flock: https://www.allaboutbirds.org/guide/Ancient_Murrelet/food and https://www.allaboutbirds.org/guide/Ancient_Murrelet/lifehistory ; Macaulay video https://search.macaulaylibrary.org/catalog?taxonCode=ancmur&mediaType=video
+- Resurfacing together, spacing in the flock: not on the Life History page; https://www.allaboutbirds.org/guide/Ancient_Murrelet/food ; Macaulay video https://search.macaulaylibrary.org/catalog?taxonCode=ancmur&mediaType=video
 
 ## Sources
 - [BW] Seattle Audubon BirdWeb, Pigeon Guillemot, https://www.birdweb.org/birdweb/bird/pigeon_guillemot, accessed 2026-12-09
@@ -136,10 +140,14 @@ Description now: "Small flocks sit close together on the water, diving and resur
 - Verdict on the description: incomplete (unchanged from the earlier section). Diving is right [AU-ANMU, BW-ANMU], so the animation should show dives; "as a group" rests on the browser check; "resurfacing as a group" no source found.
 - Proposed wording: as in the earlier section, pending the browser check: "Small flocks sit together on the water. When feeding they sometimes dive at almost the same moment."
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Ancient_Murrelet/lifehistory
+- Usually dives straight down to the depth of its prey. In a flock they sometimes dive nearly at the same moment; gulls gather over them. At sea near the colony: crown feathers raised, a spring a foot or so out of the water and a crash back, one wing out. (Nothing on takeoff, or on boats and eagles.)
+
 ### For the browser
 - Takeoff: runs across the water or lifts straight off? Flies off low? — https://www.allaboutbirds.org/guide/Ancient_Murrelet/id ; Macaulay video https://search.macaulaylibrary.org/catalog?taxonCode=ancmur&mediaType=video
-- Reaction to boats or eagles (dive or fly): https://www.allaboutbirds.org/guide/Ancient_Murrelet/lifehistory
-- Diving "nearly simultaneously", resurfacing together, spacing: https://www.allaboutbirds.org/guide/Ancient_Murrelet/food
+- Reaction to boats or eagles (dive or fly): not on the Life History page.
+- Resurfacing together, spacing: https://www.allaboutbirds.org/guide/Ancient_Murrelet/food
 - Marbled Murrelet flush (low or climbing): https://www.allaboutbirds.org/guide/Marbled_Murrelet/id
 - Birds of the World Behavior/Locomotion sections (paywalled): https://birdsoftheworld.org/bow/species/ancmur/cur/behavior
 
@@ -198,6 +206,10 @@ Description now: "Surfaces with several small fish held crosswise in the bill an
 - Winter flocks may spend the night on coastal bays and fly out to feed by day [AU-RHAU, BW-RHAU]. Bent calls wintering birds widely scattered [BENT p. 109]. Verdict: right for flocks resting on bays. `flockSize` 10: no number found.
 - Sexes similar [AU-RHAU]. Protection Island colony about 70,000 birds [BN, EOPS].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Rhinoceros_Auklet/lifehistory
+- Wings drive it, feet steer; mostly under 30 ft; hunts from below and drives fish up into a ball at the surface. Large flocks, among gulls and loons. In late afternoon gathers offshore, flies in at sunset, circles over the colony first.
+
 ## Marbled Murrelet (Brachyramphus marmoratus)
 ### Flight
 - Takeoff: rises quickly and easily from smooth water and is at full speed very soon; when rising it often drops back and touches the water two or three times in quick succession [BENT and GRINNELL p. 144].
@@ -228,6 +240,10 @@ Description now: "Flocks rest together in loose rafts on open water, preening an
 - Proposed wording: "Rests on calm water near shore in pairs, sometimes several pairs scattered near each other."
 - Sexes similar [AU-MAMU].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Marbled_Murrelet/lifehistory
+- Dives fast, opens the wings and flies below, steering with wings and feet; mostly under a minute, shallow. Alone, in pairs or flocks; pairs keep in touch by calls and may herd fish together. Courts year-round at sea: wings up in a V while swimming, then two side by side, necks stretched, bills to the sky, calling, dive and come up together.
+
 ## Common Murre (Uria aalge)
 ### Flight
 - Patters along the surface to rise; cannot otherwise [BENT p. 180; ADW-COMU].
@@ -252,8 +268,12 @@ Description now: "Rises almost upright on the water, flaps the wings for a few s
 - The note's "small colony on Protection Island": no source found; BirdWeb puts Washington's 18 nesting sites on the outer coast [BW-COMU]. For the owner to check.
 - Sexes similar [AU-COMU].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Common_Murre/lifehistory
+- Flies below with its wings, steers with them. Usually swallows its prey below, except when carrying a fish to the young. "Water dance": birds chase each other, pattering over the sea without flying.
+
 ### For the browser (all three)
-- Murre wing-flap, how fish are held, murrelet takeoff, auklet flight height: https://www.allaboutbirds.org/guide/Common_Murre/lifehistory , https://www.allaboutbirds.org/guide/Marbled_Murrelet/lifehistory , https://www.allaboutbirds.org/guide/Rhinoceros_Auklet/lifehistory
+- Murre wing-flap, how fish are held, murrelet takeoff, auklet flight height: not on the Life History pages. Macaulay video.
 - Fish held lengthwise: https://www.nps.gov/sajh/learn/nature/common-murre.htm (did not answer)
 
 ### Sources (this section, all 2026-12-25)

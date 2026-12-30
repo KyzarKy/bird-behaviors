@@ -298,7 +298,7 @@ Description now: "Sits high on a treetop or post and bows forward on each coo, t
 - The bow is a separate display, made to a female [ECD-AU]. "Bows forward on each coo" and "tail spread" on the song perch: no source found. The perch coo and the bow coo are different calls in this genus [ECD-BC-snippet].
 - "Throat swelling": no source found for this species; the Rock Pigeon's crop swells while its bill stays shut [RP-PS, above].
 - Calling is followed by the display flight [ECD-CUB].
-- Verdict: wrong on the bow with every coo (it mixes two displays); three notes and a high perch right; the length of a bout wrong or unsourced.
+- Verdict: wrong on the bow with every coo (it mixes two displays); three notes and a high perch right; the length of a bout wrong or unsourced. **2026-12-30:** Confirms it: no bow on the page. Up to a dozen calls a bout, then the display flight. [AAB-LH 2026-12]
 - Proposed wording: "The male sits on a high perch and coos three notes, the middle one the longest and loudest, up to a dozen times in a row. After a pause he starts again, or flies up in his display flight."
 - App: sit upright and still, small throat pulse at most, tail closed, until video shows more.
 
@@ -330,8 +330,12 @@ Description now: "Rises in a steep, noisy climb, then spreads the wings and tail
 - Flocks of 10 to several hundred at good food [ECD-CUB]; most often 10 to 50 [ECD-WP]. The app's 30 fits.
 - Sexes similar [ECD-AU]. Pale, narrow black collar on the nape edged with white [ECD-BW], not on the breast; broad white patches in the outer tail [ECD-AU]; dark wingtips [ECD-CUB]. Tail blunt, fan-shaped when spread [ECD-BW].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Eurasian_Collared-Dove/lifehistory
+- Three-note coo from a high perch, up to a dozen times in a bout; the display flight follows: steep climb with clapping wings, down with tail spread, often in a spiral, to the same or a near perch. Feeds mainly on the ground; flocks of 10 to several hundred at good spots. Chases other birds off. Rests on poles, wires and tall trees.
+
 ### For the browser
-- https://www.allaboutbirds.org/guide/Eurasian_Collared-Dove/lifehistory and /sounds : posture while cooing, bout length, takeoff.
+- https://www.allaboutbirds.org/guide/Eurasian_Collared-Dove/sounds : posture while cooing, takeoff.
 - Macaulay video (eucdov): does the body dip, the throat swell or the tail move on each coo; seconds per phrase; walking head-nod; startled takeoff.
 
 ### Sources (Eurasian Collared-Dove), accessed 2026-12-25

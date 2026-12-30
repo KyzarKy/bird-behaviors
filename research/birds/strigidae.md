@@ -123,6 +123,10 @@ Description now: "Calls from a perch, and the rhythm names the species: a Barred
 ### Setting, flock, plumage
 - Open woodland with clearings [BW-G]: treetop, snag, oak over the lawn. Alone or a pair. Sexes alike, female larger [AU-G].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Great_Horned_Owl/lifehistory
+- Watches from a perch, then goes after prey on the wing over edges, meadows, water; may walk on the ground to stalk small prey round bushes. Most active at dusk and before dawn, sometimes by day. Threat: bill claps, hisses, then wings spread and feet. Pair defends with hooting; roosts apart outside breeding.
+
 ## Northern Pygmy-Owl (Glaucidium gnoma)
 Researched 2026-12-25. Its concealing pose is in the Saw-whet's section [HOLT].
 ### Flight
@@ -151,6 +155,10 @@ Description now: "The tail jerks up and down every few seconds while the owl sit
 ### Setting, flock, plumage
 - Partly open conifer or mixed woods [AU-N]: fir top, snag top. Alone. Sexes alike, female slightly larger [AU-N]. Two false eye spots on the nape [BW-N, AU-N]: not in the app's look.
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Northern_Pygmy-Owl/lifehistory
+- Hunts mostly by day. Undulating flight: fast wingbeats broken by glides with the wings closed, like a woodpecker. Male toots at the nest entrance. Nothing on tail flicking.
+
 ## Western Screech-Owl (Megascops kennicottii)
 Researched 2026-12-25.
 ### Flight
@@ -172,6 +180,10 @@ Description now: "Pulls the body in tall and thin, raises the ear tufts and clos
 - Open deciduous or mixed woods, often by streams [BW-W]: the oak's low limbs. Roosts low, mean 4.6 m (0.6-12.2) [ROOST-snippet].
 - Alone or a pair. Sexes alike, female slightly larger; gray, sometimes brown in the Northwest; blackish bill base [AU-W].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Western_Screech-Owl/lifehistory
+- Sits unnoticed on a branch and watches the ground; also over creeks for crayfish, picks invertebrates from leaves, takes insects and bats in the air. Out about sunset, back within half an hour of sunrise. Suns itself at the hole on winter days. Pairs preen each other and duet; may roost touching.
+
 ## Short-eared Owl (Asio flammeus)
 Researched 2026-12-25.
 ### Flight
@@ -179,7 +191,7 @@ Researched 2026-12-25.
 ### Quarter the field (`forage`)
 Description now: "Flies back and forth a few feet above the grass in a loose, wobbling, moth-like flight, tilting from wing to wing, then drops onto a vole. A harrier does the same by day with a white rump and a steadier tilt; a short-eared owl hunts at dusk."
 - Height: low, typically 2-4 m over marsh [BOS]. 6-100 ft reported [AAB-E-snippet].
-- **Hovers, often, before dropping** [AU-E]; briefly [NYDEC]; quarters or hovers [BOW-E]. In one winter only 4 hovers were seen, two about 15 m up by streetlights; another study saw hovering often [BOS]. The app's `hover` is 0.
+- **Hovers, often, before dropping** [AU-E]; briefly [NYDEC]; quarters or hovers [BOW-E]. In one winter only 4 hovers were seen, two about 15 m up by streetlights; another study saw hovering often [BOS]. The app's `hover` is 0. **2026-12-30:** Only "sometimes", briefly, 6 to 100 ft up. "Often" in the proposed wording below should be "sometimes". [AAB-LH 2026-12]
 - Mostly by sound [AU-E, BOW-E].
 - From a perch too: for long spells on windless nights, on poles, saplings, fence posts; one made 4 pounces from a pole in 87 minutes, all misses. Flying hunts were for windy nights [BOS].
 - When: dawn and dusk most, also by day [AU-E, BW-E]. In winter 83% left the roost after sunset, earlier under heavy cloud, and hunted on into the night [BOS].
@@ -187,7 +199,7 @@ Description now: "Flies back and forth a few feet above the grass in a loose, wo
 - Verdict: incomplete. Low, moth-like and vole right; the hover is missing, the harrier's "steadier tilt" is wrong, and it also hunts by day.
 - Proposed wording: "Flies back and forth a few feet above the grass on slow, floppy wingbeats like a giant moth, wings raised in a slight V, listening for voles. It often hovers a moment, then drops. A Northern Harrier hunts the same way but has a white rump. Mostly out at dawn and dusk, sometimes by day."
 ### Hoot (inherited)
-- Hoots are the male's, given in the air in his courtship flight: he spirals up, hovers with a series of short, fast hoots, then dives clapping his wings under the body [AU-E]. In winter it barks ("wrak, wrak, wrak") [BOS] and is mostly silent [MDC-E].
+- Hoots are the male's, given in the air in his courtship flight: he spirals up, hovers with a series of short, fast hoots, then dives clapping his wings under the body [AU-E]. In winter it barks ("wrak, wrak, wrak") [BOS] and is mostly silent [MDC-E]. **2026-12-30:** Confirms it: a sky dance with singing and wing claps, no hooting from a perch. [AAB-LH 2026-12]
 - Hooting from a perch: no source found. Verdict: wrong for this bird. Either a sky-dance cue of its own or no hoot.
 ### Winter gatherings
 - **Yes.** Communal roosts, on the ground in grass, or low conifers under deep snow [FEIS]; up to 20 or more in Missouri [MDC-E], up to 200 in New York when voles are plentiful [NYDEC]. ADW also gives communal winter roosts, but says they always hunt alone [ADW-E].
@@ -197,11 +209,15 @@ Description now: "Flies back and forth a few feet above the grass in a loose, wo
 - Open grass, marsh, dunes, shore; perches on fence posts and driftwood [BW-E, AU-E]. The beach's dune grass and drift log fit at least as well as the yard; today it is yard only.
 - **Male and female differ:** males paler [BW-E]; underparts white to buff in the male, tawny to rusty in the female [NYDEC]. A tendency, so "usually". Needs a male look and `variants.female`.
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Short-eared_Owl/lifehistory
+- Hunts mainly on the wing, low, with brief hovers sometimes, 6 to 100 ft up; drops suddenly or climbs away. Also soars like a hawk. In winter prefers dim light; roosts in trees at times, mostly in snow. Rivals fly fast at each other, pull up and show talons; may lock and tumble almost to the ground. Sky dance with singing and wing claps. No hooting from a perch.
+
 ### For the browser (these four owls)
 - Great Horned: wings on the drop, hooting posture: Macaulay video (grhowl); https://bioone.org/journals/Ardea/volume-97/issue-4/078.097.0403 (page came back empty)
-- Pygmy-Owl: tail rhythm, attack distance: https://www.allaboutbirds.org/guide/Northern_Pygmy-Owl/lifehistory
-- Western Screech-Owl: perch height, song rhythm: https://www.allaboutbirds.org/guide/Western_Screech-Owl/lifehistory
-- Short-eared: hover seconds and height: https://www.allaboutbirds.org/guide/Short-eared_Owl/lifehistory
+- Pygmy-Owl: tail rhythm, attack distance: not on the Life History page.
+- Western Screech-Owl: perch height, song rhythm: not on the Life History page.
+- Short-eared: hover seconds: not on the Life History page (the height is).
 
 ## Sources (all accessed 2026-12-22)
 - [BW-B] https://www.birdweb.org/birdweb/bird/barred_owl ; [BW-S] https://www.birdweb.org/birdweb/bird/northern_saw-whet_owl

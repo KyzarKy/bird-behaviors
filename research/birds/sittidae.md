@@ -8,7 +8,7 @@ Last researched: 2026-12-25
 - Wingbeat rate: no source found.
 ### Creep down the trunk (`forage`)
 Description now: "Head-first down the bark in short jerks, picking insects out of the cracks and pausing to crane its head out and look around. A small bird pointing downward on a trunk is a nuthatch."
-- Climbs head-down on trunks probing for insects [BOW]. But goes up, down and sideways alike [BW]; "up and down trunk and branches" [AU]; upside down just as likely as right side up, moving in jerks like a windup toy [PS]; in a zigzag [MDC]; hitches about in all directions [YOS].
+- Climbs head-down on trunks probing for insects [BOW]. But goes up, down and sideways alike [BW]; "up and down trunk and branches" [AU]; upside down just as likely as right side up, moving in jerks like a windup toy [PS]; in a zigzag [MDC]; hitches about in all directions [YOS]. **2026-12-30:** Going down it usually zigzags. [AAB-LH 2026-12]
 - Does not prop itself on its tail; holds by strong toes and claws [BW, YOS].
 - Digs into burrows and open crevices with the bill; more on inner branches than outer, and at the bases of needle clusters [PS]. Usually in the upper halves of the trees [YOS].
 - "Crane its head out and look around": no source found.
@@ -33,8 +33,12 @@ Description now: "Head-first down the bark in short jerks, picking insects out o
 - Solitary [YOS]; joins mixed winter flocks of other species [BOW, PS, MDC]. No flock of its own: flockSize 1 is right.
 - Male: black cap. Female: gray cap, paler rusty below [BW, MDC, PS]. The app has the variant.
 - Drinks by short flights down to a twig just above the water, 10 or 12 sips 3 or 4 s apart, looking about between [YOS].
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Red-breasted_Nuthatch/lifehistory
+- Moves fast in any direction over trunks and branches; going down it usually zigzags, holding by the big claw of its one hind toe. Jams big food into bark and hammers it open; hides food in crevices, often covered with bark or lichen. Short undulating flights. Agitated male: head up, wings fluttering, swivels back and forth. Courting: back turned, singing, sways with raised crown; slow fluttering flights or long glides together.
 ### For the browser
-- Pausing with the head raised away from the bark; seed handling: https://www.allaboutbirds.org/guide/Red-breasted_Nuthatch/lifehistory; Macaulay video (rebnut) for jerk rhythm.
+- Pausing with the head raised away from the bark: not on the Life History page; Macaulay video (rebnut) for jerk rhythm.
 
 ## Sources
 All accessed 2026-12-25.

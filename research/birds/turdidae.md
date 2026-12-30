@@ -104,10 +104,10 @@ Answers section A1 of the plan. Everything above about one bird still holds.
 Description now (both): "Two or three quick hops under the shrubs, then it stands bolt upright and motionless, watching. Unlike a robin it does not cock its head or stab the lawn; it takes insects from the litter."
 - **Hermit:** on the ground it acts "in much the same manner as a robin": several quick hops, then upright and still for a few seconds to look around, then on again [BENT p. 136]. Hops along, picking food from leaf litter or soil [BW, AU].
 - **Hermit, leaves:** on shaded ground with dead leaves its "characteristic performance" is to seize a leaf in the bill and throw it aside with a very quick movement of the head, then gaze at the bare spot; it does not uncover food with its feet [BENT p. 136, Sierra Nevada].
-- **Swainson's:** feeds mainly on the ground, **running** and drawing itself up to full height when it halts, as a robin does on a lawn [BENT p. 166, the western form]. But it feeds in trees more than its relatives: hovers to take insects from foliage and catches them in the air [BW, AU, BOW]; once called "mosquito thrush" [BOW]. More berries and higher up as summer goes on [BW]; berries over a third of its summer food [AU].
+- **Swainson's:** feeds mainly on the ground, **running** and drawing itself up to full height when it halts, as a robin does on a lawn [BENT p. 166, the western form]. But it feeds in trees more than its relatives: hovers to take insects from foliage and catches them in the air [BW, AU, BOW]; once called "mosquito thrush" [BOW]. More berries and higher up as summer goes on [BW]; berries over a third of its summer food [AU]. **2026-12-30:** Long, springy hops from stop to stop on the ground, where Bent's western bird runs; also watches from a low twig and dives at prey. [AAB-LH 2026-12]
 - Verdict: the hops, the freeze and the litter are right. "Unlike a robin" is wrong: both species are compared with a robin for exactly this. "Does not cock its head": no source found either way. "Two or three" hops: sources say "several". Incomplete for each bird: the Hermit's leaf throwing, the Swainson's tree feeding.
 - Proposed wording, Hermit: "Takes several quick hops over the leaf litter, then stands upright and still for a few seconds, looking, before it goes on. It picks insects off the ground, or grabs a dead leaf in its bill, flings it aside and stares at the spot underneath."
-- Proposed wording, Swainson's: "Runs a little way over the shady ground, then stops and draws itself up tall to look, as a robin does. It takes insects from the leaf litter, but feeds in trees and shrubs more than other brown thrushes, hovering to pick an insect off a leaf."
+- Proposed wording, Swainson's: "Runs a little way over the shady ground, then stops and draws itself up tall to look, as a robin does. It takes insects from the leaf litter, but feeds in trees and shrubs more than other brown thrushes, hovering to pick an insect off a leaf." **2026-12-30:** Use "hops or runs". [AAB-LH 2026-12]
 
 ## Hermit Thrush (Catharus guttatus)
 ### Flight
@@ -137,6 +137,10 @@ Description now: "The tail jerks up, then sinks back slowly over a couple of sec
 - Setting: leaf litter under shrubs and the oak, brush under the berry shrub, the berries.
 - Flock: no source read describes one; alone. Sexes look alike, male slightly larger [AU, BW].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Hermit_Thrush/lifehistory
+- Hops, then stays still, peering at the ground. Picks up litter in the bill, or shakes grass with its feet to stir up insects (a second source for the foot-quivering). Lifts the tail and lowers it slowly, often flicking the wings as well. Alarmed, may crouch with the head drawn back. In winter feeds along with kinglets, chickadees and creepers.
+
 ## Swainson's Thrush (Catharus ustulatus)
 ### Flight
 - When startled it goes to a low branch, often behind the trunk, and sits still, back turned; if frightened again it dashes off on an erratic path [BENT pp. 182-183, eastern form]. Wingbeats: no source found.
@@ -155,6 +159,10 @@ Description now: "Each phrase starts low and spirals upward, a ladder of flute n
 - Setting: thicket and shrub, leaf litter, oak leaves, berries.
 - Flock: none described on the ground; migrates at night, 15 to 20 seen feeding in one wild cherry on passage [BENT, olive-backed form]. Sexes look alike [AU, BW].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Swainsons_Thrush/lifehistory
+- Feeds higher than its relatives: short hops along branches, picking from leaves; also lunges, hovers, flycatches. Often watches the litter from a low twig, then dives at prey. On the ground: long, springy hops from stop to stop (Bent's western bird runs). Mixed flocks on passage.
+
 ## Varied Thrush (Ixoreus naevius)
 ### Flight
 - Off the ground ahead of a walker and up into the canopy [UBC]; in the open, short flights at a low height, landing again a little way ahead, on the ground, a fence, a bush or a tree [BENT p. 94]. Wingbeats: no source found.
@@ -165,7 +173,7 @@ Description now: "Sweeps its bill sideways through the leaves, flinging them ove
 - How far the leaves or the hop go: no source found.
 - Finds: insects, millipedes, sowbugs, snails, worms; in fall and winter acorns, berries and seeds [AU, BW].
 - On lawns too: sometimes on open lawns [AU, BW]; one hunted worms there just as a robin does [BENT p. 90].
-- Verdict: wrong on the movement (no sideways sweep, nothing over the shoulder; it is a grab and a backward hop) and the last sentence is misleading, since it uses lawns as well.
+- Verdict: wrong on the movement (no sideways sweep, nothing over the shoulder; it is a grab and a backward hop) and the last sentence is misleading, since it uses lawns as well. **2026-12-30:** Confirms it: seizes dead leaves in the bill and hops backward. [AAB-LH 2026-12]
 - Proposed wording: "Springs forward, grabs a billful of dead leaves and hops back in the same moment, scattering them. It stands still for an instant, then searches the bared ground for insects and acorns, and starts again. It usually keeps under cover but sometimes comes out on a lawn."
 ### Sing the long whistle (`longWhistle`)
 Description now: "One long, eerie, slightly buzzy note held for two or three seconds, then silence, then another at a different pitch. It carries across the forest and is usually the first sign the bird is there."
@@ -181,6 +189,10 @@ Description now: "One long, eerie, slightly buzzy note held for two or three sec
 - Male: slate-blue back, orange below, black breast band. Female: browner back, paler, a lighter grayish band [BW, AU].
 - Setting: litter under the oak and by the fence, acorns, the berry shrub, the lawn's edge.
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Varied_Thrush/lifehistory
+- Seizes dead leaves in the bill and hops backward, then examines the cleared spot. Goes up to higher perches in the understory to sing or to move on. Loose flocks round fruit and acorns in fall and winter. Threat: tail cocked and turned to the other bird, wings lowered; then face to face, head low, tail raised and fanned, wings spread to the sides. Chases dive through thick growth.
+
 ## Townsend's Solitaire (Myadestes townsendi)
 ### Flight
 - Not swift, probably at most about 20 miles an hour, seldom direct or long, rather erratic [BENT p. 324]. Wings spread wide and beaten "rather slowly", on an irregular winding path, like Say's Phoebe [BENT p. 324]. Buff wing stripes and white tail edges show [BW, AU].
@@ -190,7 +202,7 @@ Description now: "Perches upright on top of the berry tree or bush it has claime
 - In winter males and females each hold their own patch of **junipers**, against other solitaires and against other species, and eat mostly or only juniper berries [BOW, NPS]. Defended against other species above all when berries are scarce [SB].
 - Perches on exposed treetops, where it can be seen and can watch for intruders; calls and sings loudly and often in fall and winter [BOW]. Fights over territories can be violent [BOW, NPS].
 - How a chase goes (distance, who is chased, tail or wing display): no source found in the pages read; two winter studies measured it but can't be read (see below).
-- Taking berries: may hover for a moment while plucking them among foliage [AU]. Perched plucking and going back to the same lookout after berries: no source found. (For insects it does go straight back to its perch [BENT p. 322].)
+- Taking berries: may hover for a moment while plucking them among foliage [AU]. Perched plucking and going back to the same lookout after berries: no source found. (For insects it does go straight back to its perch [BENT p. 322].) **2026-12-30:** Flutters to pick them, or takes them off the ground. [AAB-LH 2026-12]
 - "Always alone": usually alone [BW, AU], but it may form small flocks on migration [BW].
 - Verdict: right on the claim, the lookout and the chasing. "Always" is too strong, the robin sentence is about other birds, and singing is missing.
 - Proposed wording: "Spends the winter guarding a patch of berries, often junipers. It perches upright on an exposed treetop, sings and calls to show the place is taken, and chases off other solitaires and other birds that come for the fruit. It plucks the berries among the twigs, sometimes hovering for a moment."
@@ -205,12 +217,16 @@ Description now: "Perches upright on top of the berry tree or bush it has claime
 - `flockSize` 1 is right. Sexes look alike [BW, AU].
 - Setting: the berry shrub as the claimed bush; the fir top or the snag as lookout; the fence for ground prey. There is no juniper; the shrub stands in, as it does now.
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Townsends_Solitaire/lifehistory
+- Upright on open perches, sings all year. Slow, leisurely wingbeats. Flies out and snaps insects in the air, or pounces in trees or on the ground. Flutters to pick berries, or takes them off the ground. Song flight: 300 ft up or more, then slow circles down, singing. Winter: chases, threatens and fights other birds at its berry patch.
+
 ## Western Bluebird (Sialia mexicana)
 ### Flight
-- In flocks loose, never compact, birds changing places, joining and leaving; high up, with soft calls [BENT p. 271]. After insects in the air, a light "butterfly flight" [BENT p. 270]. In a strong wind it can hang 6 to 8 feet up on still wings for 6 to 8 seconds [BENT p. 270].
+- In flocks loose, never compact, birds changing places, joining and leaving; high up, with soft calls [BENT p. 271]. After insects in the air, a light "butterfly flight" [BENT p. 270]. In a strong wind it can hang 6 to 8 feet up on still wings for 6 to 8 seconds [BENT p. 270]. **2026-12-30:** Tends to fly low, where Bent has flocks high up. [AAB-LH 2026-12]
 ### Hover and drop (`Sialia`, `forage`)
 Description now: "Watches the grass from a low post, then flies out and hovers for a second, head down, before dropping on an insect and returning to the same perch. A kingfisher hovers over water; a bluebird hovers over a lawn."
-- **The usual hunt has no hover:** it watches from a fairly low perch and flies or flutters down to the ground, "sometimes hovering briefly before pouncing" [AU]. From wires, posts, snags and branches by open meadows, pouncing on the ground [BW]. More often this than catching insects in the air [BENT p. 270].
+- **The usual hunt has no hover:** it watches from a fairly low perch and flies or flutters down to the ground, "sometimes hovering briefly before pouncing" [AU]. From wires, posts, snags and branches by open meadows, pouncing on the ground [BW]. More often this than catching insects in the air [BENT p. 270]. **2026-12-30:** Confirms it: a straight drop from a low perch, no hover on the page. [AAB-LH 2026-12]
 - The hover: a second or two, 6 to 8 feet up, looking down, then a quick drop (seen on a windy hillside) [BENT p. 270]. It also hovers along over the tops of the grass to take insects it has stirred up [BENT p. 270].
 - "Returning to the same perch": no source found. Perch height: "fairly low" [AU]; no figure for this species.
 - On the perch it sits quietly and does not hop about [BENT p. 271].
@@ -229,6 +245,10 @@ Description now: "Watches the grass from a low post, then flies out and hovers f
 - Setting: fence posts, low oak limbs, the lawn, the berry shrub.
 - Washington: rare on the eastern Olympic Peninsula, near Port Townsend among other places [BW].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Western_Bluebird/lifehistory
+- Low, open perches (limbs, posts, signs), and flies low as well (Bent: high up in flocks). Scans the ground, then drops at once on prey; no hover on the page. Winter flocks up to about 100, sometimes with robins and Yellow-rumped Warblers.
+
 ## Movements the thrushes share
 - **Go, stop upright, look, take:** robin, Hermit, Swainson's, and the Varied on lawns [AU, BENT pp. 90, 136, 166]. One gait-and-stop, with run or hop, number of steps and length of stop as settings.
 - **Leaf thrown with the bill:** Varied (billful, with a hop back) and Hermit (one leaf, with a flick of the head) [BENT pp. 90, 136].
@@ -237,11 +257,11 @@ Description now: "Watches the grass from a low post, then flies out and hovers f
 
 ### For the browser (the birds added 2026-12-25)
 - Robin: spacing and facing on a lawn, share of hovering takes, whether berries are swallowed whole, glides in flight: https://www.allaboutbirds.org/guide/American_Robin/lifehistory and Macaulay video; Vanderhoff & Eason 2008 https://bioone.org/journals/the-wilson-journal-of-ornithology/volume-120/issue-1/07-036.1 (page came back empty)
-- Hermit: time to lower the tail, song perch and posture: https://www.allaboutbirds.org/guide/Hermit_Thrush/lifehistory , Macaulay video
-- Swainson's: song perch, head movement: https://www.allaboutbirds.org/guide/Swainsons_Thrush/lifehistory , Macaulay video
-- Varied: litter toss distance, note length, song perch, flock size: https://www.allaboutbirds.org/guide/Varied_Thrush/lifehistory , Macaulay audio and video
-- Solitaire: how a chase goes and how berries are taken: https://www.allaboutbirds.org/guide/Townsends_Solitaire/lifehistory ; Salomonson & Balda 1977, Condor 79:148-161, and Lederer 1977, Bird-Banding 48:11-18 (SORA redirects)
-- Bluebird: share of hunts with a hover, return to the same perch: https://www.allaboutbirds.org/guide/Western_Bluebird/lifehistory
+- Hermit: time to lower the tail, song perch and posture: not on the Life History page; Macaulay video
+- Swainson's: song perch, head movement: not on the Life History page; Macaulay video
+- Varied: litter toss distance, note length, flock size in numbers: not on the Life History page; Macaulay audio and video
+- Solitaire: Salomonson & Balda 1977, Condor 79:148-161, and Lederer 1977, Bird-Banding 48:11-18 (SORA redirects)
+- Bluebird: share of hunts with a hover, return to the same perch: not on the Life History page.
 
 ## Sources
 - [BW] Seattle Audubon BirdWeb, American Robin, https://www.birdweb.org/birdweb/bird/american_robin, accessed 2026-12-10

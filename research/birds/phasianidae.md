@@ -85,7 +85,7 @@ Description now: "Stands upright on a log, stump or post and beats the wings for
 - Stance: secure on the log with the tail braced against it [NPS-R]. Tail fanned [PGC, BW-R], feathers puffed and ruff showing [BW-R]. "Upright" in words: no source found.
 - Where: usually a log; also roots and boulders [MNDNR]. Stump or post: no source found.
 - When: mornings and evenings, mostly spring, some all year [NPS-R, BOW-R]. Seconds between drums: no source found.
-- Verdict: right on the sound and the speeding up. Incomplete: tail, ruff and length are missing; "stump or post" is unsourced.
+- Verdict: right on the sound and the speeding up. Incomplete: tail, ruff and length are missing; "stump or post" is unsourced. **2026-12-30:** Drums on a log, a rock or a low dirt mound; a stump or post is still unsourced. Crest, ruff and tail up. [AAB-LH 2026-12]
 - Proposed wording: "The male stands on a log with his tail braced against it and beats his wings in front of his chest: slow thumps that speed into a whir, like a distant engine starting, about ten seconds in all. The wings strike only air."
 
 ### Scratch and peck (`forage`)
@@ -93,7 +93,7 @@ Description now: "Stands upright on a log, stump or post and beats the wings for
 - Winter: buds of deciduous trees, above all where it snows [BW-R]; aspen, birch, beech, maple, cherry, apple [PGC]. Buds are taken in trees at dusk [RGS-snippet].
 - Scratching for food: no source found.
 - Verdict: wrong for this bird, as far as sources go.
-- Proposed wording: "Walks slowly through cover, nipping leaves, berries and fallen fruit. In winter it climbs into the trees to bite off buds."
+- Proposed wording: "Walks slowly through cover, nipping leaves, berries and fallen fruit. In winter it climbs into the trees to bite off buds." **2026-12-30:** It takes berries and buds along low branches, not only in winter. [AAB-LH 2026-12]
 
 ### Flush (`flush`)
 Description now: "Freezes first. Then an explosive, noisy takeoff, a few seconds of whirring wings, a glide on bowed wings, and it lands running."
@@ -111,8 +111,12 @@ Description now: "Freezes first. Then an explosive, noisy takeoff, a few seconds
 - A loner; small groups in fall and winter at food, and families [PGC, BW-R].
 - Sexes alike, male slightly larger [AU-R] with a more prominent ruff; the tail band is unbroken in adult males [PGC]. One variant is fair. Gray and red morphs [BW-R].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Ruffed_Grouse/lifehistory
+- Slow, deliberate on the forest floor, and walks along low branches of shrubs and trees to pluck berries and buds (not only in winter). Drums on a log, rock or low dirt mound, crest, ruff and tail up, puffed to nearly double size. Usually alone; small groups in fall and winter at good food. Bursts out of its snow roost. Nothing on scratching for food.
+
 ### For the browser
-- https://www.allaboutbirds.org/guide/Ruffed_Grouse/lifehistory : body angle while drumming, pause between drums, scratching, dust bathing.
+- Body angle while drumming, pause between drums, scratching, dust bathing: not on the Life History page.
 
 ## Sooty Grouse (Dendragapus fuliginosus)
 ### Flight
@@ -120,8 +124,8 @@ Description now: "Freezes first. Then an explosive, noisy takeoff, a few seconds
 
 ### Hoot from a conifer (`boom`)
 Description now: "Flies up into a conifer, puffs out the neck and hoots five low, muffled notes that are felt more than heard. The bird is hard to spot against the branches, and the sound seems to come from several directions."
-- Notes: a series of six [BW-S]; five in a 1926 Mount Rainier note [RN-snippet]; up to six [AAB-snippet]. Seconds per series: no source found. One bird hooted on without a full minute's rest [ED25-snippet].
-- Sound: low and owl-like, like air blown across a jug [AU-S]. Carries as much as half a mile, louder and higher than the Dusky Grouse's [BW-S]. So "felt more than heard" is wrong for this species.
+- Notes: a series of six [BW-S]; five in a 1926 Mount Rainier note [RN-snippet]; up to six [AAB-snippet]. Seconds per series: no source found. One bird hooted on without a full minute's rest [ED25-snippet]. **2026-12-30:** Up to 6: the snippet is confirmed, so "five" is wrong. [AAB-LH 2026-12]
+- Sound: low and owl-like, like air blown across a jug [AU-S]. Carries as much as half a mile, louder and higher than the Dusky Grouse's [BW-S]. So "felt more than heard" is wrong for this species. **2026-12-30:** "Loud", carrying fairly far: confirms that "felt more than heard" is wrong. [AAB-LH 2026-12]
 - Where: high in a conifer, on a branch next to the trunk [BW-S], often over 100 feet up [AU-S].
 - Posture: head up, body about 45 degrees, tail drooping slightly, neck feathers opened to a white patch around a yellowish sac [ED25-snippet]. The sacs are yellow in this species [BW-S].
 - The raised, fanned tail belongs to the strut, a separate display [AU-S, BW-S].
@@ -143,6 +147,10 @@ Description now: "Flies up into a conifer, puffs out the neck and hoots five low
 - Single, except hens with young [BW-S]. The app's 1 is right.
 - Male gray and dark, yellow neck sac seen only in display; female mottled brown and gray [AU-S]. Both have a gray band at the tail tip [AU-S for the species, BW-S for the male].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Sooty_Grouse/lifehistory
+- Up to 6 very low, loud hoots that carry fairly far, from a perch that can be over 100 ft up. Short, noisy fluttering flights out from the tree. If a female cackles he comes down: puffed, tail fanned, wings drooped, head bobbing, struts round her, yellowish sacs showing. Feeds early and late; in winter small groups stay weeks in one set of trees. Nothing on scratching.
+
 ### For the browser
 - https://www.allaboutbirds.org/guide/Sooty_Grouse/overview and Macaulay video: posture, notes per series, seconds.
 
@@ -161,7 +169,7 @@ Description now: "The male stands tall with the neck stretched, gives a hoarse t
 - Proposed wording: "From a raised spot, the male gives a hoarse two-note crow, over in half a second, and follows it at once with a short burst of whirring wingbeats. From far off you may hear only the crow." (Half a second is snippet-only; drop it if not confirmed.)
 
 ### Scratch and peck (`forage`)
-- Feeds on the ground, scratching with its feet or digging with its bill [BW-P, AU-P]. Winter: seeds, grain, roots, berries; summer: insects, shoots, spiders, worms, snails [BW-P].
+- Feeds on the ground, scratching with its feet or digging with its bill [BW-P, AU-P]. Winter: seeds, grain, roots, berries; summer: insects, shoots, spiders, worms, snails [BW-P]. **2026-12-30:** Digs to 3 in deep. [AAB-LH 2026-12]
 - Verdict: right; add the bill digging if it gets its own text.
 
 ### Flush (`flush`)
@@ -178,8 +186,12 @@ Description now: "The male stands tall with the neck stretched, gives a hoarse t
 - Roosts in trees or on the ground [ADW-P].
 - Male: green-blue head, red face, white collar, coppery body, very long tail. Female: smaller, mottled brown, shorter tail [BW-P, WDFW].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Ring-necked_Pheasant/lifehistory
+- Feeds mostly on the ground, scratching or digging with the bill, to 3 in deep; also in shrubs for fruit and buds. Rival: head and tail up, tears up and tosses grass; cocks flutter up breast to breast. Courting: struts or runs, tail and near wing spread toward the hen, wattles up; head low, calls her to a morsel. Dust bath: bill raking, ground scratching, wing shaking, on its side, rubbing the head. One cock with a group of hens.
+
 ### For the browser
-- https://www.allaboutbirds.org/guide/Ring-necked_Pheasant/lifehistory and Macaulay video: posture in the crow, seconds of whirring, landing.
+- Macaulay video: posture in the crow, seconds of whirring, landing.
 
 ## Sources
 Read 2026-12-25 unless dated.

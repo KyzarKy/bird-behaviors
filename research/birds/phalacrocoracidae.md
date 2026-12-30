@@ -90,7 +90,7 @@ Description now: "Swims low with the bill tilted up, gives a small forward surge
 Not found for either: a leap before the dive, takeoff from water or perch, wingbeats per second, how long the wings stay spread, facing the wind. Bent's 1922 pages on Pelagic behavior (274-278) are missing or unreadable in the three scans tried.
 
 ## The leap before a dive
-- No source describes one for Pelagic, Brandt's or Double-crested. It is described for other species: Great Cormorant, "a little leap before diving" [CRT]; European Shag, clear of the water [SHAG-snippet]. So the hop is plausible in the family but unproven for ours.
+- No source describes one for Pelagic, Brandt's or Double-crested. It is described for other species: Great Cormorant, "a little leap before diving" [CRT]; European Shag, clear of the water [SHAG-snippet]. So the hop is plausible in the family but unproven for ours. **2026-12-30:** Wrong for Brandt's: it leaps clear of the water before it goes in. The app has it slip under without a leap (not changed here). Still no source for the other two. [AAB-LH 2026-12]
 
 ## Pelagic Cormorant (Urile pelagicus)
 ### Flight and `fly`
@@ -119,6 +119,10 @@ Description now: "Swims low with the bill tilted up, gives a small forward surge
 ### Setting, flock, plumage
 - Among the least gregarious cormorants [BOW-PECO], gregarious only at rest [AU-PECO]. No group fishing. `flockSize` 6: fits a roosting group (bunches of 4-7 above). Sexes similar [AU-PECO].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Pelagic_Cormorant/lifehistory
+- Under for over 2 minutes; feet swim and steer; pries fish from rocks, attacks schools from below; small prey swallowed below. Less social while feeding than other cormorants.
+
 ## Brandt's Cormorant (Urile penicillatus)
 ### Flight, `fly` and Skim the waves (`skimLow`)
 - Long lines low over the water [AU-BRAC, BW-BRAC]. "A long line, or a V-shaped flock", heavy flight, to and from the feeding grounds [BENT22 p. 270]. Single birds join the end of murre files, and murres the end of cormorant lines [LOOMIS in BENT22 p. 270].
@@ -132,20 +136,24 @@ Description now: "Swims low with the bill tilted up, gives a small forward surge
 ### Fish together (`feedTogether`)
 Description now: "Birds sometimes forage together in groups, diving for fish."
 - Singly or in groups, sometimes with sea lions [AU-BRAC]; feeds in offshore flocks, often mixed with other seabirds [BW-BRAC]. "Great rafts" gather when the feed comes in, looking from afar like water set thickly with black sticks, over several acres [LOOMIS in BENT22 p. 269].
-- How they work together: dive beside or below a school and drive it up; birds that surface behind fly to the front of the flock [BRAC-snippet]. A lead, not a source.
+- How they work together: dive beside or below a school and drive it up; birds that surface behind fly to the front of the flock [BRAC-snippet]. A lead, not a source. **2026-12-30:** Confirmed in part: flocks feed in concert, birds surfacing fast and flying to the front of the flock. [AAB-LH 2026-12]
 - Verdict: right, understated. Proposed: "Often fishes in flocks. Where a school gathers, many birds crowd the water, long necks up, and dive again and again."
 
 ### Spread wings to dry, Dry wings side by side (`dryWings`, `dryTogether`)
 - A group sits on a low reef, or even a floating log, "with wings half extended", drying in the sun. A wary single bird on a pile also stands with wings half open, ready to go [DAWSON in BENT22 pp. 269-270]. Groups roost together on rocks near water [AU-BRAC].
 - This answers the gap noted above ("Neither Brandt's page mentions wing-spreading").
-- Verdict: both right. Pose: half extended. Places: reef, rocks, piles, floating log.
+- Verdict: both right. Pose: half extended. Places: reef, rocks, piles, floating log. **2026-12-30:** But unlike other cormorants it does not hold its wings spread for long. In the app since 2026-12-30: the shortest drying time of the three, and texts of its own. [AAB-LH 2026-12]
 - Proposed `dryTogether` (both species): "After fishing, the flock gathers on rocks or pilings, many of them with their wings held half open to dry."
 
 ### Setting, flock, plumage
 - `flockSize` 15: long lines and rafts are far larger at times; no typical number found. Common in the Strait of Juan de Fuca outside the breeding season [BW-BRAC]. Sexes similar, male slightly larger [AU-BRAC].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Brandts_Cormorant/lifehistory
+- Leaps clear of the water before it goes in. Crushes the fish in the bill, swallows headfirst. Flocks feed in concert, birds surfacing fast and flying to the front of the flock. Unlike other cormorants it does not hold its wings spread to dry for long.
+
 ### For the browser (both)
-- Leap before the dive, takeoff, flight height: https://www.allaboutbirds.org/guide/Pelagic_Cormorant/lifehistory , https://www.allaboutbirds.org/guide/Brandts_Cormorant/lifehistory
+- Pelagic: a leap before the dive. Both: takeoff, flight height. Not on the Life History pages. Macaulay video.
 
 ## Sources (added 2026-12-25)
 - [AU-PECO], [AU-BRAC], [BW-PECO], [BW-BRAC], [NPS-MISS] in the list above (the four species pages re-read).

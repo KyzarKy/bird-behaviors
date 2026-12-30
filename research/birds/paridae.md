@@ -4,7 +4,7 @@ Last researched: 2026-12-10 (Chestnut-backed), 2026-12-25 (Black-capped, with it
 
 Black-capped Chickadee: own section below. The rest of this paragraph and the next are about the Chestnut-backed. Claims settled: `seedHammer` (ledger ❌ 3, 🟡 4) and `feedTogether` (ledger ❌ 2, ❌ 6, 🟡 1, 3, 5). `hangGlean` is "matches" in the audit; noted only where sources add to it.
 
-Not found in any source read: wingbeat rate in numbers; any Chestnut-backed-specific account of holding a seed under the feet or hammering it (only genus/family-level or a photo caption); "takes one seed and leaves"; finch-style seed-head cracking as a contrast; Chestnut-backed flock size; spacing between flockmates; how long a flock stays in one tree. Could not read: Blodgett Forest flock paper, Condor 89(4):739-745 (SORA redirects to digitalcommons.usf.edu, which refuses fetches); Lundquist & Manuwal 1988, Stud. Avian Biol. 13:218-225 (same redirect); Root 1964, Condor 66(3); Kleintjes & Dahlsten 1994, Condor 96:647-653; BOW full account (paywalled); All About Birds (blog mirror 403).
+Not found in any source read: wingbeat rate in numbers; any Chestnut-backed-specific account of holding a seed under the feet or hammering it (only genus/family-level or a photo caption); "takes one seed and leaves"; finch-style seed-head cracking as a contrast; Chestnut-backed flock size; spacing between flockmates; how long a flock stays in one tree. Could not read: Blodgett Forest flock paper, Condor 89(4):739-745 (SORA redirects to digitalcommons.usf.edu, which refuses fetches); Lundquist & Manuwal 1988, Stud. Avian Biol. 13:218-225 (same redirect); Root 1964, Condor 66(3); Kleintjes & Dahlsten 1994, Condor 96:647-653; BOW full account (paywalled); All About Birds (blog mirror 403). **2026-12-30:** Spacing found for the Black-capped: birds of a flock seldom perch within several feet of each other while taking food or eating. [AAB-LH 2026-12]
 
 ## Black-capped Chickadee (Poecile atricapillus)
 Researched 2026-12-25.
@@ -44,6 +44,10 @@ Description now: "In winter small flocks, often joined by kinglets and nuthatche
 - Flock size: 3 to 12 [BC-BOW]; 6 to 8 [BC-PS]. The app's 12 is the top of the range, not the typical flock; 7 fits both. Spacing between birds: no source found. At dusk the flock scatters and each finds its own place in dense foliage, mostly conifers, no huddle [BC-BENT].
 - Sexes and juveniles alike [BC-BW]. Black cap and bib, white cheek, gray back, buff sides [BC-BW, BC-AU]: our look is right.
 - Olympic Peninsula: uncommon but increasing, less common than the Chestnut-backed there [BC-BW]. Our note says only "resident".
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Black-capped_Chickadee/lifehistory
+- Seeds: pecks a hole in the shell, then chips out small bits as the hole grows. Birds of a flock seldom perch within several feet of one another while taking food or eating. The page's sentences on its flight and on hanging may have been dropped by the length filter.
 
 ## Chestnut-backed Chickadee (Poecile rufescens)
 ### Flight
@@ -91,7 +95,7 @@ Description now: "Winter flocks work through the trees together, birds spread ou
 - Proposed wording: "In winter small flocks, often joined by kinglets and nuthatches, work through the trees together, calling to keep in touch as they hang from twigs and pick insects from needles, twigs and bark, then make short flights on to the next tree."
 
 ### For the browser (All About Birds)
-- Black-capped: posture and rate of fee-bee, whether the bill opens; does a Chestnut-backed ever whistle a song; flock spacing: https://www.allaboutbirds.org/guide/Black-capped_Chickadee/sounds and /lifehistory
+- Black-capped: posture and rate of fee-bee, whether the bill opens; does a Chestnut-backed ever whistle a song: https://www.allaboutbirds.org/guide/Black-capped_Chickadee/sounds
 - Flight: direct or undulating? (AU tag says "Direct Flight") — https://www.allaboutbirds.org/guide/Chestnut-backed_Chickadee/lifehistory
 - Seed handling: holds seed under feet and hammers; carries one seed away; any wild-food example (conifer seed) — https://www.allaboutbirds.org/guide/Chestnut-backed_Chickadee/lifehistory
 - Winter flock size, companion species, contact calls, spacing — https://www.allaboutbirds.org/guide/Chestnut-backed_Chickadee/overview and /lifehistory

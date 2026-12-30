@@ -40,6 +40,7 @@ In every section below, [BW], [AU] and [MDC] mean that bird's own page (links un
 - Two hops with no pause. The bird stands with the bill pointing down at the spot. A small hop on the spot brings both feet forward, nearly to where it was looking, and tips the body so the head rises a little. A second hop, feet hardly raised, rakes both feet back to where they were, claws scraping. The bill ends up pointing at the scratched place [HAR p. 22].
 - Birds of the World (towhee), quoted in [FP]: forward "preparatory hop", then at once a backward "power hop"; the feet act as a rake, then catch the bird standing. No obvious wing or tail movement [FP].
 - The first hop is short and puts the feet close together, slightly in front of the body [CCB p. 1-2].
+- Order: for the White-crowned Sparrow and the Spotted Towhee the page has a hop back that turns the leaves, then a hop forward and a pounce [AAB-LH 2026-12]. Harrison, forward and then back, is the detailed source; read the page as the scratch and then the pounce on what shows.
 - How far: the bird ends where it began; it does not travel [HAR p. 22]. Hop length in cm: no source found.
 - How fast: "rapid" [HAR]; feet a blur in a photographer's stills [FP]. Duration in seconds: no source found.
 - How many: if nothing turns up, a rapid series in one place, which can dig a hollow [HAR p. 22]. More scratches in a row where seed is scarce or litter deep [CCB, citing Burtt & Hailman 1979, Hailman 1984]. A graph for the Rufous-sided Towhee runs from 1 to 9 per bout [key-snippet, Wilson Bull. 91:123].
@@ -56,7 +57,7 @@ In every section below, [BW], [AU] and [MDC] mean that bird's own page (links un
 | Song Sparrow | yes, sometimes; mostly picks from the ground | [HAR, BW, AU]; strong scratcher in a test [CCB p. 39]. [MDC, Fox Sparrow page] says it doesn't typically |
 | Dark-eyed Junco | yes, but little; mainly a surface feeder | [HAR, BW, AU]; "does little scratching" [GS] |
 | White-crowned Sparrow | yes in litter, not habitually | [BW]; [GS] says not habitual |
-| Golden-crowned Sparrow | no source found for this bird; its genus does [HAR] | |
+| Golden-crowned Sparrow | scratches in leaf litter [AAB-LH 2026-12]; its genus double-scratches [HAR] | |
 | Savannah Sparrow | occasionally, weakly | [AU; CCB p. 39-40] |
 | Chipping Sparrow | **virtually absent** | [CCB p. 39, citing Clark 1970, Greenlaw 1977]; [GS]: hunts the surface over a wide area, weak claws. Against: [BW] says it stops often to scratch for seed |
 
@@ -75,7 +76,7 @@ In the app (2026-12-26): share of feeding stops with a scratch, chosen to fit th
 - Proposed wording: "Hops quickly over the ground, turning this way and that and stopping to pick up seeds and insects. Now and then it scratches, with a small hop forward and a kick back with both feet."
 ### Flick the tail, then flush (`tailFlash`)
 Description now: "Hops over the ground and keeps snapping the tail open and shut. The white outer feathers flash, and the same white edges show in a flash when it flies up to a low perch. Towhees and other sparrows have no white in the tail."
-- Feeding, it opens and shuts the tail **slightly**, from time to time, white showing for an instant; on takeoff it spreads the tail widely and the white shows broadly [GS]. White flash as an alarm signal to the flock [BW]. Calls (tsick) in time with the wingbeats as it rises [GS]; ticking calls as they fly up into bushes [AU].
+- Feeding, it opens and shuts the tail **slightly**, from time to time, white showing for an instant; on takeoff it spreads the tail widely and the white shows broadly [GS]. White flash as an alarm signal to the flock [BW]. Calls (tsick) in time with the wingbeats as it rises [GS]; ticking calls as they fly up into bushes [AU]. **2026-12-30:** In flight it also pumps the tail, so the white flashes all along, not only on takeoff. [AAB-LH 2026-12]
 - Flushing order: no source on who goes first. Moving on, a flock leapfrogs: one flies ahead, loiters, is passed by those behind, each moving on its own [GS]. Alarm calls and flushing each make flockmates react [key-snippet, Randolet et al. 2014].
 - Verdict: flicking and flush right, but "keeps snapping" is too strong. **Last sentence wrong:** the Spotted Towhee has white tail corners that show in flight [BW-towhee, GS-towhee].
 - Proposed wording: "Hops over the ground, now and then opening and shutting the tail a little so the white outer feathers show for an instant. When it flies up to cover it spreads the tail wide and the white flashes. A Spotted Towhee shows white only at the tail corners."
@@ -91,6 +92,10 @@ Description now: "Winter flocks hop and scratch together on the ground for seeds
 - Sexes: male hood black, female gray and paler [BW, AU].
 - Tail: white outer feathers [BW]. The color of the feathers between them: not noted from any source read; drawn dark like the hood.
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Dark-eyed_Junco/lifehistory
+- Hops rather than walks; pecks or scratches at the litter, or flits very low in brush picking from twigs. Sometimes flies up from the ground to take an insect off a trunk. In flight it flaps without pause and pumps the tail, so the white flashes. Courting male fans or flicks wings and tail, hops up and down, picks up moss or nest stuff. Fairly large winter flocks with a pecking order; also with other sparrows.
+
 ## Spotted Towhee (Pipilo maculatus)
 ### Flight
 - Tags "Direct Flight, Flitter, Undulating" [AU]. Short rounded wings and long tail for twisting through brush; thicket to thicket, tail fanned, white corners showing [GS].
@@ -102,6 +107,10 @@ Description now: "Winter flocks hop and scratch together on the ground for seeds
 - No flock: "Solitary" [GS].
 - Tail usually carried up at an angle with the back [GS]. Male black, female dark brown (dark brown or gray) [BW, AU]. **White tail corners** on both [BW, AU, GS]; white belly between rusty sides [BW]. Check the drawn tail (all black) and belly (rust).
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Spotted_Towhee/lifehistory
+- Hops everywhere, slowly, with time to look; creeps through thick shrubs. Two-footed hop back, then a pounce. In a quarrel the one giving way may carry a twig, a leaf or bark about. Uneasy, it flicks its wings on the perch, at times showing the white tail corners.
+
 ## Fox Sparrow (Passerella iliaca)
 ### Flight
 - Tag "Flitter" [AU]. Pushed, it dives deeper into its own thicket; if driven out it circles erratically and returns to the same one. Audible wing flutter close by [GS].
@@ -112,7 +121,11 @@ Description now: "Two long bouts of hop-and-kick, with leaves flying a body leng
 - Proposed wording: "Under the brush it jumps forward a little, then kicks back with both feet, again and again, sending a small shower of leaves behind it. It stops often to pick up the seeds and insects it uncovers. A towhee feeds the same way, but a Fox Sparrow is brown, with a heavily spotted breast."
 ### Setting, flock, plumage
 - Ground under thickets, rarely far into the open [GS]. Weed and grass seeds, berries; tiny crustaceans on beaches [BW, AU].
-- No flock: "not typically found in flocks" [BW]; "never in flocks" [GS]. Sexes: no difference given in any source read. Perches very upright [GS].
+- No flock: "not typically found in flocks" [BW]; "never in flocks" [GS]. Sexes: no difference given in any source read. Perches very upright [GS]. **2026-12-30:** Alone or in small groups outside breeding, often with other sparrows: "never" is too strong. Flock size 1 still fits. [AAB-LH 2026-12]
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Fox_Sparrow/lifehistory
+- Hops and scratches under dense cover: a hop forward and at once a hop back, both feet raking. Seldom flies far in a day. Alone or in small groups outside breeding (BW and GS: never in flocks), often with other sparrows. Mixed seeds and insects in winter.
 
 ## Song Sparrow (Melospiza melodia)
 ### Fly low, pumping the tail (`pumpFlight`)
@@ -125,8 +138,12 @@ Description now: "A short, low flight from one thicket to the next with the long
 - Verdict: incomplete: it scratches only sometimes.
 - Proposed wording: "Hops along close to cover, picking insects and seeds off the ground. Sometimes it scratches, with a small hop forward and a kick back with both feet."
 ### Setting, flock, plumage
-- **A flock of its own?** Loose flocks in migration and winter [BW]. Second source: only leads. Small winter flocks, often with other sparrows [key-snippet, National Geographic]; 5-10 Song Sparrows in a flock of 30-40 tree sparrows [key-snippet, Bird Observer 26:73]. Against: "Solitary except when pairs are engaged in nesting" [GS]; residents stay on or near the territory all year [ST-SO], and western Washington's breeders are residents [BW]. Recommend keeping flock size 1.
+- **A flock of its own?** Loose flocks in migration and winter [BW]. Second source: only leads. Small winter flocks, often with other sparrows [key-snippet, National Geographic]; 5-10 Song Sparrows in a flock of 30-40 tree sparrows [key-snippet, Bird Observer 26:73]. Against: "Solitary except when pairs are engaged in nesting" [GS]; residents stay on or near the territory all year [ST-SO], and western Washington's breeders are residents [BW]. Recommend keeping flock size 1. **2026-12-30:** Only young birds band together, loosely, in fall: supports flock size 1. [AAB-LH 2026-12]
 - Tail often held cocked up, on the ground too [BW, GS]; the drawn `tailCock` is 0. Stays near cover, very exposed to predators away from it [CCB p. 46]. Quick, almost like a wren [GS]. Sexes alike: no difference given.
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Song_Sparrow/lifehistory
+- Walks or hops on the ground; flits and hops through branches and weeds, low and hidden; the male comes out to an open perch to sing. Flight straight, low, short, tail pumped downward. Courting pair flies together, wings fluttering, tail cocked, legs hanging. Only young birds band together, loosely, in fall: supports flock size 1.
 
 ## White-crowned Sparrow (Zonotrichia leucophrys)
 ### Flight
@@ -145,17 +162,25 @@ Description now: "Winter flocks feed together on the ground near brush, scratchi
 - Flocks of its own and with other species outside breeding [BW, AU]; "loose flocks" [GS]. Typical number and spacing: no source found (the app has 100). Dominants feed closer to cover [key-snippet].
 - Weed and grass seeds, buds, berries, insects [AU]. Sexes similar [AU]; first-winter head stripes brown and tan [BW].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/White-crowned_Sparrow/lifehistory
+- Hops over the ground and through low growth. Double-scratches at times: a hop back that turns the leaves, then a hop forward and a pounce. No flock size, no scan rhythm.
+
 ## Golden-crowned Sparrow (Zonotrichia atricapilla)
 ### Flight
 - Tags "Direct Flight, Flitter, Rapid Wingbeats" [AU].
 ### Hop, peck, look up (`forage`); Feed as a flock (`feedTogether`)
 Descriptions now: as White-crowned.
 - Flocks advance in scattered formation from the brush onto open ground, hopping here and there [GS]; feed in the open and retreat to shrubs when disturbed [BW]; under or near dense thickets [AU]. Behaves much like the White-crowned [GS].
-- Verdict: `forage` right on hopping on the ground; three hops, the scan and little kicking: no source for this bird. `feedTogether` right except "scratching": no source found for this species.
+- Verdict: `forage` right on hopping on the ground; three hops, the scan and little kicking: no source for this bird. `feedTogether` right except "scratching": no source found for this species. **2026-12-30:** It does scratch in leaf litter, so "scratching" is right. [AAB-LH 2026-12]
 - Eats seeds, and is noted for **green seedlings**, chopped between the edges of the bill until juice stains the face [GS]; buds, flowers, berries [BW, AU].
 - Proposed wording (`forage`): "Hops over the ground near brush, picking up seeds and nipping off buds and green shoots."
 ### Setting, flock, plumage
 - "Often in loose flocks" [GS], often with about equal numbers of White-crowneds [AU]; denser, damper brush than White-crowneds [BW, AU]. Number and spacing: no source found. Sexes similar; winter crown duller [AU, BW].
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Golden-crowned_Sparrow/lifehistory
+- Often in flocks of its own kind; hops, picks from the ground and scratches in leaf litter. Flies low and straight from one shrub patch to the next on fast wingbeats; alarmed, it flies down or runs into cover. Winter flocks squabble over food: crown feathers up, birds run at each other. In summer alone or in pairs.
 
 ## White-throated Sparrow (Zonotrichia albicollis)
 ### Flight
@@ -176,12 +201,16 @@ Description now: "Stretches tall on a low perch with the white throat thrown for
 - Fixed peck order in captive groups of 3-6, a straight line in groups up to 5; no link with sex [WEH]. Small seeds, many berries in fall [BW, AU].
 - White-striped and tan-striped birds can each be either sex [BW, AU]: not a male/female variant. Most seen in Washington are duller young birds [BW].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/White-throated_Sparrow/lifehistory
+- Hops, never walks or runs. Scratches backward, often with both feet at once, then pounces forward on what shows; also flips leaves aside with a flick of the head. Short flights between near branches, fast wingbeats. Large winter flocks with a pecking order, males usually above females.
+
 ## Savannah Sparrow (Passerculus sandwichensis)
 ### Run, freeze, flush and drop (`forage`)
 Description now: "Runs through the grass like a mouse after grasshoppers and other insects, freezes with its head down, then flushes low and drops back into cover a few yards on. Compare a Song Sparrow, which dives into a thicket, and a towhee, which scratches."
 - Run: walks to feed, often runs or hops [BW]; forages walking or running [AU]; "Runs mouselike on ground" [ST-SA].
 - Freeze, head down: no source found.
-- Flush: starts up quickly in a "jerky, hesitating" flight, zigzags a short distance, then drops abruptly into the grass [GS]; swift, erratic short flights [ADW-SA]. How low: no source found; one says it flies fairly high to its next perch [key-snippet, USGS Patuxent]. It may also flush to shrubs or trees and return [MDC].
+- Flush: starts up quickly in a "jerky, hesitating" flight, zigzags a short distance, then drops abruptly into the grass [GS]; swift, erratic short flights [ADW-SA]. How low: no source found; one says it flies fairly high to its next perch [key-snippet, USGS Patuxent]. It may also flush to shrubs or trees and return [MDC]. **2026-12-30:** Ordinary flights are quick and low, among the grass. Freezing: still no source. [AAB-LH 2026-12]
 - Food: grasshoppers, beetles, caterpillars, spiders; grass and weed seeds, mostly seeds in fall and winter; tiny crustaceans and mollusks at the coast [AU, BW]. Right.
 - Verdict: run, short flight and drop right; freeze unsourced; "low" unsourced; the zigzag is missing. Feeding and flushing are separate things: the flush is escape.
 - Proposed wording: "Walks and runs through the short grass like a mouse, picking up insects and seeds. Startled, it flies up in a jerky zigzag, goes a short way, and drops suddenly back into the grass."
@@ -192,6 +221,10 @@ Description now: "Loose flocks walk and run through the short grass picking up i
 - Small, loose flocks except when nesting [AU, BW]. **Spacing 1-10 m apart** when feeding, in touch by voice [GIN p. 65-66], far wider than the app's 1.5 body lengths. Often alone too [GIN]. Roosts on the ground, usually fewer than 5 close together, up to 30 [GIN]. Number in a feeding flock: no source found.
 - Open grass, coastal dunes, no shrubs needed [BW]. Often perches on weeds and fence wires [AU]. Sexes similar [AU].
 - Not in the app: display flight, male fluttering slowly over the grass tips, tail raised, feet dangling [BW, AU].
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Savannah_Sparrow/lifehistory
+- Walks to feed, with a run or a hop to seize prey. Flights are usually quick and low, among the grass. Climbs onto plants for insects in foam. Display: flutters up, tail cocked, legs hanging, slow wingbeats, almost hovering, at a rival or above a female; also raises both wings straight up over the back. Sings from outer limbs, treetops, posts. Large flocks before migration.
 
 ## Chipping Sparrow (Spizella passerina)
 ### Flight
@@ -206,15 +239,18 @@ Description now: "Climbs to the highest bare twig, tilts the head back and gives
 - Highest bare twig, head back: no source found in the pages read.
 - Verdict: song right; perch and pose unsourced.
 ### Setting, flock, plumage
-- Flocks except when breeding [BW, AU]; flocks loosely after nesting [GS]. "Small flocks" in fall and winter [BZ, weak]. Number and spacing: no source found (the app has 50). Sexes: no difference given in the pages read.
+- Flocks except when breeding [BW, AU]; flocks loosely after nesting [GS]. "Small flocks" in fall and winter [BZ, weak]. Number and spacing: no source found (the app has 50). Sexes: no difference given in the pages read. **2026-12-30:** Flocks of several dozen after breeding: supports the app's 50. [AAB-LH 2026-12]
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Chipping_Sparrow/lifehistory
+- Flocks of several dozen after breeding, feeding together in grass. Flight straight, lively, only slightly undulating. Scratching isn't mentioned.
 
 ### For the browser (All About Birds, Macaulay)
 - Double-scratch duration and scratches in a row, on video: towhee, Fox, White-throated, Song, White- and Golden-crowned. https://search.macaulaylibrary.org/catalog?taxonCode=spotow&mediaType=video (also foxspa, whtspa, sonspa, whcspa, gocspa)
-- Does a Chipping Sparrow scratch at all? https://www.allaboutbirds.org/guide/Chipping_Sparrow/lifehistory and video (chispa); also song perch and flock size.
-- Golden-crowned: scratching. https://www.allaboutbirds.org/guide/Golden-crowned_Sparrow/lifehistory
-- Song Sparrow: winter flocks; tail pump rhythm. https://www.allaboutbirds.org/guide/Song_Sparrow/lifehistory
-- Savannah: freezing, flush height. https://www.allaboutbirds.org/guide/Savannah_Sparrow/lifehistory
-- Junco: flush order, spacing; White-crowned: flock size. https://www.allaboutbirds.org/guide/Dark-eyed_Junco/lifehistory , https://www.allaboutbirds.org/guide/White-crowned_Sparrow/lifehistory
+- Does a Chipping Sparrow scratch at all? Not mentioned on the Life History page; video (chispa); also song perch.
+- Song Sparrow: tail pump rhythm: video.
+- Savannah: freezing: not on the Life History page.
+- Junco: flush order, spacing; White-crowned: flock size: not on the Life History pages.
 - Refused (redirect to a page that answers 403), all SORA: Greenlaw 1976 (Condor 78:94) and 1977 (Condor 79:426, the species table), Hailman 1973 (Wilson Bull. 85:348), Burtt & Hailman 1979 (Wilson Bull. 91:123), Hailman 1984 (Wilson Bull. 96:121), Pelikan (Bird Observer 26:73).
 
 ## Sources

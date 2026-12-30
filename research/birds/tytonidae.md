@@ -26,8 +26,12 @@ Description now: "Pale and ghostlike, it floats slowly back and forth a few feet
 - Open ground, farmland, wetlands; roosts in dense conifers or barns in winter [BW]. The lawn and seed-grass edge, fence posts and the fir fit.
 - Alone; pairs often stay together for life [BW]. Alone is right.
 - **Male and female:** males generally paler; females darker, buff on the throat and breast, with black spots on breast and flanks [BOT, BW]. About 90% of British birds can be told by feathers, with overlap [BOT], so "usually". Female slightly larger, rounder face [BW]. A watcher could see this: male white below with few or no spots, female buffier and spotted. The app's one look (white belly, gray spots) mixes the two.
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12] (the site calls it American Barn Owl)
+- https://www.allaboutbirds.org/guide/Barn_Owl/lifehistory
+- Slow, buoyant, looping flight with slow wingbeats over open fields at night or dusk; finds prey by ear, often in full dark. More than one pair may hunt a field. "Moth flight": the male hovers before the female for several seconds, feet hanging.
 ### For the browser
-- Head position while quartering, hover seconds, flap to glide: https://www.allaboutbirds.org/guide/Barn_Owl/lifehistory and Macaulay video
+- Head position while quartering, hover seconds, flap to glide: not on the Life History page; Macaulay video
 
 ## Sources (all accessed 2026-12-25)
 - [BW] https://www.birdweb.org/birdweb/bird/barn_owl

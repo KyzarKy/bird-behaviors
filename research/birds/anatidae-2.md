@@ -8,14 +8,14 @@ Other ducks, geese and swans, including Ruddy, Harlequin, Long-tailed, Hooded an
 ### Going under
 - Before a dive the feathers are pressed flat, squeezing out air. Then one thrust of both feet arches the body up and it goes down head first [DU-DIVE, diving ducks in general].
 - Goldeneye, watched closely: feathers sleeked, and just before a feeding dive the head is often jerked quickly a little up and back [LIND p. 192].
-- Common Merganser: "slight leap" first [ADW-CM]. Surf Scoter: springs forward, wings partly opened [AU-SS]. Bufflehead: slight forward leap [AAB-BU-snippet]. Scaups, Ring-necked, White-winged Scoter, goldeneye: no species-specific source for a leap, only [DU-DIVE].
+- Common Merganser: "slight leap" first [ADW-CM]. Surf Scoter: springs forward, wings partly opened [AU-SS]. Bufflehead: slight forward leap [AAB-BU-snippet]. Scaups, Ring-necked, White-winged Scoter, goldeneye: no species-specific source for a leap, only [DU-DIVE]. **2026-12-30:** Bufflehead (slight leap), Common Merganser (slight leap) and Ring-necked Duck (leaps forward in an arc) are confirmed on their own pages. [AAB-LH 2026-12]
 
 | Bird | Wings under water | Time under | Depth |
 |---|---|---|---|
 | Greater Scaup | no source found | up to 1 min [SB-GS] | to 20 ft [SB-GS] |
 | Lesser Scaup | no source found | mean 22.9 s (s.e. 0.64), Indiana, winter; other studies 10, 16.4, 16.6, 23.6 s [CUST pp. 556, 563-564] | to 40 ft on the coast [DU-DIVE] |
 | Ring-necked | feet only [ADW-RN] | no figure of its own; 10-30 s is typical of diving ducks [DU-DIVE] | usually a few feet [AU-RN]; to 10 m [ADW-RN] |
-| Bufflehead | sources disagree: tight to the body [AAB-BU-snippet]; feet and wings [AOP] | about 12.5 s [AOP]; 14-20 s [TOWN pp. 16-17]; 21-27 s in 0.5-2 m, males about 5 s longer than females [BOONE] | under 3 m [ADW-BU] |
+| Bufflehead | mostly tight to the body, feet only [AAB-LH 2026-12]; feet and wings [AOP] | about 12 s, rarely over 25, and about 12 s between dives [AAB-LH 2026-12]; about 12.5 s [AOP]; 14-20 s [TOWN pp. 16-17]; 21-27 s in 0.5-2 m, males about 5 s longer than females [BOONE] | under 3 m [ADW-BU] |
 | Common Goldeneye | feet and tail [BOR-CG] | 10-55 s [ADW-CG]; about 25 s, with 20 s between dives [BOR-CG]; courtship dives about 5 s [LIND p. 178] | under 4 m [ADW-CG, BOR-CG] |
 | Surf Scoter | usually half open, driven mainly by the feet [AU-SS]; partly out to help steer [SB-SWIM] | no mean found; about 12 min of each hour is spent under water in winter [KIRK, LEWIS] | at least 25 m [BOW-SS] |
 | White-winged Scoter | partly spread, to steer and for thrust; mainly feet [AU-WS] | one bird: mean 58 s, 12 s rests, six dives [DU-DIVE]; 13 min of each hour [LEWIS p. 153] | farther out and deeper than other scoters [BW-WS] |
@@ -64,7 +64,7 @@ Description now: "Dabbling ducks spring almost straight up. Diving ducks, geese 
 - Fast direct flapping; wingbeat rate: no source found. White stripe runs out into the primaries [BW-GS, DU-GS]. Takeoff: run (above).
 ### Dive (`forage`)
 Description now: "Springs forward and goes under with a small jump, and stays down much longer than a Bufflehead. It comes up a little way from where it went down with mussels and clams from the bottom."
-- Food: mussels, clams, snails and other mollusks in winter [AU-GS]. Brings food up to eat [BW-GS, AU-GS].
+- Food: mussels, clams, snails and other mollusks in winter [AU-GS]. Brings food up to eat [BW-GS, AU-GS]. **2026-12-30:** In soft mud it pushes the bill in and opens and closes it fast while swimming forward. In the text since 2026-12-30; the food in the scene is shellfish, so it is not drawn. [AAB-LH 2026-12]
 - Jump: general source only [DU-DIVE]. Surfacing: almost the same place after clams [DU-DIVE].
 - "Much longer than a Bufflehead": not supported. Lesser Scaup means of 10-24 s overlap Bufflehead means of 12-27 s; nothing measured for the Greater.
 - Verdict: mostly right; drop the comparison.
@@ -78,12 +78,16 @@ Description now: "One bird dives for shellfish and those around it follow within
 - Female brown, a white half circle at the base of the bill [BW-GS]. Male head rounded, green gloss [AU-GS]. Current look agrees.
 - Courtship, not in the app: head thrown sharply back with a soft call; bows, bill tip to the water then high; wing and tail flicks. Several males to one female, late winter and early spring [AU-GS].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Greater_Scaup/lifehistory
+- In soft mud it pushes the bill in and opens and closes it fast while swimming forward. Usually under 7 ft. Tight winter groups. Up to 17 males round one hen, throwing back their heads.
+
 ## Lesser Scaup (Aythya affinis)
 ### Flight
 - As Greater; white stripe on the secondaries only [MDC-LS, DU-LS]. Runs along the water, patting its feet [MDC-LS].
 ### Dive (`forage`)
 Description now: same text as Greater Scaup.
-- Goes down at an angle and surfaces a few meters away [ADW-LS]. Eats mostly under water, brings larger prey up [ADW-LS]. Clams, snails, insects, crustaceans, some plants [AU-LS]. Dives and surfaces in a steady rhythm without stopping to preen or rest [CUST p. 557].
+- Goes down at an angle and surfaces a few meters away [ADW-LS]. Eats mostly under water, brings larger prey up [ADW-LS]. Clams, snails, insects, crustaceans, some plants [AU-LS]. Dives and surfaces in a steady rhythm without stopping to preen or rest [CUST p. 557]. **2026-12-30:** In mud, the bill is opened and closed while it swims forward, as the Greater does. In the text since 2026-12-30, not drawn. [AAB-LH 2026-12]
 - Verdict: right on place and food; "much longer than a Bufflehead" not supported.
 - Proposed wording: "Goes under at a slant, stays down about 20 seconds, and comes up a few yards away. Small clams and snails are swallowed on the bottom; a bigger one is brought up. Then it dives again, over and over."
 ### Dive together (`diveTogether`)
@@ -92,6 +96,10 @@ Description now: same text as Greater Scaup.
 - Mostly fresh water in winter, sheltered bays too [BW-LS, AU-LS]. Dense flocks of hundreds to thousands [BW-LS, AU-LS]: tighter than the Greater is plausible, but no figure found.
 - Peak at the back of the crown, purple gloss; female brown with a white face patch [AU-LS]. Current look agrees.
 - Courtship, not in the app: head shake, then head thrown far back and brought forward very fast [AU-LS]; the "cough", a short whistle with a wing and tail flick, is the commonest [ADW-LS].
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Lesser_Scaup/lifehistory
+- Bill opened and closed in the mud while swimming forward, as the Greater. Sleeps on the water, bill under the back feathers.
 
 ## Ring-necked Duck (Aythya collaris)
 ### Flight
@@ -108,6 +116,10 @@ Description now: "Springs forward and goes under with a small jump, and stays do
 - Twenty or fewer fly together in dense wedges [ADW-RN]; loose flocks [DU-RN]. 12 is fine.
 - Male: gray bill outlined with white, a white ring near the black tip; the white outline is gone out of breeding plumage [BW-RN]. Drawn since 2026-12-26 (`Look.beakBands`): white at the base, the ring, the black tip. Hen: bluish-gray bill with a light saddle and a dark tip, some with a faint whitish crescent at its base [DU-RN] (2026-12-26): drawn with a faint band and the dark tip. Female brown, thin white eye-ring with a line behind, a faint pale crescent at the bill, pale face, peaked head [BW-RN]. Check that the female variant has the eye-ring.
 - Courtship, not in the app: head laid far back then thrust forward; nodding swim with head feathers up [AU-RN, ADW-RN].
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Ring-necked_Duck/lifehistory
+- Leaps forward in an arc to plunge; feet only. Males throw the head back to touch the back, or swim fast nodding.
 
 ## Bufflehead (Bucephala albeola)
 ### Flight
@@ -141,6 +153,10 @@ Description now: "Winter and early spring. The head is flung back until the crow
 ### Setting, flock, plumage
 - Sheltered bays [AU-BU]. Flocks 5-10, rarely over 50 [ADW-BU]; usually under 10 [AOP]. 8 is right.
 - Male: a white wedge at the back of a dark head, unlike the goldeneyes' white in front of the eye [BW-BU]. Female gray-brown, a small white oval behind the eye [MDC-BU, DU-BU, BW-BU]. Male feet bright pink [OCN].
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Bufflehead/lifehistory
+- Runs a short way to take off, low over water. Presses the air out of its plumage, a slight leap forward, then down hard; wings tight, feet only; bobs up like a cork. Dives about 12 s (rarely over 25), about 12 s between. Usually swallows below. Male flies over the hen, skis to a stop with crest up, bobs his head.
 
 ## Common Goldeneye (Bucephala clangula)
 ### Flight
@@ -179,6 +195,10 @@ Description now: "From midwinter, several drakes gather round a hen and throw th
 - Shallow protected bays [AU-CG]. Often small flocks, sometimes large concentrations [AU-CG]; large rafts [BW-CG]; travels in 4-40 [ADW-CG]. 40 is the top of that last range; the app's own note says "a few at a time" here. For the owner to settle.
 - Male: a round or oval white spot on each side of the face at the base of the bill [BW-CG]. Female gray, chocolate head, white collar, bill dark with a yellow tip [AU-CG, MDC-CG]; no white spot mentioned [BW-CG].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Common_Goldeneye/lifehistory
+- Patters only 3 to 6 ft to take off; wings whistle. Flocks of 4 to 40, up to several hundred. Often dives in step with others; wings tight, feet; up to a minute.
+
 ## Surf Scoter (Melanitta perspicillata)
 ### Flight
 - Strong flier but needs a running start along the water [BW-SS]. Wings of all three scoters whistle strongly in flight [DU-SS]. Wingbeat rate: no source found.
@@ -201,6 +221,10 @@ Description now: "One scoter dives for mussels, the birds beside it follow, and 
 - Female dark brown, two pale patches on the face [AU-SS]: at the base of the bill and at the ear, whitish on the nape too [BW-SS]; the nape patch in adults [DU-SS]. Adult's eye white, both sexes [BW-SS].
 - Courtship, not in the app: several males round one hen; swims rapidly back and forth, neck stretched up; exaggerated bows; short display flights; chases her under water [AU-SS]. Paired males guard a moving space round the hen [BOW-SS]. Upright "sentinel" posture, bill dipped, hen lifts her chin with a raspy call, he raises his tail, shakes his head and turns the white nape to her [AAB-SS-snippet]. Usually silent [AU-SS].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Surf_Scoter/lifehistory
+- Males swim back and forth with the head erect, dip the bill, shake the head, rear up; short flights round the hen, head and wings lifted straight up as he lands. Wings whistle.
+
 ## White-winged Scoter (Melanitta deglandi)
 ### Flight
 - Flocks fly low over the sea in long, wavering lines; higher on migration, sometimes dropping hundreds of feet with a loud rush of wings [AU-WS]. Running start [BW-WS]. Wings whistle [DU-SS]. White patch shows in flight, often hidden on the water [AU-WS].
@@ -216,6 +240,10 @@ Description now: same text as Surf Scoter.
 - Male: a white comma [BW-WS] below and behind the white eye [DU-WS]. Both sexes: a white patch on the upper wing, the greater coverts and secondaries, plain in flight [DU-WS], sometimes visible on the water [BW-WS].
 - Female dark brown, pale patches before and behind the eye, no white by the eye [DU-WS, BW-WS].
 - Courtship, not in the app: several males round one hen; head lowered, back arched, a short rush forward; short chases under water [AU-WS].
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/White-winged_Scoter/lifehistory
+- Holds itself in one place on the bottom and pulls a mussel from side to side till it comes loose; can take over a minute. Usually swallows it whole below; larger ones brought up. Courtship also in the air: a group rises steeply, stalls, tails spread and feet out, and dives down together.
 
 ## Common Merganser (Mergus merganser)
 ### Flight
@@ -243,9 +271,13 @@ Description now: "Cruises along with the head down and its eyes just under the s
 - Female gray, rusty head, sharp white throat [AU-CM]; short crest, often not obvious [BW-CM].
 - Courtship, not in the app: five or six males with three or four hens; drakes rush back and forth in a pack or file for 6-7 yards, then turn sharply; one spurts ahead with breast swollen; head and bill pointed up at 45 degrees or straight up; rises almost onto the tail to show the salmon breast; a foot kick sends water 3-4 ft backward; purring call [TOWN pp. 11-12]. Fast circles round the female, neck suddenly stretched up, soft call [AU-CM].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Common_Merganser/lifehistory
+- Dips the head under to look, then dives with a slight leap. When one dives in a large group, the others often follow. Mostly under 30 s. Flocks up to 75.
+
 ## For the browser
-- Leap, wings at entry, surfacing with or without food, for all eight: Macaulay video and https://www.allaboutbirds.org/guide/ + Greater_Scaup, Lesser_Scaup, Ring-necked_Duck, Bufflehead, Common_Goldeneye, Surf_Scoter, White-winged_Scoter, Common_Merganser + /lifehistory
-- Does a Bufflehead or a goldeneye ever surface with food in the bill? (same pages, and Macaulay video)
+- Wings at entry and surfacing with or without food, for all eight: Macaulay video (the Life History pages, read, answer only part of it: see each bird)
+- Does a Bufflehead or a goldeneye ever surface with food in the bill? The Bufflehead usually swallows below (Life History page); Macaulay video
 - Ring-necked takeoff, spring or run: Macaulay video.
 - Display steps: https://academy.allaboutbirds.org/dance-moves-for-ducks-how-to-recognize-courtship-displays/ (403)
 - Why some divers leap: Wilson et al. 1992, https://marineornithology.org/PDF/20/MO_1992_02.pdf (scanned images, no text)

@@ -31,8 +31,8 @@ Description now: "Sits on an exposed treetop, darts out after an insect, and ret
 ### Strip a fruiting tree together (`feedTogether`)
 Description now: "The flock drops into a fruiting tree or shrub all at once and works it over, swallowing berries whole, then lifts off together."
 - Arrives: flocks "descend on" laden trees and flutter among the branches [AU]; the flock may dart down and land as a group [BENT].
-- **Taking a berry:** leans down to a cluster below the feet, snatches one and pulls it free, straightens up with the bill almost vertical, works the berry to a good hold, throws the head back, sometimes tossing the berry a little and catching it. Rarely drops one [BENT]. One at a time, whole: search excerpt of All About Birds only [AAB-snippet]; tossed before swallowing [BENT].
-- **Hovering:** may hover briefly while plucking, or pluck while holding a branch [AU]. Hovering is just below a cluster [IFAS-snippet]. Perched is the usual way [AAB-snippet].
+- **Taking a berry:** leans down to a cluster below the feet, snatches one and pulls it free, straightens up with the bill almost vertical, works the berry to a good hold, throws the head back, sometimes tossing the berry a little and catching it. Rarely drops one [BENT]. One at a time, whole: search excerpt of All About Birds only [AAB-snippet]; tossed before swallowing [BENT]. **2026-12-30:** One by one, swallowed whole: read on the page now. [AAB-LH 2026-12]
+- **Hovering:** may hover briefly while plucking, or pluck while holding a branch [AU]. Hovering is just below a cluster [IFAS-snippet]. Perched is the usual way [AAB-snippet]. **2026-12-30:** Usually perched on a twig, sometimes a brief hover just below a bunch: read on the page now. [AAB-LH 2026-12]
 - **Hanging upside down:** no source found. Bending down from the perch is what is described.
 - **Movement:** near together, often side by side, not scattered over the tree; restless, always moving branch to branch [BENT].
 - **Rhythm:** eat their fill, fly up to a taller bare tree, sit quiet for many minutes in little groups or rows, then return [BENT]. Also drink on the ground between bouts [BENT].
@@ -53,8 +53,12 @@ Description now: "Between feeding bouts the flock perches close together in a ro
 - Spacing: side by side while feeding [BENT]. No figure found.
 - Sexes similar [AU]. Juvenile: blurry streaks, black mask, yellow tail band [BW, AU]. Red tips few or none in second-year birds, more with age [BW, EDW].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Cedar_Waxwing/lifehistory
+- Plucks fruit one by one and swallows it whole; usually perched on a twig, but also hovers briefly just below a bunch. Insects: sallies from an open perch, or long zigzag flights over water. Courtship: the two hop toward each other in turn, sometimes touching bills; the male gives an item, she usually hops off, comes back and returns it, a few rounds, and in the end she typically eats it. Steady flight, fairly constant wingbeats.
+
 ### For the browser
-- Share of hovering, hanging and perched plucking; line passing: https://www.allaboutbirds.org/guide/Cedar_Waxwing/lifehistory and /food
+- Share of hovering, hanging and perched plucking; line passing: https://www.allaboutbirds.org/guide/Cedar_Waxwing/food (the Life History page gives no shares)
 - Video of a passing pair: https://flic.kr/p/2nr8yec (21 s, count the hops and passes)
 
 ## Sources

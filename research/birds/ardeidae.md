@@ -38,10 +38,13 @@ Description now: "Wades in slow motion, one foot placed at a time, neck easing f
 - Family note: hinged neck vertebra — "one uniquely long vertebra in the neck that acts as a sort of hinge" [AUMAG]. Right. Herons tuck the neck, cranes extend it — cranes "fly with their necks extended rather than tucked in like herons" [PGC]. Right.
 - Genus note (egrets "chase and stir"): not researched (egrets not in this species list).
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Great_Blue_Heron/lifehistory
+- Wades slowly or stands stock still, usually alone. Impales larger fish and often shakes them before swallowing; smaller prey is grabbed. Neck in an S in flight, legs trailing, dangled as it comes in to land. Threat to other herons: walks up with head thrown back, wings out, bill to the sky.
+
 ### For the browser (All About Birds, Macaulay video)
 - Legs trailing "well past the tail"; height vs length ("four feet tall"); flight style and takeoff — https://www.allaboutbirds.org/guide/Great_Blue_Heron/id
 - Croak when flushed, "like tearing canvas" — https://www.allaboutbirds.org/guide/Great_Blue_Heron/sounds
-- Foraging: stand-and-wait vs slow walk, swallowing head first — https://www.allaboutbirds.org/guide/Great_Blue_Heron/lifehistory
 - Video: takeoff (neck out then folding [UPS] vs neck drawn back [PGC]; any crouch or jump; strokes until airborne), lift-and-place steps while stalking, freeze length, fish flip before swallowing — https://search.macaulaylibrary.org/catalog?taxonCode=grbher3&mediaType=video
 
 ### Second pass (2026-12-25)

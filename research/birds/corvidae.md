@@ -83,7 +83,7 @@ Description now: "Picks up an acorn (on the beach, a clam), carries it off, look
 Description now: "Crest snaps fully upright, harsh calls, and big springy hops with the whole body bouncing."
 - Crest nearly flat at rest, in courtship and while foraging; somewhat raised in aggression or stress; most erect when mobbing a predator or in a hard fight [NPS-SJ-snippet]. Crest displays also settle rank [ADW-SJ]. Angles in degrees: no source found (Brown's papers not readable).
 - Call: a harsh, fast shack-shack-shack-shack [AU-SJ].
-- Springy hops with the body bouncing: no source found.
+- Springy hops with the body bouncing: no source found. **2026-12-30:** Moves in bold hops on long legs, on the ground and along the main branches of conifers: sourced now, as its ordinary gait and not as part of the scolding. [AAB-LH 2026-12]
 - Verdict: right on crest and calls; the hops are unsourced.
 - Proposed wording: "The crest, nearly flat while it feeds, stands straight up as it scolds a hawk or an owl with a harsh, rapid shack-shack-shack." (Hawk or owl: sources say only "predator".)
 - For the drawing: crest low in every other behavior, partly up in a squabble, fully up only here.
@@ -106,8 +106,12 @@ Description now: "A convincing Red-tailed Hawk scream from inside a tree, often 
 - Yard: the fir (cones), the oak (acorns), the shrub (berries); caches in leaf litter or soil.
 - In flocks except when nesting [AU-SJ, BW-SJ]; pairs stay together all year [BW-SJ]. Flock size: no number found.
 - Sexes similar [AU-SJ].
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Stellers_Jay/lifehistory
+- Moves in bold hops on long legs, on the ground and along the main branches of conifers; stops often to look, cocking the head in quick jerks. Carries several nuts in mouth and throat, buries them one by one. Travels in groups, plays and chases; often starts the mobbing of a predator. No number for a group.
 ### For the browser
-- https://www.allaboutbirds.org/guide/Stellers_Jay/lifehistory : load, cover material, hopping, flock size. https://www.nps.gov/para/learn/nature/steller-s-jay.htm : crest text (timed out).
+- Cover material, flock size: not on the Life History page. https://www.nps.gov/para/learn/nature/steller-s-jay.htm : crest text (timed out).
 
 ## Common Raven (Corvus corax)
 Researched 2026-12-25.
@@ -143,9 +147,13 @@ Description now: "Mid-flight it tucks a wing and flips onto its back for a secon
 - Deep croak, often in flight [BW-CR]; loud raspy begging by young; females give a knocking rattle [NPS-CR].
 
 ### Setting, flock, plumage
-- Usually pairs or small groups; large winter roosts and crowds at big food sources [BW-CR]. Roosts: up to several hundred [SB-CR]; 20 would be large in northern Minnesota [MNCV]. Roosting groups are mainly nonbreeders [NPS-CR]. By day an Alpine flock split into groups of 2-5 [LO11, abstract].
+- Usually pairs or small groups; large winter roosts and crowds at big food sources [BW-CR]. Roosts: up to several hundred [SB-CR]; 20 would be large in northern Minnesota [MNCV]. Roosting groups are mainly nonbreeders [NPS-CR]. By day an Alpine flock split into groups of 2-5 [LO11, abstract]. **2026-12-30:** Mostly alone or in pairs, large groups probably young birds: the app's flock of 30 does not fit its note ("usually in pairs"). For its batch. [AAB-LH 2026-12]
 - The app's flock of 30 fits a roost or a crowd at food, not a typical day; the note should say "usually in twos or a few".
 - Sexes similar [AU-CR].
+
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Common_Raven/lifehistory
+- Walks with confidence, at times a swagger, at times sidling. Light wingbeats, some soaring, more agile than a crow. Sudden rolls, dives with wings tucked, drops things and catches them in the air. Mostly alone or in pairs; many gather only at big food, and large groups are probably young birds. Caches part of a big find.
 ### For the browser
 - https://www.allaboutbirds.org/guide/Common_Raven/id and Macaulay video: wing angle in the soar, which wing closes, seconds inverted.
 

@@ -66,7 +66,7 @@ Not found for either: wingbeats per second, dive times, a takeoff length for the
 | Loon | From water | From land |
 |---|---|---|
 | Common | long run, 100-600 ft [MNDNR above] | no |
-| Pacific | needs a run like other loons (the Red-throated is the only exception named [AU-RTLO, BW-RTLO]); own length: no source found | no |
+| Pacific | needs a run like other loons (the Red-throated is the only exception named [AU-RTLO, BW-RTLO]); at least 100 ft of open water in calm air [AAB-LH 2026-12] | no |
 | Red-throated | often with no running start [AU-RTLO, BW-RTLO]; rises more easily and gets under way faster than the others [BENT p. 78] | yes, the only one [AU-RTLO, BW-RTLO] |
 
 A loon rescue group gives 200-600 ft for "a loon" (Common Loons in New Hampshire), shorter when it is in a hurry, with a very flat climb [LPC].
@@ -93,6 +93,10 @@ Description now: "Small groups feed together, dipping the head to look underwate
 ### Setting, flock, plumage
 - Farther from shore than the other loons in winter [AU-PALO, BW-PALO]. `flockSize` 12: within what is described, no source gives a typical number. Sexes similar, male slightly larger [AU-PALO].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Pacific_Loon/lifehistory
+- Often dips its head to look before diving. Needs at least 100 ft of open water to run and patter along in calm air. Wings closed below, feet. Very large, loose winter flocks; often feeds alone or in pairs, or loosely together; gulls rob it at the surface.
+
 ## Red-throated Loon (Gavia stellata)
 ### Flight and `fly`
 Description now: the same text as the Pacific Loon.
@@ -118,8 +122,12 @@ Description now: "Rides low, looking for fish with the head partly under the wat
 - Winter plumage: back gray speckled with white, dark crown, face and throat white to above the eye, white underparts; thin bill pointing slightly up [BW-RTLO] (added 2026-12-26). The specks were drawn on the belly before.
 - Shallower, more sheltered water than other loons; submerged mudflats; within a mile of the coast [BW-RTLO]. The scene's shallows suit it. Sexes similar [AU-RTLO].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Red-throated_Loon/lifehistory
+- Dips the head to look, then dives, kicking. At sea it may also dive for prey from the air. (No run length on the page.)
+
 ### For the browser
-- Dive times and takeoff run of both: https://www.allaboutbirds.org/guide/Pacific_Loon/lifehistory , https://www.allaboutbirds.org/guide/Red-throated_Loon/lifehistory
+- Dive times of both, and the Red-throated's takeoff: not on the Life History pages. BOW full accounts, Macaulay video.
 
 ## Sources (added 2026-12-25)
 - [BENT] Bent 1919, US National Museum Bulletin 107 (public domain), https://archive.org/download/lifehistoriesofn00bentrich/lifehistoriesofn00bentrich_djvu.txt ; Pacific pp. 67-71, Red-throated pp. 77-80. Names before "in BENT" are observers he quotes.

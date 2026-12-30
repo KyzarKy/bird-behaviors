@@ -60,7 +60,7 @@ Description now: "Flies fast and straight to a flower and hovers in front of it 
 Description now: "Climbs until it is a speck, then dives in a J and pulls up right over its audience. The sound at the bottom is made by the tail feathers."
 Order of steps, with numbers:
 1. Hovers in midair giving a buzzy song [AU-A], over the female [AU-T]; 2-4 m in front of the one he displays to [CUB-snippet].
-2. Climbs, bill pointed down, wavering, sometimes stopping to hover and sing [CAL]. Top: about 100 ft (30 m) [STAN, BERK, AU-T]; 75-100 ft [CAL]; up to 40 m [CUB-snippet]. Pauses at the top and sings again [CAL].
+2. Climbs, bill pointed down, wavering, sometimes stopping to hover and sing [CAL]. Top: about 100 ft (30 m) [STAN, BERK, AU-T]; 75-100 ft [CAL]; up to 40 m [CUB-snippet]. Pauses at the top and sings again [CAL]. **2026-12-30:** Top: as high as 130 ft. There is a shuttle display too, about a foot above her. [AAB-LH 2026-12]
 3. Dives steeply, first flapping, then with wings folded: 27.3 m/s on average at the fastest, about 385 body lengths a second [CL09]; over 23 m/s in an earlier report [BERK].
 4. Pulls out with wings spread, nearly 9 g [CL09], curving up as the foot of a "J" [STAN].
 5. At the bottom he fans the tail for about 60 ms; air at that speed makes the two outer tail feathers vibrate: one loud chirp or pop [STAN, BERK]. Males without those feathers dive silently [STAN, BERK].
@@ -79,8 +79,12 @@ Order of steps, with numbers:
 - No flock: not social, defends its place [ADW-A, BW-A].
 - Male: whole head and throat rose-red, black in some light [AU-A, BW-A]; dark tail without white [BW-A]. Female: green head, gray below, often some red spots on the throat, black tail tipped white [AU-A, BW-A].
 
+### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
+- https://www.allaboutbirds.org/guide/Annas_Hummingbird/lifehistory
+- Dive from as high as 130 ft, noise at the bottom from the tail. Shuttle display too: swings back and forth about a foot above her, body level, head down, often singing. Males sit fairly high in a bush or small tree, chattering. Also picks insects from leaves, crevices, webs and the air; takes sap at sapsucker holes.
+
 ### For the browser
-- https://www.allaboutbirds.org/guide/Annas_Hummingbird/lifehistory : dive height, hover, gleaning.
+- Hover: not on the Life History page.
 - Macaulay video (annhum): body angle at a flower and seconds per flower; the climb.
 - Clark 2009 (open, PMC2817121) figure of the dive path; PMC shows a bot check to scripts.
 
