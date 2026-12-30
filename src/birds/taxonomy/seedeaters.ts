@@ -253,27 +253,28 @@ export abstract class Zonotrichia extends Passerellidae {
   }
 
   /**
-   * An alarm: each bird of the flock flies on its own course in among the leaves of the nearest bush and sits there, still and silent;
-   * after a while they hop up one by one to the top to look (research/birds/passerellidae.md [GS]).
+   * An alarm: each bird of the flock flies on its own course in among the leaves of the nearest bush and sits there, still and silent; after
+   * a while they hop up one by one to the top to look, and come out again (research/birds/passerellidae.md [GS]).
    */
   private *dashToCover(flock: Flock): Script {
     if (flock.lead === this) this.say(this.ecology.call, 1);
-    // Seats for everyone, before any leaves.
-    const seat = flock.seat(this, ['shrub', 'thicket'], 12, this.size * 0.8, false, true);
-    this.depthTo = 0;
     yield* this.wait(rand(0.05, 0.35));
-    if (!seat || !(yield* this.flyTo(seat, { speed: 1.3 }))) return yield* this.relax();
-    yield* this.poseTo({ crouch: 0.5, neck: 0.7 }, 0.15);
+    yield* this.intoShrub(1.3, ['shrub', 'thicket']);
     yield* this.wait(rand(3, 4) + this.placeIn() * 0.3);
-    // Up onto the leaves over it, if there is room for one more there.
+    // Up onto the leaves over it, if there is room for one more there: taken before another looks for one.
+    const { x, y } = this.pos;
+    const off = (q: Vec) => Math.hypot(q.x - x, q.y - y);
     const tops = this.world.habitat.perches.filter((q) => q.kind === 'shrub' || q.kind === 'thicket').flatMap((q) => this.world.seatsOn(q, this.size * 0.45));
-    const off = (q: Vec) => Math.hypot(q.x - seat.x, q.y - seat.y);
     const top = tops.filter((q) => off(q) < this.size * 1.5 && this.clearOf(q, MIN_GAP + 0.05)).sort((a, b) => off(a) - off(b))[0];
-    // Taken before another looks for one.
-    if (top) this.claim = top;
-    yield* this.relax(0.15);
-    if (top) yield* this.clamber(top, true);
+    if (top) {
+      this.claim = top;
+      yield* this.poseTo({ cover: 0 }, 0.12);
+      yield* this.clamber(top, true);
+    }
     yield* this.standTall(rand(1.5, 2.5));
+    this.depthTo = this.ownRow;
+    yield* this.flyOver(this.clearSpot(this.pos.x, 10));
+    yield* this.relax();
   }
 }
 
@@ -1679,28 +1680,6 @@ export abstract class Passeridae extends Passeriformes {
     yield* this.intoShrub(1.3);
     yield* this.lookAround(1.5);
     yield* this.relax();
-  }
-
-  /** With the whole flock into the nearest dense shrub, in among its leaves, most out of sight and a few looking out. */
-  protected *intoShrub(speed = 1): Script {
-    const seat = this.flock ? this.flock.seat(this, ['shrub'], 12, this.size * 0.45, false, true) : this.findPerch(['shrub'], 'near');
-    // On its seat among the leaves, no longer in a row in front of them.
-    this.depthTo = 0;
-    if (seat) yield* this.flyTo(seat, { speed });
-    else yield* this.toPerch(['shrub']);
-    yield* this.poseTo({ cover: this.peeks() ? 0.7 : 1 }, 0.25);
-  }
-
-  /** Whether this bird is one of the few of the flock in view in the shrub: up to four, clear of one another. */
-  private peeks(): boolean {
-    const seen: Vec[] = [];
-    for (const b of this.flock?.birds ?? [this]) {
-      const at = b.claim ?? b.pos;
-      if (seen.length === 4 || seen.some((q) => Math.hypot(q.x - at.x, q.y - at.y) < this.size * 0.85)) continue;
-      if (b === this) return true;
-      seen.push(at);
-    }
-    return false;
   }
 
   /** To the middle of the bare patch, with room for company on both sides, unless others are bathing there already. */

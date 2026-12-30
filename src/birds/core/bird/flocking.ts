@@ -596,6 +596,29 @@ export abstract class FlockingBird extends HuntingBird {
     yield* this.relax();
   }
 
+  /** With the whole flock into the nearest dense shrub, in among its leaves, most out of sight and a few looking out. */
+  protected *intoShrub(speed = 1, kinds: PerchKind[] = ['shrub']): Script {
+    const seat = this.flock ? this.flock.seat(this.me, kinds, 12, this.size * 0.45, false, true) : this.findPerch(kinds, 'near');
+    // On its seat among the leaves, no longer in a row in front of them.
+    this.depthTo = 0;
+    if (seat) yield* this.flyTo(seat, { speed });
+    else yield* this.toPerch(kinds);
+    yield* this.poseTo({ cover: this.peeks() ? 0.7 : 1 }, 0.25);
+  }
+
+  /** Whether this bird is one of the few of the flock in view in the shrub: up to four, clear of one another, with leaves round the head. */
+  private peeks(): boolean {
+    const seen: Vec[] = [];
+    for (const b of this.flock?.birds ?? [this.me]) {
+      const at = b.claim ?? b.pos;
+      const leafy = this.world.habitat.foliage.some((c) => Math.hypot(at.x - c.x, at.y + b.size * 0.5 - c.y) < c.r - b.size * 0.2);
+      if (!leafy || seen.length === 4 || seen.some((q) => Math.hypot(q.x - at.x, q.y - at.y) < this.size * 0.85)) continue;
+      if (b === this.me) return true;
+      seen.push(at);
+    }
+    return false;
+  }
+
   /** Calls and songs in `n` bursts, `pause` seconds apart, the bill open for each: a noisy flock, many calling at once. */
   protected *callBursts(n: number, [p0, p1]: [number, number] = [0.3, 1.2]): Script {
     for (let i = 0; i < n; i++) {

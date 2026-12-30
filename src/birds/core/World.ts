@@ -716,7 +716,7 @@ export const HABITATS: Record<HabitatId, Habitat> = {
       { kind: 'roost', x: 17, y: 40.3 },
       { kind: 'roost', x: 1, y: 30.3 },
       { kind: 'roost', x: 1, y: 23.8 },
-      { kind: 'thicket', x: 9.5, y: 9.9 },
+      { kind: 'thicket', x: 13.5, y: 7.2 },
       { kind: 'log', x: 26, y: 1.6 },
       { kind: 'rock', x: 44, y: 3 },
       { kind: 'post', x: 66, y: 9 },
