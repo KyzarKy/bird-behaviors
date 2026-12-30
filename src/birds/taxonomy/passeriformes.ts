@@ -722,10 +722,10 @@ export abstract class Passerellidae extends Passeriformes {
     return seed && { x: this.beside(seed.x, ...this.walkRange), y: 0 };
   }
 
-  /** A patch of seed with only a few of them in the flock's room is no place to feed: all who went there stood on one another. */
+  /** A patch with fewer seeds in the flock's room than birds is no place to feed: they stood on one another there, and some found none left. */
   protected override boxSite(...args: Parameters<Passeriformes['boxSite']>): FoodSite | null {
     const part = super.boxSite(...args);
-    return part?.units && this.flock?.on && part.units.length < this.flock.birds.length / 2 ? null : part;
+    return part?.units && this.flock?.on && part.units.length < this.flock.birds.length ? null : part;
   }
 
   /** A stop without a scratch. */
