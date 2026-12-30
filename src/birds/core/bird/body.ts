@@ -360,6 +360,15 @@ export abstract class BirdBody {
     return this.floats && water && x > water.from ? 0 : this.world.floorY(x);
   }
 
+  /** Off the ground in a hop on foot, not on something it could stand on. */
+  protected hopping = false;
+
+  /** A hop cut off in the middle: it comes down where it is. */
+  protected landHop() {
+    if (this.hopping && !this.airborne) this.pos.y = this.restY(this.pos.x);
+    this.hopping = false;
+  }
+
   /** Sitting on the water. The renderer hides the legs and lowers the body. */
   get afloat(): boolean {
     const water = this.world.habitat.water;
