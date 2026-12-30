@@ -955,16 +955,18 @@ export abstract class Phalacrocoracidae extends Suliformes {
   private clearLeap(far = Infinity): number {
     const x = this.pos.x + this.pose.facing * Math.min(1.5 * this.diveLeap, far);
     const gap = MIN_GAP * this.size + 0.2;
-    // One under water counts where it is about to come up, one paddling all along the way it goes meanwhile.
+    // One under water counts where it is about to come up, and where it is till its back is well down; one paddling, all along the way it goes meanwhile.
+    const back = -2 * this.frame.b;
     const way = (b: Bird) => (b.pose.stride ? b.pose.facing * 0.4 * b.ecology.groundSpeed : 0);
     const near = (b: Bird) =>
-      b.submerged ? b.pos.y > -4 && !!b.claim && Math.abs(b.claim.x - x) < gap : b.pos.y < 3 && Math.abs(clamp(x, Math.min(b.pos.x, b.pos.x + way(b)), Math.max(b.pos.x, b.pos.x + way(b))) - x) < gap;
+      b.submerged ? (b.pos.y > back && Math.abs(b.pos.x - x) < gap) || (b.pos.y > -4 && !!b.claim && Math.abs(b.claim.x - x) < gap) : b.pos.y < 3 && Math.abs(clamp(x, Math.min(b.pos.x, b.pos.x + way(b)), Math.max(b.pos.x, b.pos.x + way(b))) - x) < gap;
     return this.flock?.birds.some((b) => b !== this.me && near(b)) ? 0 : this.diveLeap;
   }
 
-  /** One that leaps waits a moment for the others to make room ahead of it. */
+  /** One that leaps waits a moment for the others to make room ahead of it, unless one floats where it is: then it goes at once. */
   protected override *poise(): Script {
-    for (let t = 0; this.diveLeap && t < 2 && !this.clearLeap(); ) t += yield;
+    const alone = () => !this.flock?.birds.some((b) => b !== this.me && b.afloat && Math.abs(b.pos.x - this.pos.x) < MIN_GAP * this.size);
+    for (let t = 0; this.diveLeap && t < 2 && !this.clearLeap() && alone(); ) t += yield;
   }
 
   *dryWings(): Script {
@@ -1171,6 +1173,8 @@ export class PelagicCormorant extends Urile {
 }
 
 export class BrandtsCormorant extends Urile {
+  // The speed of its leap takes it on down.
+  static override diving: Partial<DiveProfile> = { quickUnder: 3 };
   static override taxon: Taxon = {
     rank: 'species',
     name: 'Urile penicillatus',

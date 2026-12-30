@@ -87,7 +87,7 @@ Description now: "Swims low with the bill tilted up, gives a small forward surge
 - [HEN88] Hennemann 1988, Energetics and spread-winged behavior in Anhingas and Double-crested Cormorants: the risks of generalization, Amer. Zool. (abstract seen only as a search snippet), accessed 2026-12-10
 
 # Pelagic and Brandt's Cormorant (researched 2026-12-25)
-Not found for either: a leap before the dive, takeoff from water or perch, wingbeats per second, how long the wings stay spread, facing the wind. Bent's 1922 pages on Pelagic behavior (274-278) are missing or unreadable in the three scans tried.
+Not found for the Pelagic: a leap before the dive (Brandt's leaps, see below). Not found for either: takeoff from water or perch, wingbeats per second, how long the wings stay spread, facing the wind. Bent's 1922 pages on Pelagic behavior (274-278) are missing or unreadable in the three scans tried.
 
 ## The leap before a dive
 - No source describes one for Pelagic, Brandt's or Double-crested. It is described for other species: Great Cormorant, "a little leap before diving" [CRT]; European Shag, clear of the water [SHAG-snippet]. So the hop is plausible in the family but unproven for ours. **2026-12-30:** Wrong for Brandt's: it leaps clear of the water before it goes in. In the app since 2026-12-30. The Pelagic and the Double-crested slip under: no source has them leap, and none says in words that they do not. [AAB-LH 2026-12]
