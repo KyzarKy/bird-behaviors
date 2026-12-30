@@ -729,15 +729,6 @@ export abstract class Scolopacidae extends Charadriiformes {
     if (found) this.aimAt(this.billTip());
     if (eat) this.takeOrHide(found, 0.35);
   }
-
-  /** Flushed alone: up and away one way along the shore in sharp, low zigzags, and down again a good way off, with room after the last one to come down ahead of it. */
-  protected *zigzagAway(): Script {
-    const x0 = this.pos.x;
-    const dir = x0 > 30 ? -1 : 1;
-    for (let i = 0; i < 5; i++) yield* this.flyTo({ x: this.within(x0 + dir * 4.4 * (i + 1), 2), y: i % 2 ? 2.5 : 5 }, { land: false, speed: 1.4 });
-    yield* this.flyTo(this.groundSpot(x0 + dir * 28, 3));
-    yield* this.relax();
-  }
 }
 
 export abstract class Arenaria extends Scolopacidae {

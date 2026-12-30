@@ -685,4 +685,15 @@ export abstract class FlyingBird extends BirdBody {
     });
     p.shake = 0;
   }
+
+  /**
+   * Flushed alone: up and away one way (`dir`) in sharp, low zigzags, `legs` of them, each `step` units on, and down again `on` units past the
+   * last one, with room to come down ahead of it. By default a wader's, a good way along the shore, away from the water.
+   */
+  protected *zigzagAway({ dir = this.pos.x > 30 ? -1 : 1, legs = 5, step = 4.4, on = 6 }: { dir?: 1 | -1; legs?: number; step?: number; on?: number } = {}): Script {
+    const x0 = this.pos.x;
+    for (let i = 0; i < legs; i++) yield* this.flyTo({ x: this.within(x0 + dir * step * (i + 1), 2), y: i % 2 ? 2.5 : 5 }, { land: false, speed: 1.4 });
+    yield* this.flyTo(this.groundSpot(x0 + dir * (step * legs + on), 3));
+    yield* this.relax();
+  }
 }

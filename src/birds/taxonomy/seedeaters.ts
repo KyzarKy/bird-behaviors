@@ -5,12 +5,11 @@
  * starlings) start here.
  *
  * New World sparrows inherit the double-scratch from Passerellidae, each with
- * its own share of it (`scratching`). Only the ones that feed another way
- * override `forage()`: the Zonotrichia crowned sparrows hop and peck, and the
- * Savannah Sparrow runs.
+ * its own share of it (`scratching`).
  */
 import { type Bird, clamp, type FlyOpts, MIN_GAP, type NumericPose, rand } from '../core/Bird';
 import { CONE_TWIG } from '../core/food';
+import type { Flock } from '../core/Flock';
 import { STAGE } from '../core/World';
 import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
 import { Passerellidae, Passeriformes } from './passeriformes';
@@ -53,7 +52,6 @@ export abstract class Junco extends Passerellidae {
   protected override scratching = 0.15;
   protected override feedingStops = 6;
   protected override keepsToCover = false;
-  protected override rowsDeep = 3;
 
   /** The tail is spread wide the whole time it is in the air, so the white edges show on takeoff. */
   protected override adjustFlightPose() {
@@ -209,7 +207,7 @@ export abstract class Zonotrichia extends Passerellidae {
     rank: 'genus',
     name: 'Zonotrichia',
     common: 'Crowned sparrows',
-    note: 'Large, plain-breasted sparrows with striped or colored crowns. They feed in loose flocks on open ground, hopping and pecking rather than scratching hard.',
+    note: 'Large, plain-breasted sparrows with striped or colored crowns. They feed in loose flocks on the ground near brush, hopping, pecking and at times scratching.',
   };
 
   static override ecology: Partial<Ecology> = { perches: ['shrub', 'post'], posture: 0.3 };
@@ -217,13 +215,13 @@ export abstract class Zonotrichia extends Passerellidae {
   static override behaviors: BehaviorTable<Zonotrichia> = {
     forage: {
       eats: 'fallenSeed',
-      label: 'Hop, peck, look up',
-      cue: 'Three short hops, a peck at the fallen seed, then it stands tall with head up and scans before the next hop. This is the usual feeding pattern, with little leaf-kicking, unlike a towhee or Fox Sparrow.',
+      label: 'Hop and peck, upright',
+      cue: 'Hops over open ground near brush, standing rather upright, and picks up seeds. It scratches the litter with both feet at times, but much less than a towhee or Fox Sparrow.',
     },
     feedTogether: {
       eats: 'fallenSeed',
       label: 'Feed as a flock',
-      cue: 'Winter flocks feed together on the ground near brush, scratching for fallen seed, and dash back into cover together at any alarm.',
+      cue: 'The flock spreads out from the brush onto open ground to feed on fallen seed. At any alarm the birds dash back into cover, sit still, then hop up to look before coming out again.',
       feeding: true,
       flock: true,
       weight: 2,
@@ -233,20 +231,49 @@ export abstract class Zonotrichia extends Passerellidae {
   /** How upright it stands when it stops to scan. */
   protected alertPitch = 0.5;
 
-  override forage(): Script {
-    return this.hopFeed();
+  protected override scratching = 0.15;
+  protected override keepsToCover = false;
+
+  override *peck(...args: Parameters<Passerellidae['peck']>): Script {
+    yield* super.peck(...args);
+    yield* this.standTall(rand(0.5, 1));
   }
 
-  *hopFeed(): Script {
-    yield* this.toGround(10);
-    for (let i = 0; i < 3; i++) {
-      yield* this.moveOnGround(this.foodSpot(4).x);
-      yield* this.peck(Math.ceil(rand(1, 3)));
-      yield* this.poseTo({ pitch: this.alertPitch, neck: 1.2, head: 0.2 }, 0.1);
-      yield* this.lookAround(rand(0.5, 1));
-      yield* this.relax(0.1);
-    }
-    yield* this.relax();
+  private *standTall(seconds: number): Script {
+    yield* this.poseTo({ pitch: this.alertPitch, neck: 1.2, head: 0.2 }, 0.1);
+    yield* this.lookAround(seconds);
+    yield* this.relax(0.1);
+  }
+
+  override *feedTogether(): Script {
+    yield* super.feedTogether();
+    if (!this.flock?.on) return;
+    yield* this.regroup(() => this.lookAround(0.5));
+    yield* this.dashToCover(this.flock);
+  }
+
+  /**
+   * An alarm: each bird of the flock flies on its own course in among the leaves of the nearest bush and sits there, still and silent;
+   * after a while they hop up one by one to the top to look (research/birds/passerellidae.md [GS]).
+   */
+  private *dashToCover(flock: Flock): Script {
+    if (flock.lead === this) this.say(this.ecology.call, 1);
+    // Seats for everyone, before any leaves.
+    const seat = flock.seat(this, ['shrub', 'thicket'], 12, this.size * 0.8, false, true);
+    this.depthTo = 0;
+    yield* this.wait(rand(0.05, 0.35));
+    if (!seat || !(yield* this.flyTo(seat, { speed: 1.3 }))) return yield* this.relax();
+    yield* this.poseTo({ crouch: 0.5, neck: 0.7 }, 0.15);
+    yield* this.wait(rand(3, 4) + this.placeIn() * 0.3);
+    // Up onto the leaves over it, if there is room for one more there.
+    const tops = this.world.habitat.perches.filter((q) => q.kind === 'shrub' || q.kind === 'thicket').flatMap((q) => this.world.seatsOn(q, this.size * 0.45));
+    const off = (q: Vec) => Math.hypot(q.x - seat.x, q.y - seat.y);
+    const top = tops.filter((q) => off(q) < this.size * 1.5 && this.clearOf(q, MIN_GAP + 0.05)).sort((a, b) => off(a) - off(b))[0];
+    // Taken before another looks for one.
+    if (top) this.claim = top;
+    yield* this.relax(0.15);
+    if (top) yield* this.clamber(top, true);
+    yield* this.standTall(rand(1.5, 2.5));
   }
 }
 
@@ -296,6 +323,15 @@ export class GoldenCrownedSparrow extends Zonotrichia {
     name: 'Zonotrichia atricapilla',
     common: 'Golden-crowned Sparrow',
     note: 'A yellow crown patch edged in black, on a dull gray-brown bird with a dark bill. A winter visitor from October to April under brush piles and in weedy edges around Gardiner; gone by May to nest in Alaska and northern British Columbia. Winter flocks feed together at the brushy edges; first-winter birds have a duller crown.',
+  };
+
+  // Bites off green shoots at the edge of the lawn, too.
+  static override behaviors: BehaviorTable<GoldenCrownedSparrow> = {
+    forage: {
+      eats: ['fallenSeed', 'grass'],
+      label: 'Hop, peck, nip shoots',
+      cue: 'Hops over the ground near brush, picking up seeds and nipping off buds and green shoots. At times it scratches in the leaf litter.',
+    },
   };
 
   static override ecology: Partial<Ecology> = { flockSize: 12,
@@ -385,37 +421,59 @@ export abstract class Passerculus extends Passerellidae {
     rank: 'genus',
     name: 'Passerculus',
     common: 'Savannah sparrow',
-    note: 'A single species of grassland sparrow that nests on the ground and feeds by running through the grass.',
+    note: 'A single species of grassland sparrow that nests on the ground and feeds by walking and running through the grass.',
   };
 
   static override ecology: Partial<Ecology> = { perches: ['post', 'shrub'], gait: 'run', groundSpeed: 7 };
 
   static override behaviors: BehaviorTable<Passerculus> = {
     forage: {
-      eats: 'grassBugs',
-      label: 'Run, freeze, flush and drop',
-      cue: 'Runs through the grass like a mouse after grasshoppers and other insects, freezes with its head down, then flushes low and drops back into cover a few yards on. Compare a Song Sparrow, which dives into a thicket, and a towhee, which scratches.',
+      eats: { yard: ['grassBugs', 'lawnSeed'], beach: ['grassBugs', 'fallenSeed'] },
+      label: 'Walk and run through the grass',
+      cue: 'Walks and runs through the short grass like a mouse, picking up insects and seeds.',
+    },
+    flush: {
+      label: 'Flush in a zigzag',
+      cue: 'Startled, it flies up out of the grass in a jerky zigzag, goes a short way, and drops suddenly back into the grass.',
     },
     feedTogether: {
-      eats: 'grassBugs',
+      eats: { yard: 'lawnSeed', beach: 'fallenSeed' },
       label: 'Feed as a flock',
-      cue: 'Loose flocks walk and run through the short grass picking up insects, flushing ahead of a walker.',
+      cue: 'Loose flocks walk and run through the short grass, well apart, picking up insects and seeds.',
       feeding: true,
       flock: true,
     },
   };
 
-  override forage(): Script {
-    return this.runAndDrop();
+  // "Occasionally", and weakly.
+  protected override scratching = 0.05;
+  protected override feedingStops = 5;
+  protected override keepsToCover = false;
+
+  protected override nextStop(): Vec {
+    return this.foodSpot(10, 4);
   }
 
-  *runAndDrop(): Script {
-    yield* this.toGround(10);
-    yield* this.moveOnGround(this.foodSpot(12).x, 1.4);
-    yield* this.poseTo({ crouch: 0.5, neck: 0.5 }, 0.12);
-    yield* this.wait(rand(0.8, 1.4));
-    yield* this.flyOver(this.foodSpot(12));
-    yield* this.peck(2);
+  /** At a walk, then the rest of the way at a run, low. */
+  protected override *goOnTo(spot: Vec): Script {
+    const way = spot.x - this.pos.x;
+    if (this.onGround && Math.abs(way) < this.footRange) {
+      yield* this.moveOnGround(this.pos.x + way * 0.4, 0.5, true);
+      yield* this.poseTo({ crouch: 0.35, pitch: 0 }, 0.08);
+      yield* this.moveOnGround(spot.x, 1.7);
+      yield* this.relax(0.08);
+    } else yield* this.travelTo(spot);
+  }
+
+  /** Startled out of the grass, and down in it again a short way on. */
+  *flush(): Script {
+    const [lo, hi] = this.world.site('grassBugs')!.x;
+    if (!this.onGround || this.pos.x < lo || this.pos.x > hi) yield* this.travelTo(this.clearSpot((lo + hi) / 2, 6));
+    yield* this.lookAround(rand(0.6, 1.2));
+    this.say(this.ecology.call, 1);
+    yield* this.zigzagAway({ dir: this.inward, legs: 3, step: 4, on: 3 });
+    yield* this.poseTo({ crouch: 0.4 }, 0.1);
+    yield* this.wait(rand(0.6, 1));
     yield* this.relax();
   }
 }
@@ -428,7 +486,9 @@ export class SavannahSparrow extends Passerculus {
     note: 'Streaky and pale, with a yellow eyebrow, a short notched tail and pink legs. A summer bird of the beach-grass edge at Gardiner and the open grass on Protection Island and the Miller Peninsula, from April to September.',
   };
 
-  static override ecology: Partial<Ecology> = { flockSize: 8, scenes: { beach: 3 },
+  static override ecology: Partial<Ecology> = {
+    // Feeds 1 to 10 m from the next (Ginter & Desmond 2005, in research/birds/passerellidae.md): 1 m is 7 of its body lengths.
+    flockSize: 8, flockSpacing: 7, scenes: { beach: 3 },
     call: 'tsip (thin)',
     song: 'tip-tip-tip, see-see-see, say-whee (thin and buzzy)',
     presence: [0, 0, 1, 2, 3, 3, 3, 2, 2, 1, 0, 0],

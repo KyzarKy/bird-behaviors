@@ -1,4 +1,5 @@
-import { clamp, Bird, rand } from '../core/Bird';
+import type { FoodSite } from '../core/food';
+import { clamp, Bird, MIN_GAP, rand } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
 
 export abstract class Passeriformes extends Bird {
@@ -686,6 +687,7 @@ export abstract class Passerellidae extends Passeriformes {
   protected feedingStops = 4;
   /** Whether it keeps to the brush while it feeds on seed there, or goes out over the whole patch. */
   protected keepsToCover = true;
+  protected override rowsDeep = 3;
 
   override *forage(): Script {
     this.stayInCover();
@@ -698,11 +700,11 @@ export abstract class Passerellidae extends Passeriformes {
       }
       // A latecomer whose neighbors had all the seed near it ends at the nearest that is left.
       const left = i === this.feedingStops - 1 && this.taken === had && this.flock?.on ? this.seedLeft() : undefined;
-      yield* this.travelTo(left ?? this.nextStop());
-      // No source has any of them scratch in seaweed.
+      yield* this.goOnTo(left ?? this.clearStop());
+      // No source has any of them scratch in seaweed, and there is nothing to rake off growing grass.
       const finds = this.taken - had < this.fairShare;
-      if (this.meal?.kind !== 'wrack' && Math.random() < this.scratching) yield* this.doubleScratch(undefined, finds);
-      else yield* this.peck(Math.ceil(rand(1, 3)), 1, finds);
+      if (!['wrack', 'grass'].includes(this.meal?.kind ?? '') && Math.random() < this.scratching) yield* this.doubleScratch(undefined, finds);
+      else yield* this.pick(finds);
     }
     yield* this.relax();
   }
@@ -718,6 +720,29 @@ export abstract class Passerellidae extends Passeriformes {
     const far = (u: Vec) => Math.abs(u.x - this.pos.x);
     const seed = this.world.food.find((f) => f.kind === this.meal?.kind)?.units.filter((u) => !u.gone && this.inBox(u)).sort((a, b) => far(a) - far(b))[0];
     return seed && { x: this.beside(seed.x, ...this.walkRange), y: 0 };
+  }
+
+  /** A patch of seed with only a few of them in the flock's room is no place to feed: all who went there stood on one another. */
+  protected override boxSite(...args: Parameters<Passeriformes['boxSite']>): FoodSite | null {
+    const part = super.boxSite(...args);
+    return part?.units && this.flock?.on && part.units.length < this.flock.birds.length / 2 ? null : part;
+  }
+
+  /** A stop without a scratch. */
+  protected pick(finds: boolean): Script {
+    return this.peck(Math.ceil(rand(1, 3)), 1, finds);
+  }
+
+  /** Its way from one stop to the next. */
+  protected goOnTo(spot: Vec): Script {
+    return this.travelTo(spot);
+  }
+
+  /** Its next stop: in a flock, the first of a dozen with nobody there or on the way there. */
+  private clearStop(): Vec {
+    let spot = this.nextStop();
+    for (let k = 0; k < 12 && !this.clearOf(spot, MIN_GAP + 0.05, this.depthAt(spot.x)); k++) spot = this.nextStop();
+    return (this.claim = spot);
   }
 
   /** Where it feeds next. */

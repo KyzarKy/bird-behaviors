@@ -28,7 +28,7 @@ export abstract class Spizella extends Passerellidae {
     rank: 'genus',
     name: 'Spizella',
     common: 'Chipping and field sparrows',
-    note: 'Small, slim, long-tailed sparrows with a plain gray breast and a thin dark line through the eye. They sing from the highest twig they can find.',
+    note: 'Small, slim, long-tailed sparrows with a plain gray breast and a thin dark line through the eye. They feed on open ground, picking from the surface.',
   };
 
   static override ecology: Partial<Ecology> = { perches: ['treetop', 'branch', 'shrub'] };
@@ -36,10 +36,23 @@ export abstract class Spizella extends Passerellidae {
 
   static override behaviors: BehaviorTable<Spizella> = {
     topTrill: {
-      label: 'Trill from the top',
-      cue: 'Climbs to the highest bare twig, tilts the head back and gives one long, dry, unbroken trill on a single pitch. It sounds like a sewing machine. A Dark-eyed Junco’s trill is slower and more musical, and a Song Sparrow opens with separate notes.',
+      label: 'Long, dry trill',
+      cue: 'From a perch it gives one long, dry, unbroken trill on a single pitch, like a sewing machine, again and again. A Dark-eyed Junco’s trill has more of a ring to it, and a Song Sparrow opens with a few separate notes.',
+    },
+    forage: {
+      label: 'Hop and pick',
+      cue: 'Hops busily over open ground near trees, picking insects and small seeds off the surface and soon moving on. It rarely scratches the way a towhee does.',
     },
   };
+
+  // Scratching is "virtually absent" in the genus (research/birds/passerellidae.md [CCB]).
+  protected override scratching = 0;
+  protected override feedingStops = 6;
+  protected override keepsToCover = false;
+
+  protected override nextStop(): Vec {
+    return this.foodSpot(8, 3);
+  }
 
   *topTrill(): Script {
     yield* this.toPerch(['treetop', 'branch'], 'far');
@@ -66,7 +79,7 @@ export class ChippingSparrow extends Spizella {
   };
 
   static override ecology: Partial<Ecology> = {
-    // Flocks of 25 to 50 birds (Animal Diversity Web).
+    // Flocks of 25 to 50 birds (Animal Diversity Web), "several dozen" (All About Birds).
     flockSize: 50,
     call: 'tsip (a thin, dry chip)',
     song: 'a dry, mechanical trill, chi-chi-chi-chi-chi-chi',
@@ -108,6 +121,15 @@ export class WhiteThroatedSparrow extends Zonotrichia {
 
   // Stands tall and still between pecks.
   protected override alertPitch = 0.6;
+  // "Often" (Audubon), as well as a Song Sparrow does; less than the towhee.
+  protected override scratching = 0.6;
+  protected override keepsToCover = true;
+
+  /** Half the time a leaf or two flipped aside with the bill first. */
+  protected override *pick(finds: boolean): Script {
+    if (Math.random() < 0.5) yield* this.flipLeaves(2);
+    yield* super.pick(finds);
+  }
 
   static override look: Partial<Look> = {
     length: 0.17,
@@ -127,14 +149,19 @@ export class WhiteThroatedSparrow extends Zonotrichia {
   };
 
   static override behaviors: BehaviorTable<WhiteThroatedSparrow> = {
+    forage: {
+      eats: { yard: ['fallenSeed', 'litterBugs'], beach: 'fallenSeed' },
+      label: 'Hop and scratch',
+      cue: 'Hops under or beside dense brush and often scratches, kicking the leaf litter back with both feet, then picks up the seeds and insects underneath. It also flips leaves aside with a flick of the head.',
+    },
     whistle: {
       label: 'Whistle the Peabody song',
-      cue: 'Stretches tall on a low perch with the white throat thrown forward and sings two long, clear notes followed by three triplets. The song is the usual way to find one in a winter flock of other crowned sparrows.',
+      cue: 'From a perch in cover it whistles two long, clear notes, then three quick triplets, often written as “Poor Sam Peabody, Peabody, Peabody”. It sings mostly in spring, and sometimes in winter.',
     },
   };
 
   *whistle(): Script {
-    yield* this.toPerch(['shrub', 'post']);
+    yield* this.toPerch(['shrub']);
     yield* this.poseTo({ pitch: this.restingPose().pitch + 0.3, neck: 1.25, head: 0.5 }, 0.2);
     this.say(`♪ ${this.ecology.song}`, 4);
     for (let i = 0; i < 2; i++) {

@@ -552,7 +552,7 @@ export class World {
         seats.push({ x: q.x + s, y }, { x: q.x - s, y });
       }
     }
-    if (q.kind === 'shrub') {
+    if (q.kind === 'shrub' || q.kind === 'thicket') {
       // Over the tops of the round clumps that make it up, which stand on the ground.
       const clumps = foliage.filter((c) => c.y < c.r + 1 && Math.abs(c.x - q.x) < 10);
       const leaves = (x: number) => Math.max(0, ...clumps.filter((c) => Math.abs(x - c.x) < c.r).map((c) => c.y + Math.sqrt(c.r ** 2 - (x - c.x) ** 2)));
@@ -716,6 +716,7 @@ export const HABITATS: Record<HabitatId, Habitat> = {
       { kind: 'roost', x: 17, y: 40.3 },
       { kind: 'roost', x: 1, y: 30.3 },
       { kind: 'roost', x: 1, y: 23.8 },
+      { kind: 'thicket', x: 9.5, y: 9.9 },
       { kind: 'log', x: 26, y: 1.6 },
       { kind: 'rock', x: 44, y: 3 },
       { kind: 'post', x: 66, y: 9 },
