@@ -415,12 +415,12 @@ export abstract class Bird extends FlockingBird {
   }
 
   /**
-   * High-tide roost: the flock packs into a tight row on the upper beach, all facing the same way, hunched. Listed
-   * by the shorebirds. With `sleep` it is a sleeping flock instead (see sleepInFlock). `opts`: `spacing` and `mates` (body lengths between birds and between the two of a pair, see
+   * High-tide roost: the flock packs into a tight row on the upper beach. Listed
+   * by the shorebirds. With `sleep` it is a sleeping flock (see sleepInFlock); with `then` all face the same way, and that is what each does there. `opts`: `spacing` and `mates` (body lengths between birds and between the two of a pair, see
    * rowSpot), `loaf` (some sleep, the rest preen), `onRocks` (the row is centred on the rocks, and the birds over them
    * stand on top), `twoRows` (sleepers on the ground stand every other one half a body length nearer the viewer), `around` (x of the middle of the row, elsewhere than where the flock is) and `spread` (at the end they spread out over the shore, away from each other, to feed again).
    */
-  *roostTogether(opts: { spacing?: number; loaf?: boolean; sleep?: boolean; mates?: number; onRocks?: boolean; twoRows?: boolean; around?: number; spread?: boolean } = {}): Script {
+  *roostTogether(opts: { spacing?: number; loaf?: boolean; sleep?: boolean; mates?: number; onRocks?: boolean; twoRows?: boolean; around?: number; spread?: boolean; then?: () => Script } = {}): Script {
     const { land, water, props } = this.world.habitat;
     const rocks = opts.onRocks ? props.filter((o) => o.kind === 'rock') : [];
     const around = rocks.length ? (Math.min(...rocks.map((o) => o.x - o.w / 2)) + Math.max(...rocks.map((o) => o.x + o.w / 2))) / 2 : opts.around;
@@ -451,12 +451,11 @@ export abstract class Bird extends FlockingBird {
     }
     // Into the wind: the same way for everyone.
     this.pose.facing = water && water.from > spot.center ? 1 : -1;
-    const rest = this.restingPose();
-    if (!opts.loaf) {
-      yield* this.poseTo({ crouch: 0.4, neck: rest.neck - 0.25, head: 0.2 }, 0.5);
-      yield* this.wait(rand(8, 12));
+    if (opts.then) {
+      yield* opts.then();
       return yield* this.relax();
     }
+    const rest = this.restingPose();
     // Loafing: some birds sit down and sleep, the rest stand and preen now and then.
     const end = this.world.time + rand(9, 13);
     if (Math.random() < 0.5) {

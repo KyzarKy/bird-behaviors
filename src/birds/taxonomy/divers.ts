@@ -1129,7 +1129,7 @@ export class PelagicCormorant extends Urile {
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 16, flapRate: 5.5 };
 
-  // Deepest and longest dives of the three, with the shortest drying time.
+  // Deepest and longest dives of the three.
   protected override diveTime = 3.2;
   protected override dryTime = 3;
   protected override runUp = 7;
@@ -1165,6 +1165,15 @@ export class BrandtsCormorant extends Urile {
       label: 'Fish together',
       cue: 'Often fishes in flocks. Where a school gathers, many birds crowd the water, long necks up, and dive again and again.',
     },
+    dryWings: {
+      label: 'Spread wings to dry',
+      cue: 'After fishing, stands upright on a rock or piling with both wings held half open to dry. Unlike other cormorants, it does not hold them out for long.',
+    },
+    dryTogether: {
+      label: 'Dry wings side by side',
+      cue: 'After fishing, the flock gathers on rocks or pilings. Many of the birds hold their wings half open to dry, but only for a short time, and then rest with them folded.',
+      flock: true,
+    },
     // Its best mark: "long lines low over the water" (AU, BW in research/birds/phalacrocoracidae.md).
     skimLow: {
       label: 'Skim the waves',
@@ -1174,6 +1183,11 @@ export class BrandtsCormorant extends Urile {
       weight: 2,
     },
   };
+
+  override *dryTogether(): Script {
+    yield* super.dryTogether();
+    yield* this.lookAround(rand(4, 6));
+  }
 
   override *skimLow(): Script {
     if (!this.flock?.away) return yield* super.skimLow();
@@ -1189,9 +1203,9 @@ export class BrandtsCormorant extends Urile {
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 17, flapRate: 4.5 };
 
-  // Strong, steady diver of open water: longest runs, long dives, average drying.
+  // Strong, steady diver of open water: longest runs, long dives. Unlike the others it does not hold its wings out for long [AAB-LH].
   protected override diveSpan = 11;
-  protected override dryTime = 5;
+  protected override dryTime = 1.5;
   protected override runUp = 10;
 
   static override look: Partial<Look> = {
