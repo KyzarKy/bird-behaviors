@@ -4668,7 +4668,7 @@ describe('Cormorants and auks', () => {
       expect(downs.length, 'dives').toBeGreaterThanOrEqual(5);
       for (const i of downs) {
         const w = rows.slice(i - 12, i + 6);
-        expect(Math.max(...w.map((r) => r.keel)) / size, 'the whole body over the water, body lengths').toBeGreaterThan(0.1);
+        expect(Math.max(...w.map((r) => r.keel)) / size, 'the whole body over the water, body lengths').toBeGreaterThan(0.15);
         expect(Math.min(...w.map((r) => r.pitch)), 'head first').toBeLessThan(-0.8);
         // The Red-necked Grebe's leap takes 0.09.
         expect(Math.max(...w.slice(1).map((r, k) => Math.abs(r.keel - w[k].keel))) / size, 'no jerk, body lengths a frame').toBeLessThan(0.13);
