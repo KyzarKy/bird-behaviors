@@ -60,7 +60,7 @@ Description now: "Rides low with the face laid flat in the water, looking for fi
 - [BOW] Birds of the World, Common Loon introduction, https://birdsoftheworld.org/bow/species/comloo/cur/introduction (no locomotion text; rest paywalled), accessed 2026-12-10
 
 # Pacific and Red-throated Loon (researched 2026-12-25)
-Not found for either: wingbeats per second, dive times, a takeoff length for the species.
+Not found for either: wingbeats per second, dive times. Not found for the Red-throated: a takeoff length (the Pacific needs at least 100 ft, see the table).
 
 ## Which loon takes off how
 | Loon | From water | From land |
