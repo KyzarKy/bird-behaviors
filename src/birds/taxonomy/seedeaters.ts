@@ -185,7 +185,7 @@ export class SongSparrow extends Melospiza {
     length: 0.15,
     tailLength: 0.65,
     // Often held up, on the ground too.
-    tailCock: 0.4,
+    tailCock: 0.6,
     tailShape: 'fan',
     body: '#8b6a4a',
     belly: '#efe9df',

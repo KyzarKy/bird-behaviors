@@ -8353,8 +8353,64 @@ describe('Scratching sparrows (research/birds/passerellidae.md)', () => {
     const junco = new (cls(JUNCO))(new World(HABITATS.yard)).look;
     expect([junco.tailEdge, junco.tailEdgeHides]).toEqual(['#f4f1ea', true]);
     const song = new (cls(SONG))(new World(HABITATS.yard)).look;
-    expect(song.tailCock).toBeGreaterThan(0.3);
+    expect(song.tailCock, 'well above the line of its back as it stands').toBeGreaterThan(0.5);
     expect([song.tailEdge, song.tailCorners, song.wingBar]).toEqual([undefined, undefined, undefined]);
+  });
+
+  it(`${JUNCO} feedTogether (beach): once down in their rows no two stand as one, at the ends of the seed either`, () => {
+    // Over 100 seeds: 45 runs with two as one for over 0.4 s before, 0.2 s at most now.
+    for (let seed = 1; seed <= 10; seed++) {
+      const { birds, size } = traceBehavior(JUNCO, 'beach', 'feedTogether', seed);
+      const T = Math.min(...birds.map((b) => b.takes.at(-1)!.t));
+      const down = birds.map((b) => b.rows.filter((r) => r.t > 2.5 && r.t < T).map((r) => ({ x: r.x, y: r.y - r.depth, down: r.state === 'ground' })));
+      expect(mergedFor(down, size), `seconds, seed ${seed}`).toBeLessThan(0.35);
+    }
+  });
+
+  it('a California Quail that flushes from a front row of the feeding covey sits in among the shrub’s grass, not in front of it', () => {
+    let seen = 0;
+    for (let seed = 1; seed <= 6; seed++)
+      withRandom(seededRandom(seed), () => {
+        const lead = new (cls('California Quail'))(new World(HABITATS.yard));
+        const flock = new Flock(lead);
+        flock.grow();
+        runTraced(lead, 'coveyFeed', { flock });
+        const [lo, hi] = HABITATS.yard.brush!.x;
+        for (const { rows } of runTraced(lead, 'coveyFlush', { flock }).traces)
+          for (const r of rows.filter((r) => r.state === 'ground' && r.crouch > 0.65 && r.x > lo && r.x < hi)) {
+            seen++;
+            if (r.depth > 0.2) expect.fail(`seed ${seed}, ${r.t} s: ${r.depth} in front`);
+          }
+      });
+    expect(seen).toBeGreaterThan(1000);
+  });
+
+  it('a bird with its feet in front of the shrub’s grass is drawn over it, one in it under it', () => {
+    const order = (birds: Bird[]) => {
+      const drawn: string[] = [];
+      const ctx = new Proxy({} as Record<string, unknown>, {
+        get: (o, k) => (k in o ? o[k as string] : () => undefined),
+        set: (o, k, v) => {
+          if (k === 'fillStyle' || k === 'strokeStyle') drawn.push(String(v));
+          return Reflect.set(o, k, v);
+        },
+      });
+      drawBirds(ctx as unknown as CanvasRenderingContext2D, birds);
+      return drawn;
+    };
+    const STEM = '#5a4a30';
+    const world = new World(HABITATS.yard);
+    const at = (name: string, depth: number) => Object.assign(new (cls(name))(world), { pos: { x: 50, y: 0 }, airborne: false, depth });
+    for (const name of [JUNCO, TOWHEE, FOX, 'California Quail', 'White-crowned Sparrow', 'Chicken'])
+      for (const depth of [0, 1.33, 3]) {
+        const bird = at(name, depth);
+        const drawn = order([bird]);
+        expect(drawn.filter((c) => c === STEM).length, 'the grass is drawn once').toBe(1);
+        expect(drawn.indexOf(bird.look.legs) > drawn.indexOf(STEM), `${name} at depth ${depth}: over the grass`).toBe(depth > 0);
+      }
+    const [near, far] = [at(JUNCO, 1.33), at(TOWHEE, 0)];
+    const both = order([near, far]);
+    expect([far.look.legs, STEM, near.look.legs].map((c) => both.indexOf(c))).toEqual([far.look.legs, STEM, near.look.legs].map((c) => both.indexOf(c)).sort((a, b) => a - b));
   });
 
   it('seen alone: no flock for the towhee, the Fox Sparrow or the Song Sparrow', () => {

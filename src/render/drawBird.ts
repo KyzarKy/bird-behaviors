@@ -5,6 +5,7 @@
  * Expects a y-up context scaled to stage units.
  */
 import { clamp, endOn, TAU, type Bird, wingReach } from '../birds/core/Bird';
+import { drawBrush } from './brush';
 import { conifer } from './conifer';
 import { HELD_FISH, type Item, type Look } from '../birds/core/traits';
 
@@ -919,7 +920,10 @@ function drawTail(ctx: Ctx, k: Look, a: number, b: number, angle: number, fan: n
   ctx.restore();
 }
 
-/** Every bird of a flock and the others in its story, those farther off first: any behind the conifer, then the tree over them, then the rest. */
+/** Past this depth (Bird.depth) a bird's feet are clear in front of what is rooted along y 0. */
+const IN_FRONT = 0.2;
+
+/** Every bird of a flock and the others in its story, those farther off first: any behind the conifer, then the tree over them, then the rest, with the shrub's brush over those in it. */
 export function drawBirds(ctx: Ctx, birds: Bird[]) {
   const behind = birds.filter((b) => b.behind);
   for (const b of behind) drawBird(ctx, b);
@@ -944,13 +948,21 @@ export function drawBirds(ctx: Ctx, birds: Bird[]) {
       part(-b.depth, 100, 1);
     } else drawBird(ctx, b);
   };
+  // The brush under the shrub, once: after the birds in it or beyond it, before those with their feet in front of its roots.
+  let brush = false;
+  const brushOnce = () => {
+    if (!brush && birds.length) drawBrush(ctx, birds[0].world.habitat);
+    brush = true;
+  };
   for (const b of birds.filter((b) => !b.behind).sort((p, q) => p.depth - q.depth)) {
+    if (b.depth > IN_FRONT) brushOnce();
     // Another that swims by farther out goes behind it.
     const beyond = (o: Bird) => o.afloat && o.depth < b.depth;
     b.party.filter(beyond).forEach(draw);
     draw(b);
     for (const other of b.party) if (!beyond(other)) drawBird(ctx, other);
   }
+  brushOnce();
 }
 
 /** Look.backStripes: two lines from the shoulder back along the body. */

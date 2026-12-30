@@ -52,7 +52,7 @@ export interface Habitat {
   litter?: [number, number];
   /** Bare earth, where birds dust-bathe (World.place), round the foot of a tree, out to the edge of its crown (the dripline): x of the trunk, x range, and how far toward the viewer it reaches. */
   soil?: { x: number; from: number; to: number; depth: number }[];
-  /** Low brush under a shrub, x range and height: a tangle of stems drawn over the birds (drawForeground), so a bird under it shows only between the stems. */
+  /** Low brush under a shrub, x range and height: a tangle of stems drawn over the birds in it (drawBirds), so a bird under it shows only between the stems. */
   brush?: { x: [number, number]; h: number };
   trunks: Trunk[];
   /** x1, y1, x2, y2, thickness */
