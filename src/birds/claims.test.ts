@@ -8188,3 +8188,341 @@ describe('Gulls, tern and jaeger', () => {
     expect(near / air).toBeLessThan(0.36);
   });
 });
+
+describe('Scratching sparrows (research/birds/passerellidae.md)', () => {
+  const [TOWHEE, FOX, SONG, JUNCO] = ['Spotted Towhee', 'Fox Sparrow', 'Song Sparrow', 'Dark-eyed Junco'];
+  const cls = (name: string) => SPECIES.find((c) => c.taxon.common === name)!;
+  /** Each scratch: both feet out in front, then raked back behind. Its first and last row. */
+  const scratches = (rows: Row[]) => {
+    const out: { from: number; to: number }[] = [];
+    let from = -1;
+    rows.forEach((r, i) => {
+      if (r.kick < 0 && from < 0) from = i - 1;
+      if (from >= 0 && r.kick === 0) {
+        if (rows.slice(from, i).some((q) => q.kick > 0.5)) out.push({ from, to: i });
+        from = -1;
+      }
+    });
+    return out;
+  };
+
+  for (const seed of SEEDS) {
+    for (const species of [TOWHEE, FOX])
+      it(`${species} forage, seed ${seed}: a small hop forward, then a kick back with both feet, a few times in one place, leaves flying out behind; then it picks up what it uncovered`, () => {
+        const { rows, takes, pecks, size } = traceBehavior(species, 'yard', 'forage', seed);
+        const all = scratches(rows);
+        expect(all.length, 'scratches').toBeGreaterThanOrEqual(2);
+        for (const { from, to } of all) {
+          const during = rows.slice(from, to + 1);
+          expect(Math.abs(rows[to].x - rows[from].x) / size, 'ends where it began').toBeLessThan(0.02);
+          const ahead = Math.max(...during.map((r) => (r.x - rows[from].x) * r.facing)) / size;
+          expect(ahead, 'a hop forward').toBeGreaterThan(0.05);
+          expect(ahead, 'a small one').toBeLessThan(0.2);
+          expect(rows[to].t - rows[from].t, 'at once').toBeLessThan(0.45);
+          expect(Math.min(...during.map((r) => r.head)), 'bill down at the spot').toBeLessThan(-0.8);
+          // Behind its feet a moment later, and none out in front.
+          const after = rows[Math.min(rows.length - 1, to + 5)];
+          const thrown = after.leaves.map((x) => (rows[to].x - x) * rows[to].facing);
+          expect(thrown.length, 'leaves in the air').toBeGreaterThan(0);
+          expect(thrown.filter((d) => d > 0.1 * size).length, 'behind it').toBeGreaterThan(thrown.length / 2);
+        }
+        const bouts = all.filter((s, i) => i === all.length - 1 || rows[all[i + 1].from].t - rows[s.to].t > 0.3);
+        for (const b of bouts) {
+          expect(rows.slice(b.to, b.to + 6).every((r) => r.head < -0.5 && r.kick === 0), 'looks at the bared spot').toBe(true);
+          expect(pecks.find((p) => p.t > rows[b.to].t)!.t - rows[b.to].t, 'for a moment').toBeGreaterThan(0.2);
+          const found = takes.find((q) => q.t > rows[b.to].t);
+          expect(found && found.t - rows[b.to].t, 'seconds until it picks something up').toBeLessThan(1.2);
+        }
+        // Under the brush or in the leaf litter, not out on the open lawn.
+        const { brush, litter } = HABITATS.yard;
+        for (const q of takes) expect([brush!.x, litter!].some(([lo, hi]) => q.x > lo - 3 && q.x < hi + 3), `at ${q.x}`).toBe(true);
+      });
+
+    it(`${TOWHEE}, seed ${seed}: the tail is held up at an angle on the ground, and spread in flight`, () => {
+      const { rows } = traceBehavior(TOWHEE, 'yard', 'forage', seed);
+      const ground = rows.filter((r) => r.state === 'ground');
+      expect(ground.filter((r) => r.tailAngle > 0.35).length / ground.length).toBeGreaterThan(0.95);
+      expect(Math.max(...rows.filter((r) => r.state === 'air').map((r) => r.tailFan))).toBeGreaterThan(0.5);
+    });
+
+    for (const scene of ['yard', 'beach'] as const) {
+      it(`${JUNCO} forage (${scene}), seed ${seed}: hops quickly, turning this way and that, stopping to pick up food over a wide area`, () => {
+        const { rows, takes, size } = traceBehavior(JUNCO, scene, 'forage', seed);
+        const fed = rows.filter((r) => r.t >= takes[0].t && r.state !== 'air');
+        expect(takes.length, 'finds').toBeGreaterThanOrEqual(4);
+        // Round the other way, or toward the viewer after away.
+        const legs = fed.filter((r, i) => i && Math.abs(r.depth - fed[i - 1].depth) > 0.02).map((r) => r.depth);
+        const zags = legs.filter((d, i) => i > 1 && Math.sign(d - legs[i - 1]) * Math.sign(legs[i - 1] - legs[i - 2]) < 0).length;
+        expect(fed.filter((r, i) => i && r.facing !== fed[i - 1].facing).length + zags, 'turns').toBeGreaterThanOrEqual(1);
+        expect(span(fed.map((r) => r.x)) / size, 'body lengths covered').toBeGreaterThan(1);
+        expect(fed.some((r) => r.alt > 0.1 * size), 'hops').toBe(true);
+      });
+
+      it(`${JUNCO} tailFlash (${scene}), seed ${seed}: opens and shuts its tail a little now and then, and spreads it wide as it flies up to cover`, () => {
+        const { rows } = traceBehavior(JUNCO, scene, 'tailFlash', seed);
+        const down = rows.filter((r) => r.state === 'ground');
+        const flicks = down.filter((r, i) => i && r.tailFan > 0.2 && down[i - 1].tailFan <= 0.2);
+        expect(flicks.length, 'flicks').toBe(2);
+        expect(Math.max(...down.map((r) => r.tailFan)), 'a little').toBeLessThan(0.5);
+        expect(down.filter((r) => r.tailFan > 0.02).length / down.length, 'for an instant').toBeLessThan(0.3);
+        const up = rows.slice(rows.indexOf(down.at(-1)!) + 1).filter((r) => r.state === 'air');
+        expect(Math.min(...up.slice(5, -5).map((r) => r.tailFan)), 'wide all the way up').toBeGreaterThan(0.8);
+        expect(rows.at(-1)!.state).toBe('perch');
+      });
+
+      it(`${JUNCO} feedTogether (${scene}), seed ${seed}: the flock spreads out over the seed, and every bird finds some`, () => {
+        const { birds, size } = traceBehavior(JUNCO, scene, 'feedTogether', seed);
+        expect(birds.length).toBe(15);
+        expect(birds.every((b) => b.takes.length > 0), 'a bite each').toBe(true);
+        const T = Math.min(...birds.map((b) => b.pecks.at(-1)!.t));
+        const now = birds.map((b) => b.rows.find((r) => r.t >= T)!);
+        expect(span(now.map((r) => r.x)) / size, 'body lengths across').toBeGreaterThan(3);
+        let [near, seen] = [0, 0];
+        for (let i = Math.round(T * 15); i < T * 30; i += 5)
+          for (const b of birds) {
+            seen++;
+            if (birds.some((o) => o !== b && Math.hypot(o.rows[i].x - b.rows[i].x, o.rows[i].y - b.rows[i].y, o.rows[i].depth - b.rows[i].depth) < MIN_GAP * size)) near++;
+          }
+        expect(near / seen, 'share of the time within MIN_GAP of another').toBeLessThan(0.15);
+      });
+    }
+
+    it(`${SONG} pumpFlight, seed ${seed}: a short, low flight, the tail pumping up and down`, () => {
+      const { rows } = traceBehavior(SONG, 'yard', 'pumpFlight', seed);
+      const air = rows.filter((r) => r.state === 'air');
+      const ends = Math.max(rows[0].alt, rows.at(-1)!.alt);
+      expect(Math.max(...air.map((r) => r.alt)) - ends, 'low: hardly above the perches it goes between').toBeLessThan(5);
+      const pumps = air.filter((r, i) => i && Math.sign(r.tailAngle) !== Math.sign(air[i - 1].tailAngle)).length / 2;
+      expect(pumps / (air.length / 30), 'pumps a second').toBeGreaterThan(2);
+      expect(span(air.map((r) => r.tailAngle)), 'up and down').toBeGreaterThan(0.6);
+    });
+  }
+
+  it('how much each one scratches: a towhee and a Fox Sparrow at nearly every stop, a Song Sparrow sometimes, a junco now and then; never in seaweed', () => {
+    const share = (name: string, scene: HabitatId) => {
+      let [stops, raked, wrack, times, open] = [0, 0, 0, 0, 0];
+      for (let seed = 1; seed <= 40; seed++) {
+        const { rows, pecks } = traceBehavior(name, scene, 'forage', seed);
+        const all = scratches(rows);
+        stops += pecks.length;
+        times += all.length;
+        // Out on the lawn, 5 units (a body length) from the brush.
+        if (scene === 'yard') open += pecks.filter((p) => p.x < HABITATS.yard.brush!.x[0] - 5).length;
+        const at = pecks.map((p) => all.some((s) => rows[s.to].t <= p.t && p.t - rows[s.to].t < 0.7));
+        raked += at.filter(Boolean).length;
+        wrack += pecks.filter((p, i) => at[i] && p.x > 30).length;
+      }
+      return { share: raked / stops, wrack, times: times / raked, open };
+    };
+    for (const name of [TOWHEE, FOX]) {
+      const s = share(name, 'yard');
+      expect(s.share, name).toBeGreaterThan(0.8);
+      expect(s.times, `${name}: a few in a row`).toBeGreaterThan(1.6);
+      expect(s.open, `${name}: out in the open`).toBe(0);
+    }
+    const { share: song, open } = share(SONG, 'yard');
+    expect(open, `${SONG}: out in the open`).toBe(0);
+    expect(song, SONG).toBeGreaterThan(0.18);
+    expect(song, SONG).toBeLessThan(0.45);
+    const { share: junco, open: lawn } = share(JUNCO, 'yard');
+    expect(lawn, `${JUNCO}: out on the open grass too`).toBeGreaterThan(10);
+    expect(junco, JUNCO).toBeGreaterThan(0.05);
+    expect(junco, JUNCO).toBeLessThan(0.25);
+    expect(share(SONG, 'beach').wrack, 'scratches in the wrack').toBe(0);
+  });
+
+  it(`${JUNCO} in a flock: a taken seed stays gone until the bird that took it is done, and every run still ends with a bite`, () => {
+    let [near, seen, runs] = [0, 0, 0];
+    for (const scene of ['yard', 'beach'] as const)
+      for (const seed of SEEDS)
+        withRandom(seededRandom(seed * 7919), () => {
+          const f = new Flock(new (cls(JUNCO))(new World(HABITATS[scene])));
+          f.grow();
+          const units = f.lead.world.food.find((q) => q.kind === 'fallenSeed')!.units;
+          const was = new Map<Bird, { key: string | null; taken: number }>();
+          let gone = new Map<(typeof units)[number], Bird>();
+          let back: { by: Bird; key: string | null }[] = [];
+          for (let i = 0; i < 30 * 480; i++) {
+            f.update(1 / 30);
+            // A bird that is done says so in the next frame.
+            for (const { by, key } of back) if (by.current === key) expect.fail(`${scene}, seed ${seed}, ${(i / 30).toFixed(1)} s: a seed is back while ${key} goes on`);
+            back = [...gone].filter(([u, by]) => by.current && !u.gone).map(([, by]) => ({ by, key: by.current }));
+            gone = new Map(units.filter((u) => u.gone).map((u) => [u, u.by!]));
+            for (const b of f.birds) {
+              const q = was.get(b);
+              if (q?.key !== b.current) {
+                if (q && (q.key === 'forage' || q.key === 'feedTogether')) {
+                  runs++;
+                  expect(b.taken, `${scene}, seed ${seed}, ${(i / 30).toFixed(1)} s: ${q.key} ends without a bite`).toBeGreaterThan(q.taken);
+                }
+                was.set(b, { key: b.current, taken: b.taken });
+              }
+              if (i % 5 || b.airborne) continue;
+              seen++;
+              if (f.birds.some((o) => o !== b && !o.airborne && Math.hypot(o.pos.x - b.pos.x, o.pos.y - b.pos.y, o.depth - b.depth) < MIN_GAP * b.size)) near++;
+            }
+          }
+        });
+    expect(runs).toBeGreaterThan(100);
+    // Left to itself, feeding or not: 1% of the time in the yard and 8% on the beach; 28 and 17% on one line.
+    expect(near / seen, 'share of its time on the ground within MIN_GAP of another').toBeLessThan(0.1);
+  });
+
+  it('a bird cut off in the middle of a hop or a scratch comes down before it does the next thing; one up on a perch stays there', () => {
+    let cut = 0;
+    for (const name of [TOWHEE, SONG, JUNCO, 'Steller’s Jay', 'House Sparrow', 'White-crowned Sparrow'].filter((n) => cls(n)))
+      for (let seed = 1; seed <= 10; seed++)
+        withRandom(seededRandom(seed), () => {
+          const bird = new (cls(name))(new World(HABITATS.yard));
+          bird.perform('forage');
+          for (let i = 0; i < 60 * 20 && bird.current; i++) {
+            bird.world.step(1 / 60);
+            bird.update(1 / 60);
+            if (i < 60 * seed * 0.3 || bird.airborne || bird.pos.y < 0.2 || bird.pos.y > 1) continue;
+            cut++;
+            bird.perform('preen');
+            expect(bird.pos.y, `${name}, seed ${seed}`).toBe(0);
+            break;
+          }
+          bird.pos = { x: 51, y: 9.2 };
+          bird.perform('call');
+          expect(bird.pos.y, `${name} on the shrub`).toBe(9.2);
+        });
+    expect(cut, 'cut off in a hop').toBeGreaterThan(30);
+  });
+
+  it('what the feet rake up: leaves where leaves lie, sand on the beach, nothing off the lawn', () => {
+    const raked = (scene: HabitatId, x: number, seeds = true) => {
+      const world = new World(HABITATS[scene]);
+      world.stock(seeds ? ['fallenSeed'] : []);
+      world.kickUp(x + 1, x);
+      return [...new Set(world.particles.map((q) => q.kind))].join();
+    };
+    expect(raked('yard', 66), 'the litter').toBe('leaf');
+    expect(raked('yard', 45), 'among the fallen seed').toBe('leaf');
+    expect(raked('yard', 45, false), 'the same place with no seed or leaves drawn').toBe('');
+    expect(raked('yard', 15), 'the lawn').toBe('');
+    expect(raked('beach', 15)).toBe('dust');
+  });
+
+  it('in a flock, an animal that shows outside its room is let be: the bird feeds on its other food, in the room', () => {
+    const f = new Flock(new (cls(JUNCO))(new World(HABITATS.yard)));
+    f.grow();
+    f.area = { x: [10, 48], y: [0, 20] };
+    const b = f.lead;
+    b.pos = { x: 40, y: 0 };
+    b.airborne = false;
+    b.world.peek = { kind: 'litterBugs', x: 66, y: 0, t: 0.5, seconds: 2 };
+    b.perform('forage');
+    expect((b as unknown as { meal: { kind: string } }).meal.kind).toBe('fallenSeed');
+  });
+
+  it('both feet together', () =>
+    withRandom(seededRandom(1), () => {
+      const bird = new (cls(TOWHEE))(new World(HABITATS.yard));
+      bird.perform('forage');
+      let raked = 0;
+      for (let i = 0; i < 60 * 20 && bird.current; i++) {
+        bird.world.step(1 / 60);
+        bird.update(1 / 60);
+        if (bird.pose.kickNear || bird.pose.kickFar) raked++;
+        expect(bird.pose.kickNear).toBe(bird.pose.kickFar);
+      }
+      expect(raked).toBeGreaterThan(30);
+    }));
+
+  it('marks: a towhee’s white tail corners and white belly between rusty sides, on both sexes; a junco’s white tail edges, hidden when shut; a Song Sparrow’s cocked tail and no white in it', () => {
+    for (const v of ['adult', 'female'] as const) {
+      const { look } = new (cls(TOWHEE))(new World(HABITATS.yard), true, v);
+      expect([look.tailCorners, look.belly, look.sides], v).toEqual(['#f4f1ea', '#f2efe8', '#b5531f']);
+    }
+    const junco = new (cls(JUNCO))(new World(HABITATS.yard)).look;
+    expect([junco.tailEdge, junco.tailEdgeHides]).toEqual(['#f4f1ea', true]);
+    // As drawn: how much of this color, by the area of the shapes filled with it.
+    const inked = (bird: Bird, color: string) => {
+      let [area, path] = [0, [] as [number, number][]];
+      const add = (x: number, y: number) => void path.push([x, y]);
+      const ctx: Record<string, unknown> = new Proxy({} as Record<string, unknown>, {
+        get: (o, k) => {
+          if (k === 'beginPath') return () => (path = []);
+          if (k === 'moveTo' || k === 'lineTo') return add;
+          if (k === 'ellipse') return (x: number, y: number, a: number, b: number) => [[-a, -b], [a, -b], [a, b], [-a, b]].forEach(([dx, dy]) => add(x + dx, y + dy));
+          if (k === 'fill') return () => void (o.fillStyle === color && (area += Math.abs(path.reduce((s, [x, y], i) => s + x * path[(i + 1) % path.length][1] - path[(i + 1) % path.length][0] * y, 0)) / 2));
+          return k in o ? o[k as string] : () => undefined;
+        },
+      });
+      bird.pos = { x: 40, y: 0 };
+      bird.airborne = false;
+      drawBird(ctx as unknown as CanvasRenderingContext2D, bird);
+      return area / bird.size ** 2;
+    };
+    for (const v of ['adult', 'female'] as const) expect(inked(new (cls(TOWHEE))(new World(HABITATS.yard), true, v), '#b5531f'), 'rust along the side').toBeGreaterThan(0.02);
+    const bird = new (cls(JUNCO))(new World(HABITATS.yard));
+    const shut = inked(bird, '#f4f1ea');
+    bird.pose.tailFan = 0.35;
+    expect(inked(bird, '#f4f1ea') / shut, 'white in a tail opened a little, against a shut one').toBeGreaterThan(5);
+    const song = new (cls(SONG))(new World(HABITATS.yard)).look;
+    expect(song.tailCock, 'well above the line of its back as it stands').toBeGreaterThan(0.5);
+    expect([song.tailEdge, song.tailCorners, song.wingBar]).toEqual([undefined, undefined, undefined]);
+  });
+
+  it(`${JUNCO} feedTogether (beach): once down in their rows no two stand as one, at the ends of the seed either`, () => {
+    // Over 100 seeds: 45 runs with two as one for over 0.4 s before, 0.2 s at most now.
+    for (let seed = 1; seed <= 10; seed++) {
+      const { birds, size } = traceBehavior(JUNCO, 'beach', 'feedTogether', seed);
+      const T = Math.min(...birds.map((b) => b.pecks.at(-1)!.t));
+      const down = birds.map((b) => b.rows.filter((r) => r.t > 2.5 && r.t < T).map((r) => ({ x: r.x, y: r.y - r.depth, down: r.state === 'ground' })));
+      expect(mergedFor(down, size), `seconds, seed ${seed}`).toBeLessThan(0.35);
+    }
+  });
+
+  it('a California Quail that flushes from a front row of the feeding covey sits in among the shrub’s grass, not in front of it', () => {
+    let seen = 0;
+    for (let seed = 1; seed <= 6; seed++)
+      withRandom(seededRandom(seed), () => {
+        const lead = new (cls('California Quail'))(new World(HABITATS.yard));
+        const flock = new Flock(lead);
+        flock.grow();
+        runTraced(lead, 'coveyFeed', { flock });
+        const [lo, hi] = HABITATS.yard.brush!.x;
+        for (const { rows } of runTraced(lead, 'coveyFlush', { flock }).traces)
+          for (const r of rows.filter((r) => r.state === 'ground' && r.crouch > 0.65 && r.x > lo && r.x < hi)) {
+            seen++;
+            if (r.depth > 0.2) expect.fail(`seed ${seed}, ${r.t} s: ${r.depth} in front`);
+          }
+      });
+    expect(seen).toBeGreaterThan(1000);
+  });
+
+  it('a bird with its feet in front of the shrub’s grass is drawn over it, one in it under it', () => {
+    const order = (birds: Bird[]) => {
+      const drawn: string[] = [];
+      const ctx = new Proxy({} as Record<string, unknown>, {
+        get: (o, k) => (k in o ? o[k as string] : () => undefined),
+        set: (o, k, v) => {
+          if (k === 'fillStyle' || k === 'strokeStyle') drawn.push(String(v));
+          return Reflect.set(o, k, v);
+        },
+      });
+      drawBirds(ctx as unknown as CanvasRenderingContext2D, birds);
+      return drawn;
+    };
+    const STEM = '#5a4a30';
+    const world = new World(HABITATS.yard);
+    const at = (name: string, depth: number) => Object.assign(new (cls(name))(world), { pos: { x: 50, y: 0 }, airborne: false, depth });
+    for (const name of [JUNCO, TOWHEE, FOX, 'California Quail', 'White-crowned Sparrow', 'Chicken'])
+      for (const depth of [0, 1.33, 3]) {
+        const bird = at(name, depth);
+        const drawn = order([bird]);
+        expect(drawn.filter((c) => c === STEM).length, 'the grass is drawn once').toBe(1);
+        expect(drawn.indexOf(bird.look.legs) > drawn.indexOf(STEM), `${name} at depth ${depth}: over the grass`).toBe(depth > 0);
+      }
+    const [near, far] = [at(JUNCO, 1.33), at(TOWHEE, 0)];
+    const both = order([near, far]);
+    expect([far.look.legs, STEM, near.look.legs].map((c) => both.indexOf(c))).toEqual([far.look.legs, STEM, near.look.legs].map((c) => both.indexOf(c)).sort((a, b) => a - b));
+  });
+
+  it('seen alone: no flock for the towhee, the Fox Sparrow or the Song Sparrow', () => {
+    for (const name of [TOWHEE, FOX, SONG]) expect(Flock.sizeOf(new (cls(name))(new World(HABITATS.yard))), name).toBe(1);
+  });
+});

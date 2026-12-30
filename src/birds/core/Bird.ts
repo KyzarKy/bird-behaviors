@@ -159,6 +159,7 @@ export abstract class Bird extends FlockingBird {
     // Whatever the last behavior was in the middle of is over: a new pose field is reset here without being listed.
     for (const [key, rest] of Object.entries(this.restingPose()) as [keyof ReturnType<Bird['restingPose']>, number][]) if (!CARRIES_ON.has(key)) p[key] = rest;
     this.stroke = {};
+    this.landHop();
     // Up off its feet in the shallows (see wadeTo).
     if (this.ecology.swims && !this.floats) this.pos.y = Math.max(0, this.pos.y);
     // Cut off while it sat on the water, one that doesn't swim takes wing.
@@ -183,8 +184,9 @@ export abstract class Bird extends FlockingBird {
     this.roaming = !!spec?.roams;
     // Feeding ends any peek, and none start until it is over. An animal of a kind the bird eats that
     // was showing holds still where it is, and the bird starts on that food: if it goes for it, it is the prey (see aimAt).
+    // Not one outside its flock's room, where it can't go.
     const peek = this.world.peek;
-    this.meal = (peek && this.foods.includes(peek.kind) && this.mealOf(peek.kind)) || this.mealOf(this.nearestFood(this.foods));
+    this.meal = (peek && this.foods.includes(peek.kind) && this.canReach(peek.kind) && this.mealOf(peek.kind)) || this.mealOf(this.nearestFood(this.foods));
     this.lead = null;
     if (this.meal) this.world.feeders.add(this);
     if (peek && this.meal) {

@@ -135,6 +135,8 @@ export abstract class Galliformes extends Bird {
       const out = this.world.clampLand(this.pos.x + first * rand(8, 12));
       if (yield* this.flyTo({ x: (this.pos.x + out) / 2, y: Math.min(this.flight.ceiling, rand(3, 5)) }, { land: false })) yield* this.flyTo({ x: out, y: 0 }, { glide: this.flushGlide });
       yield* this.moveOnGround(x, 1.6, true);
+      // In among the stems, not in front of them.
+      yield* this.stepToDepth();
       return yield* this.relax();
     }
     // Down outside the brush on the side it comes from, then on foot in under the stems.
@@ -144,6 +146,7 @@ export abstract class Galliformes extends Bird {
     if (yield* this.flyTo(mid, { land: false })) yield* this.flyTo({ x: edge, y: 0 }, { glide: this.flushGlide });
     // Exactly there: the spots are already apart, and the crowd rule would stop it short of the brush.
     yield* this.moveOnGround(x, 1.6, true);
+    yield* this.stepToDepth();
     yield* this.relax();
   }
 

@@ -223,6 +223,7 @@ export abstract class PerchingBird extends FlyingBird {
     const dir = x >= this.pos.x ? 1 : -1;
     // Already there: it keeps facing the way it was (toward its food).
     if (Math.abs(x - this.pos.x) > 0.05) p.facing = dir;
+    if (rows) this.walkingTo = x;
     if (gait === 'hop') {
       const [long, high] = this.ecology.hop ?? [0.45, 0.12];
       while (Math.abs(x - this.pos.x) > 0.3) {
@@ -230,18 +231,19 @@ export abstract class PerchingBird extends FlyingBird {
         const x0 = this.pos.x;
         const d0 = this.depth;
         const toward = clamp(this.depthTo - d0, -1.2, 1.2);
+        this.hopping = true;
         yield* this.tween(0.16 / speedMul, (t) => {
           this.pos.x = x0 + dir * step * t;
           this.pos.y = this.restY(this.pos.x) + this.size * high * Math.sin(Math.PI * t);
           this.depth = d0 + toward * t;
           p.crouch = 0.3 * Math.sin(Math.PI * t);
         });
+        this.hopping = false;
         yield* this.wait(0.07);
       }
     } else {
       const speed = this.ecology.groundSpeed * speedMul;
       let gone = 0;
-      if (rows) this.walkingTo = x;
       while (Math.abs(x - this.pos.x) > 0.2) {
         const dt = yield;
         this.pos.x += dir * Math.min(speed * dt, Math.abs(x - this.pos.x));
@@ -249,8 +251,8 @@ export abstract class PerchingBird extends FlyingBird {
         this.strideAt((gone += dt * speed));
       }
       p.stride = p.headThrust = 0;
-      if (rows) this.walkingTo = null;
     }
+    if (rows) this.walkingTo = null;
   }
 
   /** How far a walking or running bird goes on foot before it flies instead (see travelTo). */

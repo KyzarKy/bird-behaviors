@@ -1,5 +1,5 @@
 import { clamp, Bird, rand } from '../core/Bird';
-import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants } from '../core/traits';
+import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
 
 export abstract class Passeriformes extends Bird {
   static override taxon: Taxon = {
@@ -674,42 +674,100 @@ export abstract class Passerellidae extends Passeriformes {
 
   static override behaviors: BehaviorTable<Passerellidae> = {
     forage: {
-      eats: { yard: 'litterBugs', beach: 'wrack' },
+      eats: { yard: ['litterBugs', 'fallenSeed'], beach: 'fallenSeed' },
       label: 'Double-scratch',
-      cue: 'A quick hop forward, then both feet kick backward together, throwing leaves behind it (or, on the beach, the seaweed of the wrack line) to uncover insects, sand fleas and seeds. You often hear the rustling in the litter before you see the bird. A chicken scratches one foot at a time.',
+      cue: 'A small hop forward, then at once a hop back that rakes both feet through the leaves and throws them out behind it. After a few of these in one place it looks at the bared spot and picks up the insects and seeds there.',
     },
   };
 
-  override forage(): Script {
-    return this.doubleScratch();
-  }
+  /** Share of its stops at which it scratches (0: never); at the others it only picks from the surface. */
+  protected scratching = 0.9;
+  /** Stops in one run of feeding. */
+  protected feedingStops = 4;
+  /** Whether it keeps to the brush while it feeds on seed there, or goes out over the whole patch. */
+  protected keepsToCover = true;
 
-  *doubleScratch(): Script {
-    yield* this.travelTo(this.foodSpot(4));
-    for (let i = 0; i < 6; i++) {
-      yield* this.scratchHop();
-      if (i % 2) yield* this.peck(Math.ceil(rand(1, 3)));
-      else yield* this.wait(0.1);
+  override *forage(): Script {
+    this.stayInCover();
+    const had = this.taken;
+    for (let i = 0; i < this.feedingStops; i++) {
+      // Now and then on to the other thing it eats here, half way through.
+      if (i * 2 === this.feedingStops && !this.pose.carry && Math.random() < 0.5) {
+        this.nextFood();
+        this.stayInCover();
+      }
+      // A latecomer whose neighbors had all the seed near it ends at the nearest that is left.
+      const left = i === this.feedingStops - 1 && this.taken === had && this.flock?.on ? this.seedLeft() : undefined;
+      yield* this.travelTo(left ?? this.nextStop());
+      // No source has any of them scratch in seaweed.
+      const finds = this.taken - had < this.fairShare;
+      if (this.meal?.kind !== 'wrack' && Math.random() < this.scratching) yield* this.doubleScratch(undefined, finds);
+      else yield* this.peck(Math.ceil(rand(1, 3)), 1, finds);
     }
     yield* this.relax();
   }
 
-  /** One scratch: a little hop forward, then back with both feet raking the litter behind it, leaves flying. */
+  /** Seeds it takes in one run at most: in a flock its share of what lies there, so there is one for everyone. Its other pecks find nothing. */
+  private get fairShare(): number {
+    const seeds = this.meal?.site.units;
+    return seeds && this.flock?.on ? Math.max(1, Math.floor(seeds.length / this.flock.birds.length)) : Infinity;
+  }
+
+  /** Beside the nearest piece of its food nobody has taken, if it comes in pieces. */
+  private seedLeft(): Vec | undefined {
+    const far = (u: Vec) => Math.abs(u.x - this.pos.x);
+    const seed = this.world.food.find((f) => f.kind === this.meal?.kind)?.units.filter((u) => !u.gone && this.inBox(u)).sort((a, b) => far(a) - far(b))[0];
+    return seed && { x: this.beside(seed.x, ...this.walkRange), y: 0 };
+  }
+
+  /** Where it feeds next. */
+  protected nextStop(): Vec {
+    return this.foodSpot(4);
+  }
+
+  /** Seed lies under the shrub and out on the open grass: a bird of cover takes what is under the shrub. In a flock its own stretch of the patch comes first. */
+  private stayInCover() {
+    const { brush } = this.world.habitat;
+    if (!this.keepsToCover || this.flock?.on) return;
+    const [lo, hi] = brush?.x ?? [0, 0];
+    this.stretch = brush && this.meal?.kind === 'fallenSeed' ? { x: (lo + hi) / 2, reach: (hi - lo) / 2 } : null;
+  }
+
+  /** A few scratches in a row in one place, then a look at the bared spot, and what lay there picked up, if it `finds` anything. */
+  *doubleScratch(times = Math.ceil(rand(1, 4)), finds = true): Script {
+    for (let i = 0; i < times; i++) yield* this.scratchHop();
+    yield* this.wait(rand(0.25, 0.5));
+    yield* this.peck(Math.ceil(rand(1, 3)), 1, finds);
+  }
+
+  /**
+   * One double-scratch, ending where it began (research/birds/passerellidae.md). It stands with the bill pointing down at the spot; a small hop
+   * brings both feet forward, and the head rises a little; a second, hardly off the ground, rakes both back to where they
+   * were. What lies loose there flies out behind.
+   */
   protected *scratchHop(): Script {
-    const hop = this.size * 0.3;
-    const f = this.pose.facing;
+    const p = this.pose;
+    const f = p.facing;
     const x0 = this.pos.x;
-    yield* this.tween(0.08, (t) => {
-      this.pos.x = x0 + f * hop * t;
+    const pitch = this.restingPose().pitch - 0.4;
+    yield* this.poseTo({ pitch, neck: 0.2, head: -0.9, crouch: 0 }, 0.08);
+    this.hopping = true;
+    yield* this.tween(0.1, (t) => {
+      this.pos.x = x0 + f * this.size * 0.12 * t;
       this.pos.y = this.size * 0.08 * Math.sin(Math.PI * t);
+      p.kickNear = p.kickFar = -t;
+      p.pitch = pitch + 0.25 * t;
     });
+    this.world.kickUp(x0 + f * this.size * 0.4, x0 - f * this.size * 0.1);
     yield* this.tween(0.12, (t) => {
-      this.pos.x = x0 + f * hop * (1 - t);
-      this.pos.y = this.size * 0.15 * Math.sin(Math.PI * t);
-      this.pose.kickNear = this.pose.kickFar = Math.sin(Math.PI * t);
+      this.pos.x = x0 + f * this.size * 0.12 * (1 - t);
+      this.pos.y = this.size * 0.03 * Math.sin(Math.PI * t);
+      p.kickNear = p.kickFar = 2 * t - 1;
+      p.pitch = pitch + 0.25 * (1 - t);
     });
-    this.pos.y = 0;
-    this.world.burst('leaf', this.pos.x - f * this.size * 0.4, 0.2, 3, -f);
+    this.pos = { x: x0, y: 0 };
+    this.hopping = false;
+    yield* this.poseTo({ kickNear: 0, kickFar: 0 }, 0.06);
   }
 }
 
@@ -721,7 +779,20 @@ export abstract class Pipilo extends Passerellidae {
     note: 'Oversized, long-tailed sparrows that live under bushes. The most committed double-scratchers in the family.',
   };
 
-  static override look: Partial<Look> = { tailLength: 0.75, tailCock: 0.2 };
+  static override look: Partial<Look> = { tailLength: 0.75, tailCock: 0.5 };
+
+  static override behaviors: BehaviorTable<Pipilo> = {
+    forage: {
+      label: 'Double-scratch',
+      cue: 'Under the brush it hops forward a little, then at once back, raking both feet through the leaves and throwing them out behind it. After a few of these in one place it looks at the bared spot and picks up the insects and seeds there. You often hear the rustling in the litter before you see the bird.',
+    },
+  };
+
+  /** The tail, held up at an angle on the ground and on a perch, trails in flight, fanned: the white corners show. */
+  protected override adjustFlightPose() {
+    this.pose.tailAngle = 0;
+    this.pose.tailFan = 0.6;
+  }
 }
 
 export class SpottedTowhee extends Pipilo {
@@ -729,7 +800,7 @@ export class SpottedTowhee extends Pipilo {
     rank: 'species',
     name: 'Pipilo maculatus',
     common: 'Spotted Towhee',
-    note: 'Black hood, red eye, rufous flanks, white belly, white spots on the wing. Lives in the salal and sword fern and rarely comes far out of cover.',
+    note: 'Black hood, red eye, rufous flanks, white belly, white spots on the wing and white corners on the tail. Lives in the salal and sword fern and rarely comes far out of cover.',
   };
 
   static override ecology: Partial<Ecology> = { scenes: { beach: 1 }, call: 'meeewww? (a rising, catlike whine)', song: 'chup-chup-zeeeeeee', presence: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3] };
@@ -737,12 +808,14 @@ export class SpottedTowhee extends Pipilo {
   static override look: Partial<Look> = {
     length: 0.21,
     body: '#1b1b1d',
-    belly: '#b5531f',
+    belly: '#f2efe8',
+    sides: '#b5531f',
     breast: '#1b1b1d',
     head: '#1b1b1d',
     wing: '#1b1b1d',
     wingBar: '#ffffff',
     tail: '#1b1b1d',
+    tailCorners: '#f4f1ea',
     beak: '#111111',
     legs: '#b48a6a',
     eye: '#c0201a',

@@ -52,7 +52,7 @@ export interface Habitat {
   litter?: [number, number];
   /** Bare earth, where birds dust-bathe (World.place), round the foot of a tree, out to the edge of its crown (the dripline): x of the trunk, x range, and how far toward the viewer it reaches. */
   soil?: { x: number; from: number; to: number; depth: number }[];
-  /** Low brush under a shrub, x range and height: a tangle of stems drawn over the birds (drawForeground), so a bird under it shows only between the stems. */
+  /** Low brush under a shrub, x range and height: a tangle of stems drawn over the birds in it (drawBirds), so a bird under it shows only between the stems. */
   brush?: { x: [number, number]; h: number };
   trunks: Trunk[];
   /** x1, y1, x2, y2, thickness */
@@ -464,6 +464,15 @@ export class World {
         ...(stay ? { by: stay } : {}),
       });
     }
+  }
+
+  /** A bird's feet rake the ground from x back to `to`, and what is loose there flies on: leaves where some are drawn, the litter or the leaves among fallen seed; sand on a beach; nothing off the lawn. */
+  kickUp(x: number, to: number) {
+    const dirX = Math.sign(to - x);
+    const seed = this.site('fallenSeed');
+    const leaves = [this.habitat.litter, seed?.x].some((r) => r && Math.max(x, to) >= r[0] && Math.min(x, to) <= r[1]);
+    if (this.habitat.ground === 'sand') this.burst('dust', to, 0.2, 3, dirX);
+    else if (leaves) this.burst('leaf', to, 0.2, 4, dirX);
   }
 
   /** Cut a hole in the bark (or the `ground`, see Hole) at x, y, `w` by `h`; it lasts until `by`'s behavior ends. Grow it by changing its size. */

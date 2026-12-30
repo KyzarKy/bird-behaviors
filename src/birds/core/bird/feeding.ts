@@ -833,9 +833,16 @@ export abstract class FeedingBird extends PerchingBird {
     }
     const own = this.stretch;
     if (own && options.length) {
+      const inOwn = (x: number) => Math.abs(x - own.x) <= own.reach && x >= lo && x <= hi;
+      const near = options.filter((b) => inOwn(bodyFor(b)));
+      // At the end of the patch, or with the nearest seeds eaten, nothing lies ahead on its own stretch either way: rather than
+      // walk off it onto a neighbor's, it goes back to a piece it has had, or to where it has the food behind it and peck() turns it round.
+      const pastEnd = (x: number) => (x > this.pos.x ? x + off > site.x[1] : x - off < site.x[0]);
+      const back = near.length ? [] : (pieces ?? []).flatMap((b) => [...(ok(b) ? [bodyFor(b)] : []), ...[b - off, b + off].filter((x) => Math.abs(x - this.pos.x) > 0.3 && pastEnd(x))]).filter(inOwn);
+      if (back.length) return at(back[Math.floor(Math.random() * back.length)]);
       const away = (b: number) => Math.abs(bodyFor(b) - own.x);
       const least = Math.min(...options.map(away));
-      options = options.filter((b) => away(b) <= Math.max(own.reach, least));
+      options = near.length ? near : options.filter((b) => away(b) <= least);
     }
     const near = options.filter((b) => Math.abs(b - this.pos.x) <= range + off);
     const far = min ? near.filter((b) => Math.abs(b - this.pos.x) >= min + off) : near;
