@@ -4670,8 +4670,9 @@ describe('Cormorants and auks', () => {
         const w = rows.slice(i - 12, i + 6);
         expect(Math.max(...w.map((r) => r.keel)) / size, 'the whole body over the water, body lengths').toBeGreaterThan(0.15);
         expect(Math.min(...w.map((r) => r.pitch)), 'head first').toBeLessThan(-0.8);
-        // 0.6 s; 1 s, tail up at the surface, without the speed of the leap.
-        expect(rows.slice(i).findIndex((r) => r.crown < 0 && r.keel + 0.55 * size < 0) / 30, 'seconds till all of it is under').toBeLessThan(0.8);
+        // 0.76 to 0.79 in 600 dives; 0.40 to 0.45, the tail up at the surface, without the speed of the leap.
+        const dive = rows.slice(i, i + rows.slice(i).findIndex((r) => r.state !== 'under'));
+        expect(dive[21].y / Math.min(...dive.map((r) => r.y)), 'share of the way down after 0.7 s').toBeGreaterThan(0.6);
         // The Red-necked Grebe's leap takes 0.09.
         expect(Math.max(...w.slice(1).map((r, k) => Math.abs(r.keel - w[k].keel))) / size, 'no jerk, body lengths a frame').toBeLessThan(0.13);
       }
