@@ -8527,8 +8527,9 @@ describe('Scratching sparrows (research/birds/passerellidae.md)', () => {
     expect(share(CHIPPING, 'yard').times || 0, `${CHIPPING}: never`).toBe(0);
   });
 
-  // Share of its time on the ground within MIN_GAP of another, over 20 flocks of 10 minutes, yard and beach: the limit, then what it was in one line.
-  for (const [name, scenes, limit] of [[JUNCO, ['yard', 'beach'], 0.1], [WHITE, ['yard', 'beach'], 0.04], [GOLD, ['yard'], 0.03], [SAVANNAH, ['yard', 'beach'], 0.04], [CHIPPING, ['yard'], 0.03]] as [string, HabitatId[], number][]) it(`${name} in a flock: a taken seed stays gone until the bird that took it is done, every run still ends with a bite, and no two stand as one for long`, () => {
+  // The last number is the most of its time on the ground a bird may stand within MIN_GAP of another. Of 12 lots of three seeds, White-crowneds at
+  // most 0.9% and Golden-crowneds 0.7; going to a stop without a look for others, at least 1.4 and 0.9; in one line, 12 to 18 and 8.
+  for (const [name, scenes, limit] of [[JUNCO, ['yard', 'beach'], 0.1], [WHITE, ['yard', 'beach'], 0.012], [GOLD, ['yard'], 0.009], [SAVANNAH, ['yard', 'beach'], 0.04], [CHIPPING, ['yard'], 0.03]] as [string, HabitatId[], number][]) it(`${name} in a flock: a taken seed stays gone until the bird that took it is done, every run still ends with a bite, and no two stand as one for long`, () => {
     let [near, seen, runs] = [0, 0, 0];
     for (const scene of scenes)
       for (const seed of SEEDS)
@@ -8621,8 +8622,8 @@ describe('Scratching sparrows (research/birds/passerellidae.md)', () => {
       rows.forEach((r, i) => {
         if (i && r.carry !== rows[i - 1].carry) (shoots += +(r.carry === 'grass')), (seeds += +(r.carry === 'seed'));
       });
-      // West of the seed is only grass.
-      raked += scratches(rows).filter((s) => rows[s.from].x < 30).length;
+      // What it picks up next after a scratch.
+      raked += scratches(rows).filter((s) => rows.slice(s.to).find((r, i, a) => r.carry && r.carry !== a[i - 1]?.carry)?.carry === 'grass').length;
       const { rows: leafy } = traceBehavior(THROATED, 'yard', 'forage', seed);
       // Leaves off the bill, not the feet: it hasn't kicked for a second.
       leafy.forEach((r, i) => {
@@ -8634,7 +8635,7 @@ describe('Scratching sparrows (research/birds/passerellidae.md)', () => {
     }
     expect(shoots, 'shoots').toBeGreaterThan(8);
     expect(seeds, 'seeds').toBeGreaterThan(20);
-    expect(raked).toBe(0);
+    expect(raked, 'scratches at the grass').toBe(0);
     expect(flips, 'leaves flipped').toBeGreaterThan(8);
   });
 
