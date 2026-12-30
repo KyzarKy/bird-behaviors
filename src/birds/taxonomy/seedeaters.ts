@@ -257,7 +257,7 @@ export abstract class Zonotrichia extends Passerellidae {
    * a while they hop up one by one to the top to look, and come out again (research/birds/passerellidae.md [GS]).
    */
   private *dashToCover(flock: Flock): Script {
-    if (flock.lead === this) this.say(this.ecology.call, 1);
+    if (flock.lead === this) this.say(this.ecology.call, 0.7);
     yield* this.wait(rand(0.05, 0.35));
     yield* this.intoShrub(1.3, ['shrub', 'thicket']);
     yield* this.wait(rand(3, 4) + this.placeIn() * 0.3);
