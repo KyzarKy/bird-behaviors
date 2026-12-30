@@ -904,6 +904,8 @@ export abstract class Phalacrocoracidae extends Suliformes {
   protected diveTime = 2.5;
   protected diveSpan = 8;
   protected dives = 3;
+  /** How high it springs before it goes under; 0 slips under. Only Brandt's has a source for a leap (phalacrocoracidae.md). */
+  protected diveLeap = 0;
   /** Seconds it holds the wings out. */
   protected dryTime = 6;
 
@@ -938,7 +940,7 @@ export abstract class Phalacrocoracidae extends Suliformes {
       } else yield* this.moveOnGround(x, 0.8);
       // Afloat a moment first: one just down from the air would go straight on under.
       yield* this.wait(0.5);
-      yield* this.diveUnder(this.diveTime, this.diveDx(this.diveSpan));
+      yield* this.diveUnder(this.diveTime, this.diveDx(this.diveSpan), (far) => this.clearLeap(far));
       if (this.pose.carry) {
         this.hold(this.pose.carry);
         yield* this.poseTo({ neck: 1.3, head: 0.6 }, 0.2);
@@ -947,6 +949,22 @@ export abstract class Phalacrocoracidae extends Suliformes {
       }
     }
     yield* this.relax();
+  }
+
+  /** Its leap, if it comes down (`far` ahead at most, see diveUnder) clear of the others on the water; else it slips under. */
+  private clearLeap(far = Infinity): number {
+    const x = this.pos.x + this.pose.facing * Math.min(1.5 * this.diveLeap, far);
+    const gap = MIN_GAP * this.size + 0.2;
+    // One under water counts where it is about to come up, one paddling all along the way it goes meanwhile.
+    const way = (b: Bird) => (b.pose.stride ? b.pose.facing * 0.4 * b.ecology.groundSpeed : 0);
+    const near = (b: Bird) =>
+      b.submerged ? b.pos.y > -4 && !!b.claim && Math.abs(b.claim.x - x) < gap : b.pos.y < 3 && Math.abs(clamp(x, Math.min(b.pos.x, b.pos.x + way(b)), Math.max(b.pos.x, b.pos.x + way(b))) - x) < gap;
+    return this.flock?.birds.some((b) => b !== this.me && near(b)) ? 0 : this.diveLeap;
+  }
+
+  /** One that leaps waits a moment for the others to make room ahead of it. */
+  protected override *poise(): Script {
+    for (let t = 0; this.diveLeap && t < 2 && !this.clearLeap(); ) t += yield;
   }
 
   *dryWings(): Script {
@@ -1161,6 +1179,10 @@ export class BrandtsCormorant extends Urile {
   };
 
   static override behaviors: BehaviorTable<BrandtsCormorant> = {
+    forage: {
+      label: 'Dive for fish',
+      cue: 'Swims low, then leaps clear of the water and goes in head first, and paddles down with its feet, mostly after fish near the bottom. After a bout of fishing it often goes to a rock or piling to dry its wings for a short while.',
+    },
     feedTogether: {
       label: 'Fish together',
       cue: 'Often fishes in flocks. Where a school gathers, many birds crowd the water, long necks up, and dive again and again.',
@@ -1205,6 +1227,7 @@ export class BrandtsCormorant extends Urile {
 
   // Strong, steady diver of open water: longest runs, long dives. Unlike the others it does not hold its wings out for long [AAB-LH].
   protected override diveSpan = 11;
+  protected override diveLeap = 1.4;
   protected override dryTime = 1.5;
   protected override runUp = 10;
 

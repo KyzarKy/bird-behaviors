@@ -4662,7 +4662,19 @@ describe('Cormorants and auks', () => {
           expect(new Set(traces[0].rows.filter((r) => r.state === 'air').map((r) => r.facing)).size, 'one way, from facing the other').toBe(1);
         });
       });
-    for (const species of ['Pelagic Cormorant', 'Brandt’s Cormorant', 'Common Murre', 'Rhinoceros Auklet', 'Marbled Murrelet'])
+    it(`Brandt’s Cormorant forage, seed ${seed}: leaps clear of the water before every dive and goes in head first`, () => {
+      const { rows, size } = run('Brandt’s Cormorant', 'forage', seed);
+      const downs = rows.map((_, i) => i).filter((i) => i > 0 && rows[i].state === 'under' && rows[i - 1].state !== 'under');
+      expect(downs.length, 'dives').toBeGreaterThanOrEqual(5);
+      for (const i of downs) {
+        const w = rows.slice(i - 12, i + 6);
+        expect(Math.max(...w.map((r) => r.keel)) / size, 'the whole body over the water, body lengths').toBeGreaterThan(0.1);
+        expect(Math.min(...w.map((r) => r.pitch)), 'head first').toBeLessThan(-0.8);
+        // The Red-necked Grebe's leap takes 0.09.
+        expect(Math.max(...w.slice(1).map((r, k) => Math.abs(r.keel - w[k].keel))) / size, 'no jerk, body lengths a frame').toBeLessThan(0.13);
+      }
+    });
+    for (const species of ['Pelagic Cormorant', 'Double-crested Cormorant', 'Common Murre', 'Rhinoceros Auklet', 'Marbled Murrelet'])
       it(`${species} forage, seed ${seed}: goes under smoothly, never up on its legs`, () => {
         const { rows, size } = run(species, 'forage', seed);
         const downs = rows.map((_, i) => i).filter((i) => i > 0 && rows[i].state === 'under' && rows[i - 1].state !== 'under');
@@ -4708,6 +4720,24 @@ describe('Cormorants and auks', () => {
         expect(Math.hypot(u / a, v / b), 'from the middle of the body (1 is its outline)').toBeLessThan(1.12);
       }
     });
+
+  it('Brandt’s Cormorant feedTogether: many of the dives start with a leap, and hardly one comes down by another bird', () => {
+    let leaps = 0, dives = 0, on = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const { birds, size } = run('Brandt’s Cormorant', 'feedTogether', seed);
+      for (const b of birds)
+        b.rows.forEach((r, i) => {
+          if (!i || r.state !== 'under' || b.rows[i - 1].state === 'under') return;
+          dives++;
+          if (Math.max(...b.rows.slice(Math.max(0, i - 8), i).map((q) => q.y)) < 0.7) return;
+          leaps++;
+          if (birds.some((o) => o !== b && o.rows[i]?.state === 'afloat' && Math.abs(o.rows[i].x - r.x) < (MIN_GAP - 0.01) * size)) on++;
+        });
+    }
+    // With no room to come down it slips under.
+    expect(leaps / dives, 'share with a leap').toBeGreaterThan(0.25);
+    expect(on / leaps, 'share of the leaps down within MIN_GAP of a bird afloat').toBeLessThan(0.05);
+  });
 
   // Half the time a bird floating between dives was on top of another (0.55 to 0.75): each now comes up, and goes down
   // to land, only where there is room. 0.04 to 0.27 on 20 flocks.

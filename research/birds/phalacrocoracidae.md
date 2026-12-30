@@ -90,7 +90,7 @@ Description now: "Swims low with the bill tilted up, gives a small forward surge
 Not found for either: a leap before the dive, takeoff from water or perch, wingbeats per second, how long the wings stay spread, facing the wind. Bent's 1922 pages on Pelagic behavior (274-278) are missing or unreadable in the three scans tried.
 
 ## The leap before a dive
-- No source describes one for Pelagic, Brandt's or Double-crested. It is described for other species: Great Cormorant, "a little leap before diving" [CRT]; European Shag, clear of the water [SHAG-snippet]. So the hop is plausible in the family but unproven for ours. **2026-12-30:** Wrong for Brandt's: it leaps clear of the water before it goes in. The app has it slip under without a leap (not changed here). Still no source for the other two. [AAB-LH 2026-12]
+- No source describes one for Pelagic, Brandt's or Double-crested. It is described for other species: Great Cormorant, "a little leap before diving" [CRT]; European Shag, clear of the water [SHAG-snippet]. So the hop is plausible in the family but unproven for ours. **2026-12-30:** Wrong for Brandt's: it leaps clear of the water before it goes in. In the app since 2026-12-30. The Pelagic and the Double-crested slip under: no source has them leap, and none says in words that they do not. [AAB-LH 2026-12]
 
 ## Pelagic Cormorant (Urile pelagicus)
 ### Flight and `fly`
@@ -131,7 +131,7 @@ Description now: "Swims low with the bill tilted up, gives a small forward surge
 
 ### Dive for fish (`forage`)
 - Dives from the surface, to 150 ft or more, at all levels but mostly near the bottom [AU-BRAC, BW-BRAC]. Wings as well as feet used under water [DAWSON in BENT22 p. 270].
-- Verdict: as for Pelagic (surge and hop: no source found). Drying afterwards: yes.
+- Verdict: as for Pelagic, but the leap is right for this bird (see "The leap before a dive"). Drying afterwards: yes, briefly.
 
 ### Fish together (`feedTogether`)
 Description now: "Birds sometimes forage together in groups, diving for fish."
