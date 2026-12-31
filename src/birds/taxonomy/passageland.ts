@@ -51,7 +51,7 @@ export abstract class Spizella extends Passerellidae {
   protected override feedsIn = 'open' as const;
 
   protected override nextStop(): Vec {
-    return this.foodSpot(8, 1.5);
+    return this.foodSpot(8, 3);
   }
 
   *topTrill(): Script {
@@ -296,7 +296,7 @@ export abstract class Sturnella extends Icteridae {
 
   static override behaviors: BehaviorTable<Sturnella> = {
     postSong: {
-      label: 'Sing from a fence post',
+      label: 'Sing from a post or shrub',
       cue: 'The male sits on top of a post or shrub with his head thrown back, the yellow breast and black V in full view, and sings a clear whistle that falls into a flutelike gurgle. Between songs he gives short calls, and with each one the tail snaps open and flashes its white edges.',
     },
     forage: {
@@ -424,6 +424,9 @@ export abstract class Icterus extends Icteridae {
 
   static override ecology: Partial<Ecology> = { flockSize: 1, perches: ['twig', 'branch', 'treetop'], gait: 'hop', groundSpeed: 5, posture: 0.35 };
   static override look: Partial<Look> = { beakShape: 'dagger', beakLength: 0.75, tailLength: 0.6 };
+
+  // From tree to tree.
+  override readonly landsOnGround: boolean = false;
 
   static override behaviors: BehaviorTable<Icterus> = {
     forage: {
@@ -1093,7 +1096,7 @@ export abstract class Motacillidae extends Passeriformes {
   /** Across the field on foot together, then up, round and back down (research/birds/motacillidae.md). */
   override *feedTogether(): Script {
     if (!this.flock) return yield* this.forage();
-    yield* this.rollAcross(() => this.peck(1), 0.3, 0.8, { leaps: false, stride: 0.7 });
+    yield* this.walkAcross(() => this.peck(1), 0.3, 0.7);
     // The first ones across go on feeding where they are till the last are.
     yield* this.regroup(function* (this: Motacillidae) {
       yield* this.lookAround(rand(0.4, 0.9));
