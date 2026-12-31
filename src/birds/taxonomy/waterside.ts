@@ -540,11 +540,6 @@ export abstract class Laridae extends Charadriiformes {
     yield* this.soarCircles(11, { x: 58, y: 28 }, 15);
   }
 
-  /** Some sit and sleep, the rest stand and preen. */
-  override *roostTogether(opts: Parameters<Bird['roostTogether']>[0] = {}): Script {
-    yield* super.roostTogether({ loaf: true, ...opts });
-  }
-
   /** Down to the water at `x` in flight, body and head bent down, until the bill is in it, to pick something from the surface. */
   protected *dipTo(x: number, speed = 0.8): Script {
     yield* this.flyTo({ x, y: -0.1 }, { land: false, speed, bill: true, hold: { pitch: -0.45, neck: -0.5, head: -1 } });
@@ -740,7 +735,7 @@ export class GlaucousWingedGull extends Larus {
   protected override paddle = { hz: 3.2, seconds: 4, bouts: 2, wet: false };
 
   override *roostTogether(): Script {
-    yield* super.roostTogether({ spacing: 1, loaf: true });
+    yield* super.roostTogether({ spacing: 1 });
   }
 
   // After the circles it flies on, flapping slowly, to somewhere new.

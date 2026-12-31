@@ -419,11 +419,11 @@ export abstract class Bird extends FlockingBird {
 
   /**
    * High-tide roost: the flock packs into a tight row on the upper beach. Listed
-   * by the shorebirds. With `sleep` it is a sleeping flock (see sleepInFlock); with `then` all face the same way, and that is what each does there. `opts`: `spacing` and `mates` (body lengths between birds and between the two of a pair, see
-   * rowSpot), `loaf` (some sleep, the rest preen), `onRocks` (the row is centred on the rocks, and the birds over them
+   * by the shorebirds. Some birds sleep and the rest preen. With `sleep` it is a sleeping flock (see sleepInFlock); with `then` all face the same way, and that is what each does there. `opts`: `spacing` and `mates` (body lengths between birds and between the two of a pair, see
+   * rowSpot), `onRocks` (the row is centred on the rocks, and the birds over them
    * stand on top), `twoRows` (sleepers on the ground stand every other one half a body length nearer the viewer), `around` (x of the middle of the row, elsewhere than where the flock is) and `spread` (at the end they spread out over the shore, away from each other, to feed again).
    */
-  *roostTogether(opts: { spacing?: number; loaf?: boolean; sleep?: boolean; mates?: number; onRocks?: boolean; twoRows?: boolean; around?: number; spread?: boolean; then?: () => Script } = {}): Script {
+  *roostTogether(opts: { spacing?: number; sleep?: boolean; mates?: number; onRocks?: boolean; twoRows?: boolean; around?: number; spread?: boolean; then?: () => Script } = {}): Script {
     const { land, water, props } = this.world.habitat;
     const rocks = opts.onRocks ? props.filter((o) => o.kind === 'rock') : [];
     const around = rocks.length ? (Math.min(...rocks.map((o) => o.x - o.w / 2)) + Math.max(...rocks.map((o) => o.x + o.w / 2))) / 2 : opts.around;

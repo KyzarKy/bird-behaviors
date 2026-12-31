@@ -8,7 +8,7 @@ import { join } from 'node:path';
 
 const GROUPS = {
   'src/birds/birds.test.ts': ['flocks', 'auto mode', 'flock auto mode', 'simulation'],
-  'src/birds/claims.test.ts': ['claim checks'],
+  'src/birds/claims.test.ts': ['claim checks', 'Dabbling ducks', 'Gulls, tern and jaeger', 'Scratching sparrows'],
 };
 const parts = Object.entries(GROUPS).flatMap(([file, groups]) => [...groups.map((g) => [file, `^${g} `]), [file, `^(?!(${groups.join('|')}) )`]]);
 const dir = mkdtempSync(join(tmpdir(), 'test-'));

@@ -369,7 +369,7 @@ export abstract class Haematopodidae extends Charadriiformes {
   override *roostTogether(): Script {
     // Loose enough that no bird stands on another: the rocks hold the middle of the row, the rest stand on the ground
     // either side (owner decision 6: no added rocks).
-    yield* super.roostTogether({ spacing: 1, mates: 0.35, loaf: true, onRocks: true, spread: true });
+    yield* super.roostTogether({ spacing: 1, mates: 0.35, onRocks: true, spread: true });
   }
 
   /**
