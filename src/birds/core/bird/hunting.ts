@@ -526,6 +526,8 @@ export abstract class HuntingBird extends SwimmingBird {
 
   /** Tear at a catch held in the feet, bite by bite, until it is gone. Hawks, falcons and owls on a perch. */
   protected *eatCatch(bites = 4): Script {
+    // Biting, it leans out farther than it sits.
+    this.headIn(this.size * 0.2);
     for (let i = 0; i < bites; i++) {
       yield* this.peck(1, 1.1);
       yield* this.wait(0.25);

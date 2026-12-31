@@ -2773,6 +2773,9 @@ const CLAIMS: Claim[] = [
       expect(Math.min(...swoop.map((r) => r.pitch)), 'not a headfirst plunge').toBeGreaterThan(-1.1);
       checkFeetFirst(rows, takes, size);
       checkCarriedUp(rows, took, pecks);
+      const eats = rows.slice(took).filter((r) => r.state === 'perch').map((r) => r.bill[0]);
+      expect(Math.min(...eats), 'eats inside the scene').toBeGreaterThan(0);
+      expect(Math.max(...eats), 'eats inside the scene').toBeLessThan(100);
     },
   })),
   {
