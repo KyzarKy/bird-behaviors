@@ -1,4 +1,4 @@
-import { clamp, Bird, MIN_GAP, ON_WOOD, rand } from '../core/Bird';
+import { clamp, Bird, FROM_LIMB, MIN_GAP, ON_WOOD, rand } from '../core/Bird';
 import { FOODS, type FoodKind } from '../core/food';
 import { STAGE } from '../core/World';
 import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
@@ -44,6 +44,11 @@ export abstract class Passeriformes extends Bird {
 
   *sing(): Script {
     yield* this.toPerch(this.songPerches);
+    yield* this.singHere();
+  }
+
+  /** Its songs from where it sits. */
+  protected *singHere(): Script {
     const rest = this.restingPose();
     yield* this.poseTo({ pitch: rest.pitch + 0.25, neck: 1.2, head: 0.45 }, 0.25);
     yield* this.phrases(this.songs, 2.6, 1);
@@ -153,6 +158,46 @@ export abstract class Passeriformes extends Bird {
     yield* this.wait(clamped);
     const at = this.gape;
     for (const side of [-1, 1]) this.world.emit('chip', at.x, at.y, { vx: side * rand(0.4, 1.2), vy: 0, gravity: 20, life: 0.6, r: this.size * r });
+  }
+
+  // ---- Insects off the leaves and out of the air (flycatchers, warblers, tanagers and grosbeaks)
+
+  /** Its bill snaps loudly at a catch in the air. */
+  protected snaps = false;
+
+  /** An insect caught in the air: the bill opens as it closes on it and shuts on it. */
+  protected *snatch(bug: Vec): Script {
+    this.startlePrey();
+    yield* this.gaping(this.sweepTo(bug, { speed: 1.3 }), bug);
+    if (this.snaps) this.say('snap!', 0.6);
+    yield* this.poseTo({ beakOpen: 0 }, 0.05);
+  }
+
+  /**
+   * From place to place on the limbs of the leafy tree, on the way it is going while it can, `stops` insects picked off
+   * the leaves. `watch` is what it does at each place before it reaches out, and it moves on up to `within` body lengths at a time.
+   */
+  protected *alongLimbs(stops: number, watch: () => Script, within?: number): Script {
+    if (this.meal?.kind !== 'treeBugs') this.feedOn('treeBugs');
+    // The one it saw first, if it can get at it.
+    const seen = this.takeLead();
+    let way = 0;
+    for (let i = 0; i < stops; i++) {
+      const spots = this.reachesFromLimbs(FROM_LIMB, []).filter((o) => o.feet.x > STAGE.width / 2);
+      const on = spots.filter((o) => (o.feet.x - this.pos.x) * way > this.size * 0.3);
+      const first = i || !seen ? undefined : spots.find((o) => Math.hypot(o.at.x - seen.x, o.at.y - seen.y) < 0.5);
+      const spot = first ?? this.nextOnLimbs(way && on.length ? on : spots, within);
+      if (!spot) break;
+      const from = this.pos.x;
+      if (Math.hypot(spot.feet.x - from, spot.feet.y - this.pos.y) > this.size * 1.5) yield* this.flyTo(spot.feet);
+      else yield* this.clamber(spot.feet, true);
+      way = Math.sign(this.pos.x - from);
+      yield* watch();
+      yield* this.reachFor(spot.at, spot.reach, { side: spot.side, hold: Infinity });
+      yield* this.wait(0.15);
+      yield* this.tossDown();
+      yield* this.wait(rand(0.2, 0.5));
+    }
   }
 }
 
@@ -468,9 +513,6 @@ export abstract class Tyrannidae extends Passeriformes {
   protected bringsBack = 0;
   /** Beats a catch it has brought back on the perch before it swallows it. */
   protected beatsCatch = false;
-  /** Its bill snaps loudly at a catch in the air. */
-  protected snaps = false;
-
   override forage(): Script {
     return this.sally();
   }
@@ -500,14 +542,6 @@ export abstract class Tyrannidae extends Passeriformes {
       yield* this.landed();
       yield* this.eatHeld();
     }
-  }
-
-  /** An insect caught in the air: the bill opens as it closes on it and shuts on it. */
-  private *snatch(bug: Vec): Script {
-    this.startlePrey();
-    yield* this.gaping(this.sweepTo(bug, { speed: 1.3 }), bug);
-    if (this.snaps) this.say('snap!', 0.6);
-    yield* this.poseTo({ beakOpen: 0 }, 0.05);
   }
 
   /** Down onto the ground beside an insect, and it is in the bill with one peck. */

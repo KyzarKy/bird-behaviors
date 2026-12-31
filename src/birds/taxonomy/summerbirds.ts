@@ -1,5 +1,5 @@
-import { Bird, FROM_LIMB, rand, TAU } from '../core/Bird';
-import { STAND, type FoodKind } from '../core/food';
+import { Bird, clamp, FROM_LIMB, rand, TAU } from '../core/Bird';
+import { FOODS, STAND, type FoodKind } from '../core/food';
 import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
 import { STAGE } from '../core/World';
 import { Contopus, Passeriformes, Tyrannidae } from './passeriformes';
@@ -433,7 +433,8 @@ export abstract class Parulidae extends Passeriformes {
     note: 'Small, thin-billed, restless insect-gleaners that work leaves and twig tips and rarely sit still. Mostly migrants here, with males in bright plumage from April to September.',
   };
 
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 8, power: 0.6, agility: 0.85, flapRate: 16, flapDuty: 0.6, cyclePeriod: 0.4 };
+  // Every one of them hovers, but only briefly, to take an insect off a leaf (research/birds/parulidae.md: AU).
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 8, power: 0.6, agility: 0.85, flapRate: 16, flapDuty: 0.6, cyclePeriod: 0.4, hover: 0.7 };
   static override ecology: Partial<Ecology> = { perches: ['twig', 'branch', 'shrub'] };
   static override look: Partial<Look> = { build: 0.4, beakShape: 'thin', beakLength: 0.5, tailLength: 0.55, headSize: 0.95 };
 
@@ -441,13 +442,20 @@ export abstract class Parulidae extends Passeriformes {
     forage: {
       eats: 'leafBugs',
       label: 'Glean from twig tips',
-      cue: 'Flits from tip to tip, picking caterpillars and other insects off the leaves and buds, with a flick of the tail between pecks. Compare the height it works and how long it stays at each stop; a warbler that never pauses is typical.',
+      cue: 'Picks caterpillars and other insects off the leaves and buds, now and then hovering a moment to take one.',
     },
   };
 
-  /** Perches it works, which sets the height it feeds at. */
-  protected gleanPerches: PerchKind[] = ['twig', 'branch'];
-  /** Multiple of the usual pause between pecks. Under 1 is frantic, over 1 is deliberate. */
+  // Shares of its insects: the sources say only "often" or "sometimes", so the numbers are ours (research/birds/parulidae.md).
+  /** Taken in a moment's hover. */
+  protected hovers = 0.2;
+  /** Taken hanging head down. */
+  protected hangs = 0;
+  /** Flights out after a flying insect instead, where its `eats` has some. */
+  protected sallies = 0;
+  /** Insects in one run. */
+  protected stops = 6;
+  /** Multiple of the usual pause between them. Under 1 is frantic, over 1 is deliberate. */
   protected pace = 1;
 
   override forage(): Script {
@@ -455,18 +463,70 @@ export abstract class Parulidae extends Passeriformes {
   }
 
   *glean(): Script {
-    for (let i = 0; i < 4; i++) {
-      // Down in the grass if that is where its insects are, else from twig to twig.
-      const stop = (this.mealRange(true) && this.foodSpot(8)) || (this.findPerch(this.gleanPerches, 'any') ?? this.groundSpot(this.pos.x, 6));
-      yield* this.flyOver(stop);
-      for (let j = 0; j < 2; j++) {
-        yield* this.peck(Math.ceil(rand(1, 2)), 0.6);
-        yield* this.poseTo({ tailAngle: this.look.tailCock + 0.3 }, 0.06);
-        yield* this.wait(rand(0.1, 0.3) * this.pace);
-        yield* this.poseTo({ tailAngle: this.look.tailCock }, 0.06);
-      }
-    }
+    for (let i = 0; i < this.stops; i++) if (!(yield* this.nextInsect())) break;
+    if (this.airborne) yield* this.toPerch();
     yield* this.relax();
+  }
+
+  /** One insect, in the air or off a leaf; in a flock, where every leaf may be taken, in the air then. False if there is none. */
+  protected *nextInsect(): Script<boolean> {
+    const flies = () => this.foodsHere(true)[0];
+    const first = Math.random() < this.sallies ? flies() : undefined;
+    if (!first) for (const kind of this.foodsHere(false)) {
+      if (this.meal?.kind !== kind) this.feedOn(kind);
+      if (yield* this.fromLeaf()) return true;
+    }
+    const fly = first ?? (this.flock?.on ? flies() : undefined);
+    if (!fly) return false;
+    if (this.meal?.kind !== fly) this.feedOn(fly);
+    yield* this.dart();
+    return true;
+  }
+
+  /** Its foods in the air (`onWing`) or on the leaves that it can get at here: the one it is after first, then the nearest. */
+  private foodsHere(onWing: boolean): FoodKind[] {
+    const all = this.foods.filter((k) => !FOODS[k].onWing === !onWing && this.canReach(k));
+    const first = all.find((k) => k === this.meal?.kind) ?? this.nearestFood(all);
+    return first ? [first, ...all.filter((k) => k !== first)] : [];
+  }
+
+  /** Whether it feeds with its feet there. */
+  protected worksAt(feet: Vec): boolean {
+    return this.world.leafy(feet.x, feet.y);
+  }
+
+  /** One insect off a leaf not far from the last, reaching down, out or up for it, hanging or in a hover. False if none is free. */
+  protected *fromLeaf(): Script<boolean> {
+    const how = Math.random();
+    const hover = how < this.hovers, hang = !hover && how < this.hovers + this.hangs;
+    const near = (feet: Vec) => Math.hypot(feet.x - this.pos.x, feet.y - this.pos.y) < this.size * 3;
+    const reaches = hang ? [{ neck: 0.2, head: -0.8 }] : [...FROM_LIMB].sort(() => Math.random() - 0.5);
+    for (const ok of [near, () => true])
+      for (const reach of reaches) {
+        const at = this.pieceInReach(reach, hang, undefined, [(u, feet) => this.worksAt(feet) && ok(feet) && (!hover || u.y > this.size * 1.1)]);
+        if (!at) continue;
+        if (hover) yield* this.pickInHover(at, this.feetFor(at, reach, false));
+        else yield* this.reachFor(at, reach, { hang, hold: Infinity, flutter: true });
+        yield* this.wait(0.1);
+        if (hang) yield* this.poseTo({ rotation: 0 }, 0.18);
+        yield* this.tossDown();
+        yield* this.betweenBites();
+        return true;
+      }
+    return false;
+  }
+
+  /** What it does before it moves on. */
+  protected *betweenBites(): Script {
+    yield* this.wait(rand(0.2, 0.5) * this.pace);
+  }
+
+  /** Out after a flying insect, a short way off to the side of it that has more room. */
+  protected *dart(): Script {
+    const { x: [lo, hi], y, spread = 0 } = this.meal!.site;
+    const dir = this.pos.x < (lo + hi) / 2 ? 1 : -1;
+    const x = clamp(this.pos.x + dir * rand(1.6, 4) * this.size, lo + rand(0, 3), hi - rand(0, 3));
+    yield* this.snatch(this.aimAt(this.takeLead() ?? { x, y: y + rand(-1, 1) * spread }));
   }
 }
 
@@ -509,8 +569,25 @@ export class OrangeCrownedWarbler extends Leiothlypis {
     legs: '#5a5a4a',
   };
 
-  protected override gleanPerches: PerchKind[] = ['shrub', 'twig'];
-  protected override pace = 1.2;
+  static override behaviors: BehaviorTable<OrangeCrownedWarbler> = {
+    forage: {
+      eats: ['leafBugs', 'swarm', 'shadeSwarm'],
+      label: 'Glean from twig tips',
+      cue: 'Works mostly low, in bushes and small trees, often flicking its tail, and picks insects from leaves, buds and flowers. To reach a tip it leans far out, stretches up, or hangs head down under the spray. Now and then it hovers under a leaf or flies out after an insect.',
+    },
+  };
+
+  protected override hangs = 0.25;
+  protected override sallies = 0.08;
+
+  /** Often a flick of the tail. */
+  protected override *betweenBites(): Script {
+    if (Math.random() < 0.7) {
+      yield* this.poseTo({ tailAngle: this.look.tailCock + 0.35 }, 0.06);
+      yield* this.poseTo({ tailAngle: this.look.tailCock }, 0.08);
+    }
+    yield* super.betweenBites();
+  }
 }
 
 export abstract class Setophaga extends Parulidae {
@@ -522,6 +599,15 @@ export abstract class Setophaga extends Parulidae {
   };
 
   static override look: Partial<Look> = { wingBar: '#f4f4f0' };
+
+  protected override songPerches: PerchKind[] = ['treetop'];
+
+  /** From the top of the tallest tree (research/birds/parulidae.md: BENT, AU). */
+  override *sing(): Script {
+    const tops = this.world.habitat.perches.filter((q) => q.kind === 'treetop').map((q) => q.y);
+    yield* this.toPerchWhere((q) => q.y === Math.max(...tops), ['treetop']);
+    yield* super.sing();
+  }
 }
 
 export class YellowRumpedWarbler extends Setophaga {
@@ -529,13 +615,15 @@ export class YellowRumpedWarbler extends Setophaga {
     rank: 'species',
     name: 'Setophaga coronata',
     common: 'Yellow-rumped Warbler',
-    note: 'Gray with a bright yellow rump, yellow flank patches and, in the western Audubon’s form, a yellow throat. The only warbler regular here in winter, in small numbers, and common in April and in autumn migration.',
+    note: 'Gray with a bright yellow rump, yellow flank patches and, in the western Audubon’s form, a yellow throat. The only warbler regular here in winter, in small numbers, and common in April and in autumn migration. In winter and on migration usually in flocks of its own kind, of 25 or more, sometimes hundreds.',
   };
 
   static override ecology: Partial<Ecology> = {
     habitat: 'yard',
     call: 'a loud, flat check',
     song: 'a slow, weak warble that rises or falls at the end',
+    // Winter flocks "sometimes containing 25 or more" (Bent); others of hundreds.
+    flockSize: 25,
     presence: [1, 1, 2, 3, 3, 1, 0, 1, 3, 3, 2, 1],
   };
 
@@ -547,8 +635,12 @@ export class YellowRumpedWarbler extends Setophaga {
     throat: '#f2cf3a',
     head: '#6b7480',
     cap: '#6b7480',
+    // Yellow on the rump and flanks; white tail spots that show when the tail opens.
+    rump: '#f2cf3a',
+    sides: '#f2cf3a',
     wing: '#3a3d44',
     tail: '#3a3a40',
+    tailCorners: '#f4f4f0',
     beak: '#222222',
     legs: '#222222',
   };
@@ -561,36 +653,71 @@ export class YellowRumpedWarbler extends Setophaga {
     forage: {
       eats: 'swarm',
       label: 'Flycatch from a perch',
-      cue: 'Darts out from a branch to snap an insect, banks, and returns. The tail fans on the turn and flashes the yellow rump. Other warblers here glean from leaves and rarely do this.',
-    },    // It still gleans like the rest of its family, and in winter eats berries and seeds too.
+      cue: 'Sits on an open perch with its head turning, then darts out after a flying insect, snaps it up and lands again, sometimes after catching a second one on the way. The tail spreads on the turn to show its white spots, and the yellow rump shows as it flies away. It often feeds this way.',
+    },
     glean: {
-      eats: 'leafBugs',
+      eats: ['leafBugs', 'treeBugs', 'swarm', 'shadeSwarm'],
       label: 'Glean from twig tips',
       feeding: true,
-      cue: 'Between sallies it works the twigs like any other warbler, picking caterpillars off the leaves and buds.',
+      cue: 'Works the twigs and outer leaves for caterpillars and other insects, a little less hurried than most warblers. Sometimes it hovers for a moment to pick one off a leaf, or darts out after one in the air. It also feeds on the ground and clings to trunks.',
       weight: 2,
+    },
+    pluckFruit: {
+      eats: 'berries',
+      label: 'Swallow berries',
+      feeding: true,
+      cue: 'Perches in a berry bush and swallows one berry after another. It can digest the wax on some of them, which no other warbler does, so it can winter farther north.',
+    },
+    feedTogether: {
+      eats: ['treeBugs', 'shadeSwarm', 'swarm'],
+      label: 'Move through the trees together',
+      cue: 'In winter and on migration a flock, nearly all of its own kind, streams from tree to tree. The birds spread out to pick insects off the leaves and dart out after flying ones, calling check as they go.',
+      feeding: true,
+      flock: true,
     },
   };
 
-  override forage(): Script {
-    return this.flycatch();
-  }
+  protected override pace = 1.5;
+  protected override sallies = 0.15;
+  // Not to a corner of the shrub where a few berries are for the whole flock.
+  protected override piecesEach = 0.5;
 
-  *flycatch(): Script {
-    yield* this.toPerch(['branch', 'twig', 'post']);
+  override *forage(): Script {
+    const { x } = this.world.site('swarm')!;
+    const open = (q: Vec) => !this.world.leafy(q.x, q.y) && Math.abs(q.x - (x[0] + x[1]) / 2) < 22;
+    yield* this.toPerchWhere(open, ['branch', 'treetop', 'post']);
     for (let i = 0; i < 3; i++) {
       const home = { ...this.pos };
-      const dir = home.x > 60 ? -1 : 1;
-      const bug = this.preySpot({ x: home.x + dir * rand(4, 9), y: home.y + rand(-1, 5) });
-      this.pose.facing = bug.x >= home.x ? 1 : -1;
-      yield* this.strikeAt(bug, { speed: 1.2, hold: 0.5 });
-      this.say('snap!', 0.6);
-      yield* this.poseTo({ roll: 0.7 * dir, tailFan: 1, beakOpen: 1 }, 0.1);
-      yield* this.poseTo({ roll: 0, tailFan: 0, beakOpen: 0 }, 0.1);
-      yield* this.flyTo(home);
-      yield* this.wait(rand(0.4, 1));
+      yield* this.lookAround(rand(0.8, 1.6));
+      yield* this.dart();
+      if (Math.random() < 0.3) yield* this.dart();
+      this.claim = home;
+      // The tail spread as it turns back.
+      let t = 0;
+      yield* this.alongside(this.flyTo(home), (dt) => {
+        t += dt;
+        this.pose.tailFan = clamp(Math.min(t * 8, (0.9 - t) * 4), 0, 1);
+      });
+      yield* this.relax();
     }
-    yield* this.relax();
+  }
+
+  /** One berry after another, in among the leaves of the shrub; fewer each in a flock, so that there are some for all. */
+  *pluckFruit(): Script {
+    yield* this.swallowFruit({ neck: 1.1, head: -0.5, pitch: 0.5 }, this.flock?.on ? 2 : 4, { ok: (_, feet) => this.world.leafy(feet.x, feet.y) });
+  }
+
+  /** From tree to tree, off the leaves or in the air. */
+  override *feedTogether(): Script {
+    this.feedOn('treeBugs');
+    yield* this.treeToTree(() => this.nextInsect());
+  }
+
+  /** Back to a twig from an insect in the air, before it goes on. */
+  override *nextInsect(): Script<boolean> {
+    const fed = yield* super.nextInsect();
+    if (this.airborne) yield* this.toPerch(['branch', 'twig', 'treetop', 'roost', 'shrub'], 'any');
+    return fed;
   }
 }
 
@@ -621,6 +748,9 @@ export class TownsendsWarbler extends Setophaga {
     eyeLine: '#161616',
     wing: '#3a3d44',
     tail: '#3a3d44',
+    // White outer tail feathers that show in flight [BW].
+    tailEdge: '#f4f4f0',
+    tailEdgeHides: true,
     beak: '#222222',
     legs: '#222222',
   };
@@ -629,8 +759,33 @@ export class TownsendsWarbler extends Setophaga {
     female: { throat: '#f2d83a', cap: '#4a5030', eyeLine: '#4a5030' },
   };
 
-  // Works the highest branches of the conifers, so the stops are far overhead.
-  protected override gleanPerches: PerchKind[] = ['treetop', 'branch'];
+  static override behaviors: BehaviorTable<TownsendsWarbler> = {
+    forage: {
+      eats: ['treeBugs', 'skySwarm'],
+      label: 'Glean high in the firs',
+      cue: 'Hurries through the tops of the firs, working at the tips of the branches for caterpillars and other insects, often hovering a moment to pick one off the needles. It rarely stops long before it moves on, and sometimes it flies out after an insect.',
+    },
+    sing: {
+      label: 'Sing',
+      cue: 'The male sings from high in a conifer: a rising series, the first wheezy phrase given three or four times, then a different ending.',
+    },
+  };
+
+  protected override hovers = 0.4;
+  protected override sallies = 0.1;
+  protected override stops = 7;
+  protected override pace = 0.5;
+
+  /** In the upper half of the fir. */
+  protected override worksAt(feet: Vec): boolean {
+    return super.worksAt(feet) && feet.y > 22 && feet.x < STAGE.width / 2;
+  }
+
+  /** Back to the very top of the fir, and on from there. */
+  protected override *dart(): Script {
+    yield* super.dart();
+    yield* this.toPerchWhere((q) => q.x < STAGE.width / 4, ['treetop']);
+  }
 }
 
 export class BlackThroatedGrayWarbler extends Setophaga {
@@ -666,9 +821,34 @@ export class BlackThroatedGrayWarbler extends Setophaga {
     female: { throat: '#f0f0ec', cap: '#3a3a3a' },
   };
 
-  protected override gleanPerches: PerchKind[] = ['branch', 'twig'];
-  // Gleans more slowly than other warblers, with long pauses at each stop.
-  protected override pace = 2.5;
+  static override behaviors: BehaviorTable<BlackThroatedGrayWarbler> = {
+    forage: {
+      eats: ['treeBugs', 'shadeSwarm'],
+      label: 'Glean along the limbs',
+      cue: 'Works methodically along the limbs of oaks and firs in slow hops, looking around, then leaning over to look under a leaf or reaching up to the twigs above for green caterpillars. Now and then it hovers for a moment or flies out after an insect.',
+    },
+    sing: {
+      label: 'Sing',
+      cue: 'The male sings from the top of a tree, over and over without moving: a series of buzzes that rises, then falls.',
+    },
+  };
+
+  protected override hovers = 0.12;
+  protected override sallies = 0.12;
+  protected override pace = 2;
+
+  /** On the wood of the leafy tree, not in the twigs, with a look around before it reaches out. */
+  protected override *fromLeaf(): Script<boolean> {
+    if (Math.random() < this.hovers) return yield* super.fromLeaf();
+    const had = this.taken;
+    yield* this.alongLimbs(1, () => this.lookAround(rand(0.5, 1)));
+    yield* this.betweenBites();
+    return this.taken > had;
+  }
+
+  protected override worksAt(feet: Vec): boolean {
+    return super.worksAt(feet) && feet.x > STAGE.width / 2;
+  }
 }
 
 export abstract class Cardellina extends Parulidae {
@@ -682,18 +862,49 @@ export abstract class Cardellina extends Parulidae {
   static override behaviors: BehaviorTable<Cardellina> = {
     tailWag: {
       label: 'Wag the tail',
-      cue: 'Stands on a low twig and flips the tail up and around in a jerky circle, again and again. A warbler that never stops moving its tail is this genus.',
+      cue: 'As it hops from twig to twig it often jerks its longish tail up and waves it from side to side or around. The tail and the constant hopping help tell it from other small yellow birds.',
     },
   };
 
+  /** A place among the leaves of the shrub, a hop from here if there is one. */
+  private seatInside(): Vec | undefined {
+    const bush = this.world.habitat.perches.find((q) => q.kind === 'shrub');
+    const off = (q: Vec) => Math.hypot(q.x - this.pos.x, q.y - this.pos.y) / this.size;
+    const seats = bush ? this.world.seatsOn(bush, this.size * 0.5, true, true).filter((q) => q.y > 2 && off(q) > 0.6 && this.inBox(q) && this.clearOf(q)) : [];
+    const near = seats.filter((q) => off(q) < 1.6);
+    return near.length ? near[Math.floor(Math.random() * near.length)] : seats.sort((a, b) => off(a) - off(b))[0];
+  }
+
+  /** Into the shrub, or on to another place in it: a hop, or a flight from farther off. */
+  protected *hopInside(): Script {
+    const seat = this.seatInside();
+    if (!seat) return yield* this.toPerch(['shrub']);
+    this.claim = seat;
+    if (this.airborne || Math.hypot(seat.x - this.pos.x, seat.y - this.pos.y) > this.size * 1.6) yield* this.flyTo(seat);
+    else yield* this.clamber(seat, true);
+  }
+
   *tailWag(): Script {
-    yield* this.toPerch(['shrub', 'twig']);
-    for (let i = 0; i < 5; i++) {
-      yield* this.poseTo({ tailAngle: 0.7, tailFan: 0.6 }, 0.1);
-      yield* this.poseTo({ tailAngle: -0.1, tailFan: 0 }, 0.1);
-      yield* this.wait(0.15);
+    yield* this.hopInside();
+    for (let i = 0; i < 8; i++) {
+      yield* this.hopInside();
+      yield* this.jerkTail();
+      yield* this.wait(rand(0.1, 0.4));
     }
     yield* this.relax();
+  }
+
+  /** The tail jerked up, then waved from side to side on the way down. */
+  protected *jerkTail(): Script {
+    yield* this.poseTo({ tailAngle: 0.7 }, 0.1);
+    yield* this.poseTo({ tailAngle: 0.4, tailSway: 0.4 }, 0.1);
+    yield* this.poseTo({ tailAngle: 0.1, tailSway: -0.4 }, 0.14);
+    yield* this.poseTo({ tailAngle: this.look.tailCock, tailSway: 0 }, 0.1);
+  }
+
+  protected override *betweenBites(): Script {
+    if (Math.random() < 0.6) yield* this.jerkTail();
+    yield* super.betweenBites();
   }
 }
 
@@ -725,13 +936,37 @@ export class WilsonsWarbler extends Cardellina {
     legs: '#b48a6a',
   };
   static override variants: Variants = {
-    // Female: the black cap is smaller and duller, sometimes mixed with olive.
-    female: { cap: '#4a4e2a' },
+    // Female: the cap a little duller; in the race that breeds in western Washington it is dark black too [BW].
+    female: { cap: '#2a2c18' },
   };
 
-  protected override gleanPerches: PerchKind[] = ['shrub', 'twig'];
-  // The most frantic of the group: barely a pause between pecks.
+  static override behaviors: BehaviorTable<WilsonsWarbler> = {
+    forage: {
+      eats: ['leafBugs', 'swarm'],
+      label: 'Glean in the bushes',
+      cue: 'Hops quickly through low bushes, seldom more than ten feet up, picking insects off leaves and twigs, with a jerk of the tail between. It flutters up to snatch one from under a leaf, hovering for a moment, and often darts out after a flying insect.',
+    },
+    sing: {
+      label: 'Sing',
+      cue: 'The male sings a fast chatter that drops in pitch in the second half, mostly from inside the bushes; he does not look for an open perch.',
+    },
+  };
+
+  protected override hovers = 0.3;
+  protected override sallies = 0.3;
+  // The most frantic of the group: barely a pause.
   protected override pace = 0.4;
+
+  /** Low in the shrub, up to ten feet. */
+  protected override worksAt(feet: Vec): boolean {
+    return super.worksAt(feet) && feet.y < 12;
+  }
+
+  /** From in among the leaves of the shrub. */
+  override *sing(): Script {
+    yield* this.hopInside();
+    yield* this.singHere();
+  }
 }
 
 export abstract class Geothlypis extends Parulidae {
@@ -754,8 +989,6 @@ export abstract class Geothlypis extends Parulidae {
     },
   };
 
-  // Hovers only briefly, to take an insect off a leaf (research/birds/parulidae.md).
-  static override flight: Partial<FlightProfile> = { hover: 0.7 };
   static override ecology: Partial<Ecology> = { perches: ['shrub', 'post'] };
   protected override pace = 0.8;
 
@@ -929,33 +1162,6 @@ export abstract class Cardinalidae extends Passeriformes {
   *crackSeed(): Script {
     for (let i = 0; i < 2; i++) if (!(yield* this.orWait(() => this.atSeedHead()))) break;
     yield* this.relax();
-  }
-
-  /**
-   * From place to place on the limbs of the leafy tree, on the way it is going while it can, `stops` insects picked off
-   * the leaves. `watch` is what it does at each place before it reaches out, and it moves on up to `within` body lengths at a time.
-   */
-  protected *alongLimbs(stops: number, watch: () => Script, within?: number): Script {
-    if (this.meal?.kind !== 'treeBugs') this.feedOn('treeBugs');
-    // The one it saw first, if it can get at it.
-    const seen = this.takeLead();
-    let way = 0;
-    for (let i = 0; i < stops; i++) {
-      const spots = this.reachesFromLimbs(FROM_LIMB, []).filter((o) => o.feet.x > STAGE.width / 2);
-      const on = spots.filter((o) => (o.feet.x - this.pos.x) * way > this.size * 0.3);
-      const first = i || !seen ? undefined : spots.find((o) => Math.hypot(o.at.x - seen.x, o.at.y - seen.y) < 0.5);
-      const spot = first ?? this.nextOnLimbs(way && on.length ? on : spots, within);
-      if (!spot) break;
-      const from = this.pos.x;
-      if (Math.hypot(spot.feet.x - from, spot.feet.y - this.pos.y) > this.size * 1.5) yield* this.flyTo(spot.feet);
-      else yield* this.clamber(spot.feet, true);
-      way = Math.sign(this.pos.x - from);
-      yield* watch();
-      yield* this.reachFor(spot.at, spot.reach, { side: spot.side, hold: Infinity });
-      yield* this.wait(0.15);
-      yield* this.tossDown();
-      yield* this.wait(rand(0.2, 0.5));
-    }
   }
 }
 

@@ -106,7 +106,7 @@ export abstract class FeedingBird extends PerchingBird {
   }
 
   /** Hovers a moment just below the fruit at `at`, takes it, and lands on the twig at `perch` with it. */
-  private *pickInHover(at: Vec, perch: Vec): Script {
+  protected *pickInHover(at: Vec, perch: Vec): Script {
     yield* this.hoverPick(at);
     yield* this.flyTo(perch, { ease: true, speed: 0.6 });
   }
@@ -625,7 +625,7 @@ export abstract class FeedingBird extends PerchingBird {
   }
 
   /** Where the feet go for the bill to be on `at` in the reaching pose. */
-  private feetFor(at: Vec, reach: Partial<NumericPose>, hang: boolean, f = this.reachFacing(at, hang)): Vec {
+  protected feetFor(at: Vec, reach: Partial<NumericPose>, hang: boolean, f = this.reachFacing(at, hang)): Vec {
     const tip = this.billWith(this.reachPose(reach, f, hang), at, true);
     return { x: at.x - (tip.x - at.x), y: at.y - (tip.y - at.y) };
   }
@@ -653,7 +653,11 @@ export abstract class FeedingBird extends PerchingBird {
     if (!ok?.length) return null;
     const lead = this.takeLead();
     const led = lead && ok.find((u) => Math.hypot(u.x - lead.x, u.y - lead.y) < 0.5);
-    if (led) return { ...led };
+    // In a flock the first to go for it gets it: every bird went to the one that showed, all to one spot.
+    if (led && this.clearOf(this.feetFor(led, reach, hang), 0.3)) {
+      if (this.flock?.on) this.claim = this.feetFor(led, reach, hang);
+      return { ...led };
+    }
     // In a flock, only a piece it can reach from a spot no flockmate stands on or is heading for: neighboring berries
     // often share one, and two birds there would be drawn one on top of the other. None free is null for now.
     if (this.flock?.on) {
