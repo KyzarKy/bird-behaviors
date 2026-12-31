@@ -872,8 +872,20 @@ export abstract class HuntingBird extends SwimmingBird {
    * Flies through a swarm to `bug` and snaps it up, for a bird that hawks insects on the wing. It takes each one
    * on a long, level run: one that is not well out ahead of it (behind it, or straight above or below) it first
    * swings round to come at from the side, not back and forth or up and down inside a swarm smaller than its turn.
+   * With `swing` it turns back to one behind it in a level turn that many units wide (swingRound), not up and over, so a
+   * low flier stays low; on set wings if it `sails`.
    */
-  protected *sweepTo(bug: Vec, opts: FlyOpts = {}): Script {
+  protected *sweepTo(bug: Vec, { swing = 0, sails = false, ...opts }: FlyOpts & { swing?: number; sails?: boolean } = {}): Script {
+    if (swing && this.airborne) {
+      const on = this.pose.facing;
+      const run = Math.abs(this.billTip().x - this.pos.x) + rand(6, 10);
+      if ((bug.x - this.pos.x) * on < run) {
+        const [lo, hi] = this.box?.x ?? [1, 99];
+        const x = clamp(on > 0 ? Math.max(this.pos.x, bug.x + run) : Math.min(this.pos.x, bug.x - run), lo + swing, hi - swing);
+        if ((x - this.pos.x) * on > 2) yield* this.flyTo({ x, y: bug.y }, { ...opts, land: false });
+        yield* this.swingRound(swing, sails);
+      }
+    }
     // Ahead is the way it is going, which a steep climb or dive can leave different from the way it faces.
     const dir = Math.abs(this.vel.x) > 0.5 ? Math.sign(this.vel.x) : this.pose.facing;
     // The bill gets there first, so the run is that much shorter.

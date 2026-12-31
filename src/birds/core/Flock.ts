@@ -1,4 +1,4 @@
-import { clamp, MIN_GAP, rand } from './bird/measures';
+import { clamp, MIN_GAP, rand, SHARE_GAP } from './bird/measures';
 import type { Bird } from './Bird';
 import { FOODS, foodsIn, needsAll, type FoodSpec } from './food';
 import { behaviorsOf, variantsOf, type SpeciesClass } from './reflect';
@@ -30,6 +30,7 @@ export interface Box {
   x: [number, number];
   y: [number, number];
 }
+const inside = (q: Vec, box: Box) => q.x >= box.x[0] && q.x <= box.x[1] && q.y >= box.y[0] && q.y <= box.y[1];
 
 /**
  * The birds on the stage: one, or a flock of one species when the Flock setting is on, all in the one shared
@@ -217,12 +218,13 @@ export class Flock {
     return !!swims && !perches.length;
   }
 
-  /** How many perches the species uses are in `box`. */
+  /** How many perches the species uses are in `box`; for a flock that rests in rows, how many seats along them. */
   private perchesIn(box: Box): number {
     const lead = this.lead;
-    return lead.world.habitat.perches.filter(
-      (q) => lead.ecology.perches.includes(q.kind) && q.y <= lead.flight.ceiling && q.x >= box.x[0] && q.x <= box.x[1] && q.y >= box.y[0] && q.y <= box.y[1],
-    ).length;
+    const perches = lead.world.habitat.perches.filter((q) => lead.ecology.perches.includes(q.kind) && q.y <= lead.flight.ceiling);
+    const seats: Vec[] = lead.ecology.inRows ? perches.flatMap((q) => lead.world.seatsOn(q, lead.size * SHARE_GAP)) : perches;
+    // Both posts of a fence give the rail's seats.
+    return new Set(seats.filter((q) => inside(q, box)).map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`)).size;
   }
 
   /** Back to one bird: the one nearest the middle of the flock stays where it is; the rest leave, taking back whatever they had going. */
@@ -434,16 +436,18 @@ export class Flock {
     const stops = options.some((b) => b.spec.leaves) && Math.random() < 0.3 ? this.stops() : [];
     if (stops.length) this.stop = stops[Math.floor(Math.random() * stops.length)];
     const atStop = !!this.stop && (stops.length > 0 || Math.abs(c.x - this.stop.x) < FRAME.width / 2);
+    const a = this.area;
+    const inRows = this.lead.ecology.inRows && !!a && this.birds.every((b) => inside(b.pos, a));
     // Where the next birds come in (see comeIn), when the last ones are gone.
     if (this.passedOn) this.area = this.anchor({ x: STAGE.width - c.x, y: 0 });
-    else this.area = this.anchor(atStop ? { x: this.stop!.x, y: this.stop!.y } : undefined, atStop ? 0 : undefined, atStop);
+    else if (!inRows) this.area = this.anchor(atStop ? { x: this.stop!.x, y: this.stop!.y } : undefined, atStop ? 0 : undefined, atStop);
     this.turn = { own: new Map(this.birds.map((b) => [b, { left: 1 + Math.floor(Math.random() * 2), wait: this.strays(b) ? 0 : rand(0, 4) }])) };
   }
 
   /** Whether `b` is out of the flock's room and can fly back to it. Checked whenever it starts a behavior of its own. */
   private strays(b: Bird): boolean {
     const a = this.area;
-    return !!a && (b.pos.x < a.x[0] || b.pos.x > a.x[1] || b.pos.y < a.y[0] || b.pos.y > a.y[1]) && b.autoOptions().some((o) => o.key === 'fly');
+    return !!a && !inside(b.pos, a) && b.autoOptions().some((o) => o.key === 'fly');
   }
 
   /**

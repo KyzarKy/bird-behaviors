@@ -436,7 +436,7 @@ export abstract class FlockingBird extends HuntingBird {
     while (this.world.time < until && this.group.some((b) => b.current === this.current && b.met < n)) {
       if (doing.next(yield).done) doing = meanwhile();
     }
-    yield* this.relax(0.1);
+    if (!this.airborne) yield* this.relax(0.1);
   }
 
   /**

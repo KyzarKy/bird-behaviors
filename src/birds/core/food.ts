@@ -37,6 +37,7 @@ export type FoodKind =
   | 'skySwarm'
   /** Gnats in the shade under a tree's limbs. */
   | 'shadeSwarm'
+  | 'lawnSwarm'
   | 'sandCritters'
   | 'clams'
   | 'mussels'
@@ -96,6 +97,7 @@ export const FOODS: Record<FoodKind, FoodSpec> = {
   swarm: { item: 'insect', onWing: true },
   skySwarm: { looksLike: 'swarm', item: 'insect', onWing: true },
   shadeSwarm: { looksLike: 'swarm', item: 'insect', onWing: true },
+  lawnSwarm: { looksLike: 'swarm', item: 'insect', onWing: true },
   sandCritters: { item: 'crab', hidden: true },
   clams: { item: 'clam' },
   mussels: { item: 'meat' },
@@ -320,6 +322,8 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     skySwarm: { x: [32, 74], y: 38, spread: 6 },
     // Under the oak's low limbs, for a flycatcher that hunts inside a tree.
     shadeSwarm: { x: [71, 95], y: 12.5, spread: 2.5 },
+    // Flies just over the open lawn, for a swallow that skims the grass.
+    lawnSwarm: { x: [14, 42], y: 3.5, spread: 1.5 },
     voles: { x: [16, 44], y: 0 },
     flock: { x: [44, 56], y: 4, spread: 4 },
     carrion: { x: [91, 95], y: 0 },
