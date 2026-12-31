@@ -2973,14 +2973,6 @@ const CLAIMS: Claim[] = [
           expect(r.wings, `${r.t}: wings open`).toBe('open');
           expect(r.tailFan, `${r.t}: tail half open`).toBeGreaterThan(0.4);
         }
-      // After a hang, the next twig it feeds from is lower, reached without flying.
-      const drops = hangers.filter((b) => {
-        const i = b.rows.findIndex(hanging);
-        const at = b.rows[i].alt;
-        const after = b.rows.slice(i).findIndex((r) => !hanging(r) && r.carry && r.state === 'perch');
-        return after > 0 && b.rows[i + after].alt < at - 1 && b.rows.slice(i, i + after).every((r) => r.state !== 'air');
-      });
-      expect(drops.length, 'drops to a lower branch').toBeGreaterThanOrEqual(1);
     },
   },
   // American Crow (research/birds/corvidae.md: Audubon, BirdWeb, All About Birds, Zach 1978, Knopf & Knopf 1983, Langley 2014).
@@ -4442,6 +4434,42 @@ describe('claim checks', () => {
     for (const seed of SEEDS)
       it(`${c.species} (${c.scene}) ${c.behavior}, seed ${seed}: ${c.claim}`, () => {
         c.check(traceBehavior(c.species, c.scene, c.behavior, seed));
+      });
+});
+
+it('Band-tailed Pigeon feedTogether (yard): after hanging upside down, some drop to a lower branch', () => {
+  // Counted over the flocks of three seeds: in one of eight flocks none does (49 of 400 before the birds landed on their feet, 52 after).
+  const hanging = (r: Row) => Math.abs(Math.abs(r.rotation) - Math.PI) < 0.1;
+  const drops = SEEDS.flatMap((seed) => traceBehavior('Band-tailed Pigeon', 'yard', 'feedTogether', seed).birds).filter((b) => {
+    const i = b.rows.findIndex(hanging);
+    if (i < 0) return false;
+    // The next twig it feeds from is lower, reached without flying.
+    const after = b.rows.slice(i).findIndex((r) => !hanging(r) && r.carry && r.state === 'perch');
+    return after > 0 && b.rows[i + after].alt < b.rows[i].alt - 1 && b.rows.slice(i, i + after).every((r) => r.state !== 'air');
+  });
+  expect(drops.length).toBeGreaterThanOrEqual(1);
+});
+
+// Clips ML464905 (heron) and ML201785521 (flycatcher): research/birds/ardeidae.md and tyrannidae.md.
+describe('landing on its feet', () => {
+  for (const [species, scene, lo, hi] of [['Great Blue Heron', 'beach', 0.7, 1.2], ['Greater Yellowlegs', 'beach', 0.3, 0.9], ['American Robin', 'yard', 0.1, 0.35], ['Western Flycatcher', 'yard', 0.05, 0.25]] as const)
+    for (const seed of SEEDS)
+      it(`${species}, seed ${seed}: the legs come down ${lo} to ${hi} s before it lands and are at full length as it does; then they give a little and straighten`, () => {
+        const { rows, size } = traceBehavior(species, scene, 'fly', seed);
+        const down = rows.findIndex((r, i) => i > 0 && r.state !== 'air' && rows[i - 1].state === 'air');
+        const flown = rows.slice(rows.findIndex((r) => r.state === 'air'), down).map((r) => r.stand);
+        const up = down - flown.length + flown.lastIndexOf(Math.min(...flown));
+        // A yellowlegs's flight of a second is over before they are up all the way.
+        expect(rows[up].stand, 'legs up in flight').toBeLessThan(0.3);
+        expect(rows[down].t - rows[up].t, 'seconds').toBeGreaterThan(lo);
+        expect(rows[down].t - rows[up].t, 'seconds').toBeLessThan(hi);
+        expect(rows[down - 1].stand, 'down in time').toBeGreaterThan(0.85);
+        const legs = new (SPECIES.find((c) => c.taxon.common === species)!)(new World(HABITATS[scene])).look.legLength * size;
+        for (let i = down - 3; i < down + 9 && i < rows.length; i++) expect(Math.abs(rows[i].keel - rows[i - 1].keel), `body at ${rows[i].t} s`).toBeLessThan(0.1 * size);
+        const after = rows.slice(down, down + 9).map((r) => r.stand);
+        expect(Math.min(...after), 'gives').toBeLessThan(0.93);
+        expect(Math.min(...after) * legs, 'only a little').toBeGreaterThan(0.75 * legs);
+        expect(rows.slice(down + 9).every((r) => r.stand === 1), 'and stands').toBe(true);
       });
 });
 
