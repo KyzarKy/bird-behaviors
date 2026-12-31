@@ -251,6 +251,9 @@ export abstract class BirdBody {
     return clamp(x > hi ? 2 * hi - x : x < lo ? 2 * lo - x : x, lo, hi);
   }
 
+  /** Pieces of a food that must be in the flock's room for each of its birds, or it is no place to feed: with fewer they stood on one another there, and some found none left. 0: any will do. */
+  protected piecesEach = 0;
+
   /**
    * The part of `site` in the box: what a bird in a flock feeds from. Null if too little of it is there, or it is
    * too high or low, or too narrow for a run through it (food taken on the wing), or the food is a hidden animal
@@ -268,7 +271,7 @@ export abstract class BirdBody {
     const stand: [number, number] | undefined = site.stand && [Math.max(lo, site.stand[0]), Math.min(hi, site.stand[1])];
     if (stand && stand[1] - stand[0] < 2) return null;
     const units = site.units?.filter((u) => u.x >= lo && u.x <= hi && u.y <= b.y[1]);
-    if (units && !units.length) return null;
+    if (units && units.length < Math.max(1, this.piecesEach * (this.flock?.birds.length ?? 1))) return null;
     return { ...site, x: [lo, hi], units, stand };
   }
 

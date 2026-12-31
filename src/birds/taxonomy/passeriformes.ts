@@ -1,4 +1,3 @@
-import type { FoodSite } from '../core/food';
 import { clamp, Bird, rand } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
 
@@ -688,6 +687,7 @@ export abstract class Passerellidae extends Passeriformes {
   /** Where it feeds on the seed by the shrub: under the brush, on the open ground beside it, or all over the patch. */
   protected feedsIn: 'cover' | 'open' | 'both' = 'cover';
   protected override rowsDeep = 3;
+  protected override piecesEach = 1;
 
   override *forage(): Script {
     this.toItsPart();
@@ -720,12 +720,6 @@ export abstract class Passerellidae extends Passeriformes {
     const far = (u: Vec) => Math.abs(u.x - this.pos.x);
     const seed = this.world.food.find((f) => f.kind === this.meal?.kind)?.units.filter((u) => !u.gone && this.inBox(u)).sort((a, b) => far(a) - far(b))[0];
     return seed && { x: this.beside(seed.x, ...this.walkRange), y: 0 };
-  }
-
-  /** A patch with fewer seeds in the flock's room than birds is no place to feed: they stood on one another there, and some found none left. */
-  protected override boxSite(...args: Parameters<Passeriformes['boxSite']>): FoodSite | null {
-    const part = super.boxSite(...args);
-    return part?.units && this.flock?.on && part.units.length < this.flock.birds.length ? null : part;
   }
 
   /** A stop without a scratch. */

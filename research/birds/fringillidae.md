@@ -127,6 +127,7 @@ In the four sections below, [BW], [AU] and [MDC] mean that bird's own page (link
 - Turning the seed while cracking is also described for finches as a group, Purple Finch included [WIL p. 453]. This backs "rolls one seed in its bill" for the family; it does not "spit" the hull.
 - Bounds: 2-5 wingbeats in each trough send the bird up; wings folded for the last part of the climb and the glide down [COU p. 344]. Settles the open question on closed wings, for the goldfinch.
 - In a flying flock each bird rises and falls on its own, not in step: goldfinch, siskin, Evening Grosbeak [GS].
+- In the app since 2026-12-30 (no figure in any source, so ours): hanging at 1 stop in 4 for the goldfinch, 6 in 10 for the siskin on seed heads and every other cone; 1.8 s of turning before the bite; the grosbeak about 3 s a seed, 4 s a berry.
 
 ## Purple Finch (Haemorhous purpureus)
 ### Flight
@@ -142,7 +143,7 @@ Description now: "The flock settles into one weedy patch or tree and feeds toget
 - Small flocks when not nesting [BW, AU]. Each on its own head, one flies and the rest follow: no source found.
 - Verdict: incomplete. Proposed wording: "Outside the nesting season small flocks feed together in the outer branches of trees and shrubs."
 ### Setting, flock, plumage
-- **Flock size: the app's 200 is not typical.** Never in large flocks as House Finches are, a dozen at most the rule; once about 15 at a pool, over 100 in a day at one place (California form, ours) [GS]. Small flocks [BW, AU]. 2 to over 200, with others [ADW-PF]; 20-30 after breeding, now and then [ST-PF]. About 12 fits. Spacing: no source found.
+- **Flock size: the app's 200 is not typical.** Never in large flocks as House Finches are, a dozen at most the rule; once about 15 at a pool, over 100 in a day at one place (California form, ours) [GS]. Small flocks [BW, AU]. 2 to over 200, with others [ADW-PF]; 20-30 after breeding, now and then [ST-PF]. About 12 fits, and the app has 12 since 2026-12-30. Spacing: no source found.
 - Male red, female brown and streaked with a pale eyebrow and dark whisker; first-year males look like females [BW, AU].
 
 ### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
@@ -190,7 +191,7 @@ Description now: "Lands on the tip of a seed head or twig and swings upside down
 - Verdict: incomplete. "Each bird on its own seed head": no source found, and birds share a plant.
 - Proposed wording: "The flock feeds together in a weedy patch, often several birds on one plant, calling as they fly from one to the next."
 ### Setting, flock, plumage
-- Flocks outside breeding [BW, AU], "of varying size", with 6-8 in a winter half day and 40 in a May morning at one place [GS]; "small groups" [ADW-AG]. Typical number: no source found that supports the app's 300. In flight looser than siskins [GS].
+- Flocks outside breeding [BW, AU], "of varying size", with 6-8 in a winter half day and 40 in a May morning at one place [GS]; "small groups" [ADW-AG]. Typical number: no source found that supports the app's 300; it has 12 since 2026-12-30, between those figures. In flight looser than siskins [GS].
 - Male in breeding plumage yellow with black forehead; female duller, no black cap [BW, AU].
 
 ### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
@@ -215,7 +216,7 @@ Description now: "One large seed at a time, held in the huge bill and cracked wi
 - Proposed wording: "A noisy flock feeds in the treetops and on the ground below, calling all the while and flying back and forth between the two."
 ### Setting, flock, plumage
 - Small loose flocks: 6 to 8, a dozen or fewer in summer, many more in fall and winter [GS]; winter flocks of 15 and about 50 [BUT], 6-10 up to 30 [NH]. The app's 20 fits. Spacing: no source found.
-- Male yellow with dark head and big white wing patch; female grayish with less white [BW, AU]. Bill pale, **greenish in spring and summer** [BW, AU]; the app's text says ivory and the drawing is greenish. Either is right for part of the year; make them agree.
+- Male yellow with dark head and big white wing patch; female grayish with less white [BW, AU]. Bill pale, **greenish in spring and summer** [BW, AU]; the app's text said ivory and the drawing is greenish. Either is right for part of the year; the text says greenish in spring and summer since 2026-12-30. The bill's length and depth in the drawing: not looked up.
 
 ### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
 - https://www.allaboutbirds.org/guide/Evening_Grosbeak/lifehistory

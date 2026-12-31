@@ -175,6 +175,9 @@ export abstract class FeedingBird extends PerchingBird {
     return low === null ? { pitch: pitch - 0.55 * depth, neck: -0.6 * depth, head: -1.1 * depth } : { pitch: pitch - 0.9 * depth, neck: -1.4, head: -1.5, crouch: 0.45 };
   }
 
+  /** Whether it bends down to the head it stands on and those beside its feet, not across to a taller one. */
+  protected picksAtFeet = false;
+
   /**
    * For a bird up on a weed (or hanging from it) after its seeds: the pose that brings the bill onto a seed head, the one
    * that takes the least bending, a neighbor's or the one under its feet, and which way to face for it. Null if it isn't
@@ -185,7 +188,7 @@ export abstract class FeedingBird extends PerchingBird {
     // An exception to the food rule that what a bird took is back only when the behavior ends: a head holds many seeds,
     // so the one it picked at last is full again. A flockmate's will do if there is no other.
     this.world.restore(this.me);
-    const near = this.world.food.find((f) => f.kind === this.meal!.kind)!.units.filter((u) => Math.hypot(u.x - this.pos.x, u.y - this.pos.y) < this.size);
+    const near = this.world.food.find((f) => f.kind === this.meal!.kind)!.units.filter((u) => Math.hypot(u.x - this.pos.x, u.y - this.pos.y) < this.size && (!this.picksAtFeet || u.y < this.pos.y + 0.3));
     const rest = this.restingPose();
     let best: { facing: 1 | -1; pose: Partial<NumericPose> } | null = null;
     let least = Infinity;
