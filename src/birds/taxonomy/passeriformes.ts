@@ -739,7 +739,7 @@ export abstract class Passerellidae extends Passeriformes {
   }
 
   /** Its next stop: in a flock, the first of a dozen with nobody there or on the way there. */
-  private clearStop(): Vec {
+  protected clearStop(): Vec {
     let spot = this.nextStop();
     for (let k = 0; k < 12 && !this.clearOf(spot, MIN_GAP + 0.05, this.depthAt(spot.x)); k++) spot = this.nextStop();
     return (this.claim = spot);

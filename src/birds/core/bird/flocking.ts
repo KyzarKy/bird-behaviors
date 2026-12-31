@@ -6,6 +6,9 @@ import type { Bird } from '../Bird';
 import { SPEED, TAU, MIN_GAP, offStage, clamp, rand, ease, edgeOn, flockPlaces, alongLimb, type NumericPose } from './measures';
 import { HuntingBird } from './hunting';
 
+/** Pose.cover of a bird looking out of a shrub. */
+const PEEKING = 0.7;
+
 /** With others: how a flock flies, feeds, calls and rests together, and the birds that come in for another's behavior and leave again. */
 export abstract class FlockingBird extends HuntingBird {
   // From the layers above.
@@ -598,22 +601,34 @@ export abstract class FlockingBird extends HuntingBird {
 
   /** With the whole flock into the nearest dense shrub, in among its leaves, most out of sight and a few looking out. */
   protected *intoShrub(speed = 1, kinds: PerchKind[] = ['shrub']): Script {
-    const seat = this.flock ? this.flock.seat(this.me, kinds, 12, this.size * 0.45, false, true) : this.findPerch(kinds, 'near');
+    const seat = this.flock ? this.flock.seat(this.me, kinds, 12, this.size * 0.45, false, this.size) : this.findPerch(kinds, 'near');
     // On its seat among the leaves, no longer in a row in front of them.
     this.depthTo = 0;
     if (seat) yield* this.flyTo(seat, { speed });
     else yield* this.toPerch(kinds);
-    yield* this.poseTo({ cover: this.peeks() ? 0.7 : 1 }, 0.25);
+    yield* this.poseTo({ ...this.restingPose(), cover: this.peeks() ? PEEKING : 1 }, 0.25);
   }
 
-  /** Whether this bird is one of the few of the flock in view in the shrub: up to four, clear of one another, and in the leaves, not on top of them. */
+  /** Whether this bird is one of the few of the flock in view in the shrub: up to four, clear of one another, where all that shows of one is among the leaves. */
   private peeks(): boolean {
     const seen: Vec[] = [];
-    for (const b of this.flock?.birds ?? [this.me]) {
-      const at = b.claim ?? b.pos;
-      const leafy = this.world.habitat.foliage.some((c) => Math.hypot(at.x - c.x, at.y + b.size * 0.25 - c.y) < c.r);
-      if (!leafy || seen.length === 4 || seen.some((q) => Math.hypot(q.x - at.x, q.y - at.y) < this.size * 0.85)) continue;
-      if (b === this.me) return true;
+    const L = this.size;
+    // The gap it shows through at rest (see drawBird), from its feet. It turns the way that keeps that among the leaves.
+    const now = { ...this.pose };
+    const head = Object.assign(this.pose, this.restingPose()) && this.headPoint();
+    Object.assign(this.pose, now);
+    const [dx, dy] = [Math.abs(head.x - this.pos.x) - 0.07 * L, head.y - this.pos.y - 0.06 * L];
+    const ring = Array.from({ length: 16 }, (_, i) => (i / 16) * TAU).map((a) => ({ x: L * (1 - PEEKING) * Math.cos(a), y: L * (1 - PEEKING) * Math.sin(a) }));
+    const f = this.pose.facing;
+    const way = (at: Vec) => ([f, -f] as (1 | -1)[]).find((d) => ring.every((r) => this.world.leafy(at.x + d * dx + r.x, at.y + dy + r.y)));
+    const spot = (b: Bird) => b.claim ?? b.pos;
+    for (const b of [...(this.flock?.birds ?? [this.me])].sort((p, q) => spot(p).x - spot(q).x)) {
+      const at = spot(b);
+      if (seen.length === 4 || seen.some((q) => Math.hypot(q.x - at.x, q.y - at.y) < L * 0.75) || !way(at)) continue;
+      if (b === this.me) {
+        this.pose.facing = way(at)!;
+        return true;
+      }
       seen.push(at);
     }
     return false;

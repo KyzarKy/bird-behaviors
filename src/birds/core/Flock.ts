@@ -291,10 +291,10 @@ export class Flock {
   /**
    * `bird`'s seat with the whole flock perched in rows, about `perRow` to a perch of `kinds` and `gap` apart, or null
    * if there is none left for it. With `away`, in another part of the scene, where the flock's room moves. With `deep`, in
-   * among a shrub's leaves before on top of them. Worked out once for everyone, so no two birds get one seat, and
+   * among a shrub's leaves before on top of them; with a bird's length, only there, its head in them too. Worked out once for everyone, so no two birds get one seat, and
    * again when the behavior asks for other kinds of perch.
    */
-  seat(bird: Bird, kinds: PerchKind[], perRow: number, gap: number, away = false, deep = false): Vec | null {
+  seat(bird: Bird, kinds: PerchKind[], perRow: number, gap: number, away = false, deep: boolean | number = false): Vec | null {
     const key = `${kinds.join()}${away ? ' away' : ''}${deep ? ' deep' : ''}`;
     if (!this.seats || key !== this.seatKinds) [this.seats, this.seatKinds] = [this.seatAll(kinds, perRow, gap, away, deep), key];
     return this.seats.get(bird) ?? null;
@@ -305,7 +305,7 @@ export class Flock {
    * Short of room, longer rows; then the part of the scene with seats for everyone, where the flock's room moves;
    * then closer together, down to `MIN_GAP`. Any birds still left over get no seat, and the nearest ones sit.
    */
-  private seatAll(kinds: PerchKind[], perRow: number, gap: number, away: boolean, deep: boolean): Map<Bird, Vec> {
+  private seatAll(kinds: PerchKind[], perRow: number, gap: number, away: boolean, deep: boolean | number): Map<Bird, Vec> {
     const { world, flight } = this.lead;
     const c = this.center();
     const d = (q: Vec) => Math.hypot(q.x - c.x, q.y - c.y);
