@@ -248,8 +248,17 @@ export abstract class Zonotrichia extends Passerellidae {
   override *feedTogether(): Script {
     yield* super.feedTogether();
     if (!this.flock?.on) return;
-    yield* this.regroup(() => this.lookAround(0.5));
+    // Those done first take another stop, and another: the alarm comes while they peck.
+    yield* this.regroup(() => this.nextBite());
+    this.landHop();
+    this.walkingTo = null;
     yield* this.dashToCover(this.flock);
+  }
+
+  /** On to the next stop and a peck, without the look round, finding nothing: it has had its share of the seed. */
+  private *nextBite(): Script {
+    yield* this.goOnTo(this.clearStop());
+    yield* super.peck(Math.ceil(rand(1, 3)), 1, false);
   }
 
   /**
@@ -257,7 +266,7 @@ export abstract class Zonotrichia extends Passerellidae {
    * a while they hop up one by one to the top to look, and come out again (research/birds/passerellidae.md [GS]).
    */
   private *dashToCover(flock: Flock): Script {
-    if (flock.lead === this) this.say(this.ecology.call, 0.7);
+    if (flock.lead === this) this.say(this.ecology.call, 0.6);
     yield* this.wait(rand(0.05, 0.35));
     yield* this.intoShrub(1.3, ['shrub', 'thicket']);
     yield* this.wait(rand(3, 4) + this.placeIn() * 0.3);
@@ -270,8 +279,11 @@ export abstract class Zonotrichia extends Passerellidae {
       this.claim = top;
       yield* this.poseTo({ cover: 0 }, 0.12);
       yield* this.clamber(top, true);
+      yield* this.standTall(rand(1.5, 2.5));
+    } else {
+      yield* this.wait(rand(1.5, 2.5));
+      yield* this.poseTo({ cover: 0 }, 0.12);
     }
-    yield* this.standTall(rand(1.5, 2.5));
     this.depthTo = this.ownRow;
     yield* this.flyOver(this.clearSpot(this.pos.x, 10));
     yield* this.relax();
@@ -434,6 +446,7 @@ export abstract class Passerculus extends Passerellidae {
       cue: 'Walks and runs through the short grass like a mouse, picking up insects and seeds.',
     },
     flush: {
+      at: 'grass',
       label: 'Flush in a zigzag',
       cue: 'Startled, it flies up out of the grass in a jerky zigzag, goes a short way, and drops suddenly back into the grass.',
     },
@@ -467,11 +480,10 @@ export abstract class Passerculus extends Passerellidae {
 
   /** Startled out of the grass, and down in it again a short way on. */
   *flush(): Script {
-    const [lo, hi] = this.world.site('grassBugs')!.x;
-    if (!this.onGround || this.pos.x < lo || this.pos.x > hi) yield* this.travelTo(this.clearSpot((lo + hi) / 2, 6));
+    const [lo, hi] = this.placeRange('grass');
     yield* this.lookAround(rand(0.6, 1.2));
     this.say(this.ecology.call, 1);
-    yield* this.zigzagAway({ dir: this.inward, legs: 3, step: 4, on: 3 });
+    yield* this.zigzagAway({ dir: this.pos.x > (lo + hi) / 2 ? -1 : 1, legs: 3, step: 4, on: 3 });
     yield* this.poseTo({ crouch: 0.4 }, 0.1);
     yield* this.wait(rand(0.6, 1));
     yield* this.relax();

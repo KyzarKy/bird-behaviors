@@ -8448,6 +8448,10 @@ describe('Scratching sparrows (research/birds/passerellidae.md)', () => {
         const T = Math.max(...birds.map((b) => b.pecks.at(-1)!.t));
         const fed = Array.from({ length: n }, (_, i) => i).find((i) => birds[0].rows[i].t >= T)!;
         expect(span(now(fed).map((r) => r.x)) / size, 'body lengths across while it feeds').toBeGreaterThan(2.5);
+        // Startled as they feed: nearly all have pecked or hopped on in the last two seconds.
+        const alarm = Math.min(...birds.map((b) => b.rows.find((r, i) => i > fed - 30 && r.state === 'air')!.t));
+        const late = (t: number) => t > alarm - 2 && t <= alarm;
+        expect(birds.filter((b) => b.pecks.some((p) => late(p.t)) || b.rows.some((r) => late(r.t) && r.speed > 1)).length / birds.length, 'feeding up to the alarm').toBeGreaterThan(0.7);
         // In among the leaves, off the ground.
         const sits = (r: Row) => r.state === 'perch' && r.cover >= 0.6;
         const into = birds.map((b) => b.rows.findIndex((r, i) => i > fed - 30 && r.state === 'air'));
@@ -8527,14 +8531,14 @@ describe('Scratching sparrows (research/birds/passerellidae.md)', () => {
       expect(open.length / 30, 'without a break').toBeGreaterThan(open.at(-1)!.t - open[0].t - 0.1);
     });
 
-    it(`${THROATED} whistle, seed ${seed}: from the shrub, two long notes, then three quick triplets`, () => {
+    it(`${THROATED} whistle, seed ${seed}: in a tree, against its leaves, two long notes, then three quick triplets`, () => {
       const { rows } = traceBehavior(THROATED, 'yard', 'whistle', seed);
       const notes: number[] = [];
       rows.forEach((r, i) => {
         if (r.beakOpen <= 0.4) return;
         if (i && rows[i - 1].beakOpen > 0.4) notes[notes.length - 1]++;
         else notes.push(1);
-        expect([r.state, r.y > 8], 'on the shrub').toEqual(['perch', true]);
+        expect([r.state, HABITATS.yard.foliage.some((c) => c.y - c.r > 9 && Math.hypot(r.x - c.x, r.y - c.y) < c.r)], 'in the leaves of a tree').toEqual(['perch', true]);
       });
       expect(notes.length, 'notes').toBe(11);
       expect(Math.min(...notes.slice(0, 2)), 'two long').toBeGreaterThan(3 * Math.max(...notes.slice(2)));
@@ -8708,6 +8712,69 @@ describe('Scratching sparrows (research/birds/passerellidae.md)', () => {
     expect(seeds, 'seeds').toBeGreaterThan(20);
     expect(raked, 'scratches at the grass').toBe(0);
     expect(flips, 'leaves flipped').toBeGreaterThan(8);
+  });
+
+  for (const [name, scene, key] of [[WHITE, 'yard', 'feedTogether'], [WHITE, 'beach', 'feedTogether'], [GOLD, 'yard', 'feedTogether'], ['House Sparrow', 'yard', 'feedTogether'], ['House Sparrow', 'yard', 'chorus']] as const)
+    it(`${name} ${key} (${scene}): of a bird in the bush nothing shows past the edge of the leaves, or in front of a trunk`, () => {
+      const { foliage, trunks } = HABITATS[scene];
+      const leafy = (x: number, y: number) => x > -0.1 && foliage.some((c) => Math.hypot(x - c.x, y - c.y) < c.r + 0.1) && !trunks.some((t) => Math.abs(x - t.x) < t.width / 2 - 0.1 && y < t.top);
+      for (const seed of SEEDS)
+        withRandom(seededRandom(seed), () => {
+          const f = new Flock(new (cls(name))(new World(HABITATS[scene])));
+          f.grow();
+          f.update(1 / 60);
+          f.perform(key);
+          const [hidden, out, before, at] = [new Set<Bird>(), new Set<Bird>(), new Map<Bird, number>(), new Map<Bird, number>()];
+          for (let i = 0; i < 30 * 60 && f.current === key; i++) {
+            f.update(1 / 30);
+            for (const b of f.birds) {
+              const { cover, facing } = b.pose;
+              // Settled, not still going in.
+              const was = before.get(b);
+              before.set(b, cover);
+              // Up on top to look: on the leaves, not against a trunk.
+              const stays = at.get(b) === b.pos.x;
+              at.set(b, b.pos.x);
+              if (stays && !b.airborne && cover === 0 && b.pos.y > 2 && trunks.some((t) => Math.abs(b.pos.x - t.x) < t.width / 2 && b.pos.y < t.top)) expect.fail(`seed ${seed}, ${(i / 30).toFixed(1)} s: stands on a trunk at ${b.pos.x.toFixed(1)}, ${b.pos.y.toFixed(1)}`);
+              if (b.airborne || cover < 0.7 || was !== cover) continue;
+              const head = b.headPoint();
+              if (!leafy(b.pos.x, b.pos.y)) expect.fail(`seed ${seed}, ${(i / 30).toFixed(1)} s: sits outside the leaves at ${b.pos.x.toFixed(1)}, ${b.pos.y.toFixed(1)}`);
+              (cover === 1 ? hidden : out).add(b);
+              // The gap it shows through (drawBird).
+              for (let a = 0; a < 6.28; a += 0.4) {
+                const [x, y] = [head.x - facing * b.size * 0.07 + Math.cos(a) * b.size * (1 - cover), head.y - b.size * 0.06 - b.depth + Math.sin(a) * b.size * (1 - cover)];
+                if (cover < 1 && !leafy(x, y)) expect.fail(`seed ${seed}, ${(i / 30).toFixed(1)} s: shows outside the leaves at ${x.toFixed(1)}, ${y.toFixed(1)}`);
+              }
+            }
+          }
+          expect(out.size, 'at least one looks out').toBeGreaterThanOrEqual(1);
+          expect(hidden.size, 'most out of sight').toBeGreaterThan(f.birds.length / 2);
+        });
+    });
+
+  it(`${SAVANNAH} in a flock: every flush starts and ends in the grass`, () => {
+    let flushes = 0;
+    for (const scene of ['yard', 'beach'] as const)
+      for (const seed of SEEDS)
+        withRandom(seededRandom(seed * 7919), () => {
+          const f = new Flock(new (cls(SAVANNAH))(new World(HABITATS[scene])));
+          f.grow();
+          const [lo, hi] = scene === 'yard' ? [5, 43] : [4, 34];
+          const was = new Map<Bird, { flush: boolean; up: boolean }>();
+          for (let i = 0; i < 30 * 480; i++) {
+            f.update(1 / 30);
+            for (const b of f.birds) {
+              const q = was.get(b);
+              const now = { flush: b.current === 'flush', up: b.airborne };
+              was.set(b, now);
+              // Off the ground, once it has called, and down again.
+              if (!now.flush || !q?.flush || q.up === now.up || !b.pose.speech) continue;
+              if (now.up) flushes++;
+              if (b.pos.x < lo || b.pos.x > hi) expect.fail(`${scene}, seed ${seed}, ${(i / 30).toFixed(1)} s: ${now.up ? 'up' : 'down'} at ${b.pos.x.toFixed(1)}`);
+            }
+          }
+        });
+    expect(flushes).toBeGreaterThan(20);
   });
 
   it('both feet together', () =>

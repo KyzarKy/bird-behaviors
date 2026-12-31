@@ -334,7 +334,7 @@ export interface Taxon {
 }
 
 /** Named places in a scene that aren't food, each with what the field notes call it (see World.place). */
-export const PLACES = { soil: 'bare soil' } as const;
+export const PLACES = { soil: 'bare soil', grass: 'open grass' } as const;
 export type PlaceKind = keyof typeof PLACES;
 
 /** How a flock of geese, swans or cormorants flies off in formation (see Bird.travelInFormation). */
