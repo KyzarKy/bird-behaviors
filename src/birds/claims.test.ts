@@ -10015,6 +10015,17 @@ describe('Owls (research/birds/strigidae.md, tytonidae.md)', () => {
     expect(shortEared).toBeLessThan(0.7);
   });
 
+  it('a Pygmy-Owl’s flight dips like a woodpecker’s: up on beating wings, down with them shut', () => {
+    const air = SEEDS.flatMap((seed) => {
+      const rows = traceBehavior('Northern Pygmy-Owl', 'yard', 'fly', seed).rows;
+      return rows.flatMap((r, i) => (i && r.state === 'air' && rows[i - 1].state === 'air' ? [{ shut: r.wings === 'folded', vy: 30 * (r.y - rows[i - 1].y) }] : []));
+    });
+    const mean = (v: typeof air) => v.reduce((n, r) => n + r.vy, 0) / v.length;
+    const [shut, beating] = [air.filter((r) => r.shut), air.filter((r) => !r.shut)];
+    expect(shut.length / air.length, 'share with the wings shut').toBeGreaterThan(0.2);
+    expect(mean(beating) - mean(shut), 'units a second between rising and sinking').toBeGreaterThan(3);
+  });
+
   it('neither Barn nor Short-eared Owl hoots from a perch', () => {
     for (const name of ['Barn Owl', 'Short-eared Owl']) expect(behaviorsOf(SPECIES.find((c) => c.taxon.common === name)!).map((b) => b.key)).not.toContain('hoot');
   });
