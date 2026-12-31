@@ -51,7 +51,7 @@ export abstract class Spizella extends Passerellidae {
   protected override feedsIn = 'open' as const;
 
   protected override nextStop(): Vec {
-    return this.foodSpot(8, 1.5);
+    return this.foodSpot(8, 3);
   }
 
   *topTrill(): Script {
