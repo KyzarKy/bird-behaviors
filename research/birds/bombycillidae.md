@@ -73,3 +73,13 @@ Read 2026-12-25.
 - [MDC] Missouri Department of Conservation, https://mdc.mo.gov/discover-nature/field-guide/cedar-waxwing
 - [TW1], [TW2] Tweeters list, observers' reports, June 2022, https://mailman1.u.washington.edu/pipermail/tweeters/2022-June/000768.html and 000825.html
 - [AAB-snippet] allaboutbirds.org/guide/Cedar_Waxwing/food; [IFAS-snippet] https://ask.ifas.ufl.edu/publication/UW520; [AUK-snippet] Auk 113(2):414-430, 1996. Search excerpts, pages not read
+
+## What the app does with it (batch 14), and numbers that are ours
+
+The Cedar Waxwing follows the sections above. These numbers have no source; change them freely:
+
+- Passing a berry: five passes 8 times in 10 (she eats it), else four or six (he does); the hop aside is 0.17 body lengths. In a flock with no free neighbor, or no room on the fence rail or the shrub's top, he eats the berry himself.
+- Berries picked in a hover: 1 in 5 tries, half a second under the berry.
+- Feeding together: at most three berries a visit, 0.5 to 1.5 s in the rows between, no new visits after 18 s; the flock ends it in the tree. On the ground a flock stands in three rows.
+
+Not done: a berry going down a whole row (in the text only); several birds flycatching over water.

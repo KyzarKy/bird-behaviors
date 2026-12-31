@@ -125,3 +125,14 @@ Read 2026-12-25.
 - [EMLEN] A behavioral and morphological study of sympatry in the Indigo and Lazuli Buntings of the Great Plains, Wilson Bulletin 87(2):145-179, 1975, https://archive.org/download/biostor-233255/biostor-233255.pdf (repetition index: Table 2, p. 158)
 - [NPS-snippet] Animal Life in the Yosemite (1924), Lazuli Bunting, https://www.nps.gov/parkhistory/online_books/grinnell/birds145.htm (now redirects to a general page; search excerpt only)
 - [CONDOR-snippet] search excerpt, probably Condor 49(2):54-73, 1947; not read
+
+## What the app does with it (batch 14), and numbers that are ours
+
+The three birds follow the sections above. These numbers have no source; change them freely:
+
+- Western Tanager: four stops a run, the head turned to one side, then the other, for about 3 s at each; a sally into the air 4 runs in 10; 4 berries in 10 tried in a hover.
+- Black-headed Grosbeak: three stops in the tree and two in the shrub; a song flight goes two body lengths up in one loop. `beakLength` 0.5, as the Evening Grosbeak's.
+- Lazuli Bunting: five notes a song, each sung twice, 1 time in 5 three times; two songs a run.
+- Both seed eaters: two seed heads a run.
+
+Not done: the tanager's two wing bars in two colors (the drawing has one color for both); darker wings on the bunting.

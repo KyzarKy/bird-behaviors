@@ -1105,8 +1105,8 @@ export abstract class FlockingBird extends HuntingBird {
   }
 
   /**
-   * Others of its kind beside it, only for a behavior that cannot happen alone (a waxwing hands its
-   * berry to a neighbor). They sit still, a body and a half apart, for the behavior to place and move.
+   * Others of its kind beside it, only for a behavior that cannot happen alone (a dabbling hen's
+   * suitors, joinedBy). They sit still, a body and a half apart, for the behavior to place and move.
    * Birds that feed in flocks feed alone until the scene has a flock setting. `variants` gives each one's plumage in
    * turn (a hen among drakes); the rest are adults.
    */
