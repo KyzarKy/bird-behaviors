@@ -281,7 +281,7 @@ export abstract class HuntingBird extends SwimmingBird {
     const v = other.pose;
     other.airborne = true;
     other.pos = path(0);
-    Object.assign(v, { wings: 'open', carryInFeet: false, neck: 0.25, head: 0, rotation: 0, facing: path(0.05).x >= path(0).x ? 1 : -1 });
+    Object.assign(v, { wings: 'open', carryInFeet: false, neck: 0.25, head: 0, rotation: 0, stand: 0, facing: path(0.05).x >= path(0).x ? 1 : -1 });
     this.party = [other];
     let clock = 0;
     this.others = (dt) => {
@@ -293,6 +293,8 @@ export abstract class HuntingBird extends SwimmingBird {
       v.pitch = clamp(Math.atan2(b.y - a.y, Math.abs(b.x - a.x)) * 0.7, -0.8, 0.8);
       v.flap = Math.sin(clock * TAU * flapHz);
       pose?.(clock);
+      // Not stepped itself (see swingLegs): legs up in the air, on them when it is down.
+      v.stand = other.airborne ? 0 : 1;
     };
     return () => clock;
   }

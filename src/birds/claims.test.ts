@@ -1093,7 +1093,7 @@ const CLAIMS: Claim[] = [
       expect(calm.length / 30, 'seconds undisturbed').toBeGreaterThan(1.5);
       const small = drawLength(0.12);
       const across = sat.filter((r) => r.others.some((o) => Math.abs(o[0] - r.x) < 0.25 * size + 0.5 * small && o[1] > r.y - 0.8 * small && o[1] < r.y + size));
-      // One flies across it for a moment in 7 of 200 runs before the birds let their legs down to land, 15 after; for longer than this in 1 of 200 both times.
+      // One flies across it for a moment in 7% of 1,600 runs, for longer than this in 1.2%, before the birds let their legs down to land and after (107 and 20, then 116 and 18).
       expect(across.length / 30, 'seconds with one drawn across the owl').toBeLessThan(0.35);
       const near = sat.map((r) => r.others.filter((o) => Math.hypot(o[0] - r.x, o[1] - r.y) < 2.7 * size));
       expect(near.filter((o) => o.length >= 5).length / 30, 'seconds with most of the seven round it').toBeGreaterThan(4);
@@ -4454,7 +4454,7 @@ it('Band-tailed Pigeon feedTogether (yard): after hanging upside down, some drop
 
 // Clips ML464905 (heron) and ML201785521 (flycatcher): research/birds/ardeidae.md and tyrannidae.md.
 describe('landing on its feet', () => {
-  for (const [species, scene, lo, hi] of [['Great Blue Heron', 'beach', 0.7, 1.2], ['Greater Yellowlegs', 'beach', 0.3, 0.9], ['American Robin', 'yard', 0.1, 0.35], ['Western Flycatcher', 'yard', 0.05, 0.25]] as const)
+  for (const [species, scene, lo, hi] of [['Great Blue Heron', 'beach', 0.7, 1.2], ['Greater Yellowlegs', 'beach', 0.3, 0.9], ['American Robin', 'yard', 0.3, 0.6], ['Western Flycatcher', 'yard', 0.3, 0.6]] as const)
     for (const seed of SEEDS)
       it(`${species}, seed ${seed}: the legs come down ${lo} to ${hi} s before it lands and are at full length as it does; then they give a little and straighten`, () => {
         const { rows, size } = traceBehavior(species, scene, 'fly', seed);
@@ -4473,6 +4473,31 @@ describe('landing on its feet', () => {
         expect(Math.min(...after) * legs, 'only a little').toBeGreaterThan(0.75 * legs);
         expect(rows.slice(down + 9).every((r) => r.stand === 1), 'and stands').toBe(true);
       });
+});
+
+describe('coming down to land', () => {
+  const landing = (species: string, scene: HabitatId, seed: number) => {
+    const { rows } = traceBehavior(species, scene, 'fly', seed);
+    return { rows, down: rows.findIndex((r, i) => i > 0 && r.state !== 'air' && rows[i - 1].state === 'air') };
+  };
+  for (const seed of SEEDS) {
+    it(`Great Blue Heron, seed ${seed}: its trailing legs keep their length as they swing down, and back up after takeoff, but for a joint bent off the ground`, () => {
+      const { rows, down } = landing('Great Blue Heron', 'beach', seed);
+      const full = rows[down - 1].leg![0];
+      const world = new World(HABITATS.beach);
+      const swing = rows.filter((r) => r.leg);
+      expect(swing.length / 30, 'seconds').toBeGreaterThan(1);
+      for (const r of swing) expect(r.leg![0] > 0.95 * full || r.leg![1] < Math.min(0, world.floorY(r.x)) + 0.05, `${r.t} s: ${r.leg} of ${full}`).toBe(true);
+      expect(swing.filter((r) => r.t > rows[down].t - 1.5).every((r) => r.leg![0] > 0.95 * full), 'at full length all the way down').toBe(true);
+    });
+    for (const [species, scene] of [['Mallard', 'beach'], ['Dark-eyed Junco', 'yard'], ['California Quail', 'yard'], ['American Robin', 'yard'], ['Great Blue Heron', 'beach']] as const)
+      it(`${species}, seed ${seed}: level, not nose down, with its feet out 0.3 s before it lands`, () => {
+        const { rows, down } = landing(species, scene, seed);
+        const last = rows.slice(Math.max(0, down - 8), down);
+        expect(Math.min(...last.map((r) => r.pitch)), 'body').toBeGreaterThan(-0.1);
+        expect(Math.min(...last.map((r) => r.stand)), 'legs').toBeGreaterThan(0.2);
+      });
+  }
 });
 
 /** Runs an "either way" behavior with the whole flock: traceBehavior has one bird do those. */
