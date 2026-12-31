@@ -486,6 +486,9 @@ export abstract class BirdBody {
     this.speechTimer = seconds;
   }
 
+  /** Took hold of bark or a stem (see cling) since it last flew: tells a bird that clings from one halfway round to hang, at the same angle. */
+  protected clung = false;
+
   /** Turned onto its side against bark or a stem (see cling). */
   get clinging(): boolean {
     return !!this.pose && Math.abs(Math.abs(this.pose.rotation) - Math.PI / 2) < 0.05;

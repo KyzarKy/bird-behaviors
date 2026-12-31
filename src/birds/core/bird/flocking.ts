@@ -87,7 +87,8 @@ export abstract class FlockingBird extends HuntingBird {
    * comes round at each, and quickest halfway between. The turns lean one way, then the other, so every leg after the
    * first shows the other side of the birds (Pose.bank): underparts, then backs. Each bird keeps its own place, up to
    * `spread` from the middle, places spaced evenly. With `ripple` a turn runs through the flock from its front end to
-   * its back in that many seconds. `shape(j)` is the flock's outline at the end of leg j: `spread` stretched `x` and `y` times and
+   * its back in that many seconds; with `hold` each bird is back in its place soon after its turn, and the flock keeps its width: without,
+   * the first to turn fly back into the rest. `shape(j)` is the flock's outline at the end of leg j: `spread` stretched `x` and `y` times and
    * tilted (its slope), passing smoothly from one to the next. With `arch` the flock doesn't go straight back at a turn but
    * round: each leg bows `arch` units a second of its length, up one way and down the other, so the legs join into
    * loops, and nobody turns quite edge-on. With `joins`, the flight set off at world time `at` from `from`, and each bird, in
@@ -99,13 +100,14 @@ export abstract class FlockingBird extends HuntingBird {
    * Without `joins`, every bird must start it in the same step. Returns the world time at which the last of the
    * flock is through, the same for every bird, so they can time what comes next together.
    */
-  protected *wheelThrough(turns: Vec[], { speed = 1, spread = { x: 0, y: 0 }, ripple = 0, arch = 0, shape, joins, levels = false, round }: { speed?: number; spread?: Vec; ripple?: number; arch?: number; shape?: (j: number) => { x: number; y: number; tilt: number }; joins?: { at: number; from: Vec; rank: number }; levels?: boolean; round?: { height: number; across?: number } } = {}): Script<number> {
+  protected *wheelThrough(turns: Vec[], { speed = 1, spread = { x: 0, y: 0 }, ripple = 0, hold = false, arch = 0, shape, joins, levels = false, round }: { speed?: number; spread?: Vec; ripple?: number; hold?: boolean; arch?: number; shape?: (j: number) => { x: number; y: number; tilt: number }; joins?: { at: number; from: Vec; rank: number }; levels?: boolean; round?: { height: number; across?: number } } = {}): Script<number> {
     const birds = this.group;
     const c0 = joins ? joins.from : this.flock && birds.length > 1 && (spread.x || spread.y) ? this.flock.center() : { ...this.pos };
     // In the order they stand in, so none crosses the rest to its place, nor from it down to a row (rowSpot).
     // The flock may be turned off on the way (Flock.solo): the one that stays has the only place left.
     const place = flockPlaces(birds.length, spread)[joins ? Math.min(joins.rank, birds.length - 1) : this.placeIn(birds)];
-    const lag = spread.x ? ripple * (0.5 - (0.5 * place.x) / spread.x) : 0;
+    // With `hold`, half of them turn before the middle of the flock does, half after.
+    const lag = spread.x ? ripple * ((hold ? 0 : 0.5) - (0.5 * place.x) / spread.x) : 0;
     const path = [c0, ...turns];
     // A leg runs on a half cosine: its middle, the fastest part, is at flying speed.
     const secs = turns.map((q, j) => Math.max(0.6, (Math.PI * Math.hypot(q.x - path[j].x, q.y - path[j].y)) / (2 * this.cruise * speed)));
@@ -142,8 +144,10 @@ export abstract class FlockingBird extends HuntingBird {
       this.airTime += dt;
       const joined = Math.min(1, (t - t0) / (secs[0] - t0));
       // They all set off at once; the ripple is in the turns.
-      at = Math.max(0, t - lag * joined);
-      const { j, s, side, near: closer, x: cx, y: cy, right } = course(at);
+      const turned = Math.max(0, t - lag * joined);
+      at = hold ? t - lag * joined * clamp(2 - Math.min(...rolls.map((e) => Math.abs(t - e))) / half, 0, 1) : turned;
+      const { s, near: closer, x: cx, y: cy } = course(at);
+      const { j, side, right } = course(turned);
       const m = joined * joined * (3 - 2 * joined);
       const [u, v] = shape ? [shape(j - 1), shape(j)] : [];
       const mix = (k: 'x' | 'y' | 'tilt') => u![k] + (v![k] - u![k]) * s;
@@ -155,7 +159,7 @@ export abstract class FlockingBird extends HuntingBird {
       this.follow({ x: this.flock?.away ? x : clamp(x, 1, 99), y }, dt, bounds ? { flapping: beats, turn: 5 } : {});
       p.facing = right ? 1 : -1;
       // Edge-on at each turn, and level again by the end.
-      const near = Math.min(...rolls.map((e) => Math.abs(at - e))) / half;
+      const near = Math.min(...rolls.map((e) => Math.abs(turned - e))) / half;
       p.roll = edgeOn(near, arch ? 1.2 : undefined);
       // With `levels`, side-on again while still partly rolled, so the change of side is lost in the turn.
       p.bank = j === 0 ? 0 : side * Math.min(1, (stop - at) / 0.2, levels ? Math.max(0, 1 - near / 0.6) : 1);

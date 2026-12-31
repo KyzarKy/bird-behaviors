@@ -677,15 +677,21 @@ export abstract class Fringillidae extends Passeriformes {
     for (const side of [-1, 1]) this.world.emit('chip', at.x, at.y, { vx: side * rand(0.4, 1.2), vy: 0, gravity: 20, life: 0.6, r: this.size * r });
   }
 
-  /** Reaches out for a berry of the shrub from among its twigs, and eats what is in it. False if none is free. */
-  protected *atBerry(): Script<boolean> {
+  /**
+   * Reaches out for a berry of the shrub from among its twigs, and eats what is in it. With `roomy`, only from a place where it
+   * can be told from the next bird up there and from those on the ground below. False if none is free.
+   */
+  protected *atBerry(roomy = false): Script<boolean> {
     if (!this.canReach('berries')) return false;
     this.feedOn('berries');
     const reach = { neck: 1.1, head: -0.5, pitch: 0.5 };
     // Up at the ends of the twigs where there is one, its feet among the leaves.
     const leafy = (feet: Vec) => this.world.leafy(feet.x, feet.y);
-    const berry = this.pieceInReach(reach, false, undefined, [(u, feet) => u.y > 5.5 && leafy(feet) && this.clearOf(feet, 0.3), (_, feet) => leafy(feet) && this.clearOf(feet, 0.3), () => true]);
+    const free = (feet: Vec) => this.clearOf(feet, roomy ? 0.45 : 0.3) && (!roomy || feet.y > this.size * 0.5);
+    const berry = this.pieceInReach(reach, false, undefined, [(u, feet) => u.y > 5.5 && leafy(feet) && free(feet), (_, feet) => leafy(feet) && free(feet), (_, feet) => !roomy && free(feet)]);
     if (!berry) return false;
+    // Out of its row on the ground on the way up: drawn as low as that up there, it would be on top of a bird below.
+    this.depthTo = 0;
     yield* this.reachFor(berry, reach, { hold: Infinity });
     yield* this.relax(0.2);
     yield* this.husk();
@@ -698,6 +704,7 @@ export abstract class Fringillidae extends Passeriformes {
   protected *offTheGround(kind: FoodKind): Script<boolean> {
     if (!this.canReach(kind)) return false;
     this.feedOn(kind);
+    this.depthTo = this.ownRow;
     const had = this.taken;
     yield* this.travelTo(this.clearStop());
     yield* this.huskSeeds(1);
@@ -1112,7 +1119,8 @@ export abstract class Spinus extends Fringillidae {
     const dir = over > from.x ? 1 : -1;
     // The flight ends half way along its last leg: over the trees either way.
     const turns = this.circles ? Array.from({ length: 1 + 2 * this.circles }, (_, i) => ({ x: over + (i % 2 ? -8 : 8) * dir, y: 34 })) : [{ x: 2 * over - from.x, y: 34 }];
-    yield* this.wheelThrough(turns, { speed: 0.8, spread: this.looseness, round: this.circles ? { height: 4 } : undefined });
+    // Circling, each bird comes round at its own moment, so the flock is never edge-on as one.
+    yield* this.wheelThrough(turns, { speed: 0.8, spread: this.looseness, ripple: this.circles ? 0.5 : 0, hold: true, round: this.circles ? { height: 4 } : undefined });
     yield* this.flyTo(seat ?? this.findPerch(undefined, 'near') ?? this.groundSpot(this.pos.x, 8), { ease: true });
   }
 
@@ -1182,7 +1190,10 @@ export class PineSiskin extends Spinus {
     spots: '#4d4034',
     wing: '#5a4c3c',
     wingBar: '#e8d44a',
-    underwing: '#e5cf3a',
+    // Yellow bases of the flight feathers, a stripe along both sides of the open wing.
+    underwing: '#8f8270',
+    flightFeathers: '#e5cf3a',
+    wingEdge: '#5a4c3c',
     tail: '#4e4438',
     beak: '#5a4e42',
     legs: '#4a3f36',
@@ -1342,7 +1353,7 @@ export abstract class Loxia extends Fringillidae {
 
   *pryCones(): Script {
     // From cone to cone high in a conifer, hanging at every other one, with several seeds out of each (BENK).
-    for (let i = 0; i < 3; i++) if (!(yield* this.atCone(i % 2 === 0, (n) => n < 2, i > 0))) break;
+    yield* this.fromConeToCone(3, (i) => i % 2 === 0, (n) => n < 2);
     yield* this.toPerch();
     yield* this.relax();
   }
@@ -1442,7 +1453,7 @@ export abstract class Hesperiphona extends Fringillidae {
   };
 
   static override ecology: Partial<Ecology> = { perches: ['treetop', 'branch'] };
-  static override look: Partial<Look> = { beakShape: 'stout', beakLength: 0.9, headSize: 1.2, tailLength: 0.4, tailShape: 'square' };
+  static override look: Partial<Look> = { beakShape: 'stout', beakLength: 0.5, headSize: 1.2, tailLength: 0.4, tailShape: 'square' };
 
   static override behaviors: BehaviorTable<Hesperiphona> = {
     forage: {
@@ -1476,18 +1487,18 @@ export abstract class Hesperiphona extends Fringillidae {
     yield* this.tossDown();
   }
 
-  /** A berry up in the shrub or a seed on the ground, and the other if there is no place at the one it wants. */
-  private *berryOrSeed(up: boolean): Script<boolean> {
-    if (up) return (yield* this.atBerry()) || (yield* this.offTheGround('fallenSeed'));
-    return (yield* this.offTheGround('fallenSeed')) || (yield* this.atBerry());
+  /** A berry up in the shrub (`roomy`: see atBerry) or a seed on the ground, and the other if there is no place at the one it wants. */
+  private *berryOrSeed(up: boolean, roomy = true): Script<boolean> {
+    if (up) return (yield* this.atBerry(roomy)) || (yield* this.offTheGround('fallenSeed'));
+    return (yield* this.offTheGround('fallenSeed')) || (yield* this.atBerry(roomy));
   }
 
   /** Berries up in the shrub, then seeds on the ground below it. */
   override *forage(): Script {
     const had = this.taken;
-    for (let i = 0; i < 2; i++) yield* this.atBerry();
+    for (let i = 0; i < 2; i++) yield* this.atBerry(true);
     for (let i = 0; i < 2; i++) yield* this.offTheGround('fallenSeed');
-    if (this.taken === had) yield* this.orWait(() => this.berryOrSeed(true), 8);
+    if (this.taken === had) yield* this.orWait(() => this.berryOrSeed(false, false), 8);
     yield* this.relax();
   }
 
@@ -1498,13 +1509,16 @@ export abstract class Hesperiphona extends Fringillidae {
     // Over the shrub and the near limbs of the oak.
     if (f.lead === this) f.moveTo(57);
     const place = this.placeIn();
-    const end = this.world.time + 24;
+    const end = this.world.time + 36;
     yield* this.wait(this.stagger * 1.5 + 0.05);
+    // Up and down in turn: whoever was last on the ground tries the shrub, and stays below if it is full.
+    let wasUp = false;
     for (let i = place; this.world.time < end; i++) {
       if (i % 3 === 2) {
         yield* this.toPerch(['branch', 'twig'], 'any');
         yield* this.callBursts(2);
-      } else if (!(yield* this.berryOrSeed(i % 3 === 1))) yield* this.lookAround(0.5);
+      } else if (!(yield* this.berryOrSeed(!wasUp))) yield* this.lookAround(0.5);
+      else wasUp = !this.onGround;
     }
     yield* this.relax();
   }
@@ -1535,6 +1549,9 @@ export class EveningGrosbeak extends Hesperiphona {
     eyeLine: '#e8c12a',
     throat: '#5a4426',
     wing: '#161616',
+    // The white inner flight feathers: the patch shows on the open wing, two bars of it on the folded one.
+    wingTip: '#161616',
+    flightFeathers: '#f5f5f2',
     wingBar: '#f5f5f2',
     tail: '#161616',
     beak: '#c8d88a',
@@ -1542,7 +1559,7 @@ export class EveningGrosbeak extends Hesperiphona {
   };
   static override variants: Variants = {
     // Gray with a yellowish wash on the nape and flanks, a dark whisker, and black-and-white wings.
-    female: { body: '#9a9a90', belly: '#c8c4b0', head: '#8a8a84', eyeLine: undefined, throat: '#e8e4d8', wing: '#1e1e1e', tail: '#1e1e1e' },
+    female: { body: '#9a9a90', belly: '#c8c4b0', head: '#8a8a84', eyeLine: undefined, throat: '#e8e4d8', wing: '#1e1e1e', wingTip: '#1e1e1e', flightFeathers: '#c4c4bc', tail: '#1e1e1e' },
   };
 }
 

@@ -307,15 +307,15 @@ function checkFishEaten({ rows, size }: Trace) {
   expect(back[back.length - 1].carry).toBeNull();
 }
 
-/** The longest any two of these birds, both down, are drawn closer than MIN_GAP, in seconds. */
-function mergedFor(birds: { x: number; y: number; down: boolean }[][], size: number) {
+/** The longest any two of these birds, both down, are drawn closer than `gap` body lengths, in seconds. */
+function mergedFor(birds: { x: number; y: number; down: boolean }[][], size: number, gap = MIN_GAP - 0.01) {
   let longest = 0;
   birds.forEach((p, i) =>
     birds.slice(i + 1).forEach((q) => {
       let run = 0;
       p.forEach((r, k) => {
         const o = q[k];
-        run = o && r.down && o.down && Math.hypot(r.x - o.x, r.y - o.y) / size < MIN_GAP - 0.01 ? run + 1 : 0;
+        run = o && r.down && o.down && Math.hypot(r.x - o.x, r.y - o.y) / size < gap ? run + 1 : 0;
         longest = Math.max(longest, run);
       });
     }),
@@ -7460,16 +7460,29 @@ describe('Finches (research/birds/fringillidae.md)', () => {
       const flights = birds.map((b) => b.rows.filter((r, i) => r.t > b.takes[0].t && r.state === 'air' && b.rows[i - 1].state !== 'air').length);
       expect(flights.reduce((a, n) => a + n, 0) / birds.length, 'flights to another plant, a bird').toBeGreaterThan(1.2);
       expect(birds.some((b) => b.rows.some((r) => r.t > b.takes[0].t && r.state === 'air' && r.beakOpen > 0.5 && r.speech)), 'calling on the way').toBe(true);
-      const t = 10, sit = birds.map((b) => b.rows.find((r) => r.t >= t)!).filter((r) => r.state === 'perch');
-      expect(sit.filter((r) => sit.some((q) => q !== r && Math.hypot(q.x - r.x, q.y - r.y) < 0.6 * size)).length / sit.length, 'with another beside it').toBeGreaterThan(0.5);
+      let [beside, all] = [0, 0];
+      for (let t = 6; t <= 14; t++) {
+        const sit = birds.map((b) => b.rows.find((r) => r.t >= t)!).filter((r) => r.state === 'perch');
+        all += sit.length;
+        beside += sit.filter((r) => sit.some((q) => q !== r && Math.hypot(q.x - r.x, q.y - r.y) < 0.6 * size)).length;
+      }
+      expect(beside / all, 'of the time with another beside it').toBeGreaterThan(0.5);
     });
 
     it(`Evening Grosbeak feedTogether, seed ${seed}: noisy, each bird back and forth between shrub, tree and ground`, () => {
-      const { birds } = traceBehavior('Evening Grosbeak', 'yard', 'feedTogether', seed);
+      const { birds, size } = traceBehavior('Evening Grosbeak', 'yard', 'feedTogether', seed);
+      const drawn = birds.map((b) => b.rows.map((r, i) => ({ x: r.x, y: r.y - r.depth, down: r.state !== 'air' && r.x === b.rows[i - 1]?.x })));
+      expect(mergedFor(drawn, size, MIN_GAP / 2), 'seconds one stands on the spot of another').toBeLessThanOrEqual(0.51);
       const where = birds.map((b) => new Set(b.takes.map(from)));
+      // Up in the shrub each has room to be told from the next. One berry in the run may miss it.
+      const gaps = birds.flatMap((b) => b.takes.filter((k) => from(k) === 'plant').map((k) => {
+        const at = (o: BirdTrace) => o.rows.find((r) => r.t >= k.t)!;
+        return Math.min(...birds.filter((o) => o !== b && at(o).state === 'perch').map((o) => Math.hypot(at(o).x - at(b).x, at(o).y - at(b).y) / size));
+      }));
+      expect(gaps.filter((d) => d < 0.4).length, 'berries taken on top of another bird').toBeLessThanOrEqual(1);
       expect(where.filter((w) => w.has('plant') && w.has('ground')).length / birds.length, 'feed both up and down').toBeGreaterThan(0.5);
       expect(birds.filter((b) => b.rows.some((r) => r.state === 'perch' && r.y > 14 && r.t > 1)).length / birds.length, 'up in the oak').toBeGreaterThan(0.35);
-      expect(birds.reduce((n, b) => n + b.rows.filter((r, i) => i && r.speech && !b.rows[i - 1].speech).length, 0), 'calls').toBeGreaterThan(30);
+      expect(birds.reduce((n, b) => n + b.rows.filter((r, i) => i && r.speech && !b.rows[i - 1].speech).length, 0), 'calls').toBeGreaterThan(55);
     });
 
     it(`flyTogether, seed ${seed}: siskins and goldfinches go as one flock, each bird rising and falling on its own`, () => {
@@ -7483,6 +7496,44 @@ describe('Finches (research/birds/fringillidae.md)', () => {
           expect(beating, 'while others drop').toBeLessThan(0.95);
         }
       }
+    });
+  }
+
+  for (const seed of SEEDS) {
+    it(`Pine Siskin, seed ${seed}: circling, the turn runs through the flock, never most of it edge-on at once, and the flock keeps its width`, () => {
+      for (const key of ['flyTogether', 'feedTogether']) {
+        const { birds, size } = traceBehavior('Pine Siskin', 'yard', key, seed);
+        const n = Math.min(...birds.map((b) => b.rows.length));
+        let most = 0;
+        for (let k = 0; k < n; k++) most = Math.max(most, birds.filter((b) => Math.abs(b.rows[k].roll) > 1.2).length / birds.length);
+        expect(most, `${key}: the most of the flock edge-on in one moment`).toBeLessThanOrEqual(0.5);
+        expect(most, 'they do turn').toBeGreaterThan(0);
+        // From the first turn to the last, the way back between them included.
+        const turning = Array.from({ length: n }, (_, k) => k).filter((k) => birds.some((b) => Math.abs(b.rows[k].roll) > 1.2));
+        const wide = Array.from({ length: turning.at(-1)! - turning[0] }, (_, i) => turning[0] + i).map((k) => Math.max(...birds.map((b) => b.rows[k].x)) - Math.min(...birds.map((b) => b.rows[k].x)));
+        expect(Math.min(...wide) / size, `${key}: body lengths across while it circles`).toBeGreaterThan(2);
+      }
+    });
+
+    it(`in a flock, seed ${seed}: a bird that hung upside down is upright again when it idles or calls`, () => {
+      for (const species of ['House Finch', 'Purple Finch', 'Pine Siskin', 'American Goldfinch', 'Red Crossbill', 'Evening Grosbeak'])
+        withRandom(seededRandom(seed), () => {
+          const f = new Flock(new (SPECIES.find((s) => s.taxon.common === species)!)(new World(HABITATS.yard)));
+          f.grow();
+          const since = new Map<Bird, number>();
+          const over = (b: Bird) => !b.airborne && Math.abs(b.pose.rotation) > 0.1;
+          for (let i = 1; i <= 30 * 60; i++) {
+            if (i % 600 === 30) for (const b of f.birds) b.perform('forage');
+            // Cut off by a call, some in the middle of feeding, some halfway round as they climb over with the bill, and left to idle.
+            for (const b of f.birds) if (i % 600 === 330 || (b.current === 'forage' && over(b) && Math.abs(Math.abs(b.pose.rotation) - Math.PI / 2) < 0.05)) b.perform('call');
+            f.update(1 / 30);
+            // A third of a second to turn upright.
+            for (const b of f.birds) {
+              since.set(b, over(b) && (b.current === null || b.current === 'call') ? (since.get(b) ?? 0) + 1 : 0);
+              if (since.get(b)! > 10) throw new Error(`${species} upside down at ${i / 30} s, ${b.current ?? 'idle'}`);
+            }
+          }
+        });
     });
   }
 

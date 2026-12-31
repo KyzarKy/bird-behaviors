@@ -869,10 +869,15 @@ export abstract class FeedingBird extends PerchingBird {
     return (clear && spots.find((p) => this.clearOf(p, MIN_GAP + 0.05, this.depthTo))) || spots[0];
   }
 
-  /** Its next stop: in a flock, the first of a dozen with nobody there or on the way there. */
+  /** Its next stop: in a flock, the first of a dozen with nobody there or on the way there; with none, the nearest free place to the last of them, beside the food if need be. */
   protected clearStop(): Vec {
     let spot = this.nextStop();
-    for (let k = 0; k < 12 && !this.clearOf(spot, MIN_GAP + 0.05, this.depthAt(spot.x)); k++) spot = this.nextStop();
+    const free = (q: Vec) => this.clearOf(q, MIN_GAP + 0.05, this.depthAt(q.x));
+    for (let k = 0; k < 12 && !free(spot); k++) spot = this.nextStop();
+    if (!free(spot)) {
+      const beside = Array.from({ length: 24 }, (_, i) => ((i + 1) / 8) * this.size).flatMap((d) => [spot.x - d, spot.x + d]).map((x) => this.inBoxX(this.world.clampLand(x)));
+      spot = beside.map((x) => ({ x, y: this.restY(x) })).find(free) ?? spot;
+    }
     return (this.claim = spot);
   }
 
