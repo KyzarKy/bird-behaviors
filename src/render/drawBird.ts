@@ -1053,7 +1053,9 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   const pinned = standing && p.carry && p.carryInFeet;
   const short = pinned ? Math.max(0, 0.12 - k.legLength) : 0;
   if (pinned) drawInFeet(ctx, p.carry!, L, bird.onGround ? L * 9 * short : 0, L * (0.05 - (bird.onGround ? 0 : 3 * short)), true, p.carrySize);
-  if (standing) {
+  // Let down for a landing, or not yet drawn up after takeoff (Pose.stand).
+  const letDown = flying && p.stand > 0 && p.feet <= 0.05;
+  if (standing || letDown) {
     const hipX = -a * 0.05 * cos + b * 0.55 * sin;
     const hipY = cy - a * 0.05 * sin - b * 0.55 * cos;
     ctx.strokeStyle = k.legs;
@@ -1063,13 +1065,23 @@ export function drawBird(ctx: Ctx, bird: Bird) {
       const up = side === 1 ? p.legUp || 0 : 0;
       if (up === 1) continue;
       // Feet apart to either side of what it holds down.
-      const fx = side * (p.stride * L * 0.16 + L * (p.underfoot || (pinned && (p.carry === 'fish' || p.carry === 'bigFish')) ? 0.075 : 0.03)) * (1 - (p.legUp || 0)) - kick * L * 0.4;
-      const fy = Math.max(0, side * p.stride) * L * 0.05 + Math.abs(kick) * L * 0.06 + (pinned ? L * 0.1 : 0) + up * hipY * 0.9;
+      let fx = side * (p.stride * L * 0.16 + L * (p.underfoot || (pinned && (p.carry === 'fish' || p.carry === 'bigFish')) ? 0.075 : 0.03)) * (1 - (p.legUp || 0)) - kick * L * 0.4;
+      let fy = Math.max(0, side * p.stride) * L * 0.05 + Math.abs(kick) * L * 0.06 + (pinned ? L * 0.1 : 0) + up * hipY * 0.9;
+      // Trailing, the foot points on back along the leg.
+      let bend: [number, number] | null = null, toe = 1;
+      if (letDown && k.legsTrail) {
+        const { joint, foot, under } = bird.trailingLeg(fx);
+        bend = [joint.x, joint.y];
+        [fx, fy, toe] = [foot.x, foot.y, under];
+      }
+      // Tucked-up legs come out of the belly, and reach a little ahead at the last.
+      else if (letDown) fx += legFull * 0.25 * Math.sin(Math.PI * clamp((p.stand - 0.6) / 0.4, 0, 1));
       ctx.beginPath();
       ctx.moveTo(hipX, hipY);
+      if (bend) ctx.lineTo(...bend);
       ctx.lineTo(fx, fy);
-      ctx.moveTo(fx - L * 0.03, fy);
-      ctx.lineTo(fx + L * 0.09, fy);
+      ctx.moveTo(fx - L * 0.03 * toe, fy);
+      ctx.lineTo(fx + L * 0.09 * toe, fy);
       ctx.stroke();
     }
     // Held down between the feet, on the perch.
@@ -1131,7 +1143,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.restore();
   }
 
-  if (flying && k.feetTrail) {
+  if (flying && k.feetTrail && !letDown) {
     // Two broad webbed feet side by side on their shanks, clear below the tail and out past its tip.
     const web = -a * (0.8 + 2 * k.tailLength) - L * 0.01;
     for (const far of [1, 0]) {
@@ -1155,7 +1167,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
         ctx.closePath();
       });
     }
-  } else if (flying && k.legsTrail) {
+  } else if (flying && k.legsTrail && !letDown) {
     ctx.save();
     ctx.strokeStyle = k.legs;
     ctx.lineWidth = Math.max(0.12, L * 0.022);

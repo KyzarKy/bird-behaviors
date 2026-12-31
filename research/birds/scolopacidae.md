@@ -257,6 +257,8 @@ Description now: "Pushes its bill under the edge of a stone or a mat of seaweed 
 ## Greater Yellowlegs (Tringa melanoleuca)
 ### Flight
 - Swift, strong, on long downward-sweeping strokes. On landing it holds the wings straight up a moment, folds them, and gives a few jerky nods [BENT1]. White tail, barred at the end [BW-GRYE].
+- Landing, filmed, but onto water to swim [Macaulay Library video ML201474801, https://macaulaylibrary.org/asset/201474801, read 2026-12-30]: the legs already hang before the feet touch; they skip along the surface for about half a second, the body steep and the wings beating about 8 times a second. A landing on its feet: no clip found.
+- Feet showing behind the tail in flight: no source found (2026-12-30), so the legs are drawn tucked.
 ### Chase minnows (`forage`)
 Description now: "Runs through knee-deep water swinging the bill from side to side to scythe up small fish. A Lesser Yellowlegs picks at the surface instead."
 - **Two separate methods.** (1) Runs after fish and other fast prey [BW-GRYE, AU-GRYE]: spots a fish, runs quickly after it, then lunges and stabs [ADW-GRYE]. One account has it lowering head and neck, sprinting through the water and striking quickly to right and left [BENT1]. (2) Walks forward swinging the head with the bill tip in the water, stirring up prey [AU-GRYE, BW-GRYE].

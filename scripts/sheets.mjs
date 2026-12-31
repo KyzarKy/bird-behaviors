@@ -18,7 +18,7 @@
 // --female shows the species' female plumage, where it has one (-female in the file name).
 // --close zooms in on the bird, about a third of the frame across, to judge its stance or pose.
 // --burst=t0:t1 fills the sheet with frames 0.1 s apart from t0 to t1 seconds, for rhythm (probing, drumming, wingbeats);
-// it implies --all.
+// it implies --all. --burst=t0:t1:0.05 sets another gap, for what is over in a moment (a landing).
 // Every sheet also gets <sheet>.trace.json, recorded by src/birds/core/trace.ts (the claim checks in
 // src/birds/claims.test.ts read the same trace): `rows`, the bird every 1/30 s (position, `alt` above the ground or
 // water, the pose, speed along the path, `state`: air, under, afloat, wading, ground or perch, and the bill tip, in stage
@@ -30,8 +30,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
 
 const args = process.argv.slice(2);
-const bad = args.find((a) => a.startsWith('--') && !/^--(peek|all|close|female|flock|seed=\d+|burst=[\d.]+:[\d.]+)$/.test(a));
-if (bad) throw new Error(`unknown option ${bad}: use --peek, --all, --close, --female, --flock, --seed=N, --burst=t0:t1`);
+const bad = args.find((a) => a.startsWith('--') && !/^--(peek|all|close|female|flock|seed=\d+|burst=[\d.]+:[\d.]+(:[\d.]+)?)$/.test(a));
+if (bad) throw new Error(`unknown option ${bad}: use --peek, --all, --close, --female, --flock, --seed=N, --burst=t0:t1[:gap]`);
 const withPeek = args.includes('--peek');
 const close = args.includes('--close');
 const female = args.includes('--female');
@@ -206,7 +206,7 @@ for (const [name, scene, key] of todo) {
           ctx.fillText(word, sx + 3, sy + 8.5);
         }
         const q = bird.world.prey;
-        caption(ctx, `${t.toFixed(1)}s ${bird.pose.carry ? 'holds ' + bird.pose.carry : ''} ${q ? 'prey ' + q.x.toFixed(0) + ',' + q.y.toFixed(1) : ''} x=${bird.pos.x.toFixed(0)}`);
+        caption(ctx, `${t.toFixed(burst?.[2] < 0.1 ? 2 : 1)}s ${bird.pose.carry ? 'holds ' + bird.pose.carry : ''} ${q ? 'prey ' + q.x.toFixed(0) + ',' + q.y.toFixed(1) : ''} x=${bird.pos.x.toFixed(0)}`);
         frames.push({ c, t, take });
       };
 
@@ -244,8 +244,8 @@ for (const [name, scene, key] of todo) {
           else if (peek === 'seen' && (!q || (last && Math.hypot(q.x - last.x, q.y - last.y) > 2))) peek = 'jumped';
           before = takes.length;
           if (q) preyPath.push({ t, x: q.x, y: q.y });
-          // Every 0.2 s, and always the frame of a take; with --burst, every 0.1 s from t0 to t1 and nothing else.
-          if (burst) frame % 6 === 0 && t >= burst[0] && t <= burst[1] && snap();
+          // Every 0.2 s, and always the frame of a take; with --burst, every 0.1 s (or its third number) from t0 to t1 and nothing else.
+          if (burst) frame % Math.max(1, Math.round((burst[2] ?? 0.1) * 60)) === 0 && t >= burst[0] && t <= burst[1] && snap();
           else if (frame % 12 === 0 || takes.length > taken) snap(takes.length > taken);
           taken = takes.length;
         },

@@ -420,7 +420,7 @@ export abstract class PerchingBird extends FlyingBird {
    * the side the bird is on). Returns the side.
    */
   protected *flyToTrunk(trunk: Pick<Trunk, 'x' | 'width'>, y: number, headUp: boolean, side: 1 | -1 = this.pos.x >= trunk.x ? 1 : -1): Script<1 | -1> {
-    yield* this.flyTo({ x: trunk.x + (side * trunk.width) / 2, y });
+    yield* this.flyTo({ x: trunk.x + (side * trunk.width) / 2, y }, { legsUp: true });
     this.cling(side, headUp);
     return side;
   }

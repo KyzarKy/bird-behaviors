@@ -1,6 +1,6 @@
 import type { Script, Vec } from '../traits';
 import { STAGE } from '../World';
-import { SPEED, TAU, drawnFlapRate, clamp, rand, ease, angleDiff, edgeOn, HELD_FEET, type Pose, type NumericPose, type FlyOpts } from './measures';
+import { SPEED, TAU, drawnFlapRate, clamp, rand, ease, angleDiff, edgeOn, HELD_FEET, LEGS_DOWN, LAND_MIN, LEVEL, LEGS_UP, GIVE, GIVE_SECONDS, type Pose, type NumericPose, type FlyOpts } from './measures';
 import { BirdBody } from './body';
 
 /** The longest a bird is drawn the old way round, in seconds, when it turns back without warning (see rollOver). */
@@ -54,6 +54,41 @@ export abstract class FlyingBird extends BirdBody {
   protected lastFacing: 1 | -1 = 1;
   private wasAirborne = false;
 
+  /** How far down the legs should be this frame (Pose.stand) for a landing (see comeDown); 0 with none coming. */
+  private landing = 0;
+  /** How much of its nose-down slant is left as it comes down to land (see comeDown): 1 all of it, 0 none. */
+  private slant = 1;
+  /** The step before: whether it was in the air, how high its body was drawn as it began, and how long it had been on its feet. */
+  private footing: { air: boolean; body: number; since: number } | null = null;
+
+  /** It touches down in `secs` seconds: the legs swing down in time, the longer they are the sooner, and take up the soles' height as it gets there, and the nose comes up to level. */
+  protected comeDown(secs: number): void {
+    this.landing = ease(clamp(1 - secs / Math.max(LAND_MIN, this.frame.legFull / LEGS_DOWN), 0, 1));
+    this.slant = clamp((secs - LEVEL) / LEVEL, 0, 1);
+  }
+
+  /**
+   * The legs, up in flight, down for a landing and up again after takeoff (Pose.stand), so the body's height never jumps:
+   * leaving the ground or coming down on it, they start at the length that keeps it moving as it was. On the ground they give
+   * a little and straighten. Run after every script step, so every landing and takeoff gets it, whatever flew it. Not
+   * afloat, where the legs don't show, nor clinging to bark. `drawn`: how high the body was drawn in the last frame.
+   */
+  protected swingLegs(dt: number, drawn: number): void {
+    const p = this.pose, air = this.airborne;
+    const asked = this.landing, was = this.footing, went = was ? drawn - was.body : 0;
+    this.landing = 0;
+    const since = !air && was && !was.air ? was.since + dt : was ? 0 : Infinity;
+    if (!was || this.afloat || this.submerged || this.clinging) p.stand = air ? 0 : 1;
+    else {
+      const { legFull, legLen, cy } = this.frame;
+      if (air !== was.air) p.stand = clamp((drawn + went - this.pos.y - (cy - legLen)) / (legFull * (1 - p.crouch)), 0, 1) || 0;
+      else if (air) p.stand += clamp(asked - p.stand, (-LEGS_UP * dt) / legFull, (1.6 * LEGS_DOWN * dt) / legFull);
+      else if (since < GIVE_SECONDS) p.stand = Math.max(Math.min(p.stand, 1 - GIVE), p.stand - (GIVE * dt) / GIVE_SECONDS);
+      else p.stand = Math.min(1, p.stand + Math.min(4, (1.6 * LEGS_DOWN) / legFull) * dt);
+    }
+    this.footing = { air, body: drawn, since };
+  }
+
   /** Called every airborne frame after the generic flight pose is set. */
   protected adjustFlightPose() {}
 
@@ -67,7 +102,7 @@ export abstract class FlyingBird extends BirdBody {
    *   restPose, glide              what resting costs in height
    *   endurance, ceiling           when it has to give up
    */
-  protected *flyTo(target: Vec, { speed = 1, land = true, glide = false, pace, ease = false, hold, bill = false, exit = false }: FlyOpts = {}): Script<boolean> {
+  protected *flyTo(target: Vec, { speed = 1, land = true, glide = false, pace, ease = false, hold, bill = false, legsUp = false, exit = false }: FlyOpts = {}): Script<boolean> {
     const f = { ...this.flight, ...this.stroke };
     const cruise = f.cruiseSpeed * SPEED * speed;
     const accel = 12 + 80 * f.power;
@@ -107,6 +142,8 @@ export abstract class FlyingBird extends BirdBody {
       land = true;
     }
     let legTime = 0;
+    // Down on its feet at the end of it: not afloat, nor against bark.
+    const onFeet = () => land && !legsUp && !(this.floats && goal.y <= 0.05 && goal.x > (this.world.habitat.water?.from ?? Infinity));
     const mark = goal;
 
     for (;;) {
@@ -134,7 +171,10 @@ export abstract class FlyingBird extends BirdBody {
       const dy = goal.y - this.pos.y;
       const dist = Math.hypot(dx, dy);
       const v = Math.hypot(this.vel.x, this.vel.y);
-      if (dist < Math.max(0.6, v * dt * 1.5)) break;
+      // On its legs, or feet first (strikeAt), it goes the last of it straight in, not in one step; on its legs, no faster than `most`.
+      const most = onFeet() ? Math.max(6, 1.5 * this.size) : Infinity, settling = clamp(v, 6, most);
+      const last = dist < Math.max(0.6, v * dt * 1.5);
+      if (last && ((!onFeet() && !hold?.feet) || dist <= settling * dt)) break;
 
       const cruising = dist > 7 && legTime > 0.35;
       const phase = (this.flightClock % f.cyclePeriod) / f.cyclePeriod;
@@ -185,7 +225,8 @@ export abstract class FlyingBird extends BirdBody {
       }
       side = Math.abs(turn) > 2 ? Math.sign(turn) : 0;
       heading += clamp(turn, -maxTurn, maxTurn);
-      const nv = v < wantMag ? Math.min(wantMag, v + accel * dt) : Math.max(wantMag, v - decel * dt);
+      if (last) heading = Math.atan2(dy, dx);
+      const nv = last ? settling : v < wantMag ? Math.min(wantMag, v + accel * dt) : Math.max(wantMag, v - decel * dt);
       this.vel = { x: Math.cos(heading) * nv, y: Math.sin(heading) * nv };
       this.pos.x = clamp(this.pos.x + this.vel.x * dt, 1 - off, 99 + off);
       const h = this.pos.y;
@@ -197,6 +238,12 @@ export abstract class FlyingBird extends BirdBody {
       // A wide turn swings it up, but not out of the top of the scene.
       this.pos.y = Math.min(this.pos.y, Math.max(goal.y, this.sky));
 
+      if (onFeet()) {
+        // At this speed to where it brakes, and from there slowing evenly to the speed of the last of it.
+        const end = Math.min(most, Math.sqrt(1.2 * decel) + 1.5);
+        const brake = Math.min(dist, Math.max(0, nv - 1.5) ** 2 / (2 * decel));
+        this.comeDown((dist - brake) / Math.max(1, nv) + (2 * brake) / (nv + Math.min(nv, end)) - 2 * dt);
+      }
       const was = this.pose.pitch;
       const before = hold && { ...this.pose };
       // Going back the other way, well off straight up or down: it turns over as its path comes round through the vertical.
@@ -496,6 +543,11 @@ export abstract class FlyingBird extends BirdBody {
     }
     this.easeWings(was, flapping);
     this.adjustFlightPose();
+    if (p.pitch < 0) p.pitch *= this.slant;
+    this.slant = 1;
+    // With the legs down for a landing the body tips up and the neck rises to how it stands.
+    const rest = this.restingPose();
+    for (const k of ['pitch', 'neck', 'neckExt', 'head'] as const) p[k] += (rest[k] - p[k]) * p.stand;
   }
 
   /**
@@ -540,7 +592,7 @@ export abstract class FlyingBird extends BirdBody {
     this.airborne = false;
     this.airTime = 0;
     this.vel = { x: 0, y: 0 };
-    Object.assign(this.pose, this.restingPose(), { wings: 'folded' });
+    Object.assign(this.pose, this.restingPose(), { wings: 'folded', stand: 1 });
   }
 
   /** How long a short flight off the water lasts, seconds (runAndFly). */
