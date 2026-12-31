@@ -144,6 +144,7 @@ Description now: "Climbs, then folds the wings and falls at a small bird in a st
 - Two stoops miss and the third catches (33%; real: 14.6% of attempts, up to 47% of hunts [BUCH]); every feeding behavior has to end with a meal. In a third of the hunts a level chase takes the place of the third stoop; no source gives that share. The falcon starts as high as the scene goes, about four of its own lengths above the flock.
 - The catch is a grab in flight, as in all but one of the successful Dunlin hunts [BUCH]; the ending on the ground is not drawn.
 - The flock is 8 birds: sandpipers on the beach, sparrows in the yard.
+- Marks drawn (read 2026-12-31): black crown and nape, a black wedge below the eye that is a wide moustache stripe, white underparts with dark, narrow, horizontal bars; the juvenile a narrower moustache streak and vertical streaks below [MDC-P]. White chin and throat, the rest of the underparts evenly and thinly barred; the gray "helmet" reaches below the eyes [BW-P]. Narrow barring below [AU-P]. No page read gives the color of the cheek behind the moustache; it is drawn white like the throat.
 ### Setting, flock, plumage
 - Open coast and tide flats: a flock over the beach's shallows is the right scene; perches on prominent spots [HW-P], so snag or rock.
 - Alone; a pair sometimes hunts together [TPF-P]. Sexes alike, female larger [BW-P, MDC-P].
@@ -190,6 +191,8 @@ Description now: "Perched on a wire or post, it bobs its tail up and down every 
 - Six hunts from a perch to one from a hover (88% and 10% of hunting time [TOL]). In half of them it tries another perch first; that share is ours.
 - A hover is two or three hangs of 3 to 4.5 s, each 3 units lower, a short glide at the end of each: 7 to 13 s in all, as the two clips (Macaulay ML549321661, ML626126458) suggest. One clip shows no glide at all; the glides are from BOW-K and NPS-K.
 - It eats grasshoppers on the ground and carries voles up [REN, TPF-K].
+- Face (read 2026-12-31): gray crown and two black stripes on white cheeks, the same in male and female [MDC-K]; two bold vertical stripes in both sexes, and two black eyespots on the nape, not drawn [BW-K]; two sharp face stripes [AU-K]. Crown: ADW-K gives the male a blue-gray crown and the female a reddish brown one; none of the pages read names a rusty patch on it, so it is drawn plain gray in both, after MDC-K.
+- It hovers over the open grass between the snag and the shrub, 12 to 18 units up, and takes only voles there.
 - The male's tail now has its black band and the female's its bars [BW-K, MDC-K, TPF-K].
 ### Setting, flock, plumage
 - Open ground with perches [BW-K, AU-K]: snag, fence, oak limb over the lawn. No wire in the scenes. Voles and large insects right.
