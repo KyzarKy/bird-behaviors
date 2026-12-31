@@ -1628,8 +1628,9 @@ export abstract class Icteridae extends Passeriformes {
       }.bind(this),
     );
     // One whose neighbors had all the seed near it walks to the nearest that is left.
-    const left = this.taken === had ? this.seedLeft() : undefined;
+    const left = this.taken === had ? this.seedLeft(true) : undefined;
     if (!left) return;
+    this.claim = left;
     yield* this.moveOnGround(left.x);
     yield* this.bite();
     yield* this.relax();
@@ -1762,6 +1763,11 @@ export abstract class Euphagus extends Icteridae {
   protected override roostsIn = null;
   protected override songNotes = 1;
   protected override songs = 3;
+
+  /** A few steps on each time: the walk is what tells it, by its head. */
+  protected override nextStop(): Vec {
+    return this.foodSpot(6, 2);
+  }
 }
 
 export class BrewersBlackbird extends Euphagus {
@@ -1896,7 +1902,7 @@ export abstract class Molothrus extends Icteridae {
     yield* this.poseTo({ puff: 1, pitch: rest.pitch + 0.2, neck: 1.2, head: 0.5 }, 0.4);
     this.say(`♪ ${this.ecology.song}`, 1.8);
     this.pose.wings = 'open';
-    yield* this.poseTo({ flap: 0.5, tailFan: 1, tailAngle: 0.2, beakOpen: 0.8 }, 0.25);
+    yield* this.poseTo({ flap: 0.5, tailFan: 1, tailAngle: 0.7, beakOpen: 0.8 }, 0.25);
     const wide = deep ? 0.85 : 0.6;
     for (let i = 0; i < 3; i++) {
       yield* this.poseTo({ flap: 0.1, beakOpen: 0.4 }, 0.18);

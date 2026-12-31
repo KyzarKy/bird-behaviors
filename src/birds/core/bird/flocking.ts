@@ -191,8 +191,9 @@ export abstract class FlockingBird extends HuntingBird {
     // leaps along the worms, down to MIN_GAP (in its own row), never wider than the species' own spacing; a big flock on a short strip
     // also lands its leapers closer in front (half a body length at least), so the roll goes on for several leaps.
     const n = Math.max(1, f.birds.length - 1);
-    // In rows (rowsDeep), next to a bird of another row it may stand closer along x: the rows are more than MIN_GAP apart.
-    const least = this.rowsDeep > 1 ? (MIN_GAP * size) / 3 + 0.1 : MIN_GAP * size + 0.1;
+    // In rows (rowsDeep) the next bird along x is in another row, so it may stand closer, and closer still, down to a third, to fit a short strip.
+    const near = MIN_GAP * size;
+    const least = this.rowsDeep > 1 ? clamp(Math.abs(b - a) / n, near / 3 + 0.1, near / 2 + 0.1) : near + 0.1;
     const g = Math.max(least, Math.min(size * spacing, (Math.abs(b - a) - 3 * size * landing) / n));
     const ahead = clamp((Math.abs(b - a) - g * n) / 5, size * 0.5, size * landing);
     const order = [...f.birds].sort((p, q) => p.pos.x * dir - q.pos.x * dir);

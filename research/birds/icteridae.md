@@ -257,3 +257,14 @@ Description now: "Chest thrust out and head back so the yellow and the black V s
 - [FP-WM] Feathered Photography, https://www.featheredphotography.com/blog/2017/04/07/western-meadowlark-territorial-display/
 - [LL-WM] Longmont Leader, https://longmontleader.com/local-news/longmont-weekly-wild-the-lark-that-wasnt-a-lark-2382933
 - Snippets only: [WMS-snippet] Williams 1952, Condor 54:3-47, and the other Condor papers of 1952-1964 in the same search (SORA redirects to its new host's front page); [CB-snippet] USGS Patuxent h4950id and https://www.nationalgeographic.com/animals/birds/facts/brown-headed-cowbird ; [AAB-WM-snippet] https://www.allaboutbirds.org/guide/Western_Meadowlark ; [NG-snippet] National Geographic, Western Meadowlark; [AU-BB-snippet], [AU-WM-snippet] the Audubon pages' behavior tags.
+
+## What the app does with it (batch 13), and numbers that are ours
+
+Three birds follow the sections above. These numbers have no source; change them freely:
+
+- Cowbird: tail cocked 0.8 radians while it feeds; three bow displays a run; the other bird a male 7 times in 10.
+- Meadowlark: flock spacing 2 body lengths; bursts of 3 to 5 drawn beats; flights at about 5 units over the grass; two songs with two calls after each.
+- Brewer's: three song notes a run.
+- All: feeding flocks stand in three rows, so that no two birds read as one.
+
+Not done: Brewer's ruff-out display and its short glides before landing; the meadowlark's jump flight and chases.

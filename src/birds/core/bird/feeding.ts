@@ -861,11 +861,12 @@ export abstract class FeedingBird extends PerchingBird {
     return at(x);
   }
 
-  /** Beside the nearest piece of its food nobody has taken, if it comes in pieces. */
-  protected seedLeft(): Vec | undefined {
+  /** Beside the nearest piece of its food nobody has taken, if it comes in pieces; with `clear`, one with room beside it in its row, if there is one. */
+  protected seedLeft(clear = false): Vec | undefined {
     const far = (u: Vec) => Math.abs(u.x - this.pos.x);
-    const seed = this.world.food.find((f) => f.kind === this.meal?.kind)?.units.filter((u) => !u.gone && this.inBox(u)).sort((a, b) => far(a) - far(b))[0];
-    return seed && { x: this.beside(seed.x, ...this.walkRange), y: 0 };
+    const seeds = this.world.food.find((f) => f.kind === this.meal?.kind)?.units.filter((u) => !u.gone && this.inBox(u)).sort((a, b) => far(a) - far(b)) ?? [];
+    const spots = seeds.map((u) => ({ x: this.beside(u.x, ...this.walkRange), y: 0 }));
+    return (clear && spots.find((p) => this.clearOf(p, MIN_GAP + 0.05, this.depthTo))) || spots[0];
   }
 
   /** Its next stop: in a flock, the first of a dozen with nobody there or on the way there. */

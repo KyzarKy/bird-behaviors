@@ -51,7 +51,7 @@ export abstract class Spizella extends Passerellidae {
   protected override feedsIn = 'open' as const;
 
   protected override nextStop(): Vec {
-    return this.foodSpot(8, 3);
+    return this.foodSpot(8, 1.5);
   }
 
   *topTrill(): Script {
@@ -289,10 +289,10 @@ export abstract class Sturnella extends Icteridae {
     note: 'Streaked, short-tailed grassland birds with a long, pointed bill, a yellow breast crossed by a black V, and white outer tail feathers. They are blackbirds, not larks.',
   };
 
-  // Stiff, shallow flutters between glides on set wings.
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 10, flapRate: 8, flapDuty: 0.55, cyclePeriod: 0.9, restPose: 'spread', glide: 0.55 };
+  // Stiff, shallow flutters between glides on set wings: counted, so that they show in its short, low flights too.
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 10, flapRate: 8, flapBurst: [3, 5], flapDuty: 0.55, cyclePeriod: 0.9, restPose: 'spread', glide: 0.55 };
   static override ecology: Partial<Ecology> = { flockSize: 8, flockSpacing: 2, perches: ['post', 'shrub'], posture: 0.45 };
-  static override look: Partial<Look> = { build: 0.75, beakShape: 'dagger', beakLength: 0.9, tailLength: 0.4, tailShape: 'fan', tailEdge: '#f4f1ea', tailEdgeHides: true, band: '#161616' };
+  static override look: Partial<Look> = { build: 0.75, beakShape: 'dagger', beakLength: 0.9, tailLength: 0.4, tailShape: 'square', tailEdge: '#f4f1ea', tailEdgeHides: true, band: '#161616' };
 
   static override behaviors: BehaviorTable<Sturnella> = {
     postSong: {
@@ -333,6 +333,11 @@ export abstract class Sturnella extends Icteridae {
   /** It gapes for what is in the ground, and pecks a seed from the surface (research/birds/icteridae.md: ABC-WM, MDC-WM, AAB-LH). */
   protected override bite(eat = true): Script {
     return this.meal?.kind === 'lawnSeed' ? super.bite(eat) : this.pryOpen();
+  }
+
+  /** On to fresh ground, not back to the hole it has just made; in a flock, wherever there is room. */
+  protected override nextStop(): Vec {
+    return this.flock ? super.nextStop() : this.foodSpot(8, 3);
   }
 
   /** Spread over the whole field, each then walking and feeding on its own. */
