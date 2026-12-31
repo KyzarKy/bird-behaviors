@@ -7191,7 +7191,25 @@ describe('Blackbirds (research/birds/icteridae.md)', () => {
           for (const p of g) all++, (close += +g.some((q) => q !== p && Math.hypot(p.x - q.x, p.depth - q.depth) < size * MIN_GAP - 0.02));
         }
         expect(close / all, 'share of the time on another').toBeLessThan(0.15);
-        if (key !== 'feedTogether') return;
+        if (key === 'rollFeed') {
+          // Once they are in their rows (3 s): on foot the way the flock rolls, and over the rest.
+          const rows = (b: Trace['birds'][number]) => b.rows.filter((r) => r.t >= 3);
+          const mid = (i: number) => birds.reduce((s, b) => s + b.rows[i].x, 0) / birds.length;
+          const dir = Math.sign(mid(birds[0].rows.length - 1) - mid(90));
+          const walked = birds.map((b) => rows(b).reduce((s, r, i, a) => (i && r.state === 'ground' && a[i - 1].state === 'ground' ? s + (r.x - a[i - 1].x) * dir : s), 0) / size);
+          expect(walked.reduce((s, w) => s + w, 0) / walked.length, 'body lengths a bird walks on').toBeGreaterThan(1);
+          const leaps = birds.flatMap((b) => rows(b).filter((r, i, a) => i && r.state === 'air' && a[i - 1].state !== 'air'));
+          expect(leaps.length, 'birds that fly over the rest').toBeGreaterThanOrEqual(2);
+          const xs = birds.map((b) => b.rows.at(-1)!.x);
+          expect(Math.max(...xs) - Math.min(...xs), 'as wide as its rows need').toBeGreaterThan((size * MIN_GAP * (birds.length - 1)) / 3);
+          if (scene === 'yard') return;
+          // From the sand on one side of the wrack to the sand on the other.
+          const { x } = FOOD_SITES.beach.wrack!;
+          const [near, far] = dir > 0 ? x : [x[1], x[0]];
+          expect(birds.some((b) => b.rows.slice(60, 120).some((r) => r.state === 'ground' && (r.x - near) * dir < -size)), 'starts on the sand before it').toBe(true);
+          expect(xs.some((q) => (q - far) * dir > size), 'ends on the sand past it').toBe(true);
+          return;
+        }
         const at = birds.map((b) => b.rows[Math.floor(birds[0].rows.length / 2)]?.x ?? 0);
         expect(Math.max(...at) - Math.min(...at), 'spread over the field').toBeGreaterThan(18);
       });

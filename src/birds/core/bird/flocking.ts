@@ -242,8 +242,8 @@ export abstract class FlockingBird extends HuntingBird {
     const dir = f.center().x < (a + b) / 2 ? 1 : -1;
     const wide = MIN_GAP * size * (n - 1);
     const narrow = (b - a) * 0.45 < wide / rows;
-    // Half the flock's width before the food, all of it past the food.
-    const out = narrow ? Math.min(wide / 2, dir > 0 ? a - land[0] : land[1] - b) : 0;
+    // A third of the flock's width before the food, all of it past the food.
+    const out = narrow ? Math.min(wide / 3, dir > 0 ? a - land[0] : land[1] - b) : 0;
     if (narrow) [a, b] = dir > 0 ? [a - out, Math.min(land[1], b + wide)] : [Math.max(land[0], a - wide), b + out];
     // The front bird's bill still comes down on the food at the far end.
     const start = dir > 0 ? a : b;
@@ -279,7 +279,7 @@ export abstract class FlockingBird extends HuntingBird {
     const round = function* (this: Bird): Script {
       const leap = first + this.place * every;
       // Over narrow food, not before it has had some.
-      if (leap < until && now() < until && now() > leap - stepSeconds * 0.8 && !(narrow && this.taken === had)) {
+      if (leap < until && now() < until + after / 2 && now() > leap - stepSeconds * 0.8 && !(narrow && this.taken === had)) {
         // Its turn: head up till then, and over the backs of the rest.
         if (now() < leap) yield* this.relax(0.15);
         while (now() < leap) yield;
