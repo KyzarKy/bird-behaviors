@@ -874,7 +874,8 @@ function drawTail(ctx: Ctx, k: Look, a: number, b: number, angle: number, fan: n
     // A pointed tail is widest short of its tip.
     const end = k.tailShape === 'pointed' ? len * 0.8 : len;
     // Shut, most of them are under the darker feathers of the middle, if it hides them.
-    const wide = k.tailEdgeHides ? 0.05 + 0.35 * Math.min(1, spread / 0.3) : 0.4;
+    const most = k.tailEdgeWidth ?? 0.4;
+    const wide = k.tailEdgeHides ? 0.05 + (most - 0.05) * Math.min(1, spread / 0.3) : most;
     for (const s of [1, -1])
       shape(ctx, k.tailEdge, () => {
         ctx.moveTo(0, s * w0);
