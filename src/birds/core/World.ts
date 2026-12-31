@@ -519,10 +519,10 @@ export class World {
     return Math.max(0, ...over.map((o) => o.y + o.h * Math.sqrt(1 - ((x - o.x) / (o.w / 2)) ** 2)));
   }
 
-  /** Whether what is drawn at a point is leaves: none past the edge of them, nor on a trunk that stands in front. */
+  /** Whether what is drawn at a point is leaves: none past the edge of them or of the scene, nor on a trunk that stands in front. */
   leafy(x: number, y: number): boolean {
     const { foliage, trunks } = this.habitat;
-    return foliage.some((c) => Math.hypot(x - c.x, y - c.y) <= c.r) && !trunks.some((t) => Math.abs(x - t.x) < t.width / 2 && y < t.top);
+    return x > 0 && foliage.some((c) => Math.hypot(x - c.x, y - c.y) <= c.r) && !trunks.some((t) => Math.abs(x - t.x) < t.width / 2 && y < t.top);
   }
 
   /** Height of whatever a bird's feet would rest on: 0 on land, the bottom under water. */

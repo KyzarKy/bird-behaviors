@@ -8686,7 +8686,7 @@ describe('Scratching sparrows (research/birds/passerellidae.md)', () => {
   for (const [name, scene, key] of [[WHITE, 'yard', 'feedTogether'], [WHITE, 'beach', 'feedTogether'], [GOLD, 'yard', 'feedTogether'], ['House Sparrow', 'yard', 'feedTogether'], ['House Sparrow', 'yard', 'chorus']] as const)
     it(`${name} ${key} (${scene}): of a bird in the bush nothing shows past the edge of the leaves, or in front of a trunk`, () => {
       const { foliage, trunks } = HABITATS[scene];
-      const leafy = (x: number, y: number) => foliage.some((c) => Math.hypot(x - c.x, y - c.y) < c.r + 0.1) && !trunks.some((t) => Math.abs(x - t.x) < t.width / 2 - 0.1 && y < t.top);
+      const leafy = (x: number, y: number) => x > -0.1 && foliage.some((c) => Math.hypot(x - c.x, y - c.y) < c.r + 0.1) && !trunks.some((t) => Math.abs(x - t.x) < t.width / 2 - 0.1 && y < t.top);
       for (const seed of SEEDS)
         withRandom(seededRandom(seed), () => {
           const f = new Flock(new (cls(name))(new World(HABITATS[scene])));
