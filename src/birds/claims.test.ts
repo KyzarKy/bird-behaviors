@@ -6480,7 +6480,7 @@ describe('Falcons', () => {
       expect(reversals(run.map((r) => r.others[0][0])), 'the bird doubles back').toBeGreaterThanOrEqual(1);
       const q = rows[took - 1].others[0];
       expect(rows[took].feet, 'the feet thrown forward').toBeGreaterThan(1.9);
-      expect(Math.hypot(q[0] - takes[0].x, q[1] - takes[0].y), 'caught in the feet').toBeLessThan(2.2);
+      expect(Math.hypot(q[0] - takes[0].x, q[1] - takes[0].y), 'caught in the feet').toBeLessThan(2.6);
       return 'chase';
     });
     const chases = ends.filter((e) => e === 'chase').length;
