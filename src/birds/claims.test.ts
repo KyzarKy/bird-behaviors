@@ -10335,8 +10335,7 @@ describe('Swallows (research/birds/hirundinidae.md)', () => {
           }
           return t.takes.map((k) => k.x);
         });
-        // One catch in about 20,000 is off, by up to 2.6 units.
-        expect(off, `${n}, ${scene}: catches with the bill off the insect`).toBeLessThanOrEqual(1);
+        expect(off, `${n}, ${scene}: catches with the bill off the insect`).toBe(0);
         const [lo, hi] = [Math.min(...takes), Math.max(...takes)];
         const middle = takes.filter((x) => x > lo + 0.2 * (hi - lo) && x < hi - 0.2 * (hi - lo)).length / takes.length;
         expect(middle, `${n}, ${scene}: the middle three fifths`).toBeGreaterThan(0.5);
