@@ -15,7 +15,7 @@
 
 ## Landing and taking off
 
-Before it lands a bird lets its legs down (`Pose.stand`, 0 up to 1 at full length): sooner the longer they are, about a second ahead for a Great Blue Heron and a tenth of a second for a flycatcher. The body tips up and the neck rises to how the bird stands. On its feet it gives a little and straightens. After takeoff the legs go up again. `FlyingBird.swingLegs` sets this after every script step, so every flight gets it; a flight only says when it will touch down (`comeDown`). It leaves out birds that come down swimming or against bark (`legsUp`), and a catch made with the feet lets the legs down itself (`Pose.feet`).
+Before it lands a bird lets its legs down (`Pose.stand`, 0 up to 1 at full length): sooner the longer they are, about a second ahead for a Great Blue Heron, half a second at the least. By 0.3 s before it lands the body is level, not nose down; then it tips up and the neck rises to how the bird stands. On its feet it gives a little and straightens. After takeoff the legs go up again. `FlyingBird.swingLegs` sets this after every script step, so every flight gets it; a flight only says when it will touch down (`comeDown`). It leaves out birds that come down swimming or against bark (`legsUp`), and a catch made with the feet lets the legs down itself (`Pose.feet`).
 
 ## Declared where they change
 
