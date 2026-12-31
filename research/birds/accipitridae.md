@@ -17,7 +17,7 @@ Not found in any source read: Bald Eagle wingbeat rate in numbers; length or hei
 - Perches "in trees adjacent to water" [BW].
 
 ### Soar (`Accipitridae.soar`)
-Description now: "Wide circles without flapping. Note how the wings are held: a Bald Eagle's are flat as a plank, a Turkey Vulture's are raised in a V and it teeters."
+Description until 2026-12: "Wide circles without flapping. Note how the wings are held: a Bald Eagle's are flat as a plank, a Turkey Vulture's are raised in a V and it teeters."
 - Wings flat while soaring: "soaring on flat wings" [BW]. Soaring tag [AU]; "soars on thermal convection currents" [WP-lead, uncited there].
 - Wide circles: no source read describes the circle size. Without flapping: soaring implies it, but no source read says "without flapping" in so many words.
 - Wikipedia (citing Sibley) contrasts immature Bald vs Golden Eagle wings: one has "straighter edged wings which are held flat (not slightly raised)"; the sentence is ambiguous about which bird [WP-lead; check Sibley].
@@ -169,7 +169,7 @@ Researched 2026-12-25. Keys ending in -snippet were seen only in a search result
 - Glides on flattish to slightly bowed wings [HW-R].
 - Wingbeat rate in numbers, takeoff and landing: no source found.
 ### Hunt from a perch (`forage`)
-Description now: "Sits upright and still on a treetop or post for many minutes, head tipped down, then drops on a short glide onto a vole in the grass and mantles over it with the wings spread."
+Description until 2026-12: "Sits upright and still on a treetop or post for many minutes, head tipped down, then drops on a short glide onto a vole in the grass and mantles over it with the wings spread."
 - The main method: mostly watches from a high perch and swoops down to take prey in its talons [AU-R, BW-R, BOW-R]. Missouri buteos pooled: 72% of hunting time from a perch, 13% soaring or gliding, 8% hovering, 7% flapping; success 71% from a perch, 50% from a hover, 25% from a glide or soar [TOL].
 - Perch: mean 12.3 m up (3.5-32.5, N = 262), on trees and poles averaging 18.7 m; two older studies found 11.0 and 11.3 m [LEY]. So it often sits below the very top. Also fence posts, poles and hay bales [MDC-R].
 - Wait: mean 8.6 min on a perch (0.2-151). It sat 23.9 ± 12.4 min before an attack (N = 7), and 5.1 min before giving up and moving on; the next perch averaged 136 m away [LEY].
@@ -178,17 +178,20 @@ Description now: "Sits upright and still on a treetop or post for many minutes, 
 - After: small prey is carried to a perch, large prey partly eaten on the ground [AU-R].
 - Verdict: incomplete. High perch, long wait and vole right. "Head tipped down", "short glide" and "mantles" have no source here. A vole is small prey, so the bird should carry it up to a perch.
 - Proposed wording: "Sits upright on a treetop or a pole and watches the ground for many minutes, then moves to another perch if nothing shows. When it sees a vole it swoops down, grabs it in its feet and carries it up to a perch to eat."
+- **In the app since 2026-12-31:** the proposed wording, with a high limb added [LEY] and without the move to another perch, which the app does not show. Our own numbers: it watches 5 to 7 s, takes a perch at least 20 units up, and comes down one unit out for each 2.5 of height.
 ### Kite on the wind (`kite`)
-Description now: "Hangs almost motionless over one spot on set wings with the tail fanned, riding the breeze and watching for voles, then slides sideways to a new spot. Gulls kite too, but a buteo's wings are broad and rounded."
+Description until 2026-12: "Hangs almost motionless over one spot on set wings with the tail fanned, riding the breeze and watching for voles, then slides sideways to a new spot. Gulls kite too, but a buteo's wings are broad and rounded."
 - Hunts "while hovering and kiting from mid to high elevation" [HW-R]. Kiting is holding in place without flapping, hovering is with flapping [NPS-RL].
 - It does hover: often seen in winter over open reed marsh and landfills, where perches are few [BOS].
 - Tail and wings: one bird held still in an updraft over a ridge with the wings partly folded, the tail folded (not fanned) and the legs hanging, for about a minute [KITE-snippet]. "Tail fanned": no source found. "Slides sideways": no source found.
 - Height and seconds in numbers: no source found beyond "mid to high" and that one minute.
 - Broad, rounded wings: right [AU-R, AUMAG].
 - Verdict: right in the main; fan and sideways slide unsourced.
+- **In the app since 2026-12-31:** the fan and the slide are out of the text, and it drops on a vole feet first, as from a hover [BW-RL for the talons]. No clip of a Red-tailed Hawk kiting was found (four Macaulay clips, 2026-12-30). Our own numbers: 24 units up, 7 s.
 ### Soar (`Accipitridae.soar`, inherited)
 - Soars "in wide circles on a slight dihedral" [HW-R]. Pairs circle high together and call in courtship [AU-R].
 - Verdict: incomplete; the shared cue names only the eagle and the vulture.
+- **In the app since 2026-12-31:** a soar text and a wing angle for each: the wings raised 0.12 for the Red-tailed Hawk, 0.28 for the Rough-legged, flat for the eagle (our own numbers; no source gives degrees). The shared text is now only the Cooper's Hawk's.
 - Proposed wording for Buteo: "Wide, slow circles, with hardly a wingbeat. A Red-tailed Hawk holds its wings in a very slight V, a Rough-legged Hawk in a clearer one. A Bald Eagle's are flat."
 ### Setting, flock, plumage
 - Open ground with trees or poles: lawn or grass below the snag, the fir and the oak. Voles right [AU-R].
@@ -204,7 +207,7 @@ Researched 2026-12-25.
 - "Buoyant and languid", harrier-like; wingbeats "floppy", but stiffer and stronger than a harrier's [HW-RL]. Tags "Flap/Glide, Hovering, Soaring" [AU-RL].
 - Glides on a "modified dihedral", rarely flat or drooped [HW-RL].
 ### Hover over a field (`forage`)
-Description now: "Hangs in one spot on rapidly beating wings, tail fanned and head down watching for voles, then slides sideways and hangs again. A Red-tailed Hawk mostly sits and watches, or kites on a steady wind without flapping."
+Description until 2026-12: "Hangs in one spot on rapidly beating wings, tail fanned and head down watching for voles, then slides sideways and hangs again. A Red-tailed Hawk mostly sits and watches, or kites on a steady wind without flapping."
 - Often hovers over fields watching for movement [AU-RL, BW-RL, RC]; hunts from the air more than other buteos, hovering or kiting high above the ground, looking back and forth [NPS-RL].
 - Faces into the wind. The head stays completely fixed while body and tail shift with the wind, and the bird changes between kiting and hovering as the wind changes; it can keep this up "for hours" [HW-RL].
 - Drop: a quick pull-in of the wings and a drop [HW-RL]; swoops down talons first [BW-RL]. Lowers its feet before it drops (lead only: Birdfact).
@@ -212,19 +215,22 @@ Description now: "Hangs in one spot on rapidly beating wings, tail fanned and he
 - Height in numbers ("high" [BW-RL, NPS-RL]) and seconds per hover: no source found. "Tail fanned", "slides sideways": no source found.
 - Verdict: right in the main; leaves out the wind, the fixed head and the drop.
 - Proposed wording: "Faces into the wind and hangs over one spot on beating wings, its head perfectly still while the body and tail shift with each gust. When the wind is strong enough it stops flapping and just hangs. Then it pulls in its wings and drops feet first on a vole. A Red-tailed Hawk mostly sits and watches."
+- **Video (2026-12-30), normal speed, five hovers by two birds:** 2 to 7 s a hover, 2 or 3 in a row, 2 to 8 s gliding or circling between (ML611711208, ML201466801). While hovering it beats all the time, about 3.8 beats a second, shallow: from a V about 30 degrees up to level or just below. The tail is fanned. Held wings were seen only while moving on, not in place; the hang without a beat is from [HW-RL].
+- **In the app since 2026-12-31:** the proposed wording. Two hangs of 4 to 6 s with a short glide between, the last third of each on still wings. Our own numbers: 20 units up, 7 units between the hangs, a gust every 3 s or so.
 ### Kite on the wind (`kite`, inherited)
 - Right for this bird: see the hover, above [HW-RL, NPS-RL].
 ### Hunt from a perch (`perchHunt`)
-Description now: "Just as often it sits on a pole or a fence post at the edge of a field and drops on a vole from there, like a Red-tailed Hawk."
+Description until 2026-12: "Just as often it sits on a pole or a fence post at the edge of a field and drops on a vole from there, like a Red-tailed Hawk."
 - Poles, fence posts, trees, hay stacks, the ground [HW-RL; hay stacks AAB-RL-snippet]. In a tree it sits on the smallest twigs at the very top, at a slight angle; on a pole it sits upright [HW-RL]. Small feet let it use thin perches [BW-RL].
 - "Just as often": it perch-hunts more than it hovers, going by the 11% above and the 72% for buteos as a group [TOL]. No share for this species alone was in the text read.
 - Verdict: right, a little understated. Proposed: "More often it sits on a pole, a fence post or the thinnest twigs at the top of a tree, and drops on a vole from there."
+- **In the app since 2026-12-31:** the proposed wording, chosen twice as often as the hover (our own number).
 ### Soar (inherited)
 - Soars with a dihedral and "teeters slightly", less than a harrier [HW-RL]; wings angle slightly upward [NPS-RL]. The shared cue says teetering marks a Turkey Vulture: misleading for this bird. Buteo wording above.
 ### Setting, flock, plumage
 - Winter: open fields, marshes, farmland, dunes [AU-RL, BW-RL]. The beach grass and dune would suit it, the yard's lawn passes for a field.
 - Singly or in pairs, rarely large groups [BW-RL]. Some winter roosts are large and shared with other hawks [HW-RL]. Alone is right.
-- **Male and female differ visibly.** Male: several dark bands at the tail tip, grayer above, belly mottled or a dark bib on the upper chest, wrist spots faint. Female: one dark tail band, solid black belly, black wrists, brown above, pale head [HW-RL, BW-RL, NPS-RL]. Overlap occurs, so "usually" [HW-RL]. The app draws one bird with a solid belly band and the note says "a dark tip": that is the female. Needs a male look and `variants.female`.
+- **Male and female differ visibly.** Male: several dark bands at the tail tip, grayer above, belly mottled or a dark bib on the upper chest, wrist spots faint. Female: one dark tail band, solid black belly, black wrists, brown above, pale head [HW-RL, BW-RL, NPS-RL]. Overlap occurs, so "usually" [HW-RL]. The app draws one bird with a solid belly band and the note says "a dark tip": that is the female. Needs a male look and `variants.female`. **In the app since 2026-12-31**, except the black wrist patches, which the drawing has no place for.
 
 ### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
 - https://www.allaboutbirds.org/guide/Rough-legged_Hawk/lifehistory
@@ -236,7 +242,7 @@ Researched 2026-12-25.
 - "Extremely quick, snappy wing beats interspersed with short glides"; soars on migration, rising fast in tight circles [HW-S]. 3 to 6 beats, then a glide [HM-snippet]. Flaps more, and more energetically, than a Cooper's [AUMAG].
 - Small head sits between wrists pushed forward; Cooper's head sticks out in front [AUMAG, MDC-S].
 ### Ambush dash (`Accipiter.dashFromCover`)
-Description now: "Waits out of sight in the trees, then comes through the yard a few feet off the ground, hugging cover, flushes the small birds from the bush and grabs one, and pops up onto a branch on the far side to eat it. Over in seconds. Compare its size and how twisty the line is with the other accipiter."
+Description until 2026-12: "Waits out of sight in the trees, then comes through the yard a few feet off the ground, hugging cover, flushes the small birds from the bush and grabs one, and pops up onto a branch on the far side to eat it. Over in seconds. Compare its size and how twisty the line is with the other accipiter."
 - Wait: mostly perches inside foliage until small birds come near, or creeps up through dense cover, then bursts out "with incredibly swift flight" [AU-S]; stealth, then a burst of speed [BW-S].
 - Or it flies fast among the trees or low over the ground, threading around obstacles [AU-S]. Works along hedgerows and brushy fence lines [MDC-S]. Accipiters pooled: 60% of attacks from fast, mostly contour-hugging flight, 40% from a perch [TOL]. **2026-12-30:** In open country it follows the ground very low to stay hidden; 3 to 6 shallow beats and a short glide; it surprises at close range, not from a height. [AAB-LH 2026-12]
 - Surprise: 85.4% of attacks, against 45% for Cooper's in the same area; "surprise" means hidden for the last 15 m [ROTH06-snippet].
@@ -246,7 +252,9 @@ Description now: "Waits out of sight in the trees, then comes through the yard a
 - After: near the nest it plucks prey at a regular post, a stump, fence post or fallen tree [BW-S, TPF-S]. Where it eats in winter: no source found.
 - Verdict: incomplete. Hidden wait, low line and cover right. "Flushes from the bush", "far side" and "over in seconds" unsourced; the misses are left out.
 - Proposed wording: "Waits hidden inside the foliage, then bursts out fast and low, threading between branches and hedges so the small birds don't see it until the last moment. They scatter, and most dashes miss. When one works, it grabs a bird about the size of a sparrow in its feet and carries it off. Compare its size and its quick, snappy wingbeats with the other accipiter."
+- **In the app since 2026-12-31:** a dash from hiding as the Cooper's Hawk's, two misses and a catch (33% [TOL]), but after a sparrow, on 3 to 6 beats and a glide. How shallow the beats are (0.7 of the Cooper's) is our own number.
 ### Soar (inherited)
+- **In the app since 2026-12-31:** circles half as wide as a Cooper's (our own number).
 - Tight circles, mostly on migration [HW-S]. MDC says accipiters don't circle high up like buteos [MDC-S]. "Wide circles" is wrong here. Wing angle: no source found.
 - Proposed: "Circles tightly on spread wings, mostly on migration, with a few quick flaps between glides."
 ### Setting, flock, plumage

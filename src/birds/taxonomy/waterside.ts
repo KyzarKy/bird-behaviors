@@ -245,6 +245,7 @@ export abstract class Alcedinidae extends Coraciiformes {
     yield* this.relax();
   }
 
+  // Not hangOver: it hangs over a fish that swims, keeping its head still and its eye on it.
   *hoverHunt(): Script {
     const water = this.world.habitat.water;
     if (!water) return;

@@ -36,7 +36,7 @@ Drawn alone today, though sources describe flocks of their own kind ([research/b
 Male and female look different, but the app draws one plumage.
 - [ ] **Northern Flicker, Downy, Hairy and Pileated Woodpeckers:** the male's red mustache or red patch on the back of the head. Not drawn on either sex today.
 - [ ] **Osprey:** the necklace is usually the female's; the male's breast is plainer.
-- [ ] **Mourning Dove, Rough-legged Hawk, Short-eared Owl, Barn Owl:** smaller differences, one source each so far.
+- [ ] **Mourning Dove, Short-eared Owl, Barn Owl:** smaller differences, one source each so far.
 
 #### Future flock behaviors
 Flock behaviors that were taken out because no source described them, and what could take their place. Each needs a cited source before it goes in.
@@ -136,7 +136,6 @@ A silhouette performs behaviors and you name the species from movement alone. Ne
 
 ### Sharp-shinned Hawk, and how the other hawks soar
 - The Sharp-shinned Hawk still has the first version of the ambush: it waits in plain view on a pole, though its text says it waits out of sight. The parts are there: `Bird.intoCover` hides it behind the fir, `Accipiter.dashFromCover` makes the dash, and `Bird.runDown` (only the Merlin uses it) is a level chase after a dodging bird. Which of them fits needs research on this species first.
-- `Accipitridae.soar` tells you how a Bald Eagle and a Turkey Vulture hold their wings, not the bird on screen. The Northern Harrier has its own text now; the Red-tailed, Rough-legged, Cooper's and Sharp-shinned Hawks need theirs, each from a source, with the wings drawn to match (`flight.setWing`).
 
 ## Other ideas
 

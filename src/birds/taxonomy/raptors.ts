@@ -476,6 +476,7 @@ export abstract class Circus extends Accipitridae {
     yield* this.alongside(this.swingRound(5, true, 0.6), look, { after: true });
     const mark = this.preySpot(this.groundSpot(this.pos.x + this.pose.facing * 10, 2));
     yield* this.alongside(this.flyTo({ x: mark.x, y: 8 }, { land: false, speed: 0.6 }), look, { after: true });
+    // Not hangOver: its look down runs on through the approach.
     yield* this.hoverFor(1.4, { aim: -1 });
     yield* this.grab(mark, 3, { pose: { pitch: 0.2, neck: 0.3, head: -0.8, flap: 0.6 }, mantle: 0.45, tear: { pitch: -0.6, neck: -1.6, head: -2.2, crouch: 0.3 } });
   }
@@ -962,6 +963,7 @@ export class AmericanKestrel extends Falco {
     },
   };
 
+  // Not hangOver: it steps down as it hovers, and drops where it ends up.
   *hoverHunt(): Script {
     const over = this.huntSpot(14) ?? { x: clamp(this.pos.x + rand(-15, 15), 12, 88), y: 14 };
     yield* this.flyTo(over, { land: false });
