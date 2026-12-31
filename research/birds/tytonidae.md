@@ -30,6 +30,10 @@ Description now: "Pale and ghostlike, it floats slowly back and forth a few feet
 ### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12] (the site calls it American Barn Owl)
 - https://www.allaboutbirds.org/guide/Barn_Owl/lifehistory
 - Slow, buoyant, looping flight with slow wingbeats over open fields at night or dusk; finds prey by ear, often in full dark. More than one pair may hunt a field. "Moth flight": the male hovers before the female for several seconds, feet hanging.
+### In the app (2026-12-31)
+- Two long passes, a hover in three of four hunts (our reading of "often"), 1.5 s (ours), then head first and feet last. Hunting from a post is in the text only.
+- Male: no spots, white below. Female: buff breast, dark spots, darker above.
+
 ### For the browser
 - Head position while quartering, hover seconds, flap to glide: not on the Life History page; Macaulay video
 

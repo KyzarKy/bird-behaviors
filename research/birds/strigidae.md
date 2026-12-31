@@ -213,6 +213,12 @@ Description now: "Flies back and forth a few feet above the grass in a loose, wo
 - https://www.allaboutbirds.org/guide/Short-eared_Owl/lifehistory
 - Hunts mainly on the wing, low, with brief hovers sometimes, 6 to 100 ft up; drops suddenly or climbs away. Also soars like a hawk. In winter prefers dim light; roosts in trees at times, mostly in snow. Rivals fly fast at each other, pull up and show talons; may lock and tumble almost to the ground. Sky dance with singing and wing claps. No hooting from a perch.
 
+### In the app (2026-12-31), these four owls
+- Great Horned: five hoots, then a mate flies in and answers. The voices differ only in the text.
+- Pygmy-Owl: hunts from a treetop or the top of the snag; toots 1.4 s apart; flicks its tail, holds it to one side and bobs its head.
+- Screech-Owl: the stub pose is thin, with the eyes to slits, held about 3 s (ours; no source).
+- Short-eared: two long passes over the grass, a hover in half of the hunts (our reading of "sometimes"), 1.5 s (ours), then head first and feet last. No hoot from a perch; the sky dance has the hoots and the wing claps. Its climb of four turns and one dive is ours. Winter gatherings and hunting from a post are not in the app.
+
 ### For the browser (these four owls)
 - Great Horned: wings on the drop, hooting posture: Macaulay video (grhowl); https://bioone.org/journals/Ardea/volume-97/issue-4/078.097.0403 (page came back empty)
 - Pygmy-Owl: tail rhythm, attack distance: not on the Life History page.

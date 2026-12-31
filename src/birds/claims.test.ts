@@ -6,7 +6,7 @@ import { seededRandom, withRandom } from './core/seed';
 import { MotionWatch } from './core/motion';
 import { runTraced, type BirdTrace } from './core/trace';
 import { HELD_FISH, type HabitatId, type Look, type Variant } from './core/traits';
-import { BOUGH_BEND, HABITATS, peekSpot, STAGE, World, type Trunk } from './core/World';
+import { BOUGH_BEND, flockSpots, HABITATS, peekSpot, STAGE, World, type Trunk } from './core/World';
 import { CONE_TWIG, FOOD_SITES, FOODS, GALL_TOP, GRASS_DEPTH, REEF, reefTop, SEED_ROWS, STAND, WELL } from './core/food';
 import { SPECIES } from './taxonomy';
 import { inScene } from '../ui/season';
@@ -28,6 +28,8 @@ interface Claim {
   species: string;
   scene: HabitatId;
   behavior: string;
+  /** Left out: the adult (male). */
+  variant?: Variant;
   /** In the description's words. */
   claim: string;
   check(trace: Trace): void;
@@ -522,6 +524,18 @@ function owlStrike(rows: Row[], strokes = 0.65) {
   const out = rows.findIndex((r, i) => i > off && r.feet > 0);
   expect(out, 'the feet come out on the way down').toBeGreaterThan(off);
   return { off, swoop: rows.slice(off, out).filter((r) => r.t > rows[off].t + strokes), out, took };
+}
+
+/** Each word a bird says, as its bubble comes up. */
+const bubbles = (rows: Row[]) => rows.flatMap((r, i) => (r.speech && r.speech !== rows[i - 1]?.speech ? [r.speech] : []));
+
+/** A Barn or Short-eared Owl's hunt: the search low over the grass, until it goes for the vole, and the row it has it. */
+function owlHunt(rows: Row[]) {
+  const took = rows.findIndex((r) => r.carry === 'vole');
+  // Its last turn, or where the vole comes out, whichever is first of the approach.
+  const seen = rows.slice(0, took).map((r) => !r.prey).lastIndexOf(true) + 1;
+  const hover = rows.slice(0, took).filter((r) => r.tailFan === 1 && r.feet === 0);
+  return { search: rows.slice(0, seen).filter((r) => r.state === 'air'), hover, took };
 }
 
 // CLAIM_SEEDS=1,2,... runs others, to measure how often a check fails.
@@ -1117,6 +1131,160 @@ const CLAIMS: Claim[] = [
       expect(own.map(said)).toEqual([...Array(4).fill('who-cooks-for-you'), ...Array(5).fill('who-cooks-for-you-all')]);
     },
   },
+  ...(['Great Horned Owl', 'Western Screech-Owl'] as const).map((species): Claim => ({
+    species, scene: 'yard', behavior: 'forage',
+    claim: 'Sits quietly, stares down at a vole, swoops on open wings and throws its feet forward onto it',
+    check({ rows, takes, size }) {
+      const { off, swoop, took } = owlStrike(rows);
+      expect(rows.slice(0, off).filter((r) => r.head < -0.95 && r.prey).length / 30, 'seconds staring down').toBeGreaterThan(1);
+      expect(swoop.length / 30, 'seconds on set wings').toBeGreaterThan(0.2);
+      expect(swoop.every((r) => r.wings === 'open' && Math.abs(r.flap - 0.6) < 0.15), 'not beating').toBe(true);
+      const strike = rows[took - 1];
+      expect([strike.feet > 1.4, strike.headThrust < -0.5], 'feet forward, head back').toEqual([true, true]);
+      expect(Math.hypot(strike.foot[0] - takes[0].x, strike.foot[1] - takes[0].y), 'the talons on the vole').toBeLessThan(0.2 * size);
+    },
+  })),
+  {
+    species: 'Great Horned Owl', scene: 'yard', behavior: 'hoot',
+    claim: 'About five deep hoots in an uneven rhythm from a perch, and a mate answers',
+    check({ rows }) {
+      const notes = (up: (r: Row) => boolean) => rows.filter((r, i) => i && up(r) && !up(rows[i - 1])).map((r) => r.t);
+      const own = notes((r) => r.beakOpen > 0.3), mates = notes((r) => r.others.length === 1 && r.others[0][5] > 0.12);
+      expect([own.length, mates.length]).toEqual([5, 5]);
+      const gaps = own.slice(1).map((t, i) => t - own[i]);
+      expect(Math.max(...gaps), 'uneven').toBeGreaterThan(1.8 * Math.min(...gaps));
+      expect(mates[0], 'in turn').toBeGreaterThan(own[4]);
+      expect(rows.filter((r) => r.beakOpen > 0.3).every((r) => r.state === 'perch')).toBe(true);
+    },
+  },
+  {
+    species: 'Northern Pygmy-Owl', scene: 'yard', behavior: 'hoot',
+    claim: 'One whistled toot after another, evenly spaced, a second or two apart',
+    check({ rows }) {
+      const toots = rows.filter((r, i) => i && r.beakOpen > 0.3 && rows[i - 1].beakOpen <= 0.3).map((r) => r.t);
+      const gaps = toots.slice(1).map((t, i) => t - toots[i]);
+      expect(toots.length).toBeGreaterThanOrEqual(6);
+      expect(Math.min(...gaps)).toBeGreaterThan(1);
+      expect(Math.max(...gaps)).toBeLessThan(2);
+      expect(Math.max(...gaps) - Math.min(...gaps), 'even').toBeLessThan(0.1);
+      expect(bubbles(rows), 'one word a note').toEqual(toots.map(() => 'toot'));
+    },
+  },
+  {
+    species: 'Northern Pygmy-Owl', scene: 'yard', behavior: 'forage',
+    claim: 'Sits in the open at the top of a tree, then shoots after a songbird on fast wingbeats, into a bush, and carries it off',
+    check({ rows, takes }) {
+      const took = rows.findIndex((r) => r.carry === 'prey');
+      const off = rows.slice(0, took).map((r) => r.state).lastIndexOf('perch');
+      expect(HABITATS.yard.perches.some((q) => q.kind === 'treetop' && Math.hypot(q.x - rows[off].x, q.y - rows[off].y) < 1), 'on a top').toBe(true);
+      expect(rows[took].t - rows[off].t, 'seconds to the catch').toBeLessThan(2.5);
+      expect(Math.max(...rows.slice(off, took).map((r) => r.speed)), 'faster than it cruises').toBeGreaterThan(20);
+      expect(HABITATS.yard.brush!.x[0] < takes[0].x && takes[0].x < HABITATS.yard.brush!.x[1], 'in the bush').toBe(true);
+      const bird = rows.slice(0, took).filter((r) => r.others.length).map((r) => r.others[0]);
+      const sat = bird.filter((o, i) => i && o[0] === bird[i - 1][0] && o[1] === bird[i - 1][1]);
+      expect(sat.length / 30, 'seconds the songbird sits in the bush').toBeGreaterThan(1);
+      const up = bird.length - 1 - bird.lastIndexOf(sat[sat.length - 1]);
+      expect(up / 30, 'starts up before it is hit').toBeGreaterThan(0.05);
+      expect(up / 30, 'at the last moment').toBeLessThan(0.6);
+      expect(Math.hypot(takes[0].x - bird[bird.length - 1][0], takes[0].y - bird[bird.length - 1][1]), 'the talons on it').toBeLessThan(1.5);
+      expect(rows.some((r, i) => i > took + 10 && r.state === 'perch' && r.carry === 'prey'), 'to a perch').toBe(true);
+    },
+  },
+  {
+    species: 'Northern Pygmy-Owl', scene: 'yard', behavior: 'tailFlick',
+    claim: 'Flicks its long tail up and down, holds it cocked to one side, and bobs its head',
+    check({ rows, size }) {
+      const up = rows.filter((r, i) => i && r.tailAngle > 0.6 && rows[i - 1].tailAngle <= 0.6);
+      expect(up.length, 'flicks').toBe(5);
+      expect(rows.filter((r) => Math.abs(r.tailSway) > 0.45).length / 30, 'seconds held to one side').toBeGreaterThan(3);
+      const heads = rows.filter((r) => r.state === 'perch' && r.neckExt > 1.05 || r.neck < 0).map((r) => r.bill[1]);
+      expect(Math.max(...heads) - Math.min(...heads), 'bobs').toBeGreaterThan(0.15 * size);
+    },
+  },
+  {
+    species: 'Western Screech-Owl', scene: 'yard', behavior: 'hoot',
+    claim: 'A run of short hoots that speeds up like a ball bouncing to a stop',
+    check({ rows }) {
+      const hoots = rows.filter((r, i) => i && r.beakOpen > 0.3 && rows[i - 1].beakOpen <= 0.3).map((r) => r.t);
+      const gaps = hoots.slice(1).map((t, i) => t - hoots[i]);
+      expect(hoots.length).toBeGreaterThanOrEqual(8);
+      expect(gaps.every((g, i) => !i || g < gaps[i - 1] + 0.04), 'each gap no longer than the last').toBe(true);
+      expect(gaps[0] / gaps[gaps.length - 1], 'speeds up').toBeGreaterThan(2);
+      expect(bubbles(rows), 'one word a note').toEqual(hoots.map(() => 'boo'));
+    },
+  },
+  {
+    species: 'Western Screech-Owl', scene: 'yard', behavior: 'stubPose',
+    claim: 'Stands tall and thin, raises its ear tufts, closes its eyes to slits and stays perfectly still',
+    check({ rows, size }) {
+      const thin = rows.filter((r) => r.puff === -1).slice(2, -2);
+      expect(thin.length / 30, 'seconds').toBeGreaterThan(2.5);
+      expect(thin.every((r) => r.pitch > 1.2 && r.crest === 1 && r.eyeShut >= 0.5 && r.eyeShut < 1), 'upright, tufts up, eyes to slits').toBe(true);
+      expect(new Set(thin.map((r) => `${r.x} ${r.y} ${r.bill}`)).size, 'still').toBe(1);
+      expect(thin[0].bill[1] - rows[0].bill[1], 'taller than at rest').toBeGreaterThan(0.1 * size);
+    },
+  },
+  ...(['Barn Owl', 'Short-eared Owl'] as const).flatMap((species): Claim[] => [
+    {
+      species, scene: 'yard', behavior: 'forage',
+      claim: 'Flies slowly back and forth a few feet over the grass',
+      check({ rows, size }) {
+        const { search } = owlHunt(rows);
+        // From when it is down over the grass (it may come from high up), leg by leg between its turns.
+        const low = search.slice(search.findIndex((r) => r.alt < 5));
+        const turns = low.flatMap((r, i) => (i && r.facing !== low[i - 1].facing ? [i] : []));
+        const legs = [0, ...turns].map((t, i) => low.slice(t, turns[i])).map((leg) => Math.abs(leg[leg.length - 1].x - leg[0].x));
+        expect(legs.filter((l) => l > 20).length, 'long legs, there and back').toBeGreaterThanOrEqual(2);
+        expect(Math.max(...low.map((r) => r.alt)), 'a few feet up').toBeLessThan(size);
+        expect(Math.min(...low.map((r) => r.alt)), 'its wings clear of the ground').toBeGreaterThan(3.5);
+        const cruise = new (SPECIES.find((c) => c.taxon.common === species)!)(new World(HABITATS.yard)).cruise;
+        expect(low.reduce((n, r) => n + r.speed, 0) / low.length, 'slowly').toBeLessThan(0.85 * cruise);
+        if (species === 'Short-eared Owl') expect(low.filter((r) => Math.abs(r.flap - 0.25) < 0.02).length / 30, 'seconds gliding with the wings in a slight V').toBeGreaterThan(0.5);
+      },
+    },
+    {
+      species, scene: 'yard', behavior: 'forage',
+      claim: 'Dives head first, and at the last instant swings its legs forward to strike',
+      check({ rows, takes, size }) {
+        const { took } = owlHunt(rows);
+        const last = rows.slice(took - 25, took);
+        const dive = last.filter((r) => r.pitch < -0.7 && r.feet === 0);
+        expect(dive.length / 30, 'seconds head first').toBeGreaterThan(0.1);
+        expect(dive.every((r) => (r.bill[0] - r.x) * r.facing > 0 && r.bill[1] < r.y), 'the face leads, down').toBe(true);
+        expect(last.filter((r) => r.feet > 0).length / 30, 'seconds with the feet out').toBeLessThan(0.4);
+        const strike = rows[took - 1];
+        expect([strike.feet > 1.4, strike.headThrust < -0.5], 'feet forward, head back').toEqual([true, true]);
+        expect(Math.hypot(strike.foot[0] - takes[0].x, strike.foot[1] - takes[0].y), 'the talons on the vole').toBeLessThan(0.2 * size);
+        const bites = rows.slice(took).filter((r) => r.carry === 'vole' && r.state === 'ground' && r.head < -1.8);
+        expect(Math.min(...bites.map((r) => Math.hypot(r.bill[0] - r.foot[0], r.bill[1] - r.foot[1]))), 'the bill at its feet').toBeLessThan(0.2 * size);
+        expect([...new Set(rows.slice(took).filter((r) => r.carry === 'vole').map((r) => r.carrySize))], 'less left with each bite').toEqual([1, 0.85, 0.72, 0.61]);
+      },
+    },
+  ]),
+  ...(['adult', 'female'] as const).map((variant): Claim => ({
+    species: 'Short-eared Owl', scene: 'yard', behavior: 'skyDance', variant,
+    claim: `The male spirals up, hovers with a run of hoots, then dives, clapping his wings under his body (${variant === 'female' ? 'she watches' : 'she comes to watch'})`,
+    check({ rows, size }) {
+      const shown = rows.filter((r) => r.others.length === 1);
+      if (variant === 'female') {
+        expect(new Set(rows.slice(-300).map((r) => `${r.x} ${r.y}`)).size, 'she stays on her post').toBe(1);
+        expect(Math.max(...shown.map((r) => r.others[0][1])), 'a male goes high up').toBeGreaterThan(30);
+        expect(rows.every((r) => r.speech !== 'hoo-hoo-hoo-hoo-hoo-hoo'), 'he does the hooting').toBe(true);
+      } else {
+        const hoots = rows.filter((r) => r.speech?.startsWith('hoo-')), claps = rows.filter((r) => r.speech?.startsWith('clap'));
+        const climb = rows.slice(rows.findIndex((r) => r.state === 'air' && r.y > 9), rows.indexOf(hoots[0]));
+        expect(climb.filter((r, i) => i && r.facing !== climb[i - 1].facing).length, 'round and round').toBeGreaterThanOrEqual(3);
+        expect(hoots[0].y - climb[0].y, 'up').toBeGreaterThan(3 * size);
+        expect(Math.max(...hoots.map((r) => r.x)) - Math.min(...hoots.map((r) => r.x)), 'hangs there').toBeLessThan(0.4 * size);
+        const down = claps.filter((r) => r.state === 'air');
+        expect(down[0].y - down[down.length - 1].y, 'dives').toBeGreaterThan(3 * size);
+        expect(down.filter((r, i) => i && r.flap < -1.1 && down[i - 1].flap >= -1.1).length, 'claps, below the body').toBeGreaterThanOrEqual(3);
+        expect(claps.filter((r) => r.flap === 0.2).length / 30, 'seconds the word stays up after the claps').toBeLessThan(0.2);
+      }
+      const sat = shown.filter((r) => r.state !== 'air' && r.others[0][1] < 7);
+      expect(Math.min(...sat.map((r) => Math.abs(r.others[0][0] - r.x))), 'two birds, not one').toBeGreaterThan(MIN_GAP * size);
+    },
+  })),
   // The rest of the pounce and the head swivel are the Barred Owl's, checked there.
   {
     species: 'Northern Saw-whet Owl', scene: 'yard', behavior: 'forage',
@@ -4733,7 +4901,7 @@ describe('claim checks', () => {
   for (const c of CLAIMS)
     for (const seed of SEEDS)
       it(`${c.species} (${c.scene}) ${c.behavior}, seed ${seed}: ${c.claim}`, () => {
-        c.check(traceBehavior(c.species, c.scene, c.behavior, seed));
+        c.check(traceBehavior(c.species, c.scene, c.behavior, seed, c.variant));
       });
 });
 
@@ -10205,5 +10373,93 @@ describe('Fruit and seed eaters (research/birds/bombycillidae.md, cardinalidae.m
     expect(look.beakShape).toBe('stout');
     expect(look.beakLength).toBeLessThan(0.7);
     expect(look.eyeLine).toBe('#f6f2ea');
+  });
+});
+
+describe('Owls (research/birds/strigidae.md, tytonidae.md)', () => {
+  const look = (name: string, variant: Variant) => new (SPECIES.find((c) => c.taxon.common === name)!)(new World(HABITATS.yard), false, variant).look;
+
+  it('a Barn Owl often hovers before it dives, a Short-eared Owl sometimes', () => {
+    const share = (species: string) => {
+      const runs = Array.from({ length: 40 }, (_, i) => owlHunt(traceBehavior(species, 'yard', 'forage', i + 1).rows).hover);
+      const hung = runs.filter((h) => h.length > 0);
+      for (const h of hung) {
+        expect(h.length / 30, 'a moment').toBeGreaterThan(1);
+        expect(h.length / 30).toBeLessThan(2.5);
+        expect(Math.max(...h.map((r) => r.x)) - Math.min(...h.map((r) => r.x)), 'over one spot').toBeLessThan(1.5);
+      }
+      return hung.length / runs.length;
+    };
+    const [barn, shortEared] = [share('Barn Owl'), share('Short-eared Owl')];
+    expect(barn, 'often').toBeGreaterThan(0.55);
+    expect(barn, 'not always').toBeLessThan(0.95);
+    expect(shortEared, 'sometimes').toBeGreaterThan(0.25);
+    expect(shortEared).toBeLessThan(0.7);
+  });
+
+  it('they catch voles all along the grass, and come down on them clear of the shrub', () => {
+    const { foliage } = HABITATS.yard, shrub = Math.min(...foliage.filter((o) => o.y < 6).map((o) => o.x - o.r));
+    for (const species of ['Barn Owl', 'Short-eared Owl']) {
+      const at = Array.from({ length: 40 }, (_, i) => {
+        const { rows, takes } = traceBehavior(species, 'yard', 'forage', i + 1), { hover, took } = owlHunt(rows);
+        return { x: takes[0].x, over: Math.max(...[...hover, ...rows.slice(took - 25, took)].map((r) => r.x)) > shrub };
+      });
+      const xs = at.map((o) => o.x).sort((a, b) => a - b), [lo, hi] = FOOD_SITES.yard.voles!.x;
+      expect(xs[30] - xs[10], `${species}: the middle half of the catches, units apart`).toBeGreaterThan(4);
+      expect(xs.filter((x) => x > hi - 3 || x < lo + 1).length / 40, `${species}: caught at the very end`).toBeLessThan(0.25);
+      expect(at.filter((o) => o.over).length / 40, `${species}: over the shrub`).toBeLessThan(0.1);
+    }
+  });
+
+  it('a Pygmy-Owl’s flight dips like a woodpecker’s: up on beating wings, down with them shut', () => {
+    const air = SEEDS.flatMap((seed) => {
+      const rows = traceBehavior('Northern Pygmy-Owl', 'yard', 'fly', seed).rows;
+      return rows.flatMap((r, i) => (i && r.state === 'air' && rows[i - 1].state === 'air' ? [{ shut: r.wings === 'folded', vy: 30 * (r.y - rows[i - 1].y) }] : []));
+    });
+    const mean = (v: typeof air) => v.reduce((n, r) => n + r.vy, 0) / v.length;
+    const [shut, beating] = [air.filter((r) => r.shut), air.filter((r) => !r.shut)];
+    expect(shut.length / air.length, 'share with the wings shut').toBeGreaterThan(0.2);
+    expect(mean(beating) - mean(shut), 'units a second between rising and sinking').toBeGreaterThan(3);
+  });
+
+  it('neither Barn nor Short-eared Owl hoots from a perch', () => {
+    for (const name of ['Barn Owl', 'Short-eared Owl']) expect(behaviorsOf(SPECIES.find((c) => c.taxon.common === name)!).map((b) => b.key)).not.toContain('hoot');
+  });
+
+  it('males are paler than females: Barn Owl without spots below, Short-eared Owl whiter', () => {
+    const light = (hex: string) => [1, 3, 5].reduce((n, i) => n + parseInt(hex.slice(i, i + 2), 16), 0);
+    for (const name of ['Barn Owl', 'Short-eared Owl']) for (const part of ['body', 'belly'] as const)
+      expect(light(look(name, 'adult')[part]), `${name} ${part}`).toBeGreaterThan(light(look(name, 'female')[part]) + 20);
+    expect(look('Barn Owl', 'adult').spots).toBeUndefined();
+    expect(look('Barn Owl', 'female').spots).toBeTruthy();
+  });
+});
+
+describe('Small birds a hunter flushes', () => {
+  it('leave the frame from where they were, on the wing, and come back the same way', () => {
+    for (const [scene, side] of [['yard', 0], ['yard', 1], ['yard', -1], ['beach', 0]] as const) {
+      const world = new World(HABITATS[scene]);
+      world.stock(['flock']);
+      const patch = world.food.find((f) => f.kind === 'flock')!;
+      if (side) {
+        world.gather('flock', side);
+        for (let i = 0; i < 120; i++) world.step(1 / 60);
+      }
+      const gone = () => patch.away >= 1;
+      let was = flockSpots(patch);
+      const run = () => {
+        world.step(1 / 60);
+        const now = flockSpots(patch);
+        now.forEach((q, i) => expect(Math.hypot(q.x - was[i].x, q.y - was[i].y) * 60, `${scene} ${side}: units a second`).toBeLessThan(75));
+        was = now;
+      };
+      world.startle('flock');
+      while (!gone()) run();
+      for (const q of was) expect(q.x < -1 || q.x > 101, `${scene} ${side}: out of the frame at ${q.x.toFixed(0)}`).toBe(true);
+      if (side) continue;
+      world.restore();
+      while (patch.away > 0) run();
+      expect(was.every((q) => !q.flying), 'settled').toBe(true);
+    }
   });
 });

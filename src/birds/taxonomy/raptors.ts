@@ -1215,27 +1215,64 @@ export abstract class Strigiformes extends Bird {
       yield* this.wait(0.3);
     }
     // Then bobs, looking at something out ahead.
-    for (let i = 0; i < 3; i++) {
+    yield* this.bobHead(3);
+    yield* this.relax(0.3);
+  }
+
+  /** The head up and down on a stretched neck, the body still. */
+  protected *bobHead(times: number): Script {
+    for (let i = 0; i < times; i++) {
       yield* this.poseTo({ neck: 1.4, neckExt: 2.6 }, 0.22);
       yield* this.poseTo({ neck: -0.3, neckExt: 1 }, 0.22);
     }
-    yield* this.relax(0.3);
   }
 
   *pounce(): Script {
     const perch = yield* this.pounceFromPerch(
       // Leans out and turns its face down to it.
       () => this.poseTo({ neck: 0, head: -1.3, pitch: 0.1 }, 0.25),
-      // The head in line with the prey "until the last moment"; then it "pulls its head back, and thrusts its feet
-      // forward with the talons spread wide" [OP-HUNT] (research/birds/strigidae.md).
-      (mark, under) => this.grab(mark, 3, {
-        pose: { feet: under ? 1 : 1.5, pitch: 0.45, neck: 1.6, neckExt: 1.7, head: -0.5, headThrust: -0.6, flap: 0.6, tailFan: 0.7 },
-        mantle: 0.5, tear: this.tearPose,
-      }),
+      (mark, under) => this.feetFirst(mark, under),
     );
     // Off ahead and round in the air, back up to its perch.
     yield* this.flyTo({ x: this.within(this.pos.x + this.pose.facing * 6), y: 8 }, { land: false });
     yield* this.flyTo(perch);
+    yield* this.relax();
+  }
+
+  /**
+   * The head in line with the prey "until the last moment"; then it "pulls its head back, and thrusts its feet
+   * forward with the talons spread wide" [OP-HUNT] (research/birds/strigidae.md). `under`: onto one right below.
+   */
+  private feetFirst(mark: Vec, under = false): Script {
+    return this.grab(mark, 3, {
+      pose: { feet: under ? 1 : 1.5, pitch: 0.45, neck: 1.6, neckExt: 1.7, head: -0.5, headThrust: -0.6, flap: 0.6, tailFan: 0.7 },
+      mantle: 0.5, tear: this.tearPose,
+    });
+  }
+
+  /**
+   * Hunts on the wing: slowly back and forth low over the grass, then, in `hovers` of the hunts, up to `height` to hang
+   * a moment just short of the vole it heard; from there or straight out of its flight it dives head first, and strikes
+   * with its feet. Barn and Short-eared Owls (research/birds/tytonidae.md, strigidae.md).
+   */
+  protected *quarterAndDrop(speed: number, height: number, hovers: number): Script {
+    const [a, b] = this.mealRange(true) ?? [20, 50];
+    yield* this.quarterOver(a, b, 4.5, 2, speed, { swing: 4 });
+    const mark = this.preySpot(this.groundSpot(this.pos.x - this.pose.facing * 14, 2), 10);
+    // One behind it, or too near to come down on at a slant: on past that, and round, to come at it from a little way off.
+    const on = this.pose.facing;
+    if ((mark.x - this.pos.x) * on < 10) {
+      if ((mark.x - this.pos.x) * on > -8) yield* this.flyTo({ x: this.within(mark.x + on * 10), y: 4.5 }, { land: false, speed });
+      yield* this.swingRound(4);
+    }
+    const dir = this.pose.facing;
+    if (Math.random() < hovers) yield* this.hangOver({ x: mark.x - dir * 4, y: 0 }, height, [1.5], { speed: 0.6 });
+    // Else up a little on the way, to come down on it at a slant.
+    else yield* this.flyTo({ x: mark.x - dir * 6, y: 6.5 }, { land: false, speed: 0.6 });
+    // Face first at it, the wings half shut.
+    yield* this.flyTo({ x: mark.x - dir * 3, y: 3.5 }, { land: false, hold: { pitch: -0.8, head: -0.9, flap: 0.5, sweep: 0.5 } });
+    yield* this.feetFirst(mark);
+    yield* this.toPerch();
     yield* this.relax();
   }
 
@@ -1254,7 +1291,7 @@ export abstract class Strigidae extends Strigiformes {
   static override behaviors: BehaviorTable<Strigidae> = {
     hoot: {
       label: 'Hoot',
-      cue: 'Calls from a perch, and the rhythm names the species: a Barred Owl’s eight or nine notes in two phrases against a Great Horned Owl’s five deeper ones. Mostly heard from dusk to dawn; shown here in daylight.',
+      cue: 'Calls from a perch, and the rhythm of the notes names the species. Mostly heard from dusk to dawn; shown here in daylight.',
     },
   };
 
@@ -1264,17 +1301,53 @@ export abstract class Strigidae extends Strigiformes {
   /** The words of the call by the note they start at, where its phrases differ. */
   protected hootWords: Record<number, string> = {};
 
+  /** One note in letters, for a call its bubble gives note by note, in time with the bill. */
+  protected hootNote: string | null = null;
+
+  /** With no flock about, a mate flies in to a perch near by and answers. */
+  protected duets = false;
+
   *hoot(): Script {
-    yield* this.toPerch();
+    // A perch in a tree of its own, but not across the scene.
+    const partner = (p: Vec) => this.world.habitat.perches.find((q) => this.ecology.perches.includes(q.kind) && Math.abs(q.x - p.x) > 1.5 * this.size && Math.hypot(q.x - p.x, q.y - p.y) < 18);
+    const duet = this.duets && !this.flock?.on;
+    if (duet) yield* this.toPerchWhere((q) => !!partner(q));
+    const at = duet && partner(this.pos);
+    if (!at) {
+      yield* this.toPerch();
+      return yield* this.hootOnce();
+    }
+    // In from out of sight on the far side of its perch, so it lands facing this one.
+    const side = at.x > this.pos.x ? 1 : -1;
+    let landed = false, called = false, answered = false;
+    const [mate] = this.joinedBy(1, function* (b): Script {
+      yield* b.flyTo({ x: at.x, y: at.y });
+      landed = true;
+      while (!called) yield;
+      yield* b.hootOnce();
+      answered = true;
+      yield* b.wait(Infinity);
+    }, { variants: [], edge: () => side });
+    mate.pos.y = at.y + 4;
     yield* this.hootOnce();
+    while (!landed) yield;
+    // Turns its head to it if it is behind.
+    if ((at.x - this.pos.x) * this.pose.facing < 0) yield* this.poseTo({ headTurn: 2.7 }, 0.6);
+    called = true;
+    while (!answered) yield;
+    yield* this.wait(0.6);
+    yield* this.relax(0.6);
+    yield* this.partyLeaves();
+    yield* this.relax();
   }
 
   /** The whole call, once. */
   protected *hootOnce(): Script {
     yield* this.poseTo({ pitch: 0.85, neck: 1.1 }, 0.3);
     const secs = this.hootGaps.reduce((a, b) => a + b + 0.25, 1.5);
-    this.say(this.ecology.call, secs);
+    if (!this.hootNote) this.say(this.ecology.call, secs);
     for (const [i, gap] of [...this.hootGaps, 0].entries()) {
+      if (this.hootNote) this.say(this.hootNote, 0.25);
       if (this.hootWords[i]) this.say(this.hootWords[i], secs);
       yield* this.poseTo({ beakOpen: 0.6, head: 0.25 }, 0.12);
       yield* this.poseTo({ beakOpen: 0, head: 0 }, 0.1);
@@ -1340,37 +1413,8 @@ export class BarredOwl extends Strix {
 
   protected override hootWords = { 0: 'who-cooks-for-you', 4: 'who-cooks-for-you-all' };
 
-  /** Pairs "often call back and forth with their mates" [BW-B]: with no flock about, a mate flies in to a perch near by and answers. */
-  override *hoot(): Script {
-    if (this.flock?.on) return yield* super.hoot();
-    // A perch in a tree of its own, but not across the scene.
-    const partner = (p: Vec) => this.world.habitat.perches.find((q) => this.ecology.perches.includes(q.kind) && Math.abs(q.x - p.x) > 1.5 * this.size && Math.hypot(q.x - p.x, q.y - p.y) < 18);
-    yield* this.toPerchWhere((q) => !!partner(q));
-    const at = partner(this.pos);
-    if (!at) return yield* super.hoot();
-    // In from out of sight on the far side of its perch, so it lands facing this one.
-    const side = at.x > this.pos.x ? 1 : -1;
-    let landed = false, called = false, answered = false;
-    const [mate] = this.joinedBy(1, function* (b): Script {
-      yield* b.flyTo({ x: at.x, y: at.y });
-      landed = true;
-      while (!called) yield;
-      yield* b.hootOnce();
-      answered = true;
-      yield* b.wait(Infinity);
-    }, { variants: [], edge: () => side });
-    mate.pos.y = at.y + 4;
-    yield* this.hootOnce();
-    while (!landed) yield;
-    // Turns its head to it if it is behind.
-    if ((at.x - this.pos.x) * this.pose.facing < 0) yield* this.poseTo({ headTurn: 2.7 }, 0.6);
-    called = true;
-    while (!answered) yield;
-    yield* this.wait(0.6);
-    yield* this.relax(0.6);
-    yield* this.partyLeaves();
-    yield* this.relax();
-  }
+  // Pairs "often call back and forth with their mates" [BW-B].
+  protected override duets = true;
 }
 
 export abstract class Bubo extends Strigidae {
@@ -1416,7 +1460,16 @@ export class GreatHornedOwl extends Bubo {
     eye: '#e8c020',
   };
 
+  // research/birds/strigidae.md, Hoot.
+  static override behaviors: BehaviorTable<GreatHornedOwl> = {
+    hoot: {
+      label: 'Hoot',
+      cue: 'Calls from a perch: about five deep, muffled hoots in an uneven rhythm. A mate often answers, the male in the deeper voice though he is the smaller bird. Mostly heard from dusk to midnight and again before dawn; shown here in daylight.',
+    },
+  };
+
   protected override hootGaps = [1, 0.35, 0.8, 0.8];
+  protected override duets = true;
 }
 
 export abstract class Glaucidium extends Strigidae {
@@ -1445,14 +1498,16 @@ export abstract class Glaucidium extends Strigidae {
   static override behaviors: BehaviorTable<Glaucidium> = {
     tailFlick: {
       label: 'Flick the tail',
-      cue: 'The tail jerks up and down every few seconds while the owl sits still and stares. A hunting owl, usually in good light; a small owl with a long, cocked tail that is not flicking is probably something else.',
+      cue: 'Perched, it flicks its long tail up and down, often holding it cocked to one side, and bobs its head. It does this most when it is excited.',
     },
     forage: {
       eats: 'flock',
       label: 'Daytime dash',
-      cue: 'Perched in the open at the top of a conifer, in full daylight, until it launches on a fast, undulating dash after a songbird. Chickadees and nuthatches scold it, which is often how it gets found.',
+      cue: 'Sits in the open at the top of a conifer or a dead tree in daylight, then drops off the perch and shoots after a songbird on fast wingbeats, straight into a bush if it has to. Between perches it flies low, dipping like a woodpecker, and swoops up at the end. Chickadees and nuthatches scold it, which is often how it gets found.',
     },
   };
+
+  protected override huntsFrom: PerchKind[] = ['treetop'];
 
   override forage(): Script {
     return this.dayHunt();
@@ -1464,18 +1519,37 @@ export abstract class Glaucidium extends Strigidae {
       yield* this.poseTo({ tailAngle: 0.9, tailFan: 0.4 }, 0.1);
       yield* this.poseTo({ tailAngle: this.look.tailCock - 0.3, tailFan: 0 }, 0.08);
       yield* this.poseTo({ tailAngle: this.look.tailCock }, 0.1);
+      if (i % 2) {
+        yield* this.bobHead(2);
+        yield* this.relax(0.15);
+      }
+      yield* this.poseTo({ tailSway: 0.5 }, 0.1);
       yield* this.lookAround(rand(0.6, 1.4));
     }
     yield* this.relax();
   }
 
+  /** The songbird it is after comes down in the bush between the others there, and starts up as the owl is almost on it. */
   *dayHunt(): Script {
-    yield* this.toPerch();
+    yield* this.toPerch(this.huntsFrom);
+    const [lo, hi] = this.mealRange() ?? [44, 56];
+    const at = { x: lo + (hi - lo) * (Math.random() < 0.5 ? 0.33 : 0.68), y: 5 };
+    const dir = (this.pose.facing = at.x > this.pos.x ? 1 : -1);
+    const bird = flockSparrow(this.world), { size } = bird;
+    const prey = this.landQuarry(bird, at, dir);
     yield* this.lookAround(2);
     yield* this.poseTo({ tailAngle: 0.9 }, 0.1);
-    const mark = this.preySpot({ x: this.within(this.pos.x + this.inward * 25), y: 8 });
-    yield* this.strikeAt(mark, { hold: Infinity });
-    this.world.burst('leaf', this.pos.x, this.pos.y, 5, mark.x > this.pos.x ? 1 : -1);
+    this.startlePrey();
+    const strike = { feet: 2, pitch: 0.1, neck: 0.25 };
+    const tip = this.feetIn(strike, dir);
+    const to = { x: at.x + dir, y: at.y + 2 };
+    const mark = { x: to.x - tip.x, y: to.y + size * 0.3 - tip.y };
+    const rise = () => prey.rise(clamp(1 - Math.hypot(mark.x - this.pos.x, mark.y - this.pos.y) / 7, 0, 1), to);
+    yield* this.alongside(this.flyTo({ x: mark.x - dir * 3, y: mark.y + 2 }, { land: false, speed: 1.3 }), rise, { after: true });
+    yield* this.alongside(this.flyTo(mark, { land: false, speed: 1.3, hold: strike }), rise, { after: true });
+    this.dismiss();
+    this.take(Infinity, this.footTip(), (2.7 * size) / this.size);
+    this.world.burst('leaf', to.x, to.y, 5, dir);
     yield* this.toPerch();
     yield* this.eatCatch();
     yield* this.relax();
@@ -1494,6 +1568,17 @@ export class NorthernPygmyOwl extends Glaucidium {
     call: 'toot… toot… toot (a steady, whistled series)',
     presence: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
   };
+
+  // research/birds/strigidae.md, Hoot.
+  static override behaviors: BehaviorTable<NorthernPygmyOwl> = {
+    hoot: {
+      label: 'Hoot',
+      cue: 'One whistled toot after another, evenly spaced, a second or two apart, often from the very top of a tall tree and often by day.',
+    },
+  };
+
+  protected override hootGaps = Array.from({ length: 7 }, () => 1.2);
+  protected override hootNote = 'toot';
 
   static override look: Partial<Look> = {
     length: 0.17,
@@ -1517,7 +1602,7 @@ export abstract class Tytonidae extends Strigiformes {
     rank: 'family',
     name: 'Tytonidae',
     common: 'Barn owls',
-    note: 'A heart-shaped face, long legs and a slim body, and the most sensitive hearing of any owl. They hunt open ground by flying low over it, not by waiting on a perch.',
+    note: 'A heart-shaped face, long legs and a slim body, and the most sensitive hearing of any owl. They hunt open ground by flying low over it, and from low perches too.',
   };
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 8, power: 0.35, agility: 0.5, glide: 0.8, hover: 0.3, flapRate: 4, flapDuty: 0.7 };
@@ -1528,23 +1613,12 @@ export abstract class Tytonidae extends Strigiformes {
     forage: {
       eats: 'voles',
       label: 'Quarter low, then drop',
-      cue: 'Pale and ghostlike, it floats slowly back and forth a few feet over open ground with the head tipped down, listening for voles, hangs for a moment, then drops. Wingbeats are silent and buoyant, unlike a hawk’s. Normally a dusk and night hunt; shown here in daylight.',
+      cue: 'Pale and silent, it flies slowly back and forth a few feet over open ground on soft wingbeats, listening for voles. It often hovers a moment, then dives head first and at the last instant swings its long legs forward to strike. It also hunts from a post, mostly in winter. Normally a dusk and night hunt; shown here in daylight.',
     },
   };
 
   override forage(): Script {
-    return this.quarterSearch();
-  }
-
-  *quarterSearch(): Script {
-    const [a, b] = this.mealRange(true) ?? [20, 50];
-    yield* this.quarterOver(a, b, 3, 2, 0.55);
-    // Hears one, hangs over it a moment, and drops.
-    const mark = this.preySpot(this.groundSpot(this.pos.x, 2));
-    yield* this.hangOver(mark, 3, [1.2], { speed: 0.5 });
-    yield* this.grab(mark);
-    yield* this.toPerch();
-    yield* this.relax();
+    return this.quarterAndDrop(0.55, 8, 0.75);
   }
 }
 
@@ -1562,7 +1636,7 @@ export class BarnOwl extends Tyto {
     rank: 'species',
     name: 'Tyto alba',
     common: 'Barn Owl',
-    note: 'White heart-shaped face, golden-buff back and white underparts, with no ear tufts. Scarce on the Miller Peninsula, best looked for at dusk over fields and near old outbuildings.',
+    note: 'White heart-shaped face, golden-buff back and white underparts, with no ear tufts. Males are usually paler, white below with few or no spots; females are usually buff on the breast, with dark spots. Scarce on the Miller Peninsula, best looked for at dusk over fields and near old outbuildings.',
   };
 
   static override ecology: Partial<Ecology> = {
@@ -1573,13 +1647,16 @@ export class BarnOwl extends Tyto {
   static override look: Partial<Look> = {
     length: 0.36,
     body: '#c99a5e',
-    belly: '#f6f1e7',
+    belly: '#f8f4ec',
     head: '#f4efe4',
     eyeRing: '#d8b98a',
-    spots: '#8c8a84',
     wing: '#c0925a',
     tail: '#d6b684',
     beak: '#e8dcc0',
     legs: '#e8dcc0',
+  };
+  static override variants: Variants = {
+    // Female: darker above, buff on the breast, dark spots below [BOT, BW] (research/birds/tytonidae.md).
+    female: { body: '#b98848', wing: '#ae7f46', belly: '#f3e4c6', breast: '#e6c084', spots: '#3e362c' },
   };
 }

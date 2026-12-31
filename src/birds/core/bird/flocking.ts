@@ -1209,8 +1209,8 @@ export abstract class FlockingBird extends HuntingBird {
     }, { guests: mobbers });
   }
 
-  /** The birds drawn for this behavior (see joinedBy) fly off one after another past the nearer edge, while this one looks round, or goes on doing `meanwhile`. `around` gives the points each flies by on its way out (wayRound). With `swim` they swim out past the right edge instead. */
-  protected *partyLeaves(meanwhile: () => Script = () => this.lookAround(0.5), { around, swim = false }: { around?: (b: Bird, to: Vec) => Vec[]; swim?: boolean } = {}): Script {
+  /** The birds drawn for this behavior (see joinedBy) fly off one after another past the nearer edge, while this one looks round, or goes on doing `meanwhile`. `around` gives the points each flies by on its way out (wayRound). `side` is the edge they leave by, if not the nearer (-1 left). With `swim` they swim out past the right edge instead. */
+  protected *partyLeaves(meanwhile: () => Script = () => this.lookAround(0.5), { around, side, swim = false }: { around?: (b: Bird, to: Vec) => Vec[]; side?: -1 | 1; swim?: boolean } = {}): Script {
     this.party.forEach((b, i) => {
       b.current = this.current;
       b.script = (function* (): Script {
@@ -1224,7 +1224,7 @@ export abstract class FlockingBird extends HuntingBird {
           }
           yield* b.wait(Infinity);
         }
-        const dir = b.pos.x < STAGE.width / 2 ? -1 : 1;
+        const dir = side ?? (b.pos.x < STAGE.width / 2 ? -1 : 1);
         const out = { x: dir < 0 ? -12 : STAGE.width + 12, y: 9 + i };
         for (const q of around ? around(b, out) : [{ x: b.pos.x + dir * 6, y: 7 + i }]) yield* b.flyTo(q, { land: false });
         yield* b.flyTo(out, { land: false, exit: true });
