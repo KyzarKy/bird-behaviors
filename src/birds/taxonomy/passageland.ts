@@ -451,7 +451,7 @@ export abstract class Icterus extends Icteridae {
    * From limb to limb of a tree in short hops, every other insect taken hanging under the wood, the last beaten on it;
    * then down to a flower for nectar (research/birds/icteridae.md: AAB, BW, AU).
    */
-  protected *glean(): Script {
+  override *glean(): Script {
     const under = [{ pitch: -0.2, neck: 0.3, head: 0 }, { pitch: -0.2, neck: 0.3, head: -0.3 }, { pitch: 0.1, neck: 0.6, head: 0.8 }, { pitch: 0.35, neck: 0.9, head: 0.8 }, { pitch: 0.35, neck: 1.2, head: -0.3 }, { pitch: -0.2, neck: 1.2, head: 0.8 }];
     // The one it saw first, wherever that is.
     const seen = this.takeLead();

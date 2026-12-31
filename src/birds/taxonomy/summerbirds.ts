@@ -1,5 +1,5 @@
-import { Bird, clamp, FROM_LIMB, MIN_GAP, rand, TAU } from '../core/Bird';
-import { FOODS, STAND, type FoodKind } from '../core/food';
+import { Bird, clamp, MIN_GAP, rand, TAU } from '../core/Bird';
+import { STAND, type FoodKind } from '../core/food';
 import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
 import { STAGE } from '../core/World';
 import { Contopus, Passeriformes, Tyrannidae } from './passeriformes';
@@ -457,91 +457,10 @@ export abstract class Parulidae extends Passeriformes {
     },
   };
 
-  // Shares of its insects: the sources say only "often" or "sometimes", so the numbers are ours (research/birds/parulidae.md).
-  /** Taken in a moment's hover. */
-  protected hovers = 0.2;
-  /** Of the others, taken hanging head down. */
-  protected hangs = 0;
-  /** Flights out after a flying insect instead, where its `eats` has some. */
-  protected sallies = 0;
-  /** Insects in one run. */
-  protected stops = 6;
-  /** Multiple of the usual pause between them. Under 1 is frantic, over 1 is deliberate. */
-  protected pace = 1;
+  protected override hovers = 0.2;
 
   override forage(): Script {
     return this.glean();
-  }
-
-  *glean(): Script {
-    for (let i = 0; i < this.stops; i++) if (!(yield* this.nextInsect())) break;
-    if (this.airborne) yield* this.toPerch();
-    yield* this.relax();
-  }
-
-  /** One insect, in the air or off a leaf; in a flock, where every leaf may be taken, in the air then. False if there is none. */
-  protected *nextInsect(): Script<boolean> {
-    const flies = () => this.foodsHere(true)[0];
-    const first = Math.random() < this.sallies ? flies() : undefined;
-    if (!first) for (const kind of this.foodsHere(false)) {
-      if (this.meal?.kind !== kind) this.feedOn(kind);
-      if (yield* this.fromLeaf()) return true;
-    }
-    const fly = first ?? (this.flock?.on ? flies() : undefined);
-    if (!fly) return false;
-    if (this.meal?.kind !== fly) this.feedOn(fly);
-    yield* this.dart();
-    return true;
-  }
-
-  /** Its foods in the air (`onWing`) or on the leaves that it can get at here: the one it is after first, then the nearest. */
-  private foodsHere(onWing: boolean): FoodKind[] {
-    const all = this.foods.filter((k) => !FOODS[k].onWing === !onWing && this.canReach(k));
-    const first = all.find((k) => k === this.meal?.kind) ?? this.nearestFood(all);
-    return first ? [first, ...all.filter((k) => k !== first)] : [];
-  }
-
-  /** Whether it feeds with its feet there. */
-  protected worksAt(feet: Vec): boolean {
-    return this.world.leafy(feet.x, feet.y);
-  }
-
-  /** One insect off a leaf not far from the last, reaching down, out or up for it, hanging or in a hover. False if none is free. */
-  protected *fromLeaf(hover = Math.random() < this.hovers): Script<boolean> {
-    const hangs = !hover && Math.random() < this.hangs;
-    const near = (feet: Vec) => Math.hypot(feet.x - this.pos.x, feet.y - this.pos.y) < this.size * 3;
-    const upright = [...FROM_LIMB].sort(() => Math.random() - 0.5).map((reach) => ({ reach, hang: false }));
-    const reaches = hangs ? [{ reach: { neck: 0.2, head: -0.8 }, hang: true }, ...upright] : upright;
-    // Hovering, it has the length of its body under the leaf.
-    const high = (at: Vec) => at.y > this.size * 1.1;
-    const any = () => true;
-    const tests: ((feet: Vec, at: Vec) => boolean)[] = hover ? [(feet, at) => near(feet) && high(at), (_, at) => high(at), near, any] : [near, any];
-    for (const ok of tests)
-      for (const { reach, hang } of reaches) {
-        const at = this.pieceInReach(reach, hang, undefined, [(u, feet) => this.worksAt(feet) && ok(feet, u)]);
-        if (!at) continue;
-        if (hover && high(at)) yield* this.pickInHover(this.aimAt(at), this.feetFor(at, reach, false));
-        else yield* this.reachFor(at, reach, { hang, hold: Infinity, flutter: true });
-        yield* this.wait(0.1);
-        if (hang) yield* this.poseTo({ rotation: 0 }, 0.18);
-        yield* this.tossDown();
-        yield* this.betweenBites();
-        return true;
-      }
-    return false;
-  }
-
-  /** What it does before it moves on. */
-  protected *betweenBites(): Script {
-    yield* this.wait(rand(0.2, 0.5) * this.pace);
-  }
-
-  /** Out after a flying insect, a short way off to the side of it that has more room. */
-  protected *dart(): Script {
-    const { x: [lo, hi], y, spread = 0 } = this.meal!.site;
-    const dir = this.pos.x < (lo + hi) / 2 ? 1 : -1;
-    const x = clamp(this.pos.x + dir * rand(1.6, 4) * this.size, lo + rand(0, 3), hi - rand(0, 3));
-    yield* this.snatch(this.aimAt(this.takeLead() ?? { x, y: y + rand(-1, 1) * spread }));
   }
 }
 

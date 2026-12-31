@@ -6,7 +6,7 @@
 import { clamp, ON_WOOD, rand } from '../core/Bird';
 import type { NumericPose } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants, Vec } from '../core/traits';
-import { topOf, type Trunk } from '../core/World';
+import { STAGE, topOf, type Trunk } from '../core/World';
 import { Passeriformes, RedBreastedNuthatch, Turdidae } from './passeriformes';
 
 /** Open-and-close the bill n times, the same gesture `sing` uses. */
@@ -686,102 +686,64 @@ export abstract class Regulidae extends Passeriformes {
     rank: 'family',
     name: 'Regulidae',
     common: 'Kinglets',
-    note: 'Among the smallest songbirds in North America. They feed in a constant flutter at the ends of branches and flick their wings every few seconds.',
+    note: 'Among the smallest songbirds in North America. They are hardly ever still as they feed at the ends of branches, and flick their wings again and again.',
   };
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 6, power: 0.55, agility: 0.9, braking: 0.7, hover: 0.5, flapRate: 28, flapDuty: 0.6, cyclePeriod: 0.3 };
   static override ecology: Partial<Ecology> = { flockSize: 6, perches: ['twig', 'branch'], posture: 0.2 };
   static override look: Partial<Look> = { build: 0.8, headSize: 1.1, beakShape: 'thin', beakLength: 0.35, tailLength: 0.45 };
 
-  static override behaviors: BehaviorTable<Regulidae> = {
-    forage: {
-      eats: 'leafBugs',
-      label: 'Hover-glean at a twig tip',
-      cue: 'Flutters in place at the very end of a branch, picking tiny insects and caterpillars from needles and buds it never lands on, then flits to the next. Chickadees hang from twigs; kinglets hover in front of them.',
-    },
-    flickWings: {
-      label: 'Flick the wings',
-      cue: 'Both wings snap open and shut about every second, even when the bird is otherwise still. Hutton’s Vireo, which looks similar, does not do this.',
-    },
-    feedTogether: {
-      eats: 'leafBugs',
-      label: 'Feed together',
-      cue: 'Small winter flocks work through the conifers together, occasionally hovering for tiny insects and keeping up constant high, thin calls, often with chickadees.',
-      feeding: true,
-      flock: true,
-    },
-  };
-
-  /** Seconds each visit to a twig tip holds the hover. */
-  protected hoverSeconds = 1.5;
-  /** Wing flicks per bout. */
-  protected flicks = 6;
+  // Kinglets hurry.
+  protected override pace = 0.5;
+  protected override stops = 7;
+  /** Wing flicks between one insect and the next. */
+  protected flicks = 1;
 
   override forage(): Script {
-    return this.hoverGlean();
+    return this.glean();
   }
 
-  *hoverGlean(): Script {
-    for (let visit = 0; visit < 3; visit++) {
-      // In a flock every twig in the room may be taken; it doesn't sit, so it still finds a leaf of its own.
-      const twig = this.findPerch(undefined, 'any') ?? (this.flock?.on ? this.pos : null);
-      if (!twig) return;
-      // Hovers just off a leaf where the caterpillars are, bill to the leaf, not sitting on it. In a flock, at a leaf
-      // and from a side no flockmate is already working, so two are never drawn one on top of the other; failing
-      // that (more birds than leaf sides), it shares as best it can.
-      let leaf = this.preySpot({ x: twig.x, y: twig.y + 0.5 });
-      let dir = this.hoverSide(leaf);
-      for (let tries = 0; tries < 4 && dir === null; tries++) dir = this.hoverSide((leaf = this.preySpot({ x: twig.x, y: twig.y + 0.5 })));
-      dir ??= this.hoverSide(leaf, false)!;
-      const spot = this.hoverPoint(leaf, dir);
-      this.claim = spot;
-      yield* this.flyTo(spot, { land: false, speed: 0.8 });
-      this.pose.facing = dir;
-      yield* this.hoverFor(this.hoverSeconds, { aim: -0.6 });
-      // Eases in until the bill is at the leaf.
-      const bill = this.billTip();
-      yield* this.hoverFor(0.25, { aim: -0.6, drift: { x: leaf.x - bill.x, y: leaf.y - bill.y } });
-      // Picks a caterpillar off the leaf tip in the hover.
-      this.takeOrHide(yield* this.glimpse(), 0.5);
-      // Flits on to the next tip without landing.
-      yield* this.hoverFor(0.3, { drift: { x: rand(-2, 2), y: 1 } });
-    }
-    // Only now perches, flicking its wings.
-    const twig = this.findPerch(undefined, 'near');
-    if (twig) yield* this.flyTo(twig);
-    yield* this.flickWings();
-  }
-
-  /** Where it hovers to work `leaf` from side `dir` (facing that way): a body length and a bit off it, a little below. */
-  private hoverPoint(leaf: Vec, dir: 1 | -1): Vec {
-    return { x: leaf.x - dir * this.size * 1.1, y: leaf.y - this.size * 0.25 };
-  }
-
-  /**
-   * Which side to hover at `leaf` from: one that keeps it inside the scene, the nearer first. With `clear`, only a
-   * side no flockmate is at or heading for (see clearOf), else null.
-   */
-  private hoverSide(leaf: Vec, clear = true): 1 | -1 | null {
-    const inside = (d: 1 | -1) => {
-      const x = this.hoverPoint(leaf, d).x;
-      return x > 2 && x < 98;
-    };
-    const near: 1 | -1 = leaf.x >= this.pos.x ? 1 : -1;
-    const sides = ([near, -near] as (1 | -1)[]).filter(inside);
-    if (!sides.length) sides.push(near);
-    return (clear ? sides.find((d) => this.clearOf(this.hoverPoint(leaf, d))) : sides[0]) ?? null;
-  }
-
+  /** From place to place among the leaves, with flicks of the wings at each. */
   *flickWings(): Script {
-    yield* this.settle();
-    for (let i = 0; i < this.flicks; i++) {
+    for (let i = 0; i < 7; i++) {
+      yield* this.hopOn();
+      yield* this.flick(this.flicks);
+      yield* this.wait(rand(0.2, 0.5));
+    }
+    yield* this.relax();
+  }
+
+  /** The wings flicked open and shut `n` times. */
+  protected *flick(n: number): Script {
+    for (let i = 0; i < n; i++) {
+      if (i) yield* this.wait(rand(0.1, 0.25));
       this.pose.wings = 'open';
       yield* this.poseTo({ flap: -0.8 }, 0.04);
       yield* this.poseTo({ flap: 0.2 }, 0.04);
       this.pose.wings = 'folded';
-      yield* this.wait(rand(0.1, 0.3));
     }
-    yield* this.relax();
+  }
+
+  /** On to another place among the leaves, a hop from here; from anywhere else, to a perch where it feeds. */
+  private *hopOn(): Script {
+    for (let k = 0; k < 40 && !this.airborne; k++) {
+      const to = { x: this.pos.x + rand(-1.5, 1.5) * this.size, y: this.pos.y + rand(-0.8, 0.8) * this.size };
+      if (Math.hypot(to.x - this.pos.x, to.y - this.pos.y) < this.size * 0.6 || to.y < 2 || !this.worksAt(to) || !this.inBox(to) || !this.clearOf(to)) continue;
+      this.claim = to;
+      return yield* this.clamber(to, true);
+    }
+    yield* this.toPerchWhere((q) => this.worksAt(q), ['twig', 'bough', 'branch', 'shrub']);
+  }
+
+  /** A tiny insect, gone at once. */
+  protected override *tossDown(): Script {
+    yield* this.wait(0.15);
+    this.hold(null);
+  }
+
+  protected override *betweenBites(): Script {
+    yield* this.flick(this.flicks);
+    yield* super.betweenBites();
   }
 }
 
@@ -811,8 +773,47 @@ export class GoldenCrownedKinglet extends Regulus {
     presence: [3, 3, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3],
   };
 
-  // Spends more time hovering at branch tips than its cousin, which keeps lower.
-  protected override hoverSeconds = 2.2;
+  static override behaviors: BehaviorTable<GoldenCrownedKinglet> = {
+    sing: {
+      label: 'Sing',
+      cue: 'The male sings a run of very high, thin notes that ends in a short chattering jumble.',
+    },
+    forage: {
+      eats: 'treeBugs',
+      label: 'Hop and hang at the twig tips',
+      cue: 'Hops along the twigs and often hangs upside down from the tips to pick tiny insects and their eggs from the undersides of needles. Now and then it hovers for a moment to reach one.',
+    },
+    flickWings: {
+      label: 'Flick the wings',
+      cue: 'Flicks its wings open and shut in quick flutters as it hops through the twigs.',
+    },
+    feedTogether: {
+      eats: 'treeBugs',
+      label: 'Feed together',
+      cue: 'Small winter flocks work through the trees together, mostly conifers, hopping, hanging from twig tips and now and then hovering for tiny insects. They keep up high, thin calls, often with chickadees.',
+      feeding: true,
+      flock: true,
+    },
+  };
+
+  protected override hovers = 0.15;
+  protected override piecesEach = 1;
+  protected override hangs = 0.5;
+
+  /** Alone it keeps to the fir. */
+  protected override worksAt(feet: Vec): boolean {
+    return super.worksAt(feet) && (!!this.flock?.on || feet.x < STAGE.width / 2);
+  }
+
+  /** With every place taken by its flock it waits for one. */
+  protected override *nextInsect(): Script<boolean> {
+    return yield* this.orWait(() => super.nextInsect());
+  }
+
+  /** From tree to tree, off the needles and leaves. */
+  override *feedTogether(): Script {
+    yield* this.treeToTree(() => this.nextInsect());
+  }
 
   static override look: Partial<Look> = {
     length: 0.09,
@@ -846,12 +847,16 @@ export class RubyCrownedKinglet extends Regulus {
     presence: [2, 2, 2, 2, 2, 0, 0, 1, 2, 3, 2, 2],
   };
 
-  protected override hoverSeconds = 1;
-  protected override flicks = 10;
+  protected override hovers = 0.5;
+  protected override hangs = 0.1;
+  protected override sallies = 0.05;
+  protected override flicks = 3;
 
   static override look: Partial<Look> = {
     length: 0.1,
-    crest: 'pointed',
+    // The red lies hidden until he raises it [AU, BW].
+    crest: 'peak',
+    capHides: true,
     body: '#8c9462',
     belly: '#d9d6bc',
     head: '#8c9462',
@@ -866,24 +871,62 @@ export class RubyCrownedKinglet extends Regulus {
   };
 
   static override behaviors: BehaviorTable<RubyCrownedKinglet> = {
+    sing: {
+      label: 'Sing',
+      cue: 'The song is long and loud for so small a bird: a thin start, then a rich, rolling tumble of notes.',
+    },
+    forage: {
+      eats: ['leafBugs', 'treeBugs', 'swarm', 'shadeSwarm'],
+      label: 'Hover and glean in the leaves',
+      cue: 'Flits through twigs and brush, picking tiny insects from the leaves. It often hovers for a moment at a leaf or twig tip, then moves on. It hangs upside down less than the Golden-crowned Kinglet.',
+    },
+    flickWings: {
+      label: 'Flick the wings',
+      cue: 'Flicks its wings open and shut again and again as it moves through the twigs. Hutton’s Vireo, which looks similar, flicks much less often.',
+    },
     crestFlash: {
       label: 'Flash the red crest',
-      cue: 'Crown feathers lift to show a small patch of red, with scolding and constant wing flicks. Males do it in excitement; the patch is hidden the rest of the time.',
+      cue: 'An excited male raises the red feathers on his crown, facing a rival, a predator or a mate, often leaning forward or crouching and fluttering his wings as he sings. The red is hidden the rest of the time.',
     },
   };
 
+  /** On a limb of the oak, at a rival, who raises his own, or at a female, on the same limb. Picked for a female, she sits there and a male comes. */
   *crestFlash(): Script {
-    yield* this.toPerch();
-    this.say(this.ecology.call, 2.2);
-    yield* this.poseTo({ crest: 1, pitch: this.restingPose().pitch + 0.1 }, 0.1);
-    for (let i = 0; i < 4; i++) {
-      this.pose.wings = 'open';
-      yield* this.poseTo({ flap: -0.8 }, 0.04);
-      yield* this.poseTo({ flap: 0.2 }, 0.04);
-      this.pose.wings = 'folded';
-      yield* this.wait(0.25);
+    const hers = this.variant === 'female';
+    const [limb] = this.world.habitat.perches.filter((q) => q.kind === 'branch').sort((a, b) => b.x - a.x);
+    const [out, , inner] = this.world.seatsOn(limb, this.size * 0.9);
+    yield* this.flyTo(inner);
+    let there = false, seen = false;
+    this.joinedBy(1, function* (b): Script {
+      yield* b.flyTo(out);
+      b.pose.facing = -1;
+      there = true;
+      if (hers) yield* b.flashCrown();
+      else while (!seen) yield* b.lookAround(0.3);
+      if (b.variant !== 'female' && !hers) yield* b.flashCrown();
+      there = false;
+      for (;;) yield* b.lookAround(1);
+    }, { variants: [hers || Math.random() < 0.5 ? 'adult' : 'female'], edge: () => 1 });
+    while (!there) yield* this.lookAround(0.3);
+    this.pose.facing = 1;
+    if (!hers) yield* this.flashCrown();
+    seen = true;
+    while (there) yield* this.lookAround(0.3);
+    yield* this.partyLeaves(undefined, { side: 1 });
+    yield* this.relax();
+  }
+
+  /** Leaning forward in a half crouch, the red up and the wings fluttering, singing [AU, EDW, ADW-R]. */
+  protected *flashCrown(): Script {
+    const rest = this.restingPose();
+    yield* this.poseTo({ crest: 1, crouch: 0.5, pitch: rest.pitch - 0.3, neck: 0.8, head: -0.1 }, 0.2);
+    this.say(`♪ ${this.ecology.song}`, 2.4);
+    for (let i = 0; i < 9; i++) {
+      this.pose.beakOpen = i % 2 ? 0.2 : 1;
+      yield* this.flick(2);
+      yield* this.wait(0.06);
     }
-    yield* this.poseTo({ crest: 0 }, 0.25);
+    yield* this.poseTo({ crest: 0, beakOpen: 0 }, 0.25);
     yield* this.relax();
   }
 }
@@ -1429,40 +1472,22 @@ export abstract class Vireonidae extends Passeriformes {
     note: 'Thick-billed, thick-headed, rather deliberate leaf-gleaners. Where warblers and kinglets are quick, vireos stop to look before reaching.',
   };
 
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 7, agility: 0.6, flapRate: 16, flapDuty: 0.7, cyclePeriod: 0.5 };
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 7, agility: 0.6, flapRate: 16, flapDuty: 0.7, cyclePeriod: 0.5, hover: 0.7 };
   static override ecology: Partial<Ecology> = { perches: ['branch', 'twig'], posture: 0.25 };
   static override look: Partial<Look> = { build: 0.65, headSize: 1.1, beakShape: 'cone', beakLength: 0.45, tailLength: 0.45 };
 
-  static override behaviors: BehaviorTable<Vireonidae> = {
-    forage: {
-      eats: 'leafBugs',
-      label: 'Peer and glean',
-      cue: 'A slow hop, a pause with the head tilted one way and then the other, then a reach under a leaf for a caterpillar. Compare the near-constant motion of a kinglet.',
-    },
-  };
-
-  /** Seconds spent peering at each stop. */
-  protected pace = 1.2;
+  // Slow and deliberate, and at twig tips it hangs now and then [BW, AUMAG, AAB-LH].
+  protected override pace = 2;
+  protected override stops = 5;
+  protected override hangs = 0.1;
 
   override forage(): Script {
-    return this.peerAndGlean();
+    return this.glean();
   }
 
-  *peerAndGlean(): Script {
-    for (let stop = 0; stop < 3; stop++) {
-      const next = this.findPerch(['twig', 'branch', 'shrub'], 'any');
-      if (!next) return;
-      yield* this.flyTo(next, { speed: 0.6 });
-      yield* this.poseTo({ head: 0.35 }, 0.2);
-      yield* this.wait(this.pace / 2);
-      yield* this.poseTo({ head: -0.35 }, 0.2);
-      yield* this.wait(this.pace / 2);
-      // Reach under the leaf.
-      yield* this.poseTo({ neck: 0.3, head: -1.1, pitch: -0.3 }, 0.25);
-      this.takeOrHide(yield* this.glimpse(), 0.4);
-      yield* this.wait(0.3);
-      yield* this.relax(0.2);
-    }
+  /** Looks about before it moves on. */
+  protected override *betweenBites(): Script {
+    yield* this.lookAround(rand(0.4, 0.8) * this.pace);
   }
 }
 
@@ -1480,7 +1505,7 @@ export class HuttonsVireo extends Vireo {
     rank: 'species',
     name: 'Vireo huttoni',
     common: 'Hutton’s Vireo',
-    note: 'Looks like a Ruby-crowned Kinglet, but the bill is thicker, the eye-ring is broken, the legs are blue-gray, and it never flicks its wings. Resident but scarce on the Miller Peninsula, in mossy oak and fir at the forest edge; most often found by its repeated song in late winter.',
+    note: 'Looks like a Ruby-crowned Kinglet, but it is bigger and slower, with a thicker bill, blue-gray legs and no black bar behind the white wing bar. It flicks its wings much less often. Resident but scarce on the Miller Peninsula, in mossy oak and fir at the forest edge; most often found by its repeated song in late winter.',
   };
 
   static override ecology: Partial<Ecology> = {
@@ -1491,7 +1516,19 @@ export class HuttonsVireo extends Vireo {
     presence: [1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 1, 1],
   };
 
-  protected override pace = 2;
+  static override behaviors: BehaviorTable<HuttonsVireo> = {
+    sing: {
+      label: 'Sing',
+      cue: 'Sings one two-part phrase over and over, sliding up or down, starting in late winter. In the breeding season it hardly stops.',
+    },
+    forage: {
+      eats: ['leafBugs', 'treeBugs'],
+      label: 'Peer and glean',
+      cue: 'Hops from twig to twig, pausing to peer about and look under leaves, then picks off a caterpillar or beetle. Often it hovers for a moment to reach one. It is less restless than a kinglet.',
+    },
+  };
+
+  protected override hovers = 0.35;
 
   static override look: Partial<Look> = {
     length: 0.125,
@@ -1523,7 +1560,8 @@ export class WarblingVireo extends Vireo {
     presence: [0, 0, 0, 0, 2, 3, 3, 3, 1, 0, 0, 0],
   };
 
-  protected override pace = 0.8;
+  protected override pace = 1.5;
+  protected override hovers = 0.4;
 
   static override look: Partial<Look> = {
     length: 0.13,
@@ -1537,25 +1575,38 @@ export class WarblingVireo extends Vireo {
   };
 
   static override behaviors: BehaviorTable<WarblingVireo> = {
+    sing: {
+      label: 'Sing',
+      cue: 'A long, unhurried run of warbled notes, not short separate phrases like those of other vireos. It comes mostly from high in the leaves of a tall tree, where the bird is easier to hear than to see.',
+    },
+    forage: {
+      eats: 'treeBugs',
+      label: 'Search the outer twigs',
+      cue: 'Moves along the outer twigs, mostly high in leafy trees, stopping to look around, then picks a caterpillar off a twig or a leaf, often with a brief hover.',
+    },
     singWhileGleaning: {
-      eats: 'leafBugs',
+      eats: 'treeBugs',
       label: 'Sing while foraging',
       feeding: true,
-      cue: 'Warbles from inside the foliage and keeps picking caterpillars off the leaves between phrases, often well above eye level. It sings from the nest too.',
+      cue: 'Warbles from inside the leaves, often high in a tree, and picks caterpillars off the twigs and leaves between songs. Males even sing on the nest.',
     },
   };
 
+  /** In the leafy tree, up in the crown. */
+  protected override worksAt(feet: Vec): boolean {
+    return super.worksAt(feet) && feet.x > STAGE.width / 2 && feet.y > 20;
+  }
+
+  /** An insect, a song from where it swallowed it, and on to the next. */
   *singWhileGleaning(): Script {
-    const rest = this.restingPose();
-    for (let i = 0; i < 2; i++) {
-      const next = this.findPerch(['branch', 'twig'], 'any');
-      if (!next) return;
-      yield* this.flyTo(next, { speed: 0.7 });
-      yield* this.poseTo({ pitch: rest.pitch + 0.2, neck: 1.2, head: 0.4 }, 0.15);
+    for (let i = 0; i < 4; i++) {
+      if (!(yield* this.nextInsect())) break;
+      yield* this.poseTo({ pitch: this.restingPose().pitch + 0.2, neck: 1.2, head: 0.4 }, 0.15);
       this.say(`♪ ${this.ecology.song}`, 2.4);
-      yield* trill(this, (to, s) => this.poseTo(to, s), 8);
+      yield* trill(this, (to, s) => this.poseTo(to, s), 15);
       yield* this.relax(0.1);
-      yield* this.peck(2, 0.8);
     }
+    if (this.airborne) yield* this.toPerch();
+    yield* this.relax();
   }
 }
