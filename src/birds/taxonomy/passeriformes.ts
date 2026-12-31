@@ -1,5 +1,5 @@
 import type { FoodSite } from '../core/food';
-import { clamp, Bird, MIN_GAP, rand } from '../core/Bird';
+import { clamp, Bird, rand } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
 
 export abstract class Passeriformes extends Bird {
@@ -736,18 +736,6 @@ export abstract class Passerellidae extends Passeriformes {
   /** Its way from one stop to the next. */
   protected goOnTo(spot: Vec): Script {
     return this.travelTo(spot);
-  }
-
-  /** Its next stop: in a flock, the first of a dozen with nobody there or on the way there. */
-  protected clearStop(): Vec {
-    let spot = this.nextStop();
-    for (let k = 0; k < 12 && !this.clearOf(spot, MIN_GAP + 0.05, this.depthAt(spot.x)); k++) spot = this.nextStop();
-    return (this.claim = spot);
-  }
-
-  /** Where it feeds next. */
-  protected nextStop(): Vec {
-    return this.foodSpot(4);
   }
 
   /** Seed lies under the shrub and out on the open grass, and it keeps to its part of that (feedsIn). In a flock its own stretch of the patch comes first. */

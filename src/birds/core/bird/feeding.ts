@@ -858,6 +858,18 @@ export abstract class FeedingBird extends PerchingBird {
     return at(x);
   }
 
+  /** Its next stop: in a flock, the first of a dozen with nobody there or on the way there. */
+  protected clearStop(): Vec {
+    let spot = this.nextStop();
+    for (let k = 0; k < 12 && !this.clearOf(spot, MIN_GAP + 0.05, this.depthAt(spot.x)); k++) spot = this.nextStop();
+    return (this.claim = spot);
+  }
+
+  /** Where it feeds next. */
+  protected nextStop(): Vec {
+    return this.foodSpot(4);
+  }
+
   /** How deep to look for food in water from the surface: no deeper than the bill reaches. Elsewhere, the food's height. */
   private aimY(site: FoodSite): number {
     if (!this.afloat || site.y >= 0 || site.units) return site.y;
