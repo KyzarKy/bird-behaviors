@@ -168,6 +168,12 @@ export abstract class BirdBody {
     return this.pos.x > this.mid ? -1 : 1;
   }
 
+  /** Down at the very edge of the scene, its head out of it or within `margin` of the edge: it turns round. */
+  protected headIn(margin = 0) {
+    const head = this.headPoint().x;
+    if (head < margin || head > STAGE.width - margin) this.pose.facing = this.inward;
+  }
+
   /** x kept `margin` in from the edges of the scene, and in a flock inside the box too, as flyTo would hold a point it passes through. */
   protected within(x: number, margin = 8): number {
     const v = clamp(x, margin, STAGE.width - margin);
