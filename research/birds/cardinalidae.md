@@ -37,7 +37,7 @@ Description now: "Moves from branch to branch at a slow pace, stopping to stare 
 ## Black-headed Grosbeak (Pheucticus melanocephalus)
 ### Flight
 - Tags "Rapid Wingbeats, Undulating" [AU]. Yellow under the wings and white in the outer tail show in flight, both on the male; yellow underwing on the female too [BW].
-- Song flight: the male flies above the female with wings and tail fully spread, singing almost without a break [AU, BW], then returns to the same perch [EDW]. Not in the app.
+- Song flight: the male flies above the female with wings and tail fully spread, singing almost without a break [AU, BW], then returns to the same perch [EDW]. In the app as `songFlight`.
 
 ### Hop and pick insects (`forage`)
 Description now: "Comes down into low growth or onto the ground to pick off grasshoppers and other insects. A grosbeak more often gleans up in the foliage; a bunting feeds mainly low."
@@ -82,7 +82,7 @@ Description now: same text as the grosbeak's.
 - Verdict: right for the bunting, but the grosbeak half should go.
 - Proposed wording: "Hops along the ground and through low plants, picking off grasshoppers, caterpillars and beetles."
 
-### Seed heads and grass (no behavior in the app yet)
+### Seed heads and grass (`crackSeed`)
 - May bend grass stalks down to the ground to eat the seeds from them [AU]. Seeds are mainly of grasses, also weed seeds; perhaps most of the winter diet [AU].
 - Clinging to a seed head, stripping, husking: no source found.
 - The yard has seed heads. This fits the bird better than the berry does.

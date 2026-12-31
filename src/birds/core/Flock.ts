@@ -472,23 +472,31 @@ export class Flock {
     const { land } = lead.world.habitat;
     const wet = lead.world.swimRange();
     const afloat = lead.afloat && !!wet;
-    const perched = !afloat && (lead.airborne || lead.pos.y > 0.05);
+    const perched = !afloat && !lead.landsOnGround && (lead.airborne || lead.pos.y > 0.05);
     const c = this.center().x;
     const options: [number, number][] = [afloat ? wet! : land];
+    // Down in the open: on one side of the brush under the shrub or the other.
+    const brush = lead.landsOnGround && lead.world.habitat.brush?.x;
+    if (brush) options.splice(0, 1, [land[0], brush[0] - lead.size / 2], [brush[1] + lead.size / 2, land[1]]);
     if (wet && lead.crossesShore) options.push(afloat ? land : wet);
     const far = (r: [number, number]) => Math.max(Math.abs(r[0] - c), Math.abs(r[1] - c));
     // A perched flock finds its food up there without (see perchArea); a flock that never perches (swifts) does use them.
     // Only one it is not at already: food it can not feed on from the room it is in, across or (for birds in the air) up or down.
     const room = this.area ?? this.anchor();
     const away = (s: Stop) => s.span[1] < room.x[0] + 3 || s.span[0] > room.x[1] - 3 || s.y < room.y[0] - 3 || s.y > room.y[1] || (s.whole && (s.span[0] < room.x[0] || s.span[1] > room.x[1]));
-    const stops = perched && lead.ecology.perches.length ? [] : this.stops().filter(away);
+    // Nor one below the flock, for one that comes down from its perches: it would land where it was.
+    const over = (s: Stop) => lead.landsOnGround && Math.abs(s.x - c) < (this.gap * (this.birds.length - 1)) / 2;
+    const stops = perched && lead.ecology.perches.length ? [] : this.stops().filter((s) => away(s) && !over(s));
     const stop = stops.length && Math.random() < 0.5 ? stops[Math.floor(Math.random() * stops.length)] : null;
     this.nextStop = stop;
     // Going to a stop, on the land or water it is in, and as far as the food reaches past it (shore food in the shallows).
     const home = stop && this.stopRanges().find((r) => stop.x >= r[0] - STOP_SLACK && stop.x <= r[1] + STOP_SLACK);
     const [lo, hi]: [number, number] = home && stop ? [Math.min(home[0], stop.span[0]), Math.min(Math.max(home[1], stop.span[1]), lead.wadeMax())] : options.reduce((a, b) => (far(b) > far(a) ? b : a));
     const n = this.birds.length;
-    const gap = Math.min(this.gap, (hi - lo) / Math.max(1, n));
+    // One that comes down from anywhere lands no wider than it stood, unless it is a loose one, which spreads out again.
+    const xs = this.birds.map((b) => b.pos.x);
+    const stood = lead.landsOnGround && lead.ecology.flockSpacing < 2 ? Math.max(MIN_GAP * lead.size, (Math.max(...xs) - Math.min(...xs)) / Math.max(1, n - 1)) : Infinity;
+    const gap = Math.min(this.gap, (hi - lo) / Math.max(1, n), stood);
     const half = Math.min((gap * (n - 1)) / 2, (hi - lo) / 2);
     const mid = (lo + hi) / 2;
     // The half of the range away from where the flock is now, and at least half a frame from it where there is room.

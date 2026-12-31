@@ -15,7 +15,7 @@ import { STAGE } from './World';
  *   Or it is drawn that much higher or lower in the next frame because it changed rows in its flock (Bird.depth) faster than it moves.
  * - `onwater`: a bird that doesn't swim stands on the surface, not on the bottom, or flies over the water in a row so near the viewer that it is drawn under it.
  * - `dash`: swims along under water faster than it flies, for more than a body length and a half.
- * - `stuck`: stays on one spot in midair, though its kind can't hover.
+ * - `stuck`: stays on one spot in midair, though its kind can't hover, or without beating its wings.
  */
 export type FaultKind = 'backward' | 'jump' | 'pop' | 'onwater' | 'dash' | 'stuck';
 export interface Fault {
@@ -44,7 +44,7 @@ export class MotionWatch {
   seen = 0;
   /** Going backward in the frame just watched, however briefly. */
   back = false;
-  private was: { x: number; y: number; body: number; depth: number; mode: string; upright: boolean; went: number } | null = null;
+  private was: { x: number; y: number; body: number; depth: number; mode: string; upright: boolean; went: number; flap: number } | null = null;
   private run: Fault | null = null;
   private rush: Fault | null = null;
   private still: Fault | null = null;
@@ -61,7 +61,7 @@ export class MotionWatch {
     // Out past the edge, down in a chimney or deep under water nobody sees it, and scripts put it where they need it.
     const seen = b.pos.x >= 0 && b.pos.x <= STAGE.width && b.pose.murk < 0.5 && b.rim === null;
     const mode = b.airborne ? 'air' : b.submerged || b.afloat ? 'water' : 'land';
-    this.was = seen ? { x: b.pos.x, y: b.pos.y, body: b.pos.y + b.frame.cy, depth: b.depth, mode, upright: b.pose.rotation === 0, went: was ? b.pos.y + b.frame.cy - was.body : 0 } : null;
+    this.was = seen ? { x: b.pos.x, y: b.pos.y, body: b.pos.y + b.frame.cy, depth: b.depth, mode, upright: b.pose.rotation === 0, went: was ? b.pos.y + b.frame.cy - was.body : 0, flap: b.pose.flap } : null;
     this.back = false;
     if (!seen || !was) return this.end();
     this.seen += dt;
@@ -105,7 +105,7 @@ export class MotionWatch {
 
     // Down on the water after a plunge it is still in flight to the engine, but afloat to look at.
     const up = mode === 'air' && was.mode === 'air' && b.pos.y > Math.max(0, b.world.floorY(b.pos.x)) + 0.3 * b.size;
-    if (up && b.flight.hover < 0.2 && far < 0.02 * b.cruise * dt) (this.still ??= fault('stuck')).seconds += dt;
+    if (up && (b.flight.hover < 0.2 || b.pose.wings === 'folded' || b.pose.flap === was.flap) && far < 0.02 * b.cruise * dt) (this.still ??= fault('stuck')).seconds += dt;
     else this.endStill();
   }
 

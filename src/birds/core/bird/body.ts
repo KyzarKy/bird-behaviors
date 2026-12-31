@@ -143,7 +143,7 @@ export abstract class BirdBody {
   /** The piece of food this bird last picked to go for (see preySpot), so flockmates pick others. */
   protected aim: Vec | null = null;
 
-  /** Where a bird of a rolling flock is walking to (see rollAcross). */
+  /** Where a bird is walking to in a flock that crosses its food (walkAcross) or keeps to rows. */
   protected walkingTo: number | null = null;
 
   /** The rear bob (see bobRear): its clock, how much of it shows now (`ease`, moving to `size`: 1, or less for a bird keeping low), and what it added to the pose last frame. */
@@ -166,6 +166,12 @@ export abstract class BirdBody {
   /** Toward the middle of the box, or of the scene: the way to go for room to run, fly or display. */
   protected get inward(): 1 | -1 {
     return this.pos.x > this.mid ? -1 : 1;
+  }
+
+  /** Down at the very edge of the scene, its head out of it or within `margin` of the edge: it turns round. */
+  protected headIn(margin = 0) {
+    const head = this.headPoint().x;
+    if (head < margin || head > STAGE.width - margin) this.pose.facing = this.inward;
   }
 
   /** x kept `margin` in from the edges of the scene, and in a flock inside the box too, as flyTo would hold a point it passes through. */
@@ -485,6 +491,9 @@ export abstract class BirdBody {
     this.pose.speech = text;
     this.speechTimer = seconds;
   }
+
+  /** Took hold of bark or a stem (see cling) since it last flew: tells a bird that clings from one halfway round to hang, at the same angle. */
+  protected clung = false;
 
   /** Turned onto its side against bark or a stem (see cling). */
   get clinging(): boolean {

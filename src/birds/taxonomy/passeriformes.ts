@@ -1,6 +1,6 @@
 import { clamp, Bird, MIN_GAP, ON_WOOD, rand } from '../core/Bird';
 import { FOODS, type FoodKind } from '../core/food';
-import { STAGE } from '../core/World';
+import { STAGE, type Perch } from '../core/World';
 import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
 
 export abstract class Passeriformes extends Bird {
@@ -90,7 +90,10 @@ export abstract class Passeriformes extends Bird {
     this.feedOn('seedHeads');
     // On to another plant where one is free, or the one it is on.
     const on = (u: Vec) => Math.hypot(u.x - this.pos.x, u.y - this.pos.y) < this.size * 0.5;
-    const heads = this.meal!.site.units!;
+    // For one that reaches across (picksAtFeet false), only a head with another in reach beside it.
+    const all = this.meal!.site.units!;
+    const beside = (u: Vec, o: Vec) => Math.abs(Math.abs(o.x - u.x) - this.size * 0.4) < this.size * 0.1 && o.y - u.y > -this.size * 0.2 && o.y - u.y < this.size * 0.4;
+    const heads = this.picksAtFeet === false ? all.filter((u) => all.some((o) => beside(u, o))) : all;
     const free = [heads.filter((u) => this.clearOf(u, 0.35) && !on(u)), heads.filter((u) => this.clearOf(u, MIN_GAP + 0.03))].find((us) => us.length) ?? [];
     const seat = free[Math.floor(Math.random() * free.length)];
     if (!seat) return false;
@@ -476,7 +479,7 @@ export abstract class Tyrannidae extends Passeriformes {
   }
 
   *sally(): Script {
-    if (!this.watchSeats().some((q) => Math.hypot(q.x - this.pos.x, q.y - this.pos.y) < 0.5)) yield* this.toPerchWhere((q) => this.watchesFrom(q), this.huntsFrom);
+    if (this.airborne || !this.watchSeats().some((q) => Math.hypot(q.x - this.pos.x, q.y - this.pos.y) < 0.5)) yield* this.toPerchWhere((q) => this.watchesFrom(q), this.huntsFrom);
     for (let i = 0; i < 4; i++) {
       const perch = { ...this.pos };
       yield* this.lookAround(rand(1, 2.2));
@@ -514,6 +517,8 @@ export abstract class Tyrannidae extends Passeriformes {
   protected *dropOnto(bug: Vec): Script {
     this.startlePrey();
     yield* this.flyTo({ x: this.beside(bug.x, ...this.walkRange), y: 0 });
+    // Down past one right under the perch, it turns to it.
+    this.pose.facing = bug.x > this.pos.x ? 1 : -1;
     yield* this.peck(1);
     if (this.pose.carry) this.hold(this.pose.carry);
   }
@@ -551,29 +556,36 @@ export abstract class Tyrannidae extends Passeriformes {
     yield* this.relax();
   }
 
-  /** Whether it hunts from the perch at `q`: the first food it lists is in reach. */
-  private watchesFrom(q: Vec): boolean {
-    return this.farTo(this.foods[0], q) <= this.sallyRange[1];
+  /** Whether it hunts from the perch at `q`: the first food it lists is in reach, and it is a bare one, unless it hunts from twigs, inside a tree. */
+  private watchesFrom(q: Perch): boolean {
+    return this.farTo(this.foods[0], q) <= this.sallyRange[1] && (this.watchKinds.includes('twig') || this.bare(q, q));
+  }
+
+  private get watchKinds(): PerchKind[] {
+    return this.huntsFrom ?? this.ecology.perches;
+  }
+
+  /** Clear of the leaves by a small bird's length; the top of a shrub counts as open. */
+  private bare(at: Vec, on: Perch): boolean {
+    return on.kind === 'shrub' || !this.world.habitat.foliage.some((c) => Math.hypot(at.x - c.x, at.y - c.y) < c.r + 2);
   }
 
   /** Every place it watches from: its perches, and along the branches they are on, where those are bare. */
   private watchSeats(): Vec[] {
-    const kinds = this.huntsFrom ?? this.ecology.perches;
-    return this.world.habitat.perches.filter((q) => kinds.includes(q.kind) && this.watchesFrom(q)).flatMap((q) => this.world.seatsOn(q, this.size * 0.7).filter((s, i) => !i || q.kind === 'shrub' || !this.world.leafy(s.x, s.y)));
+    return this.world.habitat.perches.filter((q) => this.watchKinds.includes(q.kind) && this.watchesFrom(q)).flatMap((q) => this.world.seatsOn(q, this.size * 0.7).filter((s, i) => !i || this.bare(s, q)));
   }
 
-  /** Somewhere else to land than the perch it `left`: farther along the same branch, or on one close by. */
+  /** Somewhere else to land than the perch it `left`: farther along the same branch or on one close by, a middling sally away at most, else the nearest. */
   private nextSeat(left: Vec): Vec {
     const off = (q: Vec) => Math.hypot(q.x - left.x, q.y - left.y);
-    const free = this.watchSeats().filter((q) => off(q) > this.size * 0.5 && this.inBox(q) && this.clearOf(q));
-    const seats = this.slanting(free, this.pos).sort((a, b) => off(a) - off(b));
-    return (this.claim = seats[Math.floor(Math.random() * Math.min(3, seats.length))] ?? left);
+    const seats = this.watchSeats().filter((q) => off(q) > this.size * 0.5 && this.slants(q, this.pos) && this.inBox(q) && this.clearOf(q)).sort((a, b) => off(a) - off(b));
+    const near = seats.filter((q) => off(q) <= (this.sallyRange[0] + this.sallyRange[1]) / 2);
+    return (this.claim = seats[Math.floor(Math.random() * clamp(near.length, 1, 3))] ?? left);
   }
 
-  /** Those of `places` not nearly straight above or below `from`, if there are any: going back that way it would not have turned round in time. */
-  private slanting(places: Vec[], from: Vec): Vec[] {
-    const some = places.filter((p) => Math.abs(p.x - from.x) > 0.6 * Math.abs(p.y - from.y));
-    return some.length ? some : places;
+  /** Not nearly straight above or below `from`: going back that way it would not have turned round in time. */
+  private slants(p: Vec, from: Vec): boolean {
+    return Math.abs(p.x - from.x) > 0.6 * Math.abs(p.y - from.y);
   }
 
   /** How far a food is from `from`, at its nearest. */
@@ -603,7 +615,8 @@ export abstract class Tyrannidae extends Passeriformes {
     const all = units.length ? units.filter((u) => !u.gone && u.x > this.size && u.x < STAGE.width - this.size) : Array.from({ length: 40 }, () => ({ x: rand(...x), y: y + rand(-1, 1) * spread }));
     // As far out as it means to go, or as near to that as there is one.
     const far = rand(lo, hi);
-    const at = (FOODS[this.meal!.kind].onWing ? this.slanting(all, from) : all).reduce((a, b) => (Math.abs(off(b) - far) < Math.abs(off(a) - far) ? b : a));
+    const aslant = FOODS[this.meal!.kind].onWing ? all.filter((p) => this.slants(p, from)) : [];
+    const at = (aslant.length ? aslant : all).reduce((a, b) => (Math.abs(off(b) - far) < Math.abs(off(a) - far) ? b : a));
     return this.aimAt({ x: at.x, y: at.y });
   }
 }
@@ -629,9 +642,9 @@ export class OliveSidedFlycatcher extends Contopus {
     note: 'On the very tip of the tallest snag from May to August. Big-headed and short-tailed, with dark flanks like an unbuttoned vest over a white front. The song carries half a mile.',
   };
 
-  // Always in the air, never from a leaf or the ground [AU, BBI]; a long flight and back to the same perch is its
-  // commonest pattern [LECK], without numbers (research/birds/tyrannidae.md).
-  protected override sallyRange: [number, number] = [10, 30];
+  // Always in the air, never from a leaf or the ground [AU, BBI]; back to the same perch or, after a long flight, another
+  // favorite one [BENT 298], without numbers (research/birds/tyrannidae.md).
+  protected override sallyRange: [number, number] = [18, 36];
   protected override returnChance = 0.85;
   protected override bringsBack = 0.4;
   protected override beatsCatch = true;
@@ -650,7 +663,8 @@ export class OliveSidedFlycatcher extends Contopus {
     },
   };
 
-  static override ecology: Partial<Ecology> = { call: 'pip-pip-pip', song: 'Quick, THREE BEERS!', presence: [0, 0, 0, 0, 2, 3, 3, 2, 1, 0, 0, 0] };
+  // Bolt upright [AU].
+  static override ecology: Partial<Ecology> = { posture: 0.95, call: 'pip-pip-pip', song: 'Quick, THREE BEERS!', presence: [0, 0, 0, 0, 2, 3, 3, 2, 1, 0, 0, 0] };
 
   static override look: Partial<Look> = {
     length: 0.19,
