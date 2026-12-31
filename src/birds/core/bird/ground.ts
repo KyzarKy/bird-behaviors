@@ -379,7 +379,12 @@ export abstract class PerchingBird extends FlyingBird {
 
   /** If caught in the air with nothing to do, or told to `move`, land somewhere sensible; if caught hanging upside down from a twig, or half way round to it, turn upright. */
   protected override *settle(move = false): Script {
-    if (!this.airborne && !this.clinging && this.pose.rotation) yield* this.poseTo({ rotation: 0 }, 0.18);
+    const p = this.pose;
+    // Exactly a quarter turn is a bird clinging to bark (see cling); one climbing with its bill only passes near it.
+    if (!this.airborne && p.rotation && Math.abs(p.rotation) !== Math.PI / 2) {
+      p.rotation = angleDiff(p.rotation, 0);
+      yield* this.poseTo({ rotation: 0 }, 0.18);
+    }
     if (!this.airborne && !move) return;
     const b = this.box;
     const near = b && !this.inBox(this.pos) ? (b.x[0] + b.x[1]) / 2 : this.pos.x;

@@ -7164,6 +7164,36 @@ describe('Finches (research/birds/fringillidae.md)', () => {
       return sum;
     };
     expect(wide('American Goldfinch') / wide('Pine Siskin'), 'how much wider 12 goldfinches fly than 24 siskins').toBeGreaterThan(1.25);
+  for (const seed of SEEDS) {
+    it(`Pine Siskin, seed ${seed}: circling, the turn runs through the flock, never most of it edge-on at once`, () => {
+      for (const key of ['flyTogether', 'feedTogether']) {
+        const { birds } = traceBehavior('Pine Siskin', 'yard', key, seed);
+        const n = Math.min(...birds.map((b) => b.rows.length));
+        let most = 0;
+        for (let k = 0; k < n; k++) most = Math.max(most, birds.filter((b) => Math.abs(b.rows[k].roll) > 1.2).length / birds.length);
+        expect(most, `${key}: the most of the flock edge-on in one moment`).toBeLessThanOrEqual(0.5);
+        expect(most, 'they do turn').toBeGreaterThan(0);
+      }
+    });
+
+    it(`in a flock, seed ${seed}: a bird that hung upside down is upright again when it idles or calls`, () => {
+      for (const species of ['House Finch', 'Purple Finch', 'Pine Siskin', 'American Goldfinch', 'Red Crossbill', 'Evening Grosbeak'])
+        withRandom(seededRandom(seed), () => {
+          const f = new Flock(new (SPECIES.find((s) => s.taxon.common === species)!)(new World(HABITATS.yard)));
+          f.grow();
+          // Cut off by a call in the middle of feeding, several times, and left to idle.
+          for (let i = 1; i <= 30 * 60; i++) {
+            if (i % 600 === 30) for (const b of f.birds) b.perform('forage');
+            if (i % 600 === 330) for (const b of f.birds) b.perform('call');
+            f.update(1 / 30);
+            // A third of a second to turn upright.
+            if (i % 600 < 340 && i % 600 >= 30) continue;
+            for (const b of f.birds) if (!b.airborne && (b.current === null || b.current === 'call') && Math.abs(b.pose.rotation) > 0.1) throw new Error(`${species} upside down at ${i / 30} s, ${b.current ?? 'idle'}`);
+          }
+        });
+    });
+  }
+
   });
 
   it('American Goldfinch forage: mostly upright on the head, bending down to it and fluttering for balance; now and then upside down', () => {

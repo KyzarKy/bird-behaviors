@@ -1112,7 +1112,8 @@ export abstract class Spinus extends Fringillidae {
     const dir = over > from.x ? 1 : -1;
     // The flight ends half way along its last leg: over the trees either way.
     const turns = this.circles ? Array.from({ length: 1 + 2 * this.circles }, (_, i) => ({ x: over + (i % 2 ? -8 : 8) * dir, y: 34 })) : [{ x: 2 * over - from.x, y: 34 }];
-    yield* this.wheelThrough(turns, { speed: 0.8, spread: this.looseness, round: this.circles ? { height: 4 } : undefined });
+    // Circling, each bird comes round at its own moment, so the flock is never edge-on as one.
+    yield* this.wheelThrough(turns, { speed: 0.8, spread: this.looseness, ripple: this.circles ? 0.5 : 0, round: this.circles ? { height: 4 } : undefined });
     yield* this.flyTo(seat ?? this.findPerch(undefined, 'near') ?? this.groundSpot(this.pos.x, 8), { ease: true });
   }
 
