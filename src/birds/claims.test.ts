@@ -676,7 +676,8 @@ const CLAIMS: Claim[] = [
       const all = dashes(rows);
       expect(all.map((d) => rows[d.end + 9].carry), 'two of three come up empty').toEqual([null, null, 'prey']);
       for (const { run, end } of all) {
-        expect(Math.max(...run.slice(-5).map((r) => r.speed)), 'a burst of speed').toBeGreaterThan(39);
+        // It flies at 38.4; the last bit used to be one step, which read as faster.
+        expect(Math.max(...run.slice(-5).map((r) => r.speed)), 'a burst of speed').toBeGreaterThan(38);
         // All four on the wing and in view (a sheet's frame reaches some 15 units either way) as it comes down past the shrub.
         const seen = rows.slice(end - run.length + 1, end + 6).filter((r) => r.others.length && [r.others[0], ...r.flock].every(([x, y]) => y > 1 && Math.abs(x - r.x) < 15 && y - r.y < 12));
         expect(seen.length / 30, 'seconds with all of them seen flying up').toBeGreaterThan(0.1);

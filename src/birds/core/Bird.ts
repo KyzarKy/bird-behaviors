@@ -247,10 +247,11 @@ export abstract class Bird extends FlockingBird {
     this.others?.(dt);
     // Mid-roll the drawn facing lags (see rollOver): the script sees, and sets, the facing it asked for.
     if (this.turn) this.pose.facing = this.turn.to;
+    const drawn = this.pos.y + this.frame.cy;
     if (this.ecology.rearBob) this.unbob();
     const done = this.script.next(dt).done;
     this.rollOver(dt);
-    this.swingLegs(dt);
+    this.swingLegs(dt, drawn);
     if (this.clearOfCrown) this.behind = this.hiding;
     // In the air a flock has its own shape: a bird is out of its row as it climbs, and back in it as it comes down.
     const low = this.airborne && this.rowsDeep > 1 ? 1 - clamp((this.pos.y - this.restY(this.pos.x)) / (1.2 * this.size), 0, 1) : 1;

@@ -56,8 +56,8 @@ export abstract class FlyingBird extends BirdBody {
 
   /** How far down the legs should be this frame (Pose.stand) for a landing (see comeDown); 0 with none coming. */
   private landing = 0;
-  /** Last frame: whether it was in the air, how high its body was and how far that had gone up or down, and how long it had been on its feet. */
-  private footing: { air: boolean; body: number; went: number; since: number } | null = null;
+  /** The step before: whether it was in the air, how high its body was drawn as it began, and how long it had been on its feet. */
+  private footing: { air: boolean; body: number; since: number } | null = null;
 
   /** It touches down in `secs` seconds: the legs swing down in time, the longer they are the sooner, and take up the soles' height as it gets there. */
   protected comeDown(secs: number): void {
@@ -68,23 +68,22 @@ export abstract class FlyingBird extends BirdBody {
    * The legs, up in flight, down for a landing and up again after takeoff (Pose.stand), so the body's height never jumps:
    * leaving the ground or coming down on it, they start at the length that keeps it moving as it was. On the ground they give
    * a little and straighten. Run after every script step, so every landing and takeoff gets it, whatever flew it. Not
-   * afloat, where the legs don't show, nor clinging to bark.
+   * afloat, where the legs don't show, nor clinging to bark. `drawn`: how high the body was drawn in the last frame.
    */
-  protected swingLegs(dt: number): void {
+  protected swingLegs(dt: number, drawn: number): void {
     const p = this.pose, air = this.airborne;
-    const asked = this.landing, was = this.footing;
+    const asked = this.landing, was = this.footing, went = was ? drawn - was.body : 0;
     this.landing = 0;
     const since = !air && was && !was.air ? was.since + dt : was ? 0 : Infinity;
     if (!was || this.afloat || this.submerged || this.clinging) p.stand = air ? 0 : 1;
     else {
       const { legFull, legLen, cy } = this.frame;
-      if (air !== was.air) p.stand = clamp((was.body + was.went - this.pos.y - (cy - legLen)) / (legFull * (1 - p.crouch)), 0, 1) || 0;
+      if (air !== was.air) p.stand = clamp((drawn + went - this.pos.y - (cy - legLen)) / (legFull * (1 - p.crouch)), 0, 1) || 0;
       else if (air) p.stand += clamp(asked - p.stand, (-LEGS_UP * dt) / legFull, (1.6 * LEGS_DOWN * dt) / legFull);
       else if (since < GIVE_SECONDS) p.stand = Math.max(Math.min(p.stand, 1 - GIVE), p.stand - (GIVE * dt) / GIVE_SECONDS);
       else p.stand = Math.min(1, p.stand + Math.min(4, (1.6 * LEGS_DOWN) / legFull) * dt);
     }
-    const body = this.pos.y + this.frame.cy;
-    this.footing = { air, body, went: was ? body - was.body : 0, since };
+    this.footing = { air, body: drawn, since };
   }
 
   /** Called every airborne frame after the generic flight pose is set. */
