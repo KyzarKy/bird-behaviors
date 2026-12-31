@@ -510,7 +510,9 @@ export abstract class BirdBody {
     // Birds of other species along with the flock (its first bird's party, see treeToTree) count too, with room for the
     // sway of one hovering.
     const f = this.flock;
-    return !f || !(f.birds.some((b) => by(b, this.size * gap)) || f.lead.party.some((b) => by(b, this.size * (gap + 0.25))));
+    // Among birds of another species (it is a guest), clear of the bigger of the two.
+    const size = (b: Bird) => (b.constructor === this.constructor ? this.size : Math.max(this.size, b.size));
+    return !f || !(f.birds.some((b) => by(b, size(b) * gap)) || f.lead.party.some((b) => by(b, this.size * (gap + 0.25))));
   }
 
   /** Hold an item in the bill or feet for `seconds`, or let go with null. With `underfoot`, down on the perch between the feet. */

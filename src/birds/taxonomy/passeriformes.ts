@@ -216,8 +216,8 @@ export abstract class Passeriformes extends Bird {
     const near = (feet: Vec) => Math.hypot(feet.x - this.pos.x, feet.y - this.pos.y) < this.size * 3;
     const upright = [...FROM_LIMB].sort(() => Math.random() - 0.5).map((reach) => ({ reach, hang: false }));
     const reaches = hangs ? [{ reach: { neck: 0.2, head: -0.8 }, hang: true }, ...upright] : upright;
-    // Hovering, it has the length of its body under the leaf.
-    const high = (at: Vec) => at.y > this.size * 1.1;
+    // Hovering, it has the length of its body under the leaf, and no other bird there.
+    const high = (at: Vec) => at.y > this.size * 1.1 && this.clearOf(this.hoverSpot(at), 0.3);
     const any = () => true;
     const tests: ((feet: Vec, at: Vec) => boolean)[] = hover ? [(feet, at) => near(feet) && high(at), (_, at) => high(at), near, any] : [near, any];
     for (const ok of tests)

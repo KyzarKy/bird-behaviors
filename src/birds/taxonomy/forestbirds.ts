@@ -732,7 +732,7 @@ export abstract class Regulidae extends Passeriformes {
       this.claim = to;
       return yield* this.clamber(to, true);
     }
-    yield* this.toPerchWhere((q) => this.worksAt(q), ['twig', 'bough', 'branch', 'shrub']);
+    yield* this.toPerchWhere((q) => this.worksAt(q) && Math.hypot(q.x - this.pos.x, q.y - this.pos.y) > this.size * 0.6, ['twig', 'bough', 'branch', 'roost']);
   }
 
   /** A tiny insect, gone at once. */
