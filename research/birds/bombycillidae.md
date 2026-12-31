@@ -85,6 +85,6 @@ The Cedar Waxwing follows the sections above. These numbers have no source; chan
 
 - Passing a berry: five passes 8 times in 10 (she eats it), else four or six (he does); the hop aside is 0.17 body lengths. In a flock with no free neighbor, or no room on the fence rail or the shrub's top, he eats the berry himself.
 - Berries picked in a hover: 1 in 5 tries, half a second under the berry.
-- Feeding together: at most three berries a visit, 0.5 to 1.5 s in the rows between, no new visits after 18 s; the flock ends it in the tree. On the ground a flock stands in three rows.
+- Feeding together: at most three berries a visit, 1 to 2 s in the rows after eating (0.3 to 0.8 s without), no new visits after 18 s but for a bird with fewer than two berries (up to 14 s more); the flock ends it in the tree. On the ground a flock stands in three rows.
 
 Not done: a berry going down a whole row (in the text only); several birds flycatching over water.

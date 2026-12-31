@@ -1116,10 +1116,11 @@ export class HermitThrush extends Catharus {
 
 // ============================================================= Bombycillidae
 
-/** A berry going back and forth between two waxwings: the place, its middle and how high it is at each x; the pair, the one that brought it first; who has it; how many more times it changes bills (-1 once it is eaten); who leans in now; and when they give up. */
+/** A berry going back and forth between two waxwings: the place, its middle and how high it is at each x; the pair, the one that brought it first, and their flock (null out of one); who has it; how many more times it changes bills (-1 once it is eaten); who leans in now; and when they give up. */
 interface BerryPass {
   at: { x: number; top: (x: number) => number };
   pair: Bombycillidae[];
+  flock: Bombycillidae['flock'];
   has: Bombycillidae;
   left: number;
   leaning: Set<Bombycillidae>;
@@ -1162,6 +1163,7 @@ export abstract class Bombycillidae extends Passeriformes {
       label: 'Trill and hiss',
       cue: 'It has no true song. What you hear are very high, thin trills and hisses, given perched and in flight. A feeding flock keeps up a soft, hissing chatter.',
     },
+    call: { cue: 'High trills and a thin, lisping “tseee”, given perched and in flight. With no true song, these are what you hear all year.', label: 'Call', weight: 3 },
     lineUp: {
       label: 'Sit shoulder to shoulder',
       cue: 'Between feeding bouts the flock perches close together in a row along a bare branch, sleek and upright, giving thin, high trills.',
@@ -1268,10 +1270,10 @@ export abstract class Bombycillidae extends Passeriformes {
     if (!at) return yield* this.tossDown();
     const side: 1 | -1 = this.pos.x < at.x ? 1 : -1;
     this.claim = this.besideMate(at, side);
-    const pass: BerryPass = { at, pair: [this], has: this, left: Math.random() < 0.8 ? 5 : Math.random() < 0.5 ? 4 : 6, leaning: new Set(), until: this.world.time + 40 };
+    const pass: BerryPass = { at, pair: [this], flock: this.flock, has: this, left: Math.random() < 0.8 ? 5 : Math.random() < 0.5 ? 4 : 6, leaning: new Set(), until: this.world.time + 40 };
     pass.pair.push(...this.joinedBy(1, (b) => b.passBerry(-side as 1 | -1, pass), { variants: ['adult'], edge: () => side }));
     yield* this.passBerry(side, pass);
-    if (!this.flock) yield* this.partyLeaves();
+    if (!pass.flock) yield* this.partyLeaves();
     yield* this.relax();
   }
 
@@ -1300,7 +1302,8 @@ export abstract class Bombycillidae extends Passeriformes {
   private *passBerry(side: 1 | -1, pass: BerryPass): Script {
     const [him] = pass.pair;
     const mate = () => pass.pair.find((b) => b !== this)!;
-    const on = () => pass.left >= 0 && him.current === this.current && this.world.time < pass.until;
+    // With the flock turned off, its partner is gone.
+    const on = () => pass.left >= 0 && this.flock === pass.flock && him.current === this.current && this.world.time < pass.until;
     const home = this.besideMate(pass.at, side);
     yield* this.flyTo((this.claim = home), { ease: true });
     while (on()) {
