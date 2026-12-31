@@ -1166,6 +1166,8 @@ export abstract class FlockingBird extends HuntingBird {
 
   /** Gives another of its kind its part in this behavior. A flockmate's has to end by itself. */
   protected enlist(b: this, part: Script) {
+    // Called in the middle of a hop, it comes down first.
+    b.landHop();
     b.current = this.current;
     b.script = part;
   }

@@ -81,7 +81,7 @@ export abstract class FeedingBird extends PerchingBird {
       let upside = (hangFirst && i === 0) || Math.random() < hang;
       const hovers = hover > 0 && !upside && Math.random() < hover;
       // Hovering, it has the length of its body under the fruit, off the ground.
-      const places = ok || hovers ? [(u: Vec, feet: Vec) => (!ok || ok(u, feet)) && (!hovers || u.y > this.size * 1.1)] : [];
+      const places = ok || hovers ? [(u: Vec, feet: Vec) => (!ok || ok(u, feet)) && (!hovers || (u.y > this.size * 1.1 && this.inBox({ x: feet.x, y: u.y })))] : [];
       let berry = this.pieceInReach(reach, upside, below, places);
       if (!berry && upside) berry = this.pieceInReach(reach, (upside = false), below, places);
       if (!berry) {
@@ -111,6 +111,8 @@ export abstract class FeedingBird extends PerchingBird {
     const aim = 0.3;
     const tip = this.billWith({ rotation: 0, roll: 0, facing: f, pitch: 0.45 + (1 - this.flight.hover) * 0.7, neck: 0.6, head: aim }, { x: 0, y: 0 }, false);
     const spot = { x: at.x - tip.x, y: at.y - tip.y };
+    // Up first, even from right beside it.
+    if (!this.airborne) yield* this.takeOff(at);
     yield* this.flyTo({ x: spot.x - f * this.size * 0.5, y: Math.max(spot.y - this.size * 0.3, this.restY(spot.x) + this.size * 0.4) }, { land: false, speed: 0.6 });
     this.pose.facing = f;
     yield* this.hoverFor(0.5, { aim, headStill: true, settle: spot });

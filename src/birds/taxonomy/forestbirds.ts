@@ -1183,7 +1183,7 @@ export abstract class Bombycillidae extends Passeriformes {
   }
 
   /** Its feet among the leaves, off the ground, with room to be told from the next bird. */
-  private roomToEat = (_: Vec, feet: Vec) => this.world.leafy(feet.x, feet.y) && feet.y > this.size * 0.5 && this.clearOf(feet, 0.45);
+  private roomToEat = (_: Vec, feet: Vec) => this.world.leafy(feet.x, feet.y) && feet.y > this.size * 0.5 && this.inBox(feet) && this.clearOf(feet, 0.45);
 
   /** How it can reach a berry from a place that is `ok` now: leaning down to it, or else out. */
   private berryReach(ok = this.roomToEat): Partial<NumericPose> | undefined {
@@ -1213,9 +1213,9 @@ export abstract class Bombycillidae extends Passeriformes {
     if (f.birds[0] === this) f.moveTo(62);
     yield* this.wait(this.stagger * 1.5 + 0.05);
     this.say(this.ecology.call, 1.2);
-    const end = this.world.time + 26;
+    const end = this.world.time + 18;
     let seated = false;
-    for (this.helpings = 0; this.world.time < end || (!this.helpings && this.world.time < end + 12); ) {
+    for (this.helpings = 0; this.world.time < end || (!this.helpings && this.world.time < end + 14); ) {
       // Not a third time before everyone has been once, and so on.
       if (f.birds.every((b) => b.current !== this.current || (b as this).helpings > this.helpings - 2)) {
         const had = this.taken;
@@ -1284,7 +1284,7 @@ export abstract class Bombycillidae extends Passeriformes {
     const rail = props.filter((o) => o.kind === 'rail').sort((a, b) => b.y - a.y)[0];
     const top = perches.find((q) => q.kind === 'shrub');
     const crown = top && foliage.find((c) => Math.abs(c.x - top.x) < 1 && Math.abs(c.y + c.r - top.y) < 1);
-    return [...(rail ? [{ x: rail.x, top: () => rail.y + rail.h }] : []), ...(crown ? [{ x: crown.x, top: (x: number) => crown.y + Math.sqrt(crown.r ** 2 - (x - crown.x) ** 2) }] : [])];
+    return [...(rail ? [{ x: rail.x, top: () => rail.y + rail.h }] : []), ...(crown ? [{ x: crown.x, top: (x: number) => crown.y - 0.1 + Math.sqrt(crown.r ** 2 - (x - crown.x) ** 2) }] : [])];
   }
 
   /** Where it stands for its bill, leaning out, to be in the middle of the place, a berry's width from the mate's; `side` is the way it faces. `aside`: a hop farther out. */

@@ -911,11 +911,12 @@ export abstract class Pheucticus extends Cardinalidae {
 
   /** One slow loop up off a perch and back to it in 8 to 10 s [AAB-LH], tail spread, the bill hardly ever shut. */
   *songFlight(): Script {
-    yield* this.toPerch(['treetop', 'branch'], 'near');
-    const perch = { ...this.pos };
     const [out, up] = [this.size * 1.2, this.size * 2];
+    // With room for the loop on both sides.
+    yield* this.toPerchWhere((q) => q.x > out + 3 && q.x < STAGE.width - out - 3, ['treetop', 'branch']);
+    const perch = { ...this.pos };
     const dir = this.inward;
-    const secs = rand(7.6, 9);
+    const secs = rand(7.8, 9);
     const loop = (k: number) => ({ x: perch.x + dir * out * Math.sin(TAU * k), y: perch.y + (up / 2) * (1 - Math.cos(TAU * k)) });
     yield* this.takeOff(loop(0.1));
     const from = { ...this.pos };
