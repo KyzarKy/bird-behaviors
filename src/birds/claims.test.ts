@@ -10277,6 +10277,9 @@ describe('Swallows (research/birds/hirundinidae.md)', () => {
     expect(tree).toBeGreaterThan(violet + 0.1);
     expect(violet).toBeGreaterThan(barn + 0.1);
     expect(tree).toBeGreaterThan(0.6);
+    const beats = (n: string) => runs(n, 'forage').map(hunt).reduce((k, rows) => k + rows.filter((r, i) => i > 0 && r.flap * rows[i - 1].flap < 0 && Math.abs(r.flap - rows[i - 1].flap) > 0.1).length / 2, 0) / (air(n).length / 30);
+    expect(beats(TREE), 'beats a second, sails counted').toBeLessThan(1.4);
+    expect(beats(VIOLET)).toBeGreaterThan(2.8);
     expect(barn).toBeLessThan(0.4);
   });
 

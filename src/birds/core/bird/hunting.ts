@@ -883,7 +883,8 @@ export abstract class HuntingBird extends SwimmingBird {
         const [lo, hi] = this.box?.x ?? [1, 99];
         const x = clamp(on > 0 ? Math.max(this.pos.x, bug.x + run) : Math.min(this.pos.x, bug.x - run), lo + swing, hi - swing);
         if ((x - this.pos.x) * on > 2) yield* this.flyTo({ x, y: bug.y }, { ...opts, land: false });
-        yield* this.swingRound(swing, sails);
+        // Tighter where it is close to the edge of the scene, so that it doesn't swing out past it.
+        yield* this.swingRound(clamp(on > 0 ? 99 - this.pos.x : this.pos.x - 1, 0.5, swing), sails);
       }
     }
     // Ahead is the way it is going, which a steep climb or dive can leave different from the way it faces.
