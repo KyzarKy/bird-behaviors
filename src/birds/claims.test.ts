@@ -10276,7 +10276,7 @@ describe('Swallows (research/birds/hirundinidae.md)', () => {
     const [violet, tree, barn] = ALL.map((n) => held(air(n)));
     expect(tree).toBeGreaterThan(violet + 0.1);
     expect(violet).toBeGreaterThan(barn + 0.1);
-    expect(tree).toBeGreaterThan(0.55);
+    expect(tree).toBeGreaterThan(0.6);
     expect(barn).toBeLessThan(0.4);
   });
 
@@ -10301,6 +10301,13 @@ describe('Swallows (research/birds/hirundinidae.md)', () => {
     expect(round.length).toBeGreaterThan(SEEDS.length);
     expect(round.filter((rows) => held(rows) > 0.85).length / round.length).toBeGreaterThan(0.8);
     expect(median(round.flat().map((r) => r.flap))).toBeLessThan(0);
+  });
+
+  it('turns: the Violet-green loops up and over, the Tree and Barn Swallows turn level', () => {
+    const [violet, tree, barn] = ALL.map((n) => median(runs(n, 'forage').flatMap((t) => turns(hunt(t)).map((rows) => span(rows.map((r) => r.y))))));
+    expect(violet).toBeGreaterThan(5);
+    expect(tree).toBeLessThan(1);
+    expect(barn).toBeLessThan(1);
   });
 
   it('all turn back again and again after insects, and never hang edge-on', () => {

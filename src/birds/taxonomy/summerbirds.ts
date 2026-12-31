@@ -75,7 +75,7 @@ export abstract class Hirundinidae extends Passeriformes {
   protected *hawk(sweeps: number): Script {
     for (let i = 0; i < sweeps; i++) {
       const b = this.box;
-      const spot = this.preySpot({ x: this.aheadIn(b?.x ?? [15, 85], 6), y: rand(10, 18) }, 0, this.size * 1.6);
+      const spot = this.preySpot({ x: this.aheadIn(b?.x ?? [15, 85], 6), y: rand(10, 18) }, this.airborne ? 0 : this.size * 1.6, this.size * 1.6);
       // No higher than it flies in the flock's room (see flyTo).
       const bug = b && spot.y > b.y[1] - 3 ? this.aimAt({ x: spot.x, y: b.y[1] - 3 }) : spot;
       yield* this.gaping(this.sweepTo(bug, { speed: this.swoopSpeed, swing: this.swing, sails: this.sails }), bug);
@@ -419,7 +419,7 @@ export class BarnSwallow extends Hirundo {
   };
 
   protected override swoopSpeed = 1.2;
-  protected override swing = 4;
+  protected override swing = 3;
 }
 
 // ================================================================== Parulidae

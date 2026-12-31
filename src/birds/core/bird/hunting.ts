@@ -878,7 +878,7 @@ export abstract class HuntingBird extends SwimmingBird {
   protected *sweepTo(bug: Vec, { swing = 0, sails = false, ...opts }: FlyOpts & { swing?: number; sails?: boolean } = {}): Script {
     if (swing && this.airborne) {
       const on = this.pose.facing;
-      const run = Math.abs(this.billTip().x - this.pos.x) + rand(6, 10);
+      const run = Math.abs(this.billTip().x - this.pos.x) + swing * rand(1, 1.3);
       if ((bug.x - this.pos.x) * on < run) {
         const [lo, hi] = this.box?.x ?? [1, 99];
         const x = clamp(on > 0 ? Math.max(this.pos.x, bug.x + run) : Math.min(this.pos.x, bug.x - run), lo + swing, hi - swing);
@@ -893,7 +893,7 @@ export abstract class HuntingBird extends SwimmingBird {
     if (this.airborne && (bug.x - this.pos.x) * dir - reach < Math.abs(bug.y - this.pos.y)) {
       // The run starts level with the bug: on this side of it if that is still ahead, else on past both, to swing
       // round and come back at it.
-      const run = reach + rand(6, 10);
+      const run = reach + (swing ? swing * rand(1, 1.3) : rand(6, 10));
       let x = (bug.x - dir * run - this.pos.x) * dir > 0 ? bug.x - dir * run : (dir > 0 ? Math.max(bug.x, this.pos.x) : Math.min(bug.x, this.pos.x)) + dir * run;
       // No room on past it (the edge of the flock's room or the stage): it turns round now, to the start of a run
       // between it and the bug, and comes at the bug from there, not past it to the edge and round in a loop.
