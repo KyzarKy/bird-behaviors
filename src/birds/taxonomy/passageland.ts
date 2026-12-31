@@ -1071,7 +1071,7 @@ export abstract class Motacillidae extends Passeriformes {
   /** Across the field on foot together, then up, round and back down (research/birds/motacillidae.md). */
   override *feedTogether(): Script {
     if (!this.flock) return yield* this.forage();
-    yield* this.rollAcross(() => this.peck(1), 0.3, 0.8, { leaps: false, stride: 0.7 });
+    yield* this.walkAcross(() => this.peck(1), 0.3, 0.7);
     // The first ones across go on feeding where they are till the last are.
     yield* this.regroup(function* (this: Motacillidae) {
       yield* this.lookAround(rand(0.4, 0.9));

@@ -143,7 +143,7 @@ export abstract class BirdBody {
   /** The piece of food this bird last picked to go for (see preySpot), so flockmates pick others. */
   protected aim: Vec | null = null;
 
-  /** Where a bird of a rolling flock is walking to (see rollAcross). */
+  /** Where a bird is walking to in a flock that crosses its food (walkAcross) or keeps to rows. */
   protected walkingTo: number | null = null;
 
   /** The rear bob (see bobRear): its clock, how much of it shows now (`ease`, moving to `size`: 1, or less for a bird keeping low), and what it added to the pose last frame. */

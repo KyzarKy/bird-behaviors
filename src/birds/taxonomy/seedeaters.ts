@@ -1619,13 +1619,22 @@ export abstract class Icteridae extends Passeriformes {
   *rollFeed(): Script {
     if (!this.flock) return yield* this.walkForage();
     const had = this.taken;
-    yield* this.rollAcross(
+    const [from, to] = this.world.site(this.meal!.kind)!.x;
+    let pecked = false;
+    yield* this.rollInRows(
       function* (this: Icteridae): Script {
         // Down again after a leap.
         if (this.feedingTail) yield* this.poseTo({ tailAngle: this.look.tailCock + this.feedingTail }, 0.1);
-        // One find each, so there is one for everyone; its other pecks find nothing.
+        const bill = this.pos.x + this.pose.facing * this.groundReach;
+        if (bill < from || bill > to) return yield* this.lookAround(0.2);
+        // One find each, so there is one for everyone; its other pecks find nothing. On a little to a seed that is left.
+        const left = this.taken === had && pecked ? this.seedLeft(true) : undefined;
+        const on = left ? (left.x - this.pos.x) * this.pose.facing : 0;
+        if (left && on > 0 && on < this.size * 0.5) yield* this.moveOnGround(left.x);
         yield* this.bite(this.taken === had);
+        pecked = true;
       }.bind(this),
+      { every: 0.9, pace: 0.3, stepSeconds: 0.5, level: [0.08, 0.9] },
     );
     // One whose neighbors had all the seed near it walks to the nearest that is left.
     const left = this.taken === had ? this.seedLeft(true) : undefined;
