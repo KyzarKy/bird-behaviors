@@ -579,6 +579,10 @@ export class OrangeCrownedWarbler extends Leiothlypis {
       label: 'Glean from twig tips',
       cue: 'Works mostly low, in bushes and small trees, often flicking its tail, and picks insects from leaves, buds and flowers. To reach a tip it leans far out, stretches up, or hangs head down under the spray. Now and then it hovers under a leaf or flies out after an insect.',
     },
+    sing: {
+      label: 'Sing',
+      cue: 'The male sings a simple trill that speeds up and drops in pitch toward the end.',
+    },
   };
 
   protected override hangs = 0.25;
@@ -624,7 +628,7 @@ export class YellowRumpedWarbler extends Setophaga {
 
   static override ecology: Partial<Ecology> = {
     habitat: 'yard',
-    call: 'a loud, flat check',
+    call: 'check (loud, flat)',
     song: 'a slow, weak warble that rises or falls at the end',
     // Winter flocks "sometimes containing 25 or more" (Bent); others of hundreds.
     flockSize: 25,
@@ -679,12 +683,17 @@ export class YellowRumpedWarbler extends Setophaga {
       feeding: true,
       flock: true,
     },
+    sing: {
+      label: 'Sing',
+      cue: 'The male sings a slow, weak warble that rises or falls at the end, from the top of a tall conifer, often staying on the one perch for a long time.',
+    },
   };
 
   protected override pace = 1.5;
   protected override sallies = 0.15;
   // Not to a corner of the shrub where a few berries are for the whole flock.
   protected override piecesEach = 0.5;
+  protected override rowsDeep = 3;
 
   override *forage(): Script {
     const { x } = this.world.site('swarm')!;
@@ -902,9 +911,9 @@ export abstract class Cardellina extends Parulidae {
 
   /** The tail jerked up, then waved from side to side on the way down. */
   protected *jerkTail(): Script {
-    yield* this.poseTo({ tailAngle: 0.7 }, 0.1);
-    yield* this.poseTo({ tailAngle: 0.4, tailSway: 0.4 }, 0.1);
-    yield* this.poseTo({ tailAngle: 0.1, tailSway: -0.4 }, 0.14);
+    yield* this.poseTo({ tailAngle: 1.1 }, 0.1);
+    yield* this.poseTo({ tailAngle: 0.6, tailSway: 0.9 }, 0.12);
+    yield* this.poseTo({ tailAngle: 0.2, tailSway: -0.9 }, 0.16);
     yield* this.poseTo({ tailAngle: this.look.tailCock, tailSway: 0 }, 0.1);
   }
 

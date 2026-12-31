@@ -189,7 +189,7 @@ export abstract class Passeriformes extends Bird {
       const spot = first ?? this.nextOnLimbs(way && on.length ? on : spots, within);
       if (!spot) break;
       const from = this.pos.x;
-      if (Math.hypot(spot.feet.x - from, spot.feet.y - this.pos.y) > this.size * 1.5) yield* this.flyTo(spot.feet);
+      if (this.airborne || Math.hypot(spot.feet.x - from, spot.feet.y - this.pos.y) > this.size * 1.5) yield* this.flyTo(spot.feet);
       else yield* this.clamber(spot.feet, true);
       way = Math.sign(this.pos.x - from);
       yield* watch();

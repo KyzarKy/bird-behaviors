@@ -10482,7 +10482,7 @@ describe('Warblers (research/birds/parulidae.md)', () => {
         else out.push([r]);
         return out;
       }, []).filter((s) => s.length > 9 && s[0].state === 'perch');
-      const wagged = stops.filter((s) => Math.max(...s.map((r) => r.tailAngle)) > 0.6 && Math.max(...s.map((r) => r.tailSway)) > 0.25 && Math.min(...s.map((r) => r.tailSway)) < -0.25);
+      const wagged = stops.filter((s) => Math.max(...s.map((r) => r.tailAngle)) > 0.9 && Math.max(...s.map((r) => r.tailSway)) > 0.7 && Math.min(...s.map((r) => r.tailSway)) < -0.7);
       expect(wagged.length).toBeGreaterThanOrEqual(7);
       for (const s of wagged) expect(yard.leafy(s[0].x, s[0].y), 'among the leaves').toBe(true);
     });
@@ -10503,8 +10503,72 @@ describe('Warblers (research/birds/parulidae.md)', () => {
       expect(HABITATS.yard.limbs.some(([x1, y1, x2, y2]) => r.x > Math.min(x1, x2) - 0.5 && r.x < Math.max(x1, x2) + 0.5 && Math.abs(y1 + ((y2 - y1) * (r.x - x1)) / (x2 - x1) - r.y) < 0.5), `on wood at ${r.x}, ${r.y}`).toBe(true);
     expect(perched.filter((b) => b.row.pitch < 0).length, 'leaning down').toBeGreaterThan(10);
     expect(perched.filter((b) => b.row.pitch > 0.3).length, 'reaching up').toBeGreaterThan(10);
+    let looked = 0;
+    for (const { trace: { rows }, bites: b } of runs(GRAY))
+      for (const k of b.filter((q) => q.how === 'perch')) {
+        // Where it stands and looks, before it leans out: the bill opens only at the end of the reach.
+        const i = rows.indexOf(k.row);
+        let from = i;
+        while (from && rows[from - 1].x === k.row.x && rows[from - 1].y === k.row.y && rows[from - 1].state === 'perch') from--;
+        const looks = rows.slice(from, i).filter((r) => Math.abs(r.pitch - rows[from].pitch) < 0.02);
+        looked += +(span(looks.map((r) => r.head)) > 0.05);
+      }
+    // A turn can be a small one by chance.
+    expect(looked / perched.length, 'the head turning first').toBeGreaterThan(0.8);
     for (const other of [YELLOW, ORANGE, WILSON, TOWNSEND]) expect(between(GRAY), other).toBeGreaterThan(between(other, other === YELLOW ? 'glean' : 'forage'));
   });
+
+  it(`${GRAY} forage: comes down on a limb, never left hanging in the air by it`, () => {
+    for (const { trace: { rows } } of runs(GRAY)) {
+      let still = 0;
+      rows.forEach((r, i) => {
+        still = i && r.state === 'air' && r.x === rows[i - 1].x && r.y === rows[i - 1].y ? still + 1 : 0;
+        expect(still, `frames in one place in the air at ${r.t.toFixed(1)} s`).toBeLessThan(20);
+      });
+    }
+  });
+
+  /** A Yellow-rumped flock in the yard. */
+  const flockOf = () => {
+    const flock = new Flock(new (SPECIES.find((c) => c.taxon.common === YELLOW)!)(new World(HABITATS.yard)));
+    flock.grow();
+    return flock;
+  };
+
+  for (const seed of SEEDS) {
+    it(`${YELLOW} flock, seed ${seed}: spread out on the ground, not one on another`, () =>
+      withRandom(seededRandom(seed), () => {
+        const flock = flockOf(), { birds } = flock;
+        const close = new Map<string, number>();
+        let pairs = 0;
+        for (let i = 0; i < 30 * 180; i++) {
+          flock.update(1 / 30);
+          birds.forEach((b, j) => birds.slice(j + 1).forEach((c, k) => {
+            const on = b.pos.y < 1 && !b.airborne && !c.airborne && Math.hypot(b.pos.x - c.pos.x, b.pos.y - c.pos.y, b.depth - c.depth) < (MIN_GAP - 0.01) * b.size;
+            const t = on ? (close.get(`${j} ${k}`) ?? 0) + 1 : 0;
+            close.set(`${j} ${k}`, t);
+            if (t === 31) pairs++;
+          }));
+        }
+        expect(pairs, 'too close for over a second, in three minutes').toBeLessThan(3);
+      }));
+
+    it(`${YELLOW} flock, seed ${seed}: an insect that shows goes to one bird, no two to one spot`, () =>
+      withRandom(seededRandom(seed), () => {
+        for (let run = 0; run < 12; run++) {
+          const flock = flockOf(), { world } = flock.lead;
+          for (let i = 0; i < 30; i++) flock.update(1 / 30);
+          const { units } = world.food.find((f) => f.kind === 'treeBugs')!, u = units[Math.floor(Math.random() * units.length)];
+          world.peek = { kind: 'treeBugs', x: u.x, y: u.y, t: 0.3, seconds: 2 };
+          flock.perform('feedTogether');
+          for (let i = 0; i < 30 * 6; i++) {
+            flock.update(1 / 30);
+            const spots = flock.birds.flatMap((b) => (b.claim && b.claim.y > 1 ? [b.claim] : []));
+            spots.forEach((p, j) => spots.slice(j + 1).forEach((q) => expect(Math.hypot(p.x - q.x, p.y - q.y) / flock.lead.size, `two at ${p.x.toFixed(1)}, ${p.y.toFixed(1)}`).toBeGreaterThan(0.24)));
+          }
+        }
+      }));
+  }
 
   it(`${YELLOW} forage: from a perch in the open, the head turning, always in the air, the tail spread as it turns back; now and then two in one trip`, () => {
     let trips = 0, two = 0, turned = 0;
@@ -10530,6 +10594,14 @@ describe('Warblers (research/birds/parulidae.md)', () => {
     expect(turned / trips, 'the head turning').toBeGreaterThan(0.85);
     expect(two / trips).toBeGreaterThan(0.12);
     expect(two / trips).toBeLessThan(0.5);
+  });
+
+  it('each sings in words of its own, and the call in the bubble of the Yellow-rumped is the one its text names', () => {
+    const of = (name: string) => SPECIES.find((c) => c.taxon.common === name)!;
+    const cues = [YELLOW, ORANGE, WILSON, TOWNSEND, GRAY, 'Common Yellowthroat'].map((name) => behaviorsOf(of(name)).find((k) => k.key === 'sing')!.spec.cue);
+    expect(new Set(cues).size).toBe(6);
+    for (const cue of cues.slice(0, 5)) expect(cue, 'the shared text').not.toContain('Learn the rhythm');
+    expect(new (of(YELLOW))(yard).ecology.call).toMatch(/^check/);
   });
 
   it(`${YELLOW}: yellow rump, yellow flanks and white in the tail`, () => {
