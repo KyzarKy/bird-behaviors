@@ -181,7 +181,9 @@ export abstract class FlyingBird extends BirdBody {
       // In unison the clock alone says when to flap, so a bird that starts a leg a moment after the rest, or nears
       // the end of one first, keeps in step; only coming down does it beat its wings on its own. An erratic flier's
       // rhythm (flapJitter) runs on through its short darts the same way.
-      const flapping = glide ? dist < 3 && land : f.flapBurst ? this.inBurst() : (!cruising && (land || !(this.unison || f.flapJitter))) || phase < f.flapDuty;
+      // One that glides for seconds between its beats (a buteo, an eagle, a vulture) beats all the way up a climb: its speed carries it up on set wings a moment, not to a treetop.
+      const climbs = !glide && f.restPose === 'spread' && f.cyclePeriod * (1 - f.flapDuty) > 3 && dy > 2 && dy > 0.25 * Math.abs(dx);
+      const flapping = climbs || (glide ? dist < 3 && land : f.flapBurst ? this.inBurst() : (!cruising && (land || !(this.unison || f.flapJitter))) || phase < f.flapDuty);
 
       // Brake early enough to arrive under control: poor brakers need a long approach.
       const now = pace ? cruise * pace() : cruise;
@@ -191,7 +193,7 @@ export abstract class FlyingBird extends BirdBody {
       // The flap/rest cycle shows up as a rise and fall around the line of travel. Bounds are deepest flying level:
       // going up to a perch overhead, a deep drop would eat the whole climb.
       const drop = sink * (1 + ((f.boundDepth ?? 1) - 1) * Math.abs(dx / dist));
-      if (cruising && !glide && f.flapDuty < 1) wy += flapping ? (drop * (1 - f.flapDuty)) / f.flapDuty : -drop;
+      if (cruising && !glide && !climbs && f.flapDuty < 1) wy += flapping ? (drop * (1 - f.flapDuty)) / f.flapDuty : -drop;
 
       const want = Math.atan2(wy, wx);
       const wantMag = Math.hypot(wx, wy);
@@ -430,8 +432,9 @@ export abstract class FlyingBird extends BirdBody {
       angle += w * dt;
       this.vel = { x: radius * w * Math.sin(angle), y: 0 };
       this.pos.x = clamp(center.x - radius * Math.cos(angle), 1, 99);
-      // Climbing in the thermal, as high as the scene allows, or the top of the box in a flock.
-      this.pos.y = Math.min(Math.max(y0, Math.min(box ? box.y[1] : this.sky, y0 + rise)), y0 + t * 0.9 * f.glide) + tall * Math.sin(angle);
+      // Climbing in the thermal all the while, as high as the scene allows, or the top of the box in a flock.
+      const room = Math.max(0, Math.min(box ? box.y[1] - y0 : this.sky - y0, rise));
+      this.pos.y = y0 + t * Math.min(0.9 * f.glide, room / seconds) + tall * Math.sin(angle);
       const beat = !bounds || (this.flightClock % f.cyclePeriod) / f.cyclePeriod < f.flapDuty;
       if (bounds) {
         vy += clamp((beat ? (10 * (1 - f.flapDuty)) / f.flapDuty : -10) - bob * 2 - vy, -80 * dt, 80 * dt);
