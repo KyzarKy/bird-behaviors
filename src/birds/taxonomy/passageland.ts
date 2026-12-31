@@ -296,7 +296,7 @@ export abstract class Sturnella extends Icteridae {
 
   static override behaviors: BehaviorTable<Sturnella> = {
     postSong: {
-      label: 'Sing from a fence post',
+      label: 'Sing from a post or shrub',
       cue: 'The male sits on top of a post or shrub with his head thrown back, the yellow breast and black V in full view, and sings a clear whistle that falls into a flutelike gurgle. Between songs he gives short calls, and with each one the tail snaps open and flashes its white edges.',
     },
     forage: {

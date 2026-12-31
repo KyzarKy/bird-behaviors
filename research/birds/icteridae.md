@@ -215,7 +215,7 @@ Not found: seconds between songs, head angle in numbers, wingbeat rate, a flock 
 - Proposed wording: "Walks through the grass, pushes its closed bill into the ground and opens it to pry a hole, then takes the grub or insect inside. It also picks up insects and seeds from the surface."
 - App: gaping is shared by blackbirds and starlings [ABC-WM, BW-BB family text]: see sturnidae.md for the starling's.
 
-### Sing from a fence post (`postSong`)
+### Sing from a post or shrub (`postSong`)
 Description now: "Chest thrust out and head back so the yellow and the black V show from far off. After each phrase it flicks the tail open and the white outer feathers flash. A pipit or a sparrow never sits this tall on a post."
 - Perch: fence posts, shrub tops, utility poles, any high thing [BW-WM]; treetops, power lines [MDC-WM]; a clod or boulder, sometimes the ground or in flight [GS-WM].
 - Head thrown back on a fence post [LL-WM, a newspaper column]. The yellow breast and black V are easy to see there [ABC-WM]. "Chest thrust out" while singing: no source; it is described when he faces a female, with the bill straight up, tail spread wide and wings flicked [AU-WM].
