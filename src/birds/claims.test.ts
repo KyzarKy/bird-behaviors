@@ -10431,6 +10431,12 @@ describe('Warblers (research/birds/parulidae.md)', () => {
   const offLeaves = (species: string) => bites(species).filter((b) => b.how !== 'dart');
   /** Seconds from one insect to the next. */
   const between = (species: string, key?: string) => median(runs(species, key).flatMap(({ bites: b }) => b.slice(1).map((k, i) => k.t - b[i].t)));
+  /** Seconds it stays on where it swallowed an insect, when it does not move its tail there. */
+  const pause = (species: string) => median(runs(species).flatMap(({ trace: { rows } }) => rows.flatMap((r, i) => {
+    if (r.carry || rows[i - 1]?.carry !== 'caterpillar' || r.state !== 'perch') return [];
+    const stay = rows.slice(i).findIndex((q) => q.x !== r.x || q.y !== r.y);
+    return stay < 0 || rows.slice(i, i + stay).some((q) => q.tailAngle > 0.3) ? [] : [stay / 30];
+  })));
   /** Quick lifts of the tail by `up` while perched, each back down within half a second. */
   const jerks = (rows: Row[], up: number) => rows.filter((r, i) => i > 0 && r.state === 'perch' && r.tailAngle > up && rows[i - 1].tailAngle <= up && rows.slice(i, i + 15).some((q) => q.tailAngle <= up)).length;
 
@@ -10461,10 +10467,10 @@ describe('Warblers (research/birds/parulidae.md)', () => {
     expect(runs(ORANGE).filter(({ trace }) => jerks(trace.rows, 0.3) >= 2).length / RUNS.length, 'runs with two flicks or more').toBeGreaterThan(0.75);
   });
 
-  it(`${WILSON} forage: in the bushes, no more than ten feet up, with jerks of the tail, quicker than the ${ORANGE}`, () => {
+  it(`${WILSON} forage: in the bushes, no more than ten feet up, with jerks of the tail, and off again sooner than the ${ORANGE}`, () => {
     for (const b of offLeaves(WILSON)) expect(b.y, '4 units to a meter').toBeLessThan(12.2);
     expect(runs(WILSON).filter(({ trace }) => jerks(trace.rows, 0.6) >= 1).length / RUNS.length).toBeGreaterThan(0.75);
-    expect(between(WILSON)).toBeLessThan(between(ORANGE));
+    expect(pause(WILSON), 'seconds').toBeLessThan(pause(ORANGE) - 0.1);
   });
 
   for (const seed of SEEDS)
