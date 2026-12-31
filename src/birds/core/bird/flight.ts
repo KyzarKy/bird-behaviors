@@ -468,6 +468,7 @@ export abstract class FlyingBird extends BirdBody {
     // Heavy, underpowered birds need a visible wind-up.
     if (p.rotation === 0) yield* this.poseTo({ crouch: 0.5, pitch: 0.2 }, 0.08 + 0.25 * (1 - this.flight.power));
     p.rotation = 0;
+    this.clung = false;
     p.crouch = p.cover = 0;
     this.airborne = true;
     this.airTime = 0;

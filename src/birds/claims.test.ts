@@ -7181,14 +7181,18 @@ describe('Finches (research/birds/fringillidae.md)', () => {
         withRandom(seededRandom(seed), () => {
           const f = new Flock(new (SPECIES.find((s) => s.taxon.common === species)!)(new World(HABITATS.yard)));
           f.grow();
-          // Cut off by a call in the middle of feeding, several times, and left to idle.
+          const since = new Map<Bird, number>();
+          const over = (b: Bird) => !b.airborne && Math.abs(b.pose.rotation) > 0.1;
           for (let i = 1; i <= 30 * 60; i++) {
             if (i % 600 === 30) for (const b of f.birds) b.perform('forage');
-            if (i % 600 === 330) for (const b of f.birds) b.perform('call');
+            // Cut off by a call, some in the middle of feeding, some halfway round as they climb over with the bill, and left to idle.
+            for (const b of f.birds) if (i % 600 === 330 || (b.current === 'forage' && over(b) && Math.abs(Math.abs(b.pose.rotation) - Math.PI / 2) < 0.05)) b.perform('call');
             f.update(1 / 30);
             // A third of a second to turn upright.
-            if (i % 600 < 340 && i % 600 >= 30) continue;
-            for (const b of f.birds) if (!b.airborne && (b.current === null || b.current === 'call') && Math.abs(b.pose.rotation) > 0.1) throw new Error(`${species} upside down at ${i / 30} s, ${b.current ?? 'idle'}`);
+            for (const b of f.birds) {
+              since.set(b, over(b) && (b.current === null || b.current === 'call') ? (since.get(b) ?? 0) + 1 : 0);
+              if (since.get(b)! > 10) throw new Error(`${species} upside down at ${i / 30} s, ${b.current ?? 'idle'}`);
+            }
           }
         });
     });
