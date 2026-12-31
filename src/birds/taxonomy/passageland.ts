@@ -1384,7 +1384,7 @@ export class RoughLeggedHawk extends Buteo {
 
   static override behaviors: BehaviorTable<RoughLeggedHawk> = {
     forage: {
-      eats: 'voles',
+      eats: 'openVoles',
       label: 'Hover over a field',
       weight: 3,
       cue: 'Faces into the wind and hangs over one spot on beating wings, its head perfectly still while the body and tail shift with each gust. When the wind is strong enough it stops flapping and just hangs. Then it pulls in its wings and drops feet first on a vole. A Red-tailed Hawk mostly sits and watches.',

@@ -148,7 +148,7 @@ export abstract class Buteo extends Accipitridae {
 
   static override behaviors: BehaviorTable<Buteo> = {
     kite: {
-      eats: 'voles',
+      eats: 'openVoles',
       label: 'Kite on the wind',
       feeding: true,
       cue: 'Hangs almost motionless over one spot on set wings, riding the wind and watching for voles, then drops on one feet first. Gulls kite too, but a buteo’s wings are broad and rounded.',
@@ -161,10 +161,10 @@ export abstract class Buteo extends Accipitridae {
 
   /** Hangs in the wind `height` up, `hangs` times (see hangInWind), with a vole a little ahead of it, and drops on that. */
   protected *hangAndDrop(height: number, hangs: number[], kite: number): Script {
-    // Far enough off to come up to it on one course, into the wind.
-    const vole = this.preySpot(this.groundSpot(this.mid + this.inward * 12, 2), 16);
-    const short = Math.sign(vole.x - this.pos.x) * this.size * 0.75;
-    yield* this.hangOver({ x: vole.x - short, y: 0 }, height, hangs, { speed: 0.6, shift: 7, hang: (s) => this.hangInWind(s, kite) });
+    const vole = this.preySpot(this.groundSpot(this.mid + this.inward * 12, 2));
+    // Round to its right first, away from the trees, to come up to it on one course, into the wind.
+    if (this.pos.x < vole.x + 16) yield* this.flyTo({ x: vole.x + 20, y: height }, { land: false });
+    yield* this.hangOver({ x: vole.x + this.size * 0.75, y: 0 }, height, hangs, { speed: 0.6, shift: 7, hang: (s) => this.hangInWind(s, kite) });
     yield* this.carryToPerch(vole);
   }
 
@@ -243,8 +243,11 @@ export abstract class Accipiter extends Accipitridae {
     note: 'Short rounded wings, a long tail and long legs, built to turn through branches after small birds. They hunt by surprise at close range rather than by soaring.',
   };
 
-  // Flap, flap, flap, glide: a quick burst of beats and a short coast on flat wings.
+  // Flap, flap, flap, glide: a quick burst of beats and a short coast on flat wings, seen a little from below so that they show.
   static override flight: Partial<FlightProfile> = {
+    setWing: 0.12,
+    fromBelow: 0.2,
+    wingEase: 0.1,
     cruiseSpeed: 12,
     power: 0.6,
     agility: 0.8,

@@ -1415,6 +1415,7 @@ describe('food in the scene', () => {
     minnows: /fish|minnow/i,
     baitfish: /fish|herring|sand lance/i,
     voles: /vole|rodent|mouse|mice/i,
+    openVoles: /vole|rodent|mouse|mice/i,
     flock: /bird|sparrow|finch|songbird/i,
     carrion: /carrion|dead|carcass/i,
   };
