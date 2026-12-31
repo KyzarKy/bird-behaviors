@@ -140,6 +140,10 @@ Description now: "Climbs, then folds the wings and falls at a small bird in a st
 - Prey: shorebirds, ducks, pigeons, starlings, jays [TPF-P, HW-P]. Mostly not tiny birds.
 - Verdict: right on the climb, folded wings, steep dive and height; "small bird" too narrow; strike with the feet and the misses left out. The kestrel half does not hold (see below).
 - Proposed wording (Peregrine): "Climbs high above a flock, folds its wings and falls almost straight down, then levels out hard and strikes with its feet. It often misses, and climbs to try again. A bird knocked from the air is usually picked up off the ground, now and then caught again as it falls."
+### In the app (2026-12-31)
+- Two stoops miss and the third catches (33%; real: 14.6% of attempts, up to 47% of hunts [BUCH]); every feeding behavior has to end with a meal. In a third of the hunts a level chase takes the place of the third stoop; no source gives that share. The falcon starts as high as the scene goes, about four and a half of its own lengths above the flock.
+- The catch is a grab in flight, as in all but one of the successful Dunlin hunts [BUCH]; the ending on the ground is not drawn.
+- The flock is 8 birds: sandpipers on the beach, sparrows in the yard.
 ### Setting, flock, plumage
 - Open coast and tide flats: a flock over the beach's shallows is the right scene; perches on prominent spots [HW-P], so snag or rock.
 - Alone; a pair sometimes hunts together [TPF-P]. Sexes alike, female larger [BW-P, MDC-P].
@@ -182,6 +186,11 @@ Description now: "Perched on a wire or post, it bobs its tail up and down every 
 - "Known to take dust baths by splashing dust with their wings to cover their body", against parasites [ADW-K]. BioKIDS repeats it, but it is the same university's site, so not a second source; it names Palmer 1988 and others [BIOK]. Also bathes in standing water and rain [ADW-K].
 - A review of dusting in falcons describes other species, not this one: Eurasian Kestrel (dips the head, beats the wings, waggles the tail), Lesser Kestrel, Prairie Falcon, Lanner, Eleonora's, Peregrine. Two forms, squatting or lying [DUST].
 - Verdict: still one secondary source for this species, with close relatives well documented. Good enough for "sometimes", not for how often.
+### In the app (2026-12-31)
+- Six hunts from a perch to one from a hover (88% and 10% of hunting time [TOL]). In half of them it tries another perch first; that share is ours.
+- A hover is two or three hangs of 3 to 4.5 s, each 3 units lower, a short glide at the end of each: 7 to 13 s in all, as the two clips (Macaulay ML549321661, ML626126458) suggest. One clip shows no glide at all; the glides are from BOW-K and NPS-K.
+- It eats grasshoppers on the ground and carries voles up [REN, TPF-K].
+- The male's tail now has its black band and the female's its bars [BW-K, MDC-K, TPF-K].
 ### Setting, flock, plumage
 - Open ground with perches [BW-K, AU-K]: snag, fence, oak limb over the lawn. No wire in the scenes. Voles and large insects right.
 - Solitary outside the breeding season [TPF-K]; young birds gather in groups after fledging [AU-K]. Alone is right.

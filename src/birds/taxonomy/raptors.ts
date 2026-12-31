@@ -1072,7 +1072,6 @@ export class AmericanKestrel extends Falco {
       eats: ['voles', 'grassBugs'],
       label: 'Hunt from a perch',
       cue: 'Sits on a high branch, a treetop or a post and watches the grass, on the same perch for a long time or on a new one every few minutes. It bobs its head, pumps its tail, then swoops down and seizes a vole or a grasshopper in its feet. It may eat a small catch on the ground, and carries a bigger one back up.',
-      weight: 4,
     },
     hoverHunt: {
       eats: 'voles',

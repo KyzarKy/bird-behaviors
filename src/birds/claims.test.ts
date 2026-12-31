@@ -2932,7 +2932,7 @@ const CLAIMS: Claim[] = [
       expect(all.length).toBe(5);
       const gaps = all.slice(1).map((r, i) => r.t - all[i].t);
       for (const g of gaps.slice(0, 3)) expect(g > 2 && g < 3, `every two or three seconds, not ${g.toFixed(1)}`).toBe(true);
-      expect(gaps[3], 'then a long watch').toBeGreaterThan(4);
+      expect(gaps[3], 'then a long watch').toBeGreaterThan(5.5);
       const last = rows.indexOf(all[4]);
       expect(rows[last + 12].tailAngle, 'quickly back up').toBeGreaterThan(-0.1);
       expect(span(rows.slice(last - 6, last + 8).map((r) => r.head)), 'a bob of the head').toBeGreaterThan(0.2);
@@ -6460,10 +6460,11 @@ describe('Falcons', () => {
   it('A Kestrel hunts from a perch much more often than from a hover, takes voles and grasshoppers, and tries another perch in some hunts', () => {
     const kestrel = new (SPECIES.find((c) => c.taxon.common === 'American Kestrel')!)(new World(HABITATS.yard));
     const weight = (key: string) => kestrel.autoOptions().find((o) => o.key === key)!.weight;
-    expect(weight('forage')).toBeGreaterThan(2 * weight('hoverHunt'));
+    expect(weight('forage')).toBeGreaterThan(4 * weight('hoverHunt'));
     const runs = Array.from({ length: 20 }, (_, i) => traceBehavior('American Kestrel', 'yard', 'forage', i + 1));
     const caught = new Set(runs.map(({ rows }) => rows.find((r) => r.carry)!.carry));
     expect([...caught].sort()).toEqual(['grasshopper', 'vole']);
+    for (const { rows } of runs) expect(rows.some((r) => r.state === 'perch' && r.carry === 'grasshopper'), 'a grasshopper eaten on the ground').toBe(false);
     // Perches it sat on, watching, before the catch.
     const sat = runs.map(({ rows, takes }) => new Set(rows.filter((r, i) => i > 30 && r.t < takes[0].t && r.state === 'perch').map((r) => `${Math.round(r.x)}`)).size);
     expect(Math.min(...sat)).toBe(1);
