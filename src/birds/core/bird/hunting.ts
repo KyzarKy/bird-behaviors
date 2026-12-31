@@ -366,9 +366,10 @@ export abstract class HuntingBird extends SwimmingBird {
       const out = reach(t);
       return { x: q.x - tip.x * out, y: at(t).y + over - tip.y * out };
     };
-    yield* this.alongside(this.flyLine(goal, end, clock, speed), () => {
-      for (const key of Object.keys(strike ?? {}) as (keyof NumericPose)[]) this.pose[key] += (strike![key]! - this.pose[key]) * reach(clock());
-    }, { after: true });
+    const chase = this.flyLine(goal, end, clock, speed);
+    yield* strike ? this.alongside(chase, () => {
+      for (const key of Object.keys(strike) as (keyof NumericPose)[]) this.pose[key] += (strike[key]! - this.pose[key]) * reach(clock());
+    }, { after: true }) : chase;
     this.pose.roll = 0;
     this.dismiss();
     this.take(Infinity, strike ? this.footTip() : { ...this.pos }, strike && (2.7 * quarry.size) / this.size);
