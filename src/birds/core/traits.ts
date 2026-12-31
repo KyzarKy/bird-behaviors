@@ -19,7 +19,8 @@ export interface Vec {
 export type HabitatId = 'yard' | 'beach';
 /** `snag`: a bare, broken-off limb of a dead tree, where vultures roost and sun. */
 /** `cover`: behind a conifer's crown, for a bird hiding there (Bird.intoCover). */
-export type PerchKind = 'treetop' | 'branch' | 'bough' | 'cover' | 'snag' | 'twig' | 'shrub' | 'post' | 'rock' | 'log' | 'flower' | 'roost';
+/** `thicket`: the bushes at the top of the beach, for a flock dashing into cover (Flock.seat); no single bird picks it. */
+export type PerchKind = 'treetop' | 'branch' | 'bough' | 'cover' | 'snag' | 'twig' | 'shrub' | 'post' | 'rock' | 'log' | 'flower' | 'roost' | 'thicket';
 /** Something a bird holds in its bill or feet. */
 export type Item =
   | 'worm'
@@ -333,7 +334,7 @@ export interface Taxon {
 }
 
 /** Named places in a scene that aren't food, each with what the field notes call it (see World.place). */
-export const PLACES = { soil: 'bare soil' } as const;
+export const PLACES = { soil: 'bare soil', grass: 'open grass' } as const;
 export type PlaceKind = keyof typeof PLACES;
 
 /** How a flock of geese, swans or cormorants flies off in formation (see Bird.travelInFormation). */

@@ -1,4 +1,5 @@
-import { clamp, Bird, rand } from '../core/Bird';
+import type { FoodSite } from '../core/food';
+import { clamp, Bird, MIN_GAP, rand } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
 
 export abstract class Passeriformes extends Bird {
@@ -684,25 +685,26 @@ export abstract class Passerellidae extends Passeriformes {
   protected scratching = 0.9;
   /** Stops in one run of feeding. */
   protected feedingStops = 4;
-  /** Whether it keeps to the brush while it feeds on seed there, or goes out over the whole patch. */
-  protected keepsToCover = true;
+  /** Where it feeds on the seed by the shrub: under the brush, on the open ground beside it, or all over the patch. */
+  protected feedsIn: 'cover' | 'open' | 'both' = 'cover';
+  protected override rowsDeep = 3;
 
   override *forage(): Script {
-    this.stayInCover();
+    this.toItsPart();
     const had = this.taken;
     for (let i = 0; i < this.feedingStops; i++) {
       // Now and then on to the other thing it eats here, half way through.
       if (i * 2 === this.feedingStops && !this.pose.carry && Math.random() < 0.5) {
         this.nextFood();
-        this.stayInCover();
+        this.toItsPart();
       }
       // A latecomer whose neighbors had all the seed near it ends at the nearest that is left.
       const left = i === this.feedingStops - 1 && this.taken === had && this.flock?.on ? this.seedLeft() : undefined;
-      yield* this.travelTo(left ?? this.nextStop());
-      // No source has any of them scratch in seaweed.
+      yield* this.goOnTo(left ?? this.clearStop());
+      // No source has any of them scratch in seaweed, and there is nothing to rake off growing grass.
       const finds = this.taken - had < this.fairShare;
-      if (this.meal?.kind !== 'wrack' && Math.random() < this.scratching) yield* this.doubleScratch(undefined, finds);
-      else yield* this.peck(Math.ceil(rand(1, 3)), 1, finds);
+      if (!['wrack', 'grass'].includes(this.meal?.kind ?? '') && Math.random() < this.scratching) yield* this.doubleScratch(undefined, finds);
+      else yield* this.pick(finds);
     }
     yield* this.relax();
   }
@@ -720,16 +722,39 @@ export abstract class Passerellidae extends Passeriformes {
     return seed && { x: this.beside(seed.x, ...this.walkRange), y: 0 };
   }
 
+  /** A patch with fewer seeds in the flock's room than birds is no place to feed: they stood on one another there, and some found none left. */
+  protected override boxSite(...args: Parameters<Passeriformes['boxSite']>): FoodSite | null {
+    const part = super.boxSite(...args);
+    return part?.units && this.flock?.on && part.units.length < this.flock.birds.length ? null : part;
+  }
+
+  /** A stop without a scratch. */
+  protected pick(finds: boolean): Script {
+    return this.peck(Math.ceil(rand(1, 3)), 1, finds);
+  }
+
+  /** Its way from one stop to the next. */
+  protected goOnTo(spot: Vec): Script {
+    return this.travelTo(spot);
+  }
+
+  /** Its next stop: in a flock, the first of a dozen with nobody there or on the way there. */
+  protected clearStop(): Vec {
+    let spot = this.nextStop();
+    for (let k = 0; k < 12 && !this.clearOf(spot, MIN_GAP + 0.05, this.depthAt(spot.x)); k++) spot = this.nextStop();
+    return (this.claim = spot);
+  }
+
   /** Where it feeds next. */
   protected nextStop(): Vec {
     return this.foodSpot(4);
   }
 
-  /** Seed lies under the shrub and out on the open grass: a bird of cover takes what is under the shrub. In a flock its own stretch of the patch comes first. */
-  private stayInCover() {
+  /** Seed lies under the shrub and out on the open grass, and it keeps to its part of that (feedsIn). In a flock its own stretch of the patch comes first. */
+  private toItsPart() {
     const { brush } = this.world.habitat;
-    if (!this.keepsToCover || this.flock?.on) return;
-    const [lo, hi] = brush?.x ?? [0, 0];
+    if (this.feedsIn === 'both' || this.flock?.on) return;
+    const [lo, hi] = !brush ? [0, 0] : this.feedsIn === 'cover' ? brush.x : [this.meal?.site.x[0] ?? 0, brush.x[0] - 0.5];
     this.stretch = brush && this.meal?.kind === 'fallenSeed' ? { x: (lo + hi) / 2, reach: (hi - lo) / 2 } : null;
   }
 

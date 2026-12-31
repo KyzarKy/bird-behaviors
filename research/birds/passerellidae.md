@@ -65,7 +65,7 @@ Shared description now (junco, towhee, Song, Chipping): "A quick hop forward, th
 - Movement: right [HAR, CCB]. Hearing it first: right for the towhee [BW, AU, GS], no source for the others.
 - Wrack line: Fox and Song Sparrows take small crustaceans at the coast [BW, AU]; scratching in seaweed, or any beach feeding by towhee or junco: no source found. Chicken one foot at a time: no source found ([MDC, Fox] says only that chickens differ in not using both feet together).
 
-In the app (2026-12-26): share of feeding stops with a scratch, chosen to fit the words above, since no source gives a number: towhee and Fox Sparrow 0.9, Song Sparrow 0.3, junco 0.15. Two to four scratches in a row, about 0.35 s each; the sources give 1 to 9 in a row and no duration.
+In the app (2026-12-26): share of feeding stops with a scratch, chosen to fit the words above, since no source gives a number: towhee and Fox Sparrow 0.9, White-throated 0.6, Song Sparrow 0.3, junco, White-crowned and Golden-crowned 0.15, Savannah 0.05, Chipping none. Two to four scratches in a row, about 0.35 s each; the sources give 1 to 9 in a row and no duration.
 
 ## Dark-eyed Junco (Junco hyemalis)
 ### Flight
