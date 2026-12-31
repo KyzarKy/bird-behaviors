@@ -519,10 +519,15 @@ export class World {
     return Math.max(0, ...over.map((o) => o.y + o.h * Math.sqrt(1 - ((x - o.x) / (o.w / 2)) ** 2)));
   }
 
+  /** Whether a trunk, in front of any leaves, is drawn at a point; `room` widens it by that much on both sides. */
+  private onTrunk(x: number, y: number, room = 0): boolean {
+    return this.habitat.trunks.some((t) => Math.abs(x - t.x) < t.width / 2 + room && y < t.top);
+  }
+
   /** Whether what is drawn at a point is leaves: none past the edge of them or of the scene, nor on a trunk that stands in front. */
   leafy(x: number, y: number): boolean {
-    const { foliage, trunks } = this.habitat;
-    return x > 0 && foliage.some((c) => Math.hypot(x - c.x, y - c.y) <= c.r) && !trunks.some((t) => Math.abs(x - t.x) < t.width / 2 && y < t.top);
+    const { foliage } = this.habitat;
+    return x > 0 && foliage.some((c) => Math.hypot(x - c.x, y - c.y) <= c.r) && !this.onTrunk(x, y);
   }
 
   /** Height of whatever a bird's feet would rest on: 0 on land, the bottom under water. */
@@ -564,7 +569,7 @@ export class World {
       // Over the tops of the round clumps that make it up, which stand on the ground.
       const clumps = foliage.filter((c) => c.y < c.r + 1 && Math.abs(c.x - q.x) < 10);
       const leaves = (x: number) => Math.max(0, ...clumps.filter((c) => Math.abs(x - c.x) < c.r).map((c) => c.y + Math.sqrt(c.r ** 2 - (x - c.x) ** 2)));
-      for (let s = gap; s < 12; s += gap) for (const x of [q.x + s, q.x - s]) if (leaves(x) > 3) seats.push({ x, y: leaves(x) });
+      for (let s = gap; s < 12; s += gap) for (const x of [q.x + s, q.x - s]) if (leaves(x) > 3 && !this.onTrunk(x, leaves(x), 0.3)) seats.push({ x, y: leaves(x) });
       // With `inShrub`, then in among the leaves, a body's room under the top and off the ground, once the tops are
       // taken: only for a flock that goes into the shrub together (Flock.seat), not every bird that perches on one.
       const inside: Vec[] = [];
