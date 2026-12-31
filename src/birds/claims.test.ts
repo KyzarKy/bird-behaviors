@@ -8693,7 +8693,7 @@ describe('Scratching sparrows (research/birds/passerellidae.md)', () => {
           f.grow();
           f.update(1 / 60);
           f.perform(key);
-          const [hidden, out, before] = [new Set<Bird>(), new Set<Bird>(), new Map<Bird, number>()];
+          const [hidden, out, before, at] = [new Set<Bird>(), new Set<Bird>(), new Map<Bird, number>(), new Map<Bird, number>()];
           for (let i = 0; i < 30 * 60 && f.current === key; i++) {
             f.update(1 / 30);
             for (const b of f.birds) {
@@ -8701,6 +8701,10 @@ describe('Scratching sparrows (research/birds/passerellidae.md)', () => {
               // Settled, not still going in.
               const was = before.get(b);
               before.set(b, cover);
+              // Up on top to look: on the leaves, not against a trunk.
+              const stays = at.get(b) === b.pos.x;
+              at.set(b, b.pos.x);
+              if (stays && !b.airborne && cover === 0 && b.pos.y > 2 && trunks.some((t) => Math.abs(b.pos.x - t.x) < t.width / 2 && b.pos.y < t.top)) expect.fail(`seed ${seed}, ${(i / 30).toFixed(1)} s: stands on a trunk at ${b.pos.x.toFixed(1)}, ${b.pos.y.toFixed(1)}`);
               if (b.airborne || cover < 0.7 || was !== cover) continue;
               const head = b.headPoint();
               if (!leafy(b.pos.x, b.pos.y)) expect.fail(`seed ${seed}, ${(i / 30).toFixed(1)} s: sits outside the leaves at ${b.pos.x.toFixed(1)}, ${b.pos.y.toFixed(1)}`);
