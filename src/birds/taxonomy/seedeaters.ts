@@ -1638,8 +1638,8 @@ export abstract class Icteridae extends Passeriformes {
       }.bind(this),
       { every: 0.9, pace: 0.3, stepSeconds: 0.5, level: [0.08, 0.9] },
     );
-    // One whose neighbors had all the seed near it walks to the nearest that is left.
-    const left = this.taken === had ? this.seedLeft(true) : undefined;
+    // One whose neighbors had all the seed near it walks to the nearest that is left, or back onto the wrack.
+    const left = this.taken === had ? this.seedLeft(true) ?? this.clearStop() : undefined;
     if (!left) return;
     this.claim = left;
     yield* this.moveOnGround(left.x);

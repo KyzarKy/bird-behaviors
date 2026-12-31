@@ -7267,6 +7267,28 @@ describe('Blackbirds (research/birds/icteridae.md)', () => {
     expect(dry, 'birds without a bite in 40 flocks').toBeLessThanOrEqual(8);
   });
 
+  it('a rolling flock on the beach, from wherever it stands: one that missed the wrack goes back to it', () => {
+    let runs = 0, dry = 0;
+    for (let k = 0; k < 4; k++)
+      withRandom(seededRandom(SEEDS[0] + 100 * k), () => {
+        const f = new Flock(new (SPECIES.find((c) => c.taxon.common === BREWERS)!)(new World(HABITATS.beach)));
+        f.grow();
+        let from: number[] | null = null;
+        for (let i = 0; i < 18000; i++) {
+          f.update(1 / 30);
+          if (f.current === 'rollFeed') from ??= f.birds.map((b) => b.taken);
+          else if (from) {
+            dry += f.birds.filter((b, j) => b.taken === from![j]).length;
+            runs++;
+            from = null;
+          }
+        }
+      });
+    expect(runs, 'rolls').toBeGreaterThan(10);
+    // 1 bird on one of 40 seeds, else none; with no way back to the wrack, 7 to 20.
+    expect(dry, 'birds without a bite').toBeLessThanOrEqual(2);
+  });
+
   it('Western Meadowlark: no rolling flock and no roost in the trees', () => {
     const keys = behaviorsOf(SPECIES.find((c) => c.taxon.common === LARK)!).map((b) => b.key);
     expect(keys).not.toContain('rollFeed');
