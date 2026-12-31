@@ -838,7 +838,7 @@ export abstract class Patagioenas extends Columbidae {
       spread();
       if (this.airborne) p.flap = 0.12 + 0.2 * Math.sin(this.world.time * rate);
     };
-    yield* this.alongside(this.swingRound(width, true, 0.45), quiver, { after: true });
+    yield* this.alongside(this.swingRound(width, true, 0.36), quiver, { after: true });
     // On into a tree ahead: turning back to one behind would loop.
     const ahead = this.world.habitat.perches
       .filter((q) => (q.kind === 'treetop' || q.kind === 'branch') && (q.x - this.pos.x) * p.facing > 5 && this.inBox(q))

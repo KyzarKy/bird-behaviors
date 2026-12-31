@@ -625,6 +625,22 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
     }
     ctx.restore();
   }
+  if (k.faceBars) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, hr, 0, TAU);
+    ctx.clip();
+    const { color, at, width } = k.faceBars;
+    // Down from the eye, drawing in a little.
+    for (const x of at) shape(ctx, color, () => {
+      ctx.moveTo(hr * (x - width / 2), hr * 0.25);
+      ctx.lineTo(hr * (x + width / 2), hr * 0.25);
+      ctx.lineTo(hr * (x + width * 0.3), -hr * 0.8);
+      ctx.lineTo(hr * (x - width * 0.3), -hr * 0.8);
+      ctx.closePath();
+    }, false);
+    ctx.restore();
+  }
   if (k.mask) {
     ctx.save();
     ctx.beginPath();
@@ -1239,8 +1255,10 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   // Under the root of the wing: covered by it, except as it is raised.
   if (k.wingPit && open) shape(ctx, k.wingPit, () => ctx.ellipse(-a * 0.08, b * 0.02, a * 0.42, b * 0.34, 0, 0, TAU), false);
   if (k.spots) {
-    for (let i = 0; i < 7; i++) {
-      shape(ctx, k.spots, () => ctx.arc(-a * 0.55 + i * a * 0.2, -b * (0.3 + 0.28 * (i % 2)), b * 0.08, 0, TAU), false);
+    const step = k.spotBars ? 0.08 : 0.2;
+    for (let i = 0; i * step < 1.25; i++) {
+      const [x, y] = [-a * 0.55 + i * a * step, -b * (0.3 + 0.28 * (i % 2))];
+      shape(ctx, k.spots, () => (k.spotBars ? ctx.ellipse(x, y, b * 0.025, b * 0.2, 0, 0, TAU) : ctx.arc(x, y, b * 0.08, 0, TAU)), false);
     }
   }
   if (k.backStripes && open) stripeBack(ctx, k.backStripes, a, b);

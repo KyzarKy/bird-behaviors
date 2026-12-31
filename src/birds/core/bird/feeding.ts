@@ -925,15 +925,6 @@ export abstract class FeedingBird extends PerchingBird {
     return Math.max(site.y, this.billWith({ pitch: rest.pitch - 0.9, neck: -1.4, head: -1.5, crouch: 0.45 }).y);
   }
 
-  /** A point `height` above the food, for a bird that hunts from the air; null when not feeding. */
-  protected huntSpot(height: number): Vec | null {
-    const site = this.meal?.site;
-    if (!site) return null;
-    const x = this.takeLead()?.x ?? rand(site.x[0], site.x[1]);
-    this.aimAt({ x, y: site.y }, false);
-    return { x, y: Math.min(this.flight.ceiling, site.y + height) };
-  }
-
   /** The point a strike aims at: on the food, else `fallback`. */
   /**
    * One of `pieces` at random, and in a flock one no flockmate is going for while there is one, so two are not
