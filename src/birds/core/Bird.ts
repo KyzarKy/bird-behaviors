@@ -562,6 +562,9 @@ export abstract class Bird extends FlockingBird {
     yield* this.relax();
   }
 
+  /** Whether its flock, flying off together, always comes down on open ground, from a perch too (see Flock.planMove). */
+  readonly landsOnGround: boolean = false;
+
   /** A swimmer that also comes ashore, so its flock may move between the water and the land. */
   get crossesShore(): boolean {
     return false;

@@ -7,7 +7,7 @@
  * New World sparrows inherit the double-scratch from Passerellidae, each with
  * its own share of it (`scratching`).
  */
-import { type Bird, clamp, type FlyOpts, MIN_GAP, type NumericPose, rand, TAU } from '../core/Bird';
+import { type Bird, clamp, MIN_GAP, type NumericPose, rand, TAU } from '../core/Bird';
 import { CONE_TWIG, type FoodKind } from '../core/food';
 import type { Flock } from '../core/Flock';
 import { STAGE } from '../core/World';
@@ -1578,6 +1578,8 @@ export abstract class Icteridae extends Passeriformes {
   // Blackbird males are clearly larger than females.
   static override look: Partial<Look> = { femaleSize: 0.88, build: 0.6, beakLength: 0.7, beakShape: 'cone' };
 
+  override readonly landsOnGround: boolean = true;
+
   static override behaviors: BehaviorTable<Icteridae> = {
     forage: {
       eats: { yard: 'worms', beach: 'wrack' },
@@ -1595,33 +1597,77 @@ export abstract class Icteridae extends Passeriformes {
     },
     chorus: {
       label: 'Gather and call before roosting',
-      cue: 'Late in the day the flock collects in the treetops and fills them with constant noisy chatter and song before dropping into the roost for the night.',
+      cue: 'Late in the day the flock stops in a tree or two near the roost, calling noisily for a while, then flies low into dense cover and settles for the night, where the din goes on.',
       flock: true,
     },
   };
+
+  protected override rowsDeep = 3;
+  /** How far it holds its tail up from rest (Look.tailCock) while it walks and feeds, radians. */
+  protected feedingTail = 0;
+  /** The dense cover the flock flies into from the trees where it gathered, or null if it roosts in those trees. */
+  protected roostsIn: PerchKind[] | null = ['shrub'];
+  /** Whether it sings as well as calls before roosting. */
+  protected singsAtRoost = false;
 
   override forage(): Script {
     return this.walkForage();
   }
 
+  /** Walks from stop to stop, on to the next of the foods it eats at each, if there is more than one. */
   *walkForage(): Script {
     yield* this.toGround(10);
     for (let i = 0; i < 4; i++) {
-      yield* this.moveOnGround(this.foodSpot(6).x);
-      yield* this.peck(Math.ceil(rand(1, 2)), 0.8);
+      if (i) this.nextFood();
+      if (this.feedingTail) yield* this.poseTo({ tailAngle: this.look.tailCock + this.feedingTail }, 0.2);
+      yield* this.moveOnGround(this.clearStop().x);
+      yield* this.bite();
     }
     yield* this.relax();
   }
 
-  *rollFeed(): Script {
-    if (!this.flock) return yield* this.walkForage();
-    yield* this.rollAcross((find) => this.peck(Math.ceil(rand(1, 2)), 0.8, find));
+  protected override nextStop(): Vec {
+    return this.foodSpot(6);
   }
 
-  /** Up into a tree or two, calling and singing in bursts, then low into dense cover to roost (research/birds/icteridae.md: MU, BENT). */
+  /** What it does at a stop. */
+  protected bite(eat = true): Script {
+    return this.peck(Math.ceil(rand(1, 2)), 0.8, eat);
+  }
+
+  *rollFeed(): Script {
+    if (!this.flock) return yield* this.walkForage();
+    const had = this.taken;
+    const [from, to] = this.world.site(this.meal!.kind)!.x;
+    let pecked = false;
+    yield* this.rollInRows(
+      function* (this: Icteridae): Script {
+        // Down again after a leap.
+        if (this.feedingTail) yield* this.poseTo({ tailAngle: this.look.tailCock + this.feedingTail }, 0.1);
+        const bill = this.pos.x + this.pose.facing * this.groundReach;
+        if (bill < from || bill > to) return yield* this.lookAround(0.2);
+        // One find each, so there is one for everyone; its other pecks find nothing. On a little to a seed that is left.
+        const left = this.taken === had && pecked ? this.seedLeft(true) : undefined;
+        const on = left ? (left.x - this.pos.x) * this.pose.facing : 0;
+        if (left && on > 0 && on < this.size * 0.5) yield* this.moveOnGround(left.x);
+        yield* this.bite(this.taken === had);
+        pecked = true;
+      }.bind(this),
+      { every: 0.9, pace: 0.3, stepSeconds: 0.5, level: [0.08, 0.9] },
+    );
+    // One whose neighbors had all the seed near it walks to the nearest that is left, or back onto the wrack.
+    const left = this.taken === had ? this.seedLeft(true) ?? this.clearStop() : undefined;
+    if (!left) return;
+    this.claim = left;
+    yield* this.moveOnGround(left.x);
+    yield* this.bite();
+    yield* this.relax();
+  }
+
+  /** Up into a tree or two, calling in bursts, then low into dense cover to roost, or there where they are (research/birds/icteridae.md: MU, BENT, GS-BB). */
   *chorus(): Script {
     // Calling hard, with little pause: "the unspeakable din" of a blackbird roost [Allen in BENT].
-    return yield* this.chorusIn(['treetop', 'branch', 'twig', 'snag'], { roost: ['shrub'], bursts: 10, pause: [0.1, 0.4] });
+    return yield* this.chorusIn(['treetop', 'branch', 'twig', 'snag', 'roost'], { roost: this.roostsIn ?? undefined, bursts: this.roostsIn ? 10 : 16, pause: [0.1, 0.4], songs: this.singsAtRoost });
   }
 }
 
@@ -1649,6 +1695,8 @@ export abstract class Agelaius extends Icteridae {
       cue: 'Late in the day the flock stops in a tree or two near the roost, singing and calling noisily for a while, then flies low into a dense shrub and settles for the night, where the din goes on.',
     },
   };
+
+  protected override singsAtRoost = true;
 
   /**
    * Song-spread (research/birds/icteridae.md: AAB-RW, AU, BENT, EDW): on a post of his territory, red and yellow showing
@@ -1722,6 +1770,32 @@ export abstract class Euphagus extends Icteridae {
   // The only icterid here with the pigeon-style head jerk.
   static override ecology: Partial<Ecology> = { headBob: true };
   static override look: Partial<Look> = { tailLength: 0.65 };
+
+  static override behaviors: BehaviorTable<Euphagus> = {
+    forage: {
+      eats: { yard: ['worms', 'lawnSeed'], beach: 'wrack' },
+      label: 'Walk and peck',
+      cue: 'Walks across the grass or along the beach wrack with its tail low, its head jerking forward at every step, and stops every few steps to pull out an insect, a worm or a seed.',
+    },
+    chorus: {
+      label: 'Gather in the trees to roost',
+      cue: 'At nightfall the flock flies in and gathers in the trees by the roost, perched together through the branches and calling, then settles there for the night.',
+      flock: true,
+    },
+    sing: {
+      label: 'Sing',
+      cue: 'The song is a single short, wheezy note, given from a perch again and again. There is no phrase to learn.',
+    },
+  };
+
+  protected override roostsIn = null;
+  protected override songNotes = 1;
+  protected override songs = 3;
+
+  /** A few steps on each time: the walk is what tells it, by its head. */
+  protected override nextStop(): Vec {
+    return this.foodSpot(6, 2);
+  }
 }
 
 export class BrewersBlackbird extends Euphagus {
@@ -1729,7 +1803,7 @@ export class BrewersBlackbird extends Euphagus {
     rank: 'species',
     name: 'Euphagus cyanocephalus',
     common: 'Brewer’s Blackbird',
-    note: 'The male is glossy black with a purple head and a pale yellow eye; the female is gray-brown with a dark eye. Uncommon at Gardiner and the Miller Peninsula, in parking lots and farm fields, more often in flocks from spring to fall. Flocks walk across lawns and lots together and gather noisily before roosting.',
+    note: 'The male is glossy black with a purple head and a pale yellow eye; the female is gray-brown with a dark eye. Uncommon at Gardiner and the Miller Peninsula, in parking lots and farm fields, more often in flocks from spring to fall. Flocks, often with other blackbirds, walk across lawns and lots together and gather in trees at nightfall to roost. Winter flocks elsewhere run to hundreds of birds.',
   };
 
   static override ecology: Partial<Ecology> = { scenes: { beach: 2 },
@@ -1757,6 +1831,13 @@ export class BrewersBlackbird extends Euphagus {
 
 // ---- Molothrus
 
+/** What two cowbirds in a display share: the flock they are in, whose turn it is to bow, and whether he is done. */
+interface Bowing {
+  flock: Molothrus['flock'];
+  turn: string;
+  over: boolean;
+}
+
 export abstract class Molothrus extends Icteridae {
   static override taxon: Taxon = {
     rank: 'genus',
@@ -1765,24 +1846,124 @@ export abstract class Molothrus extends Icteridae {
     note: 'Brood parasites: females lay in other birds’ nests, so the young are raised by hosts such as sparrows and warblers.',
   };
 
+  // Straight, with constant wingbeats (research/birds/icteridae.md: AAB-LH).
+  static override flight: Partial<FlightProfile> = { flapDuty: 1 };
   static override look: Partial<Look> = { beakLength: 0.45, tailLength: 0.5, build: 0.7 };
 
   static override behaviors: BehaviorTable<Molothrus> = {
     bowDisplay: {
       label: 'Bow-spread display',
-      cue: 'The male puffs up, spreads wings and tail, and bows head down while giving a bubbling song. The bow and the glugging notes are distinctive; a displaying Red-winged Blackbird lifts red shoulder patches.',
+      cue: 'The male turns to face another cowbird, puffs up his head and chest, spreads his tail and pumps his spread wings as he sings, then bows deep as he folds them. He bows lowest to other males, at times until his bill touches the ground, and more gently to a female.',
+      at: 'grass',
+    },
+    forage: {
+      eats: ['lawnSeed', 'fieldBugs'],
+      label: 'Walk and peck',
+      cue: 'Walks over open grass picking up seeds and insects, often with its tail cocked up. Where there are cattle or horses it keeps close to them and takes the insects they stir up.',
+    },
+    rollFeed: {
+      eats: 'lawnSeed',
+      label: 'Roll across the field',
+      cue: 'A feeding flock, usually mixed with blackbirds and starlings, walks across the grass picking up seeds and insects, tails often cocked. Birds at the back keep flying over the rest to land in front, so the flock rolls along the ground.',
+    },
+    fly: {
+      label: 'Fly to a new spot',
+      cue: 'Flies straight, its wings beating steadily all the way, without a glide or a dip.',
+      weight: 2,
     },
   };
 
+  protected override feedingTail = 0.8;
+
+  /**
+   * On the ground, between a male and another that stands by or flies in (research/birds/icteridae.md: OR12, LASK, AAB-LH): three
+   * displays. Only males display: before a female it is a male that comes to her. With no one free, or no room, he sings alone,
+   * without the display, and she looks about.
+   */
   *bowDisplay(): Script {
-    yield* this.toPerch(['post', 'branch']);
-    yield* this.poseTo({ pitch: this.restingPose().pitch + 0.2, neck: 1.2 }, 0.2);
-    this.say(`♪ ${this.ecology.song ?? this.ecology.call}`, 2.4);
+    const his = this.variant !== 'female';
+    const gap = 1.4 * this.size;
+    const range = this.placeRange('grass');
+    const free = (x: number) => x > range[0] && x < range[1] && this.clearOf({ x, y: 0 }, 0.4, this.depthTo);
+    // A place for this one and one beside it for the other, both clear of the flock.
+    let [x, side] = [this.pos.x, this.inward];
+    for (let k = 0; k < 40 && !(free(x) && free(x + side * gap)); k++) {
+      x = rand(...range);
+      side = Math.random() < 0.5 ? 1 : -1;
+    }
+    const who = (b: Bird) => his || b.variant !== 'female';
+    if (this.flock && !(this.standingBy.some(who) && free(x) && free(x + side * gap))) return yield* his ? this.phrases(2, 1.5, 1) : this.lookAround(1);
+    const show = { flock: this.flock, turn: 'his', over: false };
+    const [other] = this.joinedBy(1, function* (this: Molothrus, b: Molothrus): Script {
+      b.depthTo = this.depthTo;
+      yield* his ? b.bowBack(this, x + side * gap, show) : b.bowTo(this, x + side * gap, show);
+      b.depthTo = b.ownRow;
+      yield* b.relax();
+    }.bind(this), { edge: () => side, variants: [his && Math.random() >= 0.7 ? 'female' : 'adult'], who });
+    yield* his ? this.bowTo(other, x, show) : this.bowBack(other, x, show);
+    if (!show.flock) yield* this.partyLeaves();
+    yield* this.relax();
+  }
+
+  /** To its place in a display, on foot if it is near. */
+  private *takePlace(x: number): Script {
+    this.claim = { x, y: 0 };
+    if (this.onGround && Math.abs(x - this.pos.x) < 12) yield* this.moveOnGround(x, 1, true);
+    else yield* this.flyTo(this.claim, { ease: true });
+    yield* this.stepToDepth();
+  }
+
+  /** His part of the display, from `x`, until the flock the two are in is turned off. */
+  private *bowTo(other: Molothrus, x: number, show: Bowing): Script {
+    const on = () => this.flock === show.flock;
+    yield* this.takePlace(x);
+    const here = () => other.onGround && other.claim !== null && Math.abs(other.pos.x - other.claim.x) < 0.5;
+    for (let t = 0; t < 8 && on() && !here(); t += 0.1) yield* this.wait(0.1);
+    for (let i = 0; i < 3 && on(); i++) {
+      this.pose.facing = other.pos.x > this.pos.x ? 1 : -1;
+      yield* this.bowSpread(other.variant !== 'female');
+      show.turn = 'other';
+      for (let t = 0; t < 5 && on() && show.turn !== 'his'; t += 0.1) yield* this.wait(0.1);
+    }
+    show.over = true;
+    yield* this.relax();
+  }
+
+  /** The part of the one he displays to, at `x`: a male bows back after each, a female looks on. */
+  private *bowBack(him: Molothrus, x: number, show: Bowing): Script {
+    const until = this.world.time + 25;
+    yield* this.takePlace(x);
+    while (!show.over && this.flock === show.flock && him.current === this.current && this.world.time < until) {
+      this.pose.facing = him.pos.x > this.pos.x ? 1 : -1;
+      if (show.turn === 'other') {
+        if (this.variant !== 'female') yield* this.bowSpread(true);
+        show.turn = 'his';
+      }
+      yield* this.wait(0.1);
+    }
+  }
+
+  /**
+   * One display, about 3.4 s [OR12]: head and chest feathers up, the bill lifted, tail and wings spread, the wings pumped as he
+   * sings; then the bow as he draws the wings in: `deep`, until the bill is on the ground, or half as far.
+   */
+  protected *bowSpread(deep: boolean): Script {
+    const rest = this.restingPose();
+    yield* this.poseTo({ puff: 1, pitch: rest.pitch + 0.2, neck: 1.2, head: 0.5 }, 0.4);
+    this.say(`♪ ${this.ecology.song}`, 1.8);
     this.pose.wings = 'open';
-    yield* this.poseTo({ flap: 0.6, tailFan: 1, pitch: -0.45, neck: 0.2, head: -0.8, beakOpen: 1 }, 0.3);
-    yield* this.wait(0.8);
+    yield* this.poseTo({ flap: 0.5, tailFan: 1, tailAngle: 0.7, beakOpen: 0.8 }, 0.25);
+    const wide = deep ? 0.85 : 0.6;
+    for (let i = 0; i < 3; i++) {
+      yield* this.poseTo({ flap: 0.1, beakOpen: 0.4 }, 0.18);
+      yield* this.poseTo({ flap: wide, beakOpen: 1 }, 0.18);
+    }
+    const bow = deep ? { pitch: rest.pitch - 1.1, neck: -1.4, head: -1.5, crouch: 0.45 } : { pitch: rest.pitch - 0.5, neck: 0.1, head: -0.8 };
+    yield* this.reachDown({ ...bow, flap: 0 }, 0.45, 0);
     this.pose.wings = 'folded';
-    yield* this.relax(0.3);
+    yield* this.poseTo({ beakOpen: 0 }, 0.1);
+    yield* this.wait(0.4);
+    yield* this.relax(0.4);
   }
 }
 
@@ -1791,10 +1972,10 @@ export class BrownHeadedCowbird extends Molothrus {
     rank: 'species',
     name: 'Molothrus ater',
     common: 'Brown-headed Cowbird',
-    note: 'Short, thick bill; the male has a brown head on a glossy black body, the female is plain gray-brown. Uncommon around Gardiner and the Miller Peninsula, in yards and horse pastures from April to August. Outside the breeding season they feed in flocks on the ground, often around livestock. Winter roosts shared with blackbirds can number more than 100,000 birds.',
+    note: 'Short, thick bill; the male has a brown head on a glossy black body, the female is plain gray-brown. Uncommon around Gardiner and the Miller Peninsula, in yards and horse pastures from April to August. After the breeding season they feed on the ground in flocks of about 50 to 200, usually mixed with blackbirds and starlings and often around livestock. Winter roosts shared with blackbirds can number more than 100,000 birds.',
   };
 
-  static override ecology: Partial<Ecology> = { flockSize: 15,
+  static override ecology: Partial<Ecology> = { flockSize: 50,
     call: 'a dry chatter or rattle',
     song: 'glug-glug-gleee (a liquid gurgle, then a thin whistle)',
     presence: [0, 0, 1, 2, 2, 2, 2, 2, 1, 0, 0, 0],
@@ -1877,14 +2058,7 @@ export abstract class Passeridae extends Passeriformes {
     },
   };
 
-  /** Low: a longish flight to a low place runs level just over the ground, not up over an arc; from a tree it comes down to that first. */
-  protected override *flyOver(target: Vec, opts: FlyOpts = {}): Script<boolean> {
-    const dir = Math.sign(target.x - this.pos.x);
-    const down = Math.max(6, this.pos.y * 0.9);
-    if (target.y < 10 && Math.abs(target.x - this.pos.x) > down + 12)
-      for (const x of [this.pos.x + dir * down, target.x - dir * 6]) if (!(yield* this.flyTo({ x, y: 7 }, { ...opts, land: false }))) return false;
-    return yield* super.flyOver(target, opts);
-  }
+  protected override keepsLow = 7;
 
   /** Alone, across the scene to a low perch or the ground; in a flock, wherever there is room for it. */
   override *fly(): Script {

@@ -316,8 +316,14 @@ export abstract class FlyingBird extends BirdBody {
   /**
    * flyTo, but climbing first when both ends are near the ground: higher the farther it goes, and only a low arc
    * for a hop of a step or two, which would otherwise go nearly straight up and have to loop back down.
+   * One that `keepsLow` flies a longish way to a low place level at that height, down to it first from a tree.
    */
   protected *flyOver(target: Vec, opts: FlyOpts = {}): Script<boolean> {
+    const down = Math.max(6, this.pos.y * 0.9);
+    if (this.keepsLow && target.y < 10 && Math.abs(target.x - this.pos.x) > down + 12) {
+      const dir = Math.sign(target.x - this.pos.x);
+      for (const x of [this.pos.x + dir * down, target.x - dir * 6]) if (!(yield* this.flyTo({ x, y: this.keepsLow }, { ...opts, land: false }))) return false;
+    }
     const span = Math.abs(target.x - this.pos.x);
     if (target.y < 2 && this.pos.y < 2 && span >= 1) {
       const mid = { x: (this.pos.x + target.x) / 2, y: Math.min(this.flight.ceiling, 3 + span * 0.2 + this.springUp * this.size, 0.5 + span * 0.6) };
@@ -509,6 +515,9 @@ export abstract class FlyingBird extends BirdBody {
 
   /** Where a flying bird began to go against the way it faces (see flightPose). Null while it goes the way it faces. */
   private against: number | null = null;
+
+  /** The height at which it keeps level on a longish flight to a low place, not up over an arc (see flyOver); 0: it climbs. */
+  protected keepsLow = 0;
 
   private flightPose(flapping: boolean, back = false) {
     const p = this.pose;
