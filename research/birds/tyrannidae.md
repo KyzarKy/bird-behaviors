@@ -33,6 +33,24 @@ Description now: "Upright on an exposed perch, head swiveling. A sudden dart out
 - Verdict: incomplete. True of the family, and the last sentence is right [VER], but it names no bird and gives no answer. "Exposed" is wrong for the Western Flycatcher. Each bird needs its own text (below).
 - Code: `returnChance` is 0.85 for all of `Contopus`. That suits the Olive-sided; the pewee is 0.38 to the same spot, though "the same or a nearby perch" is usual [BOW]. The Western Flycatcher is about 0.03, not 0.5. `sallyRange` 20 for `Contopus` and 12 for the rest should differ for pewee and Western Flycatcher.
 
+### In the app (2026-12-31)
+Distances use 4 stage units to a meter. "Study" is [VER]; "ours" means no source gives the number.
+
+| | How far out, median (middle half) | Back to the same perch | Off a leaf, twig or the ground |
+|---|---|---|---|
+| Olive-sided Flycatcher | 5.5 m (5.1-6.2), ours | 85%, ours | none |
+| Western Wood-Pewee | 5.1 m (4.3-5.8), study 3.75 | 37%, study 38.1 | none, study 1.2% |
+| Western Flycatcher | 2.2 m (1.7-2.6), study 1.68 | 4%, study 2.7 | 47%, study 40.2 |
+| Western Kingbird | 3.0 m (2.5-3.4), ours | 75%, ours | about a third, ours |
+| Say's Phoebe | 3.1 m (2.7-3.4), ours | 90%, ours | about 45%, ours |
+
+- The pewee goes farther than the study's median because the nearest insects in the scene are that far from its perches. The directions follow the scene too: the Western Flycatcher flies down more than in the study, its gnats hang under the limbs.
+- Western Flycatcher: gnats under the oak's low limbs (`shadeSwarm`) are in the scene for it: 60% of the study's prey was taken in the air, and no other swarm is within its reach. Three flicks of tail and wings as it lands, then single ones; the number is ours.
+- Kingbird: takes a second insect in one trip in about a fifth of the trips (ours). In the chase every other dive ends in a ride on the crow's back.
+- Hover, then drop: the kingbird once, 1.3 s at 1.5 m; the phoebe in two places, 1 and 1.2 s, at 1.1 m. All ours.
+- Phoebe: the flutter up with a trill in about 40% of the songs, ours.
+- Not drawn: the Olive-sided twisting after an insect, the kingbird's raised red crown.
+
 ### Sing (`Passeriformes.sing`)
 Description now: "Song is delivered from a perch, head back and bill open, mostly by males in spring. Learn the rhythm as a phrase and you will find the bird by ear."
 - Flycatcher songs are simple and innate, not learned [BW family text]. Songs per bird are below. Head back: no source found.
