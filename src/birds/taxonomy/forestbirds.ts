@@ -1165,6 +1165,8 @@ export abstract class Bombycillidae extends Passeriformes {
     },
   };
 
+  protected override rowsDeep = 3;
+
   override forage(): Script {
     return this.berryPass();
   }

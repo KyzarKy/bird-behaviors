@@ -107,13 +107,15 @@ export abstract class FeedingBird extends PerchingBird {
 
   /** Hovers a moment just below the fruit at `at`, takes it, and lands on the twig at `perch` with it. */
   private *pickInHover(at: Vec, perch: Vec): Script {
-    const f = this.reachFacing(at, false);
+    // From the side it is on, not round in a loop.
+    const f: 1 | -1 = at.x >= this.pos.x ? 1 : -1;
     const aim = 0.3;
     const tip = this.billWith({ rotation: 0, roll: 0, facing: f, pitch: 0.45 + (1 - this.flight.hover) * 0.7, neck: 0.6, head: aim }, { x: 0, y: 0 }, false);
     const spot = { x: at.x - tip.x, y: at.y - tip.y };
+    const from = { x: spot.x - f * this.size * 0.5, y: Math.max(spot.y - this.size * 0.3, this.restY(spot.x) + this.size * 0.4) };
     // Up first, even from right beside it.
-    if (!this.airborne) yield* this.takeOff(at);
-    yield* this.flyTo({ x: spot.x - f * this.size * 0.5, y: Math.max(spot.y - this.size * 0.3, this.restY(spot.x) + this.size * 0.4) }, { land: false, speed: 0.6 });
+    if (!this.airborne) yield* this.takeOff(from);
+    yield* this.flyTo(from, { land: false, speed: 0.6 });
     this.pose.facing = f;
     yield* this.hoverFor(0.5, { aim, headStill: true, settle: spot });
     this.take(Infinity, at);
