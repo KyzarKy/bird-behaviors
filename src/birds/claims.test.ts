@@ -7127,8 +7127,13 @@ describe('Finches (research/birds/fringillidae.md)', () => {
       const flights = birds.map((b) => b.rows.filter((r, i) => r.t > b.takes[0].t && r.state === 'air' && b.rows[i - 1].state !== 'air').length);
       expect(flights.reduce((a, n) => a + n, 0) / birds.length, 'flights to another plant, a bird').toBeGreaterThan(1.2);
       expect(birds.some((b) => b.rows.some((r) => r.t > b.takes[0].t && r.state === 'air' && r.beakOpen > 0.5 && r.speech)), 'calling on the way').toBe(true);
-      const t = 10, sit = birds.map((b) => b.rows.find((r) => r.t >= t)!).filter((r) => r.state === 'perch');
-      expect(sit.filter((r) => sit.some((q) => q !== r && Math.hypot(q.x - r.x, q.y - r.y) < 0.6 * size)).length / sit.length, 'with another beside it').toBeGreaterThan(0.5);
+      let [beside, all] = [0, 0];
+      for (let t = 6; t <= 14; t++) {
+        const sit = birds.map((b) => b.rows.find((r) => r.t >= t)!).filter((r) => r.state === 'perch');
+        all += sit.length;
+        beside += sit.filter((r) => sit.some((q) => q !== r && Math.hypot(q.x - r.x, q.y - r.y) < 0.6 * size)).length;
+      }
+      expect(beside / all, 'of the time with another beside it').toBeGreaterThan(0.5);
     });
 
     it(`Evening Grosbeak feedTogether, seed ${seed}: noisy, each bird back and forth between shrub, tree and ground`, () => {
