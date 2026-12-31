@@ -1,6 +1,6 @@
 import type { Script, Vec } from '../traits';
 import { STAGE } from '../World';
-import { SPEED, TAU, drawnFlapRate, clamp, rand, ease, angleDiff, edgeOn, HELD_FEET, LEGS_DOWN, LEGS_UP, GIVE, GIVE_SECONDS, type Pose, type NumericPose, type FlyOpts } from './measures';
+import { SPEED, TAU, drawnFlapRate, clamp, rand, ease, angleDiff, edgeOn, HELD_FEET, LEGS_DOWN, LAND_MIN, LEVEL, LEGS_UP, GIVE, GIVE_SECONDS, type Pose, type NumericPose, type FlyOpts } from './measures';
 import { BirdBody } from './body';
 
 /** The longest a bird is drawn the old way round, in seconds, when it turns back without warning (see rollOver). */
@@ -56,12 +56,15 @@ export abstract class FlyingBird extends BirdBody {
 
   /** How far down the legs should be this frame (Pose.stand) for a landing (see comeDown); 0 with none coming. */
   private landing = 0;
+  /** How much of its nose-down slant is left as it comes down to land (see comeDown): 1 all of it, 0 none. */
+  private slant = 1;
   /** The step before: whether it was in the air, how high its body was drawn as it began, and how long it had been on its feet. */
   private footing: { air: boolean; body: number; since: number } | null = null;
 
-  /** It touches down in `secs` seconds: the legs swing down in time, the longer they are the sooner, and take up the soles' height as it gets there. */
+  /** It touches down in `secs` seconds: the legs swing down in time, the longer they are the sooner, and take up the soles' height as it gets there, and the nose comes up to level. */
   protected comeDown(secs: number): void {
-    this.landing = ease(clamp(1 - secs / Math.max(0.15, this.frame.legFull / LEGS_DOWN), 0, 1));
+    this.landing = ease(clamp(1 - secs / Math.max(LAND_MIN, this.frame.legFull / LEGS_DOWN), 0, 1));
+    this.slant = clamp((secs - LEVEL) / LEVEL, 0, 1);
   }
 
   /**
@@ -540,6 +543,8 @@ export abstract class FlyingBird extends BirdBody {
     }
     this.easeWings(was, flapping);
     this.adjustFlightPose();
+    if (p.pitch < 0) p.pitch *= this.slant;
+    this.slant = 1;
     // With the legs down for a landing the body tips up and the neck rises to how it stands.
     const rest = this.restingPose();
     for (const k of ['pitch', 'neck', 'neckExt', 'head'] as const) p[k] += (rest[k] - p[k]) * p.stand;

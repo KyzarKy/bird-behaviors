@@ -1069,17 +1069,13 @@ export function drawBird(ctx: Ctx, bird: Bird) {
       let fy = Math.max(0, side * p.stride) * L * 0.05 + Math.abs(kick) * L * 0.06 + (pinned ? L * 0.1 : 0) + up * hipY * 0.9;
       // Trailing, the foot points on back along the leg.
       let bend: [number, number] | null = null, toe = 1;
-      if (letDown) {
-        // Trailing legs swing from behind the tail to under the body, bent, and all reach a little ahead at the last.
-        const under = k.legsTrail ? Math.min(1, p.stand / 0.6) : 1;
-        const [tx, ty] = [-a - legFull * 0.95, -b * 0.25];
-        fx = (tx * cos - ty * sin) * (1 - under) + fx * under + legFull * 0.25 * Math.sin(Math.PI * clamp((p.stand - 0.6) / 0.4, 0, 1));
-        fy = (cy + tx * sin + ty * cos) * (1 - under) + fy * under;
-        toe = under;
-        const [dx, dy] = [fx - hipX, fy - hipY], full = legFull + b * 0.3;
-        const out = Math.sqrt(Math.max(0, (full * full) / (dx * dx + dy * dy) - 1)) / 2;
-        if (k.legsTrail) bend = [hipX + dx / 2 + dy * out, hipY + dy / 2 - dx * out];
+      if (letDown && k.legsTrail) {
+        const { joint, foot, under } = bird.trailingLeg(fx);
+        bend = [joint.x, joint.y];
+        [fx, fy, toe] = [foot.x, foot.y, under];
       }
+      // Tucked-up legs come out of the belly, and reach a little ahead at the last.
+      else if (letDown) fx += legFull * 0.25 * Math.sin(Math.PI * clamp((p.stand - 0.6) / 0.4, 0, 1));
       ctx.beginPath();
       ctx.moveTo(hipX, hipY);
       if (bend) ctx.lineTo(...bend);
