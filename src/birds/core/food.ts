@@ -38,6 +38,7 @@ export type FoodKind =
   /** Gnats in the shade under a tree's limbs. */
   | 'shadeSwarm'
   | 'lawnSwarm'
+  | 'wideSwarm'
   | 'sandCritters'
   | 'clams'
   | 'mussels'
@@ -54,6 +55,7 @@ export type FoodKind =
   | 'baitfish'
   // Larger prey
   | 'voles'
+  | 'openVoles'
   | 'flock'
   | 'carrion';
 
@@ -98,6 +100,7 @@ export const FOODS: Record<FoodKind, FoodSpec> = {
   skySwarm: { looksLike: 'swarm', item: 'insect', onWing: true },
   shadeSwarm: { looksLike: 'swarm', item: 'insect', onWing: true },
   lawnSwarm: { looksLike: 'swarm', item: 'insect', onWing: true },
+  wideSwarm: { looksLike: 'swarm', item: 'insect', onWing: true },
   sandCritters: { item: 'crab', hidden: true },
   clams: { item: 'clam' },
   mussels: { item: 'meat' },
@@ -110,6 +113,8 @@ export const FOODS: Record<FoodKind, FoodSpec> = {
   minnows: { item: 'fish', hidden: true },
   baitfish: { item: 'fish', hidden: true },
   voles: { item: 'vole', hidden: true },
+  // Out from under the trees, for a hawk that hangs in the open sky over them.
+  openVoles: { looksLike: 'voles', item: 'vole', hidden: true },
   flock: { item: 'prey' },
   carrion: { item: null },
 };
@@ -271,7 +276,7 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     fallenSeed: { x: [33, 56], y: 0, units: [...along(14, 33, 43, 0.12), ...[44.4, 45.9, 47.1, 48.6, 50.2, 51.5, 52.9, 54.6, 55.7].map((x) => ({ x, y: 0.12 }))] },
     // Scattered over the open lawn, past the fir's trunk and up to the shrub: a winter blackbird flock rolls across it
     // (Icteridae rollFeed; research/birds/icteridae.md: seeds in winter, flocks feeding on open ground [AAB]). A food of
-    // its own, so the birds that take fallenSeed stay near the shrub. It reaches just into the brush, which rollAcross
+    // its own, so the birds that take fallenSeed stay near the shrub. It reaches just into the brush, which rollInRows
     // stops short of.
     lawnSeed: { x: [5, 44], y: 0, units: [5.6, 7.3, 8.9, 10.8, 13.1, 14.7, 16.4, 18.6, 20.1, 21.9, 23.8, 25.2, 27.1, 28.9, 30.6, 32.2, 33.6, 34.3, 35, 35.8, 36.5, 37.1, 38, 38.6, 39.4, 40.1, 40.7, 41.5, 42.2, 42.8].map((x) => ({ x, y: 0.12 })) },
     nectar: { x: [43, 57], y: 8.5, spread: 2.5 },
@@ -322,9 +327,12 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     skySwarm: { x: [32, 74], y: 38, spread: 6 },
     // Under the oak's low limbs, for a flycatcher that hunts inside a tree.
     shadeSwarm: { x: [71, 95], y: 12.5, spread: 2.5 },
-    // Flies just over the open lawn, for a swallow that skims the grass.
-    lawnSwarm: { x: [14, 42], y: 3.5, spread: 1.5 },
+    // Flies over the open lawn, for swallows that skim the grass: room for a flock.
+    lawnSwarm: { x: [6, 50], y: 8, spread: 6 },
+    // Over the shrub and the fence, wide and deep enough for a flock of swallows.
+    wideSwarm: { x: [32, 66], y: 17, spread: 7 },
     voles: { x: [16, 44], y: 0 },
+    openVoles: { x: [39, 44], y: 0 },
     flock: { x: [44, 56], y: 4, spread: 4 },
     carrion: { x: [91, 95], y: 0 },
   },
@@ -335,6 +343,7 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     fallenSeed: { x: [5, 28], y: 0, units: along(23, 5, 28, 0.12) },
     grassBugs: { x: [5, 17], y: 0 },
     voles: { x: [5, 17], y: 0 },
+    openVoles: { x: [24, 28], y: 0 },
     // Along the top of the drift log.
     ants: { x: [21, 31], y: 1.6, stand: [19.5, 32.5] },
     // In the wet ground up from the water's edge.
@@ -342,6 +351,9 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     wrack: { x: [33, 42], y: 0 },
     carrion: { x: [36, 39], y: 0 },
     swarm: { x: [33, 43], y: 5, spread: 2.5 },
+    // Low over the sand and the water's edge, and a higher one: each wide enough for a flock of swallows.
+    lawnSwarm: { x: [31, 73], y: 8, spread: 6 },
+    wideSwarm: { x: [28, 62], y: 16, spread: 7 },
     // Mussels and clams on the bottom from the shallows out to the deep water, for the diving ducks: a Bufflehead
     // works the inner end, a Long-tailed Duck the outer.
     // Thickest where most divers feed, enough there for a raft of nine diving three times over (fixed spots after the first 16,

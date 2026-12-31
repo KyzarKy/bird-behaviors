@@ -1218,7 +1218,8 @@ describe('food in the scene', () => {
   // A Merlin runs a small bird down in a chase, following every turn it makes (research/birds/falconidae.md, SOD, RSPB).
   // A Cooper's Hawk bursts in on a robin-sized bird, a Sharp-shinned on a sparrow; most get away (research/birds/accipitridae.md, BW-C, AAB-C, TOL).
   // A Peregrine stoops at a flock on the wing, misses, and climbs to try again (falconidae.md, DEK, BUCH).
-  const NEEDS_OTHERS = new Set(['Peregrine Falcon:forage', 'Cooper’s Hawk:forage', 'Sharp-shinned Hawk:forage', 'Merlin:forage', 'Merlin:lowChase', 'Cedar Waxwing:forage', 'American Coot:forage', 'Parasitic Jaeger:forage', 'Heermann’s Gull:pirate', 'Red-breasted Sapsucker:forage', 'House Sparrow:forage']);
+  // A Pygmy-Owl shoots after a songbird that starts up in front of it (research/birds/strigidae.md).
+  const NEEDS_OTHERS = new Set(['Peregrine Falcon:forage', 'Cooper’s Hawk:forage', 'Sharp-shinned Hawk:forage', 'Merlin:forage', 'Merlin:lowChase', 'Northern Pygmy-Owl:forage', 'Cedar Waxwing:forage', 'American Coot:forage', 'Parasitic Jaeger:forage', 'Heermann’s Gull:pirate', 'Red-breasted Sapsucker:forage', 'House Sparrow:forage']);
 
   // Bald Eagles carry the first fish up to a high perch to eat, then come back for another (Haliaeetus.snatchFish).
   // A Northern Shrike wedges each vole in a fork before the next hunt (Laniidae.perchHunt; research/birds/laniidae.md).
@@ -1289,7 +1290,7 @@ describe('food in the scene', () => {
         // From the first bite to the last it stays at the food (at its foods, when it moves from one to another).
         // Insects caught in the air are taken on sallies from a perch, so a flycatcher goes back to its perch between catches.
         // One that carries its catch up to a perch to eat goes back out for the next.
-        const margin = kinds.includes('swarm') || EATS_ON_PERCH.has(`${cls.taxon.common}:${b.key}`) ? Infinity : Math.max(8, bird.size);
+        const margin = kinds.includes('swarm') || kinds.includes('wideSwarm') || EATS_ON_PERCH.has(`${cls.taxon.common}:${b.key}`) ? Infinity : Math.max(8, bird.size);
         const [lo, hi] = [Math.min(...sites.map((s) => s.x[0])), Math.max(...sites.map((s) => s.x[1]))];
         for (const x of track.slice(takes[0], takes[takes.length - 1]))
           expect(x, `wanders to x=${x.toFixed(1)} between bites, away from the ${kinds.join(' and ')}`).toBeGreaterThanOrEqual(lo - margin);
@@ -1404,6 +1405,7 @@ describe('food in the scene', () => {
     stemBugs: /insect|caterpillar|bug|spider|aphid/i,
     skySwarm: /insect|moth|beetle/i,
     lawnSwarm: /insect|fly|flies/i,
+    wideSwarm: /insect|fly|flies/i,
     shadeSwarm: /insect|gnat|midge|fl(y|ies)/i,
     swarm: /insect|gnat|midge|fl(y|ies)|moth|bug/i,
     sandCritters: /crab|amphipod|worm|crustacean|invertebrate|sand flea|hopper/i,
@@ -1418,6 +1420,7 @@ describe('food in the scene', () => {
     minnows: /fish|minnow/i,
     baitfish: /fish|herring|sand lance/i,
     voles: /vole|rodent|mouse|mice/i,
+    openVoles: /vole|rodent|mouse|mice/i,
     flock: /bird|sparrow|finch|songbird/i,
     carrion: /carrion|dead|carcass/i,
   };

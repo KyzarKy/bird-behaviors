@@ -310,22 +310,7 @@ export function drawFoodBack(ctx: Ctx, world: World) {
 /** Three small birds feeding in the bush (on the beach, at the tideline). A hunter flushes them; they come back later. */
 function drawFlock(ctx: Ctx, f: FoodPatch, world: World) {
   const sand = world.habitat.ground === 'sand';
-  const [lo, hi] = f.site.x;
-  // 0 while settled; climbs to 1 as they burst away, and falls back to 0 as they drift in again.
-  const away = f.away;
-  if (away >= 1) return;
-  if (f.side) {
-    for (const q of flockSpots(f)) smallBird(ctx, q.x, q.y, q.face, sand, q.flying);
-    return;
-  }
-  ctx.save();
-  ctx.globalAlpha = 1 - away;
-  for (const [dx, dy, face] of [[0.15, 0.2, 1], [0.5, 0.55, -1], [0.85, 0.3, 1]] as const) {
-    const x = lo + dx * (hi - lo) + (dx - 0.5) * 30 * away;
-    const y = f.site.y * dy + (sand ? 0 : 1.5) + 18 * away * (0.6 + dy);
-    smallBird(ctx, x, y, away > 0 ? (dx < 0.5 ? -1 : 1) : face, sand, away > 0);
-  }
-  ctx.restore();
+  if (f.away < 1) for (const q of flockSpots(f)) smallBird(ctx, q.x, q.y, q.face, sand, q.flying);
 }
 
 export function drawFoodFront(ctx: Ctx, world: World) {

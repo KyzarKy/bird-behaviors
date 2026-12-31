@@ -66,14 +66,15 @@ Four stage units to a meter. The order of the three birds is from the sources ab
 | | Height over the yard, median | Beats, then wings set | Turns |
 |---|---|---|---|
 | Violet-green | 9 m, at a swarm over the trees (3 m if the high one is out of reach) | 4-7 shallow beats at 9 a second, then set for half of each 1.4 s | loops up and over |
-| Tree | 3.5 m | 3-5 beats at 6 a second, then set for about two thirds of each 2 s, tips lowered | level, 1.5 m wide, on set wings |
+| Tree | 4 m | 3-5 beats at 6 a second, then set for about two thirds of each 2 s, tips lowered | level, 1.5 m wide, on set wings |
 | Barn | 0.8 m | 6-8 beats at 6.5 a second (2.5-8.5 [BRU-snippet]), then half folded for a quarter of each 1.8 s; about 7 beats, then 2 or 3 beats' rest in the video [ML425539081] | level, 0.75 m wide |
 
-- Over the beach all three hunt the one swarm at 1 to 2 m, so there only the wingbeats, the turns and the colors tell them apart.
-- Barn Swallow: a low swarm over the open lawn (`lawnSwarm`) is in the yard for it; no other insects there fly lower than 3 m.
+- Over the beach the Barn Swallow hunts at 0.5 to 3.5 m; the Tree and the Violet-green share a swarm at 2 to 6 m, so there only the wingbeats, the turns and the colors tell those two apart.
+- Swarms for a flock: `lawnSwarm` (low, for the Barn Swallow) and `wideSwarm` (for the other two), 3 to 3.5 m deep and 8.5 to 11 m long, so that a whole flock spreads out in it. Alone, a Barn Swallow keeps to the lowest third. A Barn Swallow flock reaches 3.5 m up, higher than the sources' few feet, for room to draw 15 birds.
 - Rows: at `flockSpacing` where there is room, on most branches closer, 0.55 to 0.7 body lengths (closest a neighbor lets another in: 0.65 [HUT]). One bird in five lands at about a third of a body length, is met with an open bill and pecks, and moves along within about a second.
+- The Violet-green's white rump patches show in flight; on a perch the folded wing covers them.
 - Barn Swallow `flockSize` 20 (draws 15), from the 15-50 at one fence [HUT].
-- Not shown: the Tree Swallow taking insects off the water, the Violet-green's white rump patches, the white spots in the Barn Swallow's tail, the Tree Swallow's browner first-year female.
+- Not shown: the Tree Swallow taking insects off the water, the white spots in the Barn Swallow's tail, the Tree Swallow's browner first-year female.
 
 ## Violet-green Swallow (Tachycineta thalassina)
 ### Flight

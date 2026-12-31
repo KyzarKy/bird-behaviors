@@ -254,11 +254,11 @@ export abstract class Bird extends FlockingBird {
     this.swingLegs(dt, drawn);
     if (this.clearOfCrown) this.behind = this.hiding;
     // In the air a flock has its own shape: a bird is out of its row as it climbs, and back in it as it comes down.
-    // Up in a bush it is where the twig is, in no row.
-    const high = (this.pos.y - this.restY(this.pos.x)) / this.size;
-    const perched = this.rowsDeep > 1 && !this.airborne && high > 0.5 && this.world.leafy(this.pos.x, this.pos.y);
-    const low = perched ? 0 : this.airborne && this.rowsDeep > 1 ? 1 - clamp(high / 1.2, 0, 1) : 1;
-    const drift = (this.airborne || perched ? (this.rowsDeep > 1 ? 14 : 4) : this.pose.stride ? ROW_PACE : 0) * dt;
+    // On a twig, a rail or a log it is where that is, in no row; the top of a rock has room for rows.
+    const high = this.pos.y - this.restY(this.pos.x);
+    const perched = this.rowsDeep > 1 && !this.airborne && !this.hopping && high > 0.05 && Math.abs(this.pos.y - this.world.rockTop(this.pos.x)) > 0.3;
+    const low = perched ? 0 : this.airborne && this.rowsDeep > 1 ? 1 - clamp(high / (1.2 * this.size), 0, 1) : 1;
+    const drift = (perched ? 3 * this.size : this.airborne ? (this.rowsDeep > 1 ? 14 : 4) : this.pose.stride ? ROW_PACE : 0) * dt;
     this.depth += clamp(this.depthTo * low - this.depth, -drift, drift);
     // The lanes out on the water (depth below 0) end at the shore: a bird coming in has none left when it gets there.
     const water = this.world.habitat.water;
@@ -348,6 +348,7 @@ export abstract class Bird extends FlockingBird {
     if (!dest) return yield* this.lookAround(rand(2, 4));
     if (this.rowsDeep > 1) this.claim = dest;
     if (!(yield* this.flyOver(dest)) && dest.y <= 0.05) yield* this.moveOnGround(dest.x);
+    this.headIn();
     yield* this.relax();
   }
 
@@ -564,6 +565,9 @@ export abstract class Bird extends FlockingBird {
     }
     yield* this.relax();
   }
+
+  /** Whether its flock, flying off together, always comes down on open ground, from a perch too (see Flock.planMove). */
+  readonly landsOnGround: boolean = false;
 
   /** A swimmer that also comes ashore, so its flock may move between the water and the land. */
   get crossesShore(): boolean {

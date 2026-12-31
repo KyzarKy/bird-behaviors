@@ -279,6 +279,8 @@ export interface Look {
   /** A second breast band in front of the first (a Killdeer's). */
   band2?: string;
   spots?: string;
+  /** `spots` drawn as thin bars across the underparts, close together (a Peregrine's barred belly). */
+  spotBars?: boolean;
   /** Pale lines running the length of the back (a snipe's). */
   backStripes?: string;
   /** A few dark spots on the folded wing (a Mourning Dove's). `spots` are on the underparts. */
@@ -291,6 +293,8 @@ export interface Look {
   /** A large pale patch from the bill back over the cheek, below the eye, and a line across it (a Ruddy Duck's). */
   cheekPatch?: string;
   cheekLine?: string;
+  /** Dark bars from the eye down over a pale face (falcons): how far in front of the middle of the head each is, and how wide, in head radii. */
+  faceBars?: { color: string; at: number[]; width: number };
   /** A broad mask over the eye and cheek, from the bill to the back of the head (a yellowthroat's), and the pale border along its top. */
   mask?: string;
   maskEdge?: string;
