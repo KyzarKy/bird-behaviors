@@ -1650,7 +1650,7 @@ export abstract class Icteridae extends Passeriformes {
   /** Up into a tree or two, calling in bursts, then low into dense cover to roost, or there where they are (research/birds/icteridae.md: MU, BENT, GS-BB). */
   *chorus(): Script {
     // Calling hard, with little pause: "the unspeakable din" of a blackbird roost [Allen in BENT].
-    return yield* this.chorusIn(['treetop', 'branch', 'twig', 'snag'], { roost: this.roostsIn ?? undefined, bursts: this.roostsIn ? 10 : 16, pause: [0.1, 0.4], songs: this.singsAtRoost });
+    return yield* this.chorusIn(['treetop', 'branch', 'twig', 'snag', 'roost'], { roost: this.roostsIn ?? undefined, bursts: this.roostsIn ? 10 : 16, pause: [0.1, 0.4], songs: this.singsAtRoost });
   }
 }
 

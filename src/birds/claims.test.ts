@@ -7058,6 +7058,14 @@ describe('Blackbirds (research/birds/icteridae.md)', () => {
       expect(apart(birds, (r) => inTree(r) && r.t > 4, size), 'nearest two, once settled').toBeGreaterThanOrEqual(MIN_GAP - 0.01);
     });
 
+    for (const [species, scene] of [[BREWERS, 'yard'], [BREWERS, 'beach'], ['Red-winged Blackbird', 'yard']] as const)
+      it(`${species} chorus (${scene}), seed ${seed}: spread over the limbs as they call, each bird whole in the scene`, () => {
+        const { birds, size } = traceBehavior(species, scene, 'chorus', seed);
+        const high = birds.map((b) => b.rows.filter((r) => r.state === 'perch' && r.y > 12));
+        for (const r of high.flat()) expect(Math.min(r.x, STAGE.width - r.x), 'from the edge of the scene').toBeGreaterThan(size * 0.5);
+        expect(apart(birds, (r) => r.state === 'perch' && r.y > 12 && r.t > 4 && r.t < 8, size), 'nearest two, body lengths').toBeGreaterThan(0.4);
+      });
+
     it(`Brown-headed Cowbird forage, seed ${seed}: the tail cocked as it walks and pecks`, () => {
       const { rows, takes } = traceBehavior(COWBIRD, 'yard', 'forage', seed);
       const rest = rows.at(-1)!.tailAngle;
