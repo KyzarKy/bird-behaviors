@@ -369,7 +369,7 @@ export abstract class PerchingBird extends FlyingBird {
   }
 
   /** To the nearest free perch of `kinds` that is `ok`, or stays on one; `otherwise` where there is none: any perch. */
-  protected *toPerchWhere(ok: (q: Vec) => boolean, kinds = this.ecology.perches, otherwise = () => this.toPerch()): Script {
+  protected *toPerchWhere(ok: (q: Perch) => boolean, kinds = this.ecology.perches, otherwise = () => this.toPerch()): Script {
     const off = (q: Vec) => Math.hypot(q.x - this.pos.x, q.y - this.pos.y);
     const good = this.world.habitat.perches.filter((q) => kinds.includes(q.kind) && this.inBox(q) && this.clearOf(q) && ok(q)).sort((a, b) => off(a) - off(b));
     if (!good.length) return void (yield* otherwise());

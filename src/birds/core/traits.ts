@@ -247,6 +247,8 @@ export interface Look {
   tailBars?: number;
   /** The outer tail feathers, down both edges of the tail (a pipit's white), widest when the tail is spread. Unset: like the rest. */
   tailEdge?: string;
+  /** Share of each half of the tail that `tailEdge` takes, 0.4 unless set: a kingbird's is narrow. */
+  tailEdgeWidth?: number;
   /** `tailEdge` hardly shows while the tail is shut, and comes out as it opens (a junco's). Unset: it shows either way. */
   tailEdgeHides?: boolean;
   /** Only the outer tips of the tail (a Bewick's Wren's small white corners), widest when the tail is spread. Unset: like the rest. */

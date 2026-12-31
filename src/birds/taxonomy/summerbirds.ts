@@ -979,6 +979,9 @@ export class BlackHeadedGrosbeak extends Pheucticus {
 
 // ======================================================== Empidonax and Contopus
 
+/** An open wing held as near to a folded one as it is drawn. */
+const SHUT = { flap: -0.12, sweep: 1 };
+
 export abstract class Empidonax extends Tyrannidae {
   static override taxon: Taxon = {
     rank: 'genus',
@@ -991,19 +994,42 @@ export abstract class Empidonax extends Tyrannidae {
 
   static override behaviors: BehaviorTable<Empidonax> = {
     tailFlick: {
-      label: 'Flick the tail up',
-      cue: 'Perched upright, the tail jerks sharply upward and drops back slowly, many times a minute. Empidonax flick up; a phoebe wags its tail down and up.',
+      // A twitch of wings and tail together, 0.03 to 0.07 s, three or four in a row after landing and then one now and
+      // then: one bird filmed (research/birds/tyrannidae.md, ML201785521).
+      label: 'Flick the tail',
+      cue: 'Perched upright in the shade, it flicks its tail often, the wings twitching with it: a few quick flicks as it lands, then one now and then. A phoebe dips its tail smoothly instead.',
     },
   };
 
   *tailFlick(): Script {
+    const at = { ...this.pos };
     yield* this.toPerch();
-    for (let i = 0; i < 5; i++) {
-      yield* this.poseTo({ tailAngle: this.look.tailCock + 0.6 }, 0.07);
-      yield* this.poseTo({ tailAngle: this.look.tailCock }, 0.12);
-      yield* this.wait(rand(0.4, 1));
+    // On its perch already, it hops to another, to land.
+    if (Math.hypot(at.x - this.pos.x, at.y - this.pos.y) < 0.5) yield* this.flyTo(this.findPerch(undefined, 'near') ?? at);
+    yield* this.landed();
+    for (let i = 0; i < 4; i++) {
+      yield* this.wait(rand(0.5, 1.3));
+      yield* this.flick();
     }
     yield* this.relax();
+  }
+
+  /** Wings and tail twitch together. */
+  private *flick(): Script {
+    // The wings only part way out, swept back beside the tail, and shut again: the tail moves more than they do.
+    const p = this.pose, was = { flap: p.flap, sweep: p.sweep };
+    Object.assign(p, { wings: 'open', ...SHUT });
+    yield* this.poseTo({ tailAngle: this.look.tailCock + 0.5, flap: -0.3, sweep: 0.7 }, 0.05);
+    yield* this.poseTo({ tailAngle: this.look.tailCock, ...SHUT }, 0.05);
+    Object.assign(p, { wings: 'folded', ...was });
+  }
+
+  protected override *landed(): Script {
+    yield* this.relax(0.1);
+    for (let i = 0; i < 3; i++) {
+      yield* this.flick();
+      yield* this.wait(0.06);
+    }
   }
 }
 
@@ -1012,13 +1038,15 @@ export class WesternFlycatcher extends Empidonax {
     rank: 'species',
     name: 'Empidonax difficilis',
     common: 'Western Flycatcher',
-    note: 'Olive-brown with yellowish underparts, a teardrop eye-ring and two buffy wing bars. A shade bird of mossy alder and fir, giving a rising pseet from May to August. Splits into Pacific-slope and Cordilleran; Pacific-slope is the local one.',
+    note: 'Olive-brown with yellowish underparts, a teardrop eye-ring and two buffy wing bars. A shade bird of mossy alder and fir, giving a rising suweet from May to August. Splits into Pacific-slope and Cordilleran; Pacific-slope is the local one.',
   };
 
   static override ecology: Partial<Ecology> = {
     habitat: 'yard',
-    call: 'a sharp, rising pseet',
-    song: 'a three-part tsip, ptsick, seet repeated from a shaded perch',
+    // Inside the oak, not out on the bare snag's limb.
+    perches: ['twig', 'roost'],
+    call: 'suweet (thin, rising)',
+    song: 'pseet, ptsick, seet',
     presence: [0, 0, 0, 1, 3, 3, 3, 2, 1, 0, 0, 0],
   };
 
@@ -1037,9 +1065,27 @@ export class WesternFlycatcher extends Empidonax {
     legs: '#333333',
   };
 
-  // Short sallies from a shaded perch, and it often takes a new one.
-  protected override sallyRange = 7;
-  protected override returnChance = 0.6;
+  // Half of its flights go 1 to 3 m, 2.7% end on the same spot, and 40% take prey off a leaf or twig, mostly from a
+  // hover: 113 flights [VER] (research/birds/tyrannidae.md).
+  protected override sallyRange: [number, number] = [4, 12];
+  protected override returnChance = 0.03;
+  protected override offSurface = 0.4;
+  protected override huntsFrom: PerchKind[] = ['twig', 'branch', 'roost'];
+  protected override songPerches: PerchKind[] = ['twig'];
+  protected override songNotes = 3;
+  protected override songs = 4;
+
+  static override behaviors: BehaviorTable<WesternFlycatcher> = {
+    forage: {
+      eats: ['treeBugs', 'shadeSwarm'],
+      label: 'Dart about inside a tree',
+      cue: 'Watches from a shaded perch inside the tree and makes short darts, a few feet at a time, to catch an insect in the air or to hover at a leaf or twig and pick one off. It nearly always lands on a different twig.',
+    },
+    sing: {
+      label: 'Sing',
+      cue: 'From a twig 10 to 20 feet up in the shade the male repeats three thin, high notes, pseet, ptsick, seet, often with hardly a pause.',
+    },
+  };
 }
 
 export class WesternWoodPewee extends Contopus {
@@ -1053,8 +1099,8 @@ export class WesternWoodPewee extends Contopus {
   static override ecology: Partial<Ecology> = {
     habitat: 'yard',
     perches: ['branch', 'treetop'],
-    call: 'a nasal, descending peeer',
-    song: 'pee-ur, pee-wee, peeer',
+    call: 'pee-eeer (nasal, falling)',
+    song: 'peeeeer (burry, sliding down)',
     presence: [0, 0, 0, 0, 3, 3, 3, 2, 1, 0, 0, 0],
   };
 
@@ -1073,7 +1119,23 @@ export class WesternWoodPewee extends Contopus {
     legs: '#222222',
   };
 
-  // Sallies a little shorter than the Olive-sided, and almost always goes back to the same perch.
-  protected override sallyRange = 16;
-  protected override returnChance = 0.95;
+  // Half of its flights go 2 to 7 m, 38% end on the same spot, 98.7% take the insect in the air: 323 flights [VER]
+  // (research/birds/tyrannidae.md).
+  protected override sallyRange: [number, number] = [8, 27];
+  protected override returnChance = 0.38;
+  protected override bringsBack = 0.3;
+  protected override songNotes = 1;
+  protected override songs = 4;
+
+  static override behaviors: BehaviorTable<WesternWoodPewee> = {
+    forage: {
+      eats: ['swarm', 'skySwarm'],
+      label: 'Sally for insects',
+      cue: 'Sits upright on a bare branch at the edge of the tree and flies out into the open to snap up a fly or other insect. It lands back on the same branch or one close by, and may be off again within seconds.',
+    },
+    sing: {
+      label: 'Sing',
+      cue: 'A harsh, nasal peeer that slides down, repeated from a bare branch even on hot afternoons and until late in the evening.',
+    },
+  };
 }

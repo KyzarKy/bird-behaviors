@@ -21,8 +21,8 @@ From the one study read in full, 323 pewee and 113 Western Flycatcher feeding fl
 | Bird | Tail | Source |
 |---|---|---|
 | Olive-sided Flycatcher | Wags when scolding at the nest. At rest: no source found | [BENT 297] |
-| Western Flycatcher | Flicks it often | [AAB-snippet]; direction: no source found |
-| Western Wood-Pewee | Not flicked. Flutters the wings on landing, then turns the head from side to side | [AAB-snippet] |
+| Western Flycatcher | A very quick flick, the wings with it: 3 or 4 in the first 0.6 s after landing, then one now and then (one bird). Up or down first: not to be seen | [Macaulay Library video ML201785521, read 2026-12-30] |
+| Western Wood-Pewee | No source read. A lead: not flicked, flutters the wings on landing [AAB-snippet] | - |
 | Western Kingbird | Spread in a chase, showing the white edges. At rest: no source found | [BENT 65-66] |
 | Say's Phoebe | Bobs or wags; flicked on landing; twitched with the call | [BW, AU, BENT 171] |
 
@@ -32,6 +32,24 @@ Description now: "Upright on an exposed perch, head swiveling. A sudden dart out
 - Bill snap at the catch: Olive-sided, pewee, Say's Phoebe [BENT 298, 284, 170-171]. Kingbird and Western Flycatcher snap in anger [BOW, BENT 251]; at a catch: no source found.
 - Verdict: incomplete. True of the family, and the last sentence is right [VER], but it names no bird and gives no answer. "Exposed" is wrong for the Western Flycatcher. Each bird needs its own text (below).
 - Code: `returnChance` is 0.85 for all of `Contopus`. That suits the Olive-sided; the pewee is 0.38 to the same spot, though "the same or a nearby perch" is usual [BOW]. The Western Flycatcher is about 0.03, not 0.5. `sallyRange` 20 for `Contopus` and 12 for the rest should differ for pewee and Western Flycatcher.
+
+### In the app (2026-12-31)
+Distances use 4 stage units to a meter. "Study" is [VER]; "ours" means no source gives the number.
+
+| | How far out, median (middle half) | Back to the same perch | Off a leaf, twig or the ground |
+|---|---|---|---|
+| Olive-sided Flycatcher | 6.7 m (5.7-7.5), ours | 85%, ours | none |
+| Western Wood-Pewee | 4.7 m (3.4-5.3), study 3.75 | 39 to 46%, study 38.1 | none, study 1.2% |
+| Western Flycatcher | 2.2 m (1.7-2.6), study 1.68 | 4%, study 2.7 | 47%, study 40.2 |
+| Western Kingbird | 3.0 m (2.5-3.4), ours | 75%, ours | about a third, ours |
+| Say's Phoebe | 3.1 m (2.7-3.4), ours | 90%, ours | about 45%, ours |
+
+- The pewee goes farther than the study's median because the nearest insects in the scene are that far from its perches. The directions follow the scene too: the Western Flycatcher flies down more than in the study, its gnats hang under the limbs.
+- Western Flycatcher: gnats under the oak's low limbs (`shadeSwarm`) are in the scene for it: 60% of the study's prey was taken in the air, and no other swarm is within its reach. Three flicks of tail and wings as it lands, then single ones, 0.1 s each, as in the clip (there 0.03 to 0.07 s); how far the wings open is ours: only part way.
+- Kingbird: takes a second insect in one trip in about a fifth of the trips (ours). In the chase every other dive ends in a ride on the crow's back.
+- Hover, then drop: the kingbird once, 1.3 s at 1.5 m; the phoebe in two places, 1 and 1.2 s, at 1.1 m. All ours.
+- Phoebe: the flutter up with a trill in about 40% of the songs, ours.
+- Not drawn: the Olive-sided twisting after an insect, the kingbird's raised red crown.
 
 ### Sing (`Passeriformes.sing`)
 Description now: "Song is delivered from a perch, head back and bill open, mostly by males in spring. Learn the rhythm as a phrase and you will find the bird by ear."
@@ -70,6 +88,7 @@ Description now: "Song is delivered from a perch, head back and bill open, mostl
 ### Flight
 - Quick darts over short distances inside the tree [VER]; flight "hesitating", like a kingbird's [BENT 251]. Wingbeat rate: no source found.
 - Landing, filmed (one bird) [Macaulay Library video ML201785521, https://macaulaylibrary.org/asset/201785521, read 2026-12-30]: from fluttering to wings folded and standing upright in under 0.1 s, with no crouch to be seen.
+- Sally, same clip: 2.0 s from leaving the perch to landing back on the same one with an insect.
 ### Sally for insects (`forage`)
 - Perch: the middle and lower inside of trees, almost never the open [VER]; lower or middle canopy [BW]; any level in shade [AU].
 - 40% of feeding flights take prey off a surface: leaves 18.4%, stems and branches 11.6%, trunk 6.1%, ground 2.7% (picked in passing), buildings 1.4%. Often hovers before the insect first [VER]. Hovers at leaves and twigs [BW, AU].
@@ -80,11 +99,11 @@ Description now: "Song is delivered from a perch, head back and bill open, mostl
 - Proposed wording: "Watches from a shaded perch inside the tree and makes short darts, a few feet at a time, to catch an insect in the air or to hover at a leaf or twig and pick one off. It nearly always lands on a different twig."
 ### Flick the tail up (`Empidonax.tailFlick`)
 Description now: "Perched upright, the tail jerks sharply upward and drops back slowly, many times a minute. Empidonax flick up; a phoebe wags its tail down and up."
-- Western Flycatcher flicks its tail often, as some other western Empidonax do [AAB-snippet]. Upward flick: stated of Dusky [AAB-snippet] and Yellow-bellied [EB-snippet], not of this bird.
-- Not true of the whole genus: the Gray Flycatcher wags its tail down, then up [AAB-snippet].
-- Slow drop, rate, wings flicked with the tail: no source found.
-- Verdict: tail flicking probably right, direction unproven for this bird; "Empidonax flick up" wrong as a rule for the genus.
-- Proposed wording, once the browser settles the direction: "Perched upright in the shade, it flicks its tail often. A phoebe wags its tail in a smooth dip instead."
+- One bird filmed [Macaulay Library video ML201785521, read 2026-12-30]: a twitch of wings and tail together, 0.03 to 0.07 s. It landed at 7.64 s and flicked at about 7.79, 7.89, 7.99 and 8.26, then singly at 9.53 and 9.77, then sat still. Up or down first can't be seen.
+- Leads only: this bird and other western Empidonax flick often [AAB-snippet]; upward in Dusky [AAB-snippet] and Yellow-bellied [EB-snippet].
+- A lead against a rule for the genus: the Gray Flycatcher wags its tail down, then up [AAB-snippet].
+- Verdict: the flick is right and the wings go with it; "upward", "drops back slowly" and "many times a minute" have no source.
+- Wording in the app: "Perched upright in the shade, it flicks its tail often, the wings twitching with it: a few quick flicks as it lands, then one now and then. A phoebe dips its tail smoothly instead."
 ### Sing (`sing`)
 - Three thin, high notes, "ps-seet, ptsick, seet" [BENT 251, AU], given over and over, sometimes with hardly a gap, from twigs 10-20 ft up [BENT 251]. Call a rising "suweet" or thin "tseep" [BW].
 - Proposed wording: "From a twig 10 to 20 feet up in the shade the male repeats three thin, high notes, pseet, ptsick, seet, often with hardly a pause."
@@ -96,7 +115,7 @@ Description now: "Perched upright, the tail jerks sharply upward and drops back 
 - https://www.allaboutbirds.org/guide/Western_Flycatcher/lifehistory
 - Hunts from inside a tree or big shrub, near the middle of it, mostly within 30 ft of the ground, below the canopy; takes insects in the air or off leaves, sometimes off the ground. Chases other small flycatchers. No tail flick on the page.
 ### For the browser
-- Tail and wing flick, direction and rate: https://www.allaboutbirds.org/guide/Western_Flycatcher/id and video, taxon `wesfly`
+- Which way the tail goes first: a clip from the side, taxon `wesfly`
 
 ## Western Wood-Pewee (Contopus sordidulus)
 ### Flight
@@ -129,7 +148,6 @@ Description now: "Perched upright, the tail jerks sharply upward and drops back 
 - Perch: fence wire, post, low tree or bush, top of a tall weed [BENT 64, BW], high or low [AU].
 - Quick flights to take prey from the air or off the ground [BW]. Also hovers over the field, then drops to the ground after prey [BW, AU]; BW calls this common.
 - Prefers flying insects less than 5 ft above the ground, and usually returns to the same perch [BK]. **2026-12-30:** It may take two or more insects before it goes back. [AAB-LH 2026-12]
-- Sometimes takes two or more insects in one trip [AAB-snippet].
 - Food: wasps, bees, beetles, grasshoppers; a few berries [AU, BW].
 - Verdict: generic text right but incomplete: the hover and the drop to the ground are missing. `hoverHunt` fits this bird too, so it belongs where both can use it.
 - Proposed wording: "From a wire or post it makes quick flights to snap up insects low over the field, or hovers and drops to the ground for a grasshopper. It usually comes back to the same perch."

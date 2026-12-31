@@ -107,6 +107,12 @@ export abstract class FeedingBird extends PerchingBird {
 
   /** Hovers a moment just below the fruit at `at`, takes it, and lands on the twig at `perch` with it. */
   private *pickInHover(at: Vec, perch: Vec): Script {
+    yield* this.hoverPick(at);
+    yield* this.flyTo(perch, { ease: true, speed: 0.6 });
+  }
+
+  /** Hovers a moment just below a fruit or an insect among the leaves at `at` and takes it. */
+  protected *hoverPick(at: Vec): Script {
     // From the side it is on, not round in a loop.
     const f: 1 | -1 = at.x >= this.pos.x ? 1 : -1;
     const aim = 0.3;
@@ -120,7 +126,6 @@ export abstract class FeedingBird extends PerchingBird {
     yield* this.hoverFor(0.5, { aim, headStill: true, settle: spot });
     this.take(Infinity, at);
     yield* this.hoverFor(0.3, { aim, drift: { x: -f * this.size * 0.1, y: -this.size * 0.15 } });
-    yield* this.flyTo(perch, { ease: true, speed: 0.6 });
   }
 
   /** Bites per graze ashore (grazeOnLand). */

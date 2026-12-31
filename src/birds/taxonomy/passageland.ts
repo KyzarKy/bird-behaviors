@@ -1187,9 +1187,27 @@ export abstract class Tyrannus extends Tyrannidae {
   static override behaviors: BehaviorTable<Tyrannus> = {
     chaseIntruder: {
       label: 'Chase an intruder',
-      cue: 'Leaves its perch in a steep climb, calling, to chase a bigger bird right out of the territory, then drops back onto the same post. A phoebe or pewee sallies for insects only.',
+      cue: 'Flies up at a hawk, crow or raven that comes near its nest, calling harshly with its tail spread to show the white edges. It dives at the big bird’s back, sometimes riding on it and pecking, until the intruder has left.',
+    },
+    hoverHunt: {
+      eats: 'fieldBugs',
+      label: 'Hover over the field',
+      feeding: true,
+      cue: 'Flies out from a low perch and hovers over the grass, then drops to the ground to seize an insect and carries it back to the perch.',
     },
   };
+
+  protected override returnChance = 0.75;
+  protected override offSurface = 0.35;
+  protected override secondCatch = 0.35;
+  protected override bringsBack = 0.4;
+  protected override beatsCatch = true;
+  // Not from a treetop: it takes insects low over the field [BK].
+  protected override huntsFrom: PerchKind[] = ['post', 'shrub'];
+
+  hoverHunt(): Script {
+    return this.hangAndDrop(6, [1.3]);
+  }
 
   *chaseIntruder(): Script {
     yield* this.toPerch(['post', 'treetop']);
@@ -1200,27 +1218,42 @@ export abstract class Tyrannus extends Tyrannidae {
     let fleeing = -1;
     const path = (t: number): Vec =>
       fleeing < 0 || t < fleeing
-        ? { x: x0 + dir * t * 7, y: 42 + Math.sin(t * 1.3) }
+        ? { x: x0 + dir * t * 7, y: 38 + Math.sin(t * 1.3) }
         : // Harried, it speeds up and climbs away out of the scene.
-          { x: x0 + dir * (fleeing * 7 + (t - fleeing) * 10), y: 42 + Math.sin(fleeing * 1.3) + (t - fleeing) * 0.4 };
+          { x: x0 + dir * (fleeing * 7 + (t - fleeing) * 10), y: 38 + Math.sin(fleeing * 1.3) + (t - fleeing) * 0.4 };
     const clock = this.flyOther(new AmericanCrow(this.world, false), path, 3.5);
     this.pose.facing = (-dir) as 1 | -1;
     yield* this.lookAround(0.6);
     // Spots it coming and goes up at it, calling.
-    while (Math.abs(path(clock()).x - home.x) > 22) yield;
+    while (Math.abs(path(clock()).x - home.x) > 22 || dir * (path(clock()).x - x0) < 14) yield;
     this.say(this.ecology.call, 1.6);
     const cut = path(clock() + 1.2);
-    yield* this.flyTo({ x: cut.x - dir * 1.5, y: cut.y + 2.5 }, { land: false, speed: 1.6 });
+    const fan = () => void (this.pose.tailFan = 1);
+    yield* this.alongside(this.flyTo({ x: cut.x - dir * 3, y: cut.y + 5 }, { land: false, speed: 1.6 }), fan, { after: true });
     fleeing = clock();
-    // On the crow's back, diving at it again and again until it is well out of the territory.
-    for (let i = 0; dir * (path(clock()).x - home.x) < 30 && path(clock()).x > 4 && path(clock()).x < 96; i++) {
-      const c = path(clock() + 0.3);
-      // Up above it, then down onto its back.
-      yield* this.flyTo({ x: this.within(c.x - dir * 1, 2), y: Math.min(47, c.y + (i % 2 ? 3 : 1)) }, { land: false, speed: 1.2 });
-      if (i % 3 === 1) this.say('kit-kit-kit', 0.8);
+    // Dives onto its back, again and again, until it is well out of the territory; every other time it rides there a moment and pecks.
+    const back = { x: -dir * 0.8, y: this.size * 0.42 }, above = { x: -dir * 3.5, y: 6 };
+    const inScene = () => dir * (path(clock()).x - home.x) < 30 && dir * (path(clock()).x - x0) < 96;
+    for (let i = 0; inScene(); i++) {
+      const c = path(clock());
+      let from = { x: this.pos.x - c.x, y: this.pos.y - c.y };
+      const offTo = (to: Vec) => (k: number) => {
+        const at = path(clock()), e = ease(k);
+        return { x: at.x + from.x + (to.x - from.x) * e, y: at.y + from.y + (to.y - from.y) * e };
+      };
+      yield* this.flyAlong(0.55, offTo(back), { facing: dir, each: fan });
+      from = back;
+      if (i % 2 === 0) {
+        this.say('kit-kit-kit', 0.8);
+        yield* this.flyAlong(0.8, offTo(back), { facing: dir, each: (k) => {
+          fan();
+          this.pose.head = -1.1 * Math.abs(Math.sin(k * 3 * Math.PI));
+        } });
+      }
+      yield* this.flyAlong(0.6, offTo(above), { facing: dir, each: fan });
     }
-    // Then straight back to the same post, while the crow carries on out of sight.
-    yield* this.flyTo(home);
+    // Then back to its post, the tail shut again, while the crow carries on out of sight.
+    yield* this.flyTo(home, { hold: { tailFan: 0 } });
     yield* this.relax(0.3);
     while (path(clock()).x > -6 && path(clock()).x < 106) yield;
   }
@@ -1240,12 +1273,25 @@ export class WesternKingbird extends Tyrannus {
     presence: [0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0],
   };
 
-  // Longer and bolder sallies than a phoebe, and it mostly returns to its post.
-  protected override sallyRange = 16;
-  protected override returnChance = 0.75;
+  protected override songs = 3;
+
+  static override behaviors: BehaviorTable<WesternKingbird> = {
+    forage: {
+      eats: ['swarm', 'fieldBugs', 'litterBugs'],
+      label: 'Sally for insects',
+      cue: 'From a wire, post or low bush it makes quick flights to snap up flying insects, sometimes two or more in one trip, or drops to the ground for one. It usually comes back to the same perch, where it beats a big insect on the wood.',
+    },
+    sing: {
+      label: 'Sing',
+      cue: 'A high, squeaky, sputtering song from a wire or dead limb, repeated without a break before first light.',
+    },
+  };
 
   static override look: Partial<Look> = {
     length: 0.22,
+    // Narrow white edges [AU, BW].
+    tailEdge: '#f6f4ee',
+    tailEdgeWidth: 0.2,
     body: '#8a9096',
     belly: '#f0d440',
     breast: '#b9bec2',
@@ -1265,21 +1311,28 @@ export abstract class Sayornis extends Tyrannidae {
     rank: 'genus',
     name: 'Sayornis',
     common: 'Phoebes',
-    note: 'Plain, long-tailed flycatchers that hunt from low perches and are among the first to return in spring. They are the flycatchers that keep the tail moving.',
+    note: 'Plain, long-tailed flycatchers that hunt from low perches and are among the first to return in spring. They keep dipping their tails.',
   };
 
   static override ecology: Partial<Ecology> = { perches: ['post', 'shrub'], posture: 0.45 };
   static override look: Partial<Look> = { tailLength: 0.7 };
 
-  protected override sallyRange = 9;
   protected override returnChance = 0.9;
+  protected override snaps = true;
 
   static override behaviors: BehaviorTable<Sayornis> = {
     tailDip: {
       label: 'Dip the tail',
-      cue: 'Sits on a post or low branch and every few seconds sweeps the tail down and back up. A pewee or Empidonax flycatcher holds its tail still, so a flycatcher that wags is a phoebe.',
+      cue: 'Perched on a post or low bush, it keeps dipping its tail down and back up. All phoebes do this.',
     },
   };
+
+  /** One flick of the tail [BENT 170-171]. */
+  protected override *landed(): Script {
+    yield* this.relax(0.1);
+    yield* this.poseTo({ tailAngle: this.look.tailCock - 0.5 }, 0.1);
+    yield* this.relax(0.15);
+  }
 
   *tailDip(): Script {
     yield* this.toPerch(['post', 'shrub']);
@@ -1304,7 +1357,7 @@ export class SaysPhoebe extends Sayornis {
 
   static override ecology: Partial<Ecology> = {
     call: 'pee-ur (a plaintive, downslurred whistle)',
-    song: 'a harsh, rising pit-tsee-ar',
+    song: 'pit-tsee-ar',
     presence: [0, 1, 2, 2, 1, 0, 0, 0, 1, 1, 0, 0],
   };
 
@@ -1322,24 +1375,44 @@ export class SaysPhoebe extends Sayornis {
   };
 
   static override behaviors: BehaviorTable<SaysPhoebe> = {
+    forage: {
+      eats: ['swarm', 'fieldBugs', 'litterBugs'],
+      label: 'Sally for insects',
+      cue: 'From a low post, bush or rock it darts out to snap up an insect in the air, or drops to pick one off the ground, and flicks its black tail as it lands back on the perch.',
+    },
     hoverHunt: {
-      eats: 'grassBugs',
+      eats: 'fieldBugs',
       label: 'Hover over the field',
       feeding: true,
-      cue: 'Leaves the post and hovers a few feet over short grass, bill pointing down, before dropping or snatching an insect and returning. The Eastern Phoebe and the pewees do not hover.',
+      cue: 'Hovers low over the field, watching the grass, then drops to the ground to seize an insect. It hunts this way most where there are few high perches.',
+    },
+    sing: {
+      label: 'Sing',
+      cue: 'A quick, whistled pit-tsee-ar from an open perch. Sometimes the male flutters up into the air and adds a rough trill.',
     },
   };
 
-  *hoverHunt(): Script {
-    yield* this.toPerch(['post', 'shrub']);
+  protected override offSurface = 0.4;
+  protected override songNotes = 3;
+  protected override songs = 3;
+
+  /** Low, and on over the grass from one place to the next until it sees something [AU, BW]. */
+  hoverHunt(): Script {
+    return this.hangAndDrop(4.5, [1, 1.2], 6);
+  }
+
+  override *sing(): Script {
+    yield* super.sing();
+    // "Now and then" [BENT 171].
+    if (Math.random() < 0.6) return;
     const perch = { ...this.pos };
-    yield* this.lookAround(1.5);
-    const x = this.preySpot({ x: clamp(perch.x + (perch.x < 50 ? 1 : -1) * rand(8, 14), 6, 94), y: 0 }).x;
-    yield* this.hangOver({ x, y: 0.5 }, 4, [1.2], { hang: (s) => this.hoverFor(s, { aim: -0.9 }) });
-    yield* this.strikeAt({ x, y: 0.5 }, { speed: 0.8 });
-    this.say('snap!', 0.6);
-    yield* this.flyTo(perch);
-    yield* this.relax(0.2);
+    yield* this.flyTo({ x: perch.x + this.inward * 3, y: perch.y + this.size * 1.6 }, { land: false, speed: 0.5 });
+    this.say('♪ trrrrrr', 1.6);
+    let t = 0;
+    yield* this.alongside(this.hoverFor(1.5), (dt) => void (this.pose.beakOpen = 0.5 + 0.4 * Math.sin((t += dt) * 60)), { after: true });
+    this.pose.beakOpen = 0;
+    yield* this.flyTo(perch, { speed: 0.5, ease: true });
+    yield* this.relax();
   }
 }
 

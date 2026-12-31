@@ -1404,6 +1404,7 @@ describe('food in the scene', () => {
     treeBugs: /insect|caterpillar|bug|spider/i,
     stemBugs: /insect|caterpillar|bug|spider|aphid/i,
     skySwarm: /insect|moth|beetle/i,
+    shadeSwarm: /insect|gnat|midge|fl(y|ies)/i,
     swarm: /insect|gnat|midge|fl(y|ies)|moth|bug/i,
     sandCritters: /crab|amphipod|worm|crustacean|invertebrate|sand flea|hopper/i,
     clams: /clam|shell/i,

@@ -699,7 +699,7 @@ export const HABITATS: Record<HabitatId, Habitat> = {
       { kind: 'branch', x: 97, y: 24.4 },
       { kind: 'twig', x: 70, y: 17.1 },
       { kind: 'twig', x: 98, y: 19.1 },
-      // Two limbs up in the oak's crown, for a roosting flock only (Flock.seat).
+      // Two limbs up in the oak's crown, for a roosting flock (Flock.seat) and a Western Flycatcher, which keeps inside the tree.
       { kind: 'roost', x: 76, y: 27.3 },
       { kind: 'roost', x: 96, y: 29.3 },
       { kind: 'shrub', x: 51, y: 9.2 },

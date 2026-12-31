@@ -1,4 +1,6 @@
-import { clamp, Bird, MIN_GAP, rand } from '../core/Bird';
+import { clamp, Bird, MIN_GAP, ON_WOOD, rand } from '../core/Bird';
+import { FOODS, type FoodKind } from '../core/food';
+import { STAGE, type Perch } from '../core/World';
 import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
 
 export abstract class Passeriformes extends Bird {
@@ -441,7 +443,7 @@ export abstract class Tyrannidae extends Passeriformes {
     rank: 'family',
     name: 'Tyrannidae',
     common: 'Tyrant flycatchers',
-    note: 'Sit-and-wait insect hunters. They perch bolt upright on something exposed, launch after a passing insect, and come back. Many species look alike, so perch height, posture and voice do the work.',
+    note: 'Sit-and-wait insect hunters. They perch upright, most of them in the open, fly out after a passing insect, and land on the same perch or another. Many species look alike, so perch height, posture and voice do the work.',
   };
 
   // Built for the out-and-back: quick launch, tight turn, hard stop on the perch.
@@ -453,40 +455,169 @@ export abstract class Tyrannidae extends Passeriformes {
     forage: {
       eats: 'swarm',
       label: 'Sally for insects',
-      cue: 'Upright on an exposed perch, head swiveling. A sudden dart out, an audible bill snap, and a loop back to a perch. How far it goes and whether it returns to the same spot separates the species.',
+      cue: 'Sits upright and still, then darts out after an insect and lands on a perch again. How far it goes and whether it returns to the same spot separates the species.',
     },
   };
 
-  /** How far out a sally reaches, in stage units. */
-  protected sallyRange = 12;
+  /** How far from its perch it takes an insect, in stage units, about 4 to a meter (research/birds/tyrannidae.md). */
+  protected sallyRange: [number, number] = [5, 18];
   /** Chance of returning to the perch it left rather than moving on. */
   protected returnChance = 0.5;
+  /** Share of its catches that it takes off the ground or off a leaf, not out of the air. */
+  protected offSurface = 0;
+  /** Chance that it goes on to a second insect in the air before it lands. */
+  protected secondCatch = 0;
+  /** Share of its catches too big to swallow in the air: it brings those back to the perch. */
+  protected bringsBack = 0;
+  /** Beats a catch it has brought back on the perch before it swallows it. */
+  protected beatsCatch = false;
+  /** Its bill snaps loudly at a catch in the air. */
+  protected snaps = false;
 
   override forage(): Script {
     return this.sally();
   }
 
   *sally(): Script {
-    yield* this.toPerch();
-    for (let i = 0; i < 3; i++) {
+    if (this.airborne || !this.watchSeats().some((q) => Math.hypot(q.x - this.pos.x, q.y - this.pos.y) < 0.5)) yield* this.toPerchWhere((q) => this.watchesFrom(q), this.huntsFrom);
+    for (let i = 0; i < 4; i++) {
       const perch = { ...this.pos };
       yield* this.lookAround(rand(1, 2.2));
-      const dir = perch.x > 75 ? -1 : perch.x < 25 ? 1 : Math.random() < 0.5 ? -1 : 1;
-      const bug = this.preySpot({ x: perch.x + dir * rand(5, this.sallyRange), y: Math.min(50, Math.max(3, perch.y + rand(-5, 5))) });
+      // The animal it has seen already, first.
+      if (!this.takeLead()) this.pickFood(perch);
+      const bug = this.insectFrom(perch);
       this.pose.facing = bug.x > perch.x ? 1 : -1;
       yield* this.poseTo({ head: bug.y > perch.y ? 0.4 : -0.4 }, 0.08);
       yield* this.wait(0.15);
-      yield* this.strikeAt(bug, { hold: 0.5 });
-      this.say('snap!', 0.6);
-      this.pose.beakOpen = 1;
-      yield* this.wait(0.06);
-      this.pose.beakOpen = 0;
-      const next = Math.random() < this.returnChance ? perch : (this.findPerch() ?? perch);
-      yield* this.flyTo(next);
-      // Tail flick on landing.
-      yield* this.poseTo({ tailAngle: 0.4 }, 0.08);
-      yield* this.relax(0.15);
+      const kind = this.meal!.kind;
+      if (FOODS[kind].onWing) {
+        yield* this.snatch(bug);
+        if (Math.random() < this.secondCatch) yield* this.snatch(this.insectFrom(perch));
+      } else if (this.meal!.site.y > 0) yield* this.hoverPick(bug);
+      else yield* this.dropOnto(bug);
+      if (this.pose.carry && (!FOODS[kind].onWing || Math.random() < this.bringsBack)) this.hold(this.pose.carry);
+      const to = Math.random() < this.returnChance ? perch : this.nextSeat(perch);
+      // From a hover it turns to where it is going first.
+      if (!FOODS[kind].onWing) this.pose.facing = to.x > this.pos.x ? 1 : -1;
+      yield* this.flyTo(to);
+      yield* this.landed();
+      yield* this.eatHeld();
     }
+  }
+
+  /** An insect caught in the air: the bill opens as it closes on it and shuts on it. */
+  private *snatch(bug: Vec): Script {
+    this.startlePrey();
+    yield* this.gaping(this.sweepTo(bug, { speed: 1.3 }), bug);
+    if (this.snaps) this.say('snap!', 0.6);
+    yield* this.poseTo({ beakOpen: 0 }, 0.05);
+  }
+
+  /** Down onto the ground beside an insect, and it is in the bill with one peck. */
+  protected *dropOnto(bug: Vec): Script {
+    this.startlePrey();
+    yield* this.flyTo({ x: this.beside(bug.x, ...this.walkRange), y: 0 });
+    // Down past one right under the perch, it turns to it.
+    this.pose.facing = bug.x > this.pos.x ? 1 : -1;
+    yield* this.peck(1);
+    if (this.pose.carry) this.hold(this.pose.carry);
+  }
+
+  /** What it does as it lands from a sally. */
+  protected landed(): Script {
+    return this.relax(0.15);
+  }
+
+  /** What it has brought back to the perch goes down, beaten on the wood first if that is its way. */
+  protected *eatHeld(): Script {
+    if (!this.pose.carry || this.holdTimer !== Infinity) return;
+    const { y } = this.pos;
+    if (this.beatsCatch) yield* this.whackCatch(3, this.bentTo({ ...ON_WOOD, headTurn: 1 }, () => y));
+    yield* this.tossDown();
+  }
+
+  /**
+   * Hangs on beating wings low over the grass, `height` up, once for each of the seconds in `hangs`, `shift` units farther on
+   * each time, then drops on an insect and takes it back to its perch.
+   */
+  protected *hangAndDrop(height: number, hangs: number[], shift = 0): Script {
+    // From the edge of the lawn.
+    yield* this.toPerchWhere(() => true, ['shrub']);
+    const perch = { ...this.pos };
+    yield* this.lookAround(1.5);
+    const bug = this.insectFrom(perch, [8, 28]);
+    const dir = bug.x > perch.x ? 1 : -1;
+    // Over the place where it will stand to take it.
+    yield* this.hangOver({ x: bug.x - dir * this.groundReach, y: 0 }, height, hangs, { shift, hang: (s) => this.hoverFor(s, { aim: -0.9 }) });
+    yield* this.dropOnto(bug);
+    yield* this.flyTo(perch);
+    yield* this.landed();
+    yield* this.eatHeld();
+    yield* this.relax();
+  }
+
+  /** Whether it hunts from the perch at `q`: the first food it lists is in reach, and it is a bare one, unless it hunts from twigs, inside a tree. */
+  private watchesFrom(q: Perch): boolean {
+    return this.farTo(this.foods[0], q) <= this.sallyRange[1] && (this.watchKinds.includes('twig') || this.bare(q, q));
+  }
+
+  private get watchKinds(): PerchKind[] {
+    return this.huntsFrom ?? this.ecology.perches;
+  }
+
+  /** Clear of the leaves by a small bird's length; the top of a shrub counts as open. */
+  private bare(at: Vec, on: Perch): boolean {
+    return on.kind === 'shrub' || !this.world.habitat.foliage.some((c) => Math.hypot(at.x - c.x, at.y - c.y) < c.r + 2);
+  }
+
+  /** Every place it watches from: its perches, and along the branches they are on, where those are bare. */
+  private watchSeats(): Vec[] {
+    return this.world.habitat.perches.filter((q) => this.watchKinds.includes(q.kind) && this.watchesFrom(q)).flatMap((q) => this.world.seatsOn(q, this.size * 0.7).filter((s, i) => !i || this.bare(s, q)));
+  }
+
+  /** Somewhere else to land than the perch it `left`: farther along the same branch or on one close by, a middling sally away at most, else the nearest. */
+  private nextSeat(left: Vec): Vec {
+    const off = (q: Vec) => Math.hypot(q.x - left.x, q.y - left.y);
+    const seats = this.watchSeats().filter((q) => off(q) > this.size * 0.5 && this.slants(q, this.pos) && this.inBox(q) && this.clearOf(q)).sort((a, b) => off(a) - off(b));
+    const near = seats.filter((q) => off(q) <= (this.sallyRange[0] + this.sallyRange[1]) / 2);
+    return (this.claim = seats[Math.floor(Math.random() * clamp(near.length, 1, 3))] ?? left);
+  }
+
+  /** Not nearly straight above or below `from`: going back that way it would not have turned round in time. */
+  private slants(p: Vec, from: Vec): boolean {
+    return Math.abs(p.x - from.x) > 0.6 * Math.abs(p.y - from.y);
+  }
+
+  /** How far a food is from `from`, at its nearest. */
+  private farTo(kind: FoodKind, from: Vec): number {
+    const site = this.mealOf(kind)?.site;
+    if (!site) return Infinity;
+    const { x: [lo, hi], y, spread = 0, units } = site;
+    return Math.min(...(units ?? [{ x: clamp(from.x, lo, hi), y: clamp(from.y, y - spread, y + spread) }]).map((u) => Math.hypot(u.x - from.x, u.y - from.y)));
+  }
+
+  /** Which of its foods it goes for next: one in reach of the perch, in the air or (`offSurface`) not. */
+  private pickFood(perch: Vec) {
+    const off = Math.random() < this.offSurface;
+    const near = this.foods.filter((k) => this.farTo(k, perch) <= this.sallyRange[1]);
+    const right = near.filter((k) => !FOODS[k].onWing === off);
+    const pool = [right, near].find((ks) => ks.length) ?? [this.foods.reduce((a, b) => (this.farTo(b, perch) < this.farTo(a, perch) ? b : a))];
+    this.feedOn(pool[Math.floor(Math.random() * pool.length)]);
+  }
+
+  /** An insect of the food it is after, `lo` to `hi` from the perch at `from`, or as near to that as there is one; the one it saw, unless that is up in a tree out of its reach. */
+  private insectFrom(from: Vec, [lo, hi] = this.sallyRange): Vec {
+    const { x, y, spread = 0 } = this.meal!.site;
+    const off = (p: Vec) => Math.hypot(p.x - from.x, p.y - from.y);
+    const lead = this.takeLead();
+    if (lead && (y <= 0 || off(lead) < 2 * hi)) return this.aimAt(lead);
+    const units = this.world.food.find((f) => f.kind === this.meal!.kind)!.units;
+    const all = units.length ? units.filter((u) => !u.gone && u.x > this.size && u.x < STAGE.width - this.size) : Array.from({ length: 40 }, () => ({ x: rand(...x), y: y + rand(-1, 1) * spread }));
+    // As far out as it means to go, or as near to that as there is one.
+    const far = rand(lo, hi);
+    const aslant = FOODS[this.meal!.kind].onWing ? all.filter((p) => this.slants(p, from)) : [];
+    const at = (aslant.length ? aslant : all).reduce((a, b) => (Math.abs(off(b) - far) < Math.abs(off(a) - far) ? b : a));
+    return this.aimAt({ x: at.x, y: at.y });
   }
 }
 
@@ -495,13 +626,12 @@ export abstract class Contopus extends Tyrannidae {
     rank: 'genus',
     name: 'Contopus',
     common: 'Pewees',
-    note: 'The long-winged flycatchers that choose the highest dead twig available, make long sallies, and return to the same perch again and again.',
+    note: 'The long-winged flycatchers that watch from bare twigs in the open, make long sallies, and often come back to the same perch.',
   };
 
   static override ecology: Partial<Ecology> = { perches: ['treetop'] };
 
-  protected override sallyRange = 20;
-  protected override returnChance = 0.85;
+  protected override snaps = true;
 }
 
 export class OliveSidedFlycatcher extends Contopus {
@@ -512,7 +642,29 @@ export class OliveSidedFlycatcher extends Contopus {
     note: 'On the very tip of the tallest snag from May to August. Big-headed and short-tailed, with dark flanks like an unbuttoned vest over a white front. The song carries half a mile.',
   };
 
-  static override ecology: Partial<Ecology> = { call: 'pip-pip-pip', song: 'Quick, THREE BEERS!', presence: [0, 0, 0, 0, 2, 3, 3, 2, 1, 0, 0, 0] };
+  // Always in the air, never from a leaf or the ground [AU, BBI]; back to the same perch or, after a long flight, another
+  // favorite one [BENT 298], without numbers (research/birds/tyrannidae.md).
+  protected override sallyRange: [number, number] = [18, 36];
+  protected override returnChance = 0.85;
+  protected override bringsBack = 0.4;
+  protected override beatsCatch = true;
+  protected override songNotes = 3;
+  protected override songs = 3;
+
+  static override behaviors: BehaviorTable<OliveSidedFlycatcher> = {
+    forage: {
+      eats: ['skySwarm', 'swarm'],
+      label: 'Sally for insects',
+      cue: 'Sits bolt upright on the topmost dead branch, then flies a long way out after a passing bee, wasp or other insect and snaps it up in the air. It usually comes back to the same perch, and beats a big insect against the wood before eating it.',
+    },
+    sing: {
+      label: 'Sing',
+      cue: 'From the top of the tallest snag the male whistles a loud three-note song, quick, three beers, over and over. He sings fastest before sunrise and goes on through the day.',
+    },
+  };
+
+  // Bolt upright [AU].
+  static override ecology: Partial<Ecology> = { posture: 0.95, call: 'pip-pip-pip', song: 'Quick, THREE BEERS!', presence: [0, 0, 0, 0, 2, 3, 3, 2, 1, 0, 0, 0] };
 
   static override look: Partial<Look> = {
     length: 0.19,
