@@ -187,8 +187,8 @@ Description now: "Leaves its perch in a steep climb, calling, to chase a bigger 
 Description now: "Sits on a post or low branch and every few seconds sweeps the tail down and back up. A pewee or Empidonax flycatcher holds its tail still, so a flycatcher that wags is a phoebe."
 - Bobs the tail [BW], wags it like the other phoebes [AU]; pumps it on a wire, post or bush [AAB-snippet]. The tail also twitches, and the crest rises, with the call [BENT 171].
 - "Every few seconds", down first: no source found.
-- Verdict: first sentence right. Second wrong: Empidonax flick their tails, the Gray Flycatcher wags [AAB-snippet], and our own `tailFlick` text says so. The pewee's still tail holds [AAB-snippet].
-- Proposed wording: "Perched on a post or low bush, it keeps dipping its black tail down and back up. All phoebes do this; a pewee holds its tail still."
+- Verdict: first sentence right. Second wrong: Empidonax flick their tails, the Gray Flycatcher wags [AAB-snippet], and our own `tailFlick` text says so. The pewee's still tail has only a search excerpt behind it [AAB-snippet], no source read, so the text doesn't say it.
+- Proposed wording, without the pewee (see above): "Perched on a post or low bush, it keeps dipping its black tail down and back up. All phoebes do this."
 ### Hover over the field (`SaysPhoebe.hoverHunt`)
 Description now: "Leaves the post and hovers a few feet over short grass, bill pointing down, before dropping or snatching an insect and returning. The Eastern Phoebe and the pewees do not hover."
 - Often hovers low over fields until it sees prey, then drops to the ground for it [AU, BW]; most where there are few high perches [AU]. Hovering helps it in cold weather when little is flying [BOW]. Frequently seen hovering [EDW].

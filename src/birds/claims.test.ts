@@ -3651,6 +3651,7 @@ const CLAIMS: Claim[] = [
     check({ birds }) {
       const rows = birds[0].rows;
       const hanging = (r: Row) => Math.abs(Math.abs(r.rotation) - Math.PI) < 0.1;
+      const yard = new World(HABITATS.yard);
       // Every berry it holds, it took leaning out or hanging, wings and tail held half open, perched, not flying.
       const takes = rows.filter((r, i) => r.carry && !rows[i - 1]?.carry);
       expect(takes.length, 'one berry after another').toBeGreaterThanOrEqual(2);
@@ -3659,6 +3660,7 @@ const CLAIMS: Claim[] = [
         expect(r.wings, `${r.t}: wings open`).toBe('open');
         expect(r.tailFan, `${r.t}: tail half open`).toBeGreaterThan(0.4);
         expect(r.neck, `${r.t}: leaning far out`).toBeGreaterThan(1.3);
+        expect(yard.leafy(r.x, r.y), `${r.t}: its feet among the leaves, not on the air`).toBe(true);
       }
       expect(takes.filter(hanging).length, 'hangs for one').toBeGreaterThanOrEqual(1);
       expect(takes.filter((r) => !hanging(r)).length, 'leans for the others').toBeGreaterThanOrEqual(1);
@@ -4870,6 +4872,33 @@ describe('Double-crested Cormorant: drying after fishing, over several runs', ()
       expect(divesAfter, `seed ${seed}: dries after the last bout`).toBe(0);
       expect(divesBefore, `seed ${seed}: two bouts, the first without drying after it`).toBeGreaterThanOrEqual(6);
     }
+  });
+});
+
+describe('Band-tailed Pigeon: a flock in the shrub and the oak, over several runs', () => {
+  it('hardly a bird goes without', () => {
+    const Pigeon = SPECIES.find((c) => c.taxon.common === 'Band-tailed Pigeon')!;
+    let birds = 0, hungry = 0;
+    for (let seed = 1; seed <= 20; seed++)
+      withRandom(seededRandom(seed), () => {
+        const f = new Flock(new Pigeon(new World(HABITATS.yard)));
+        f.grow();
+        f.update(1 / 30);
+        f.perform('feedTogether');
+        // Each until its own run ends.
+        const fed = new Set<Bird>(), at = new Set(f.birds);
+        for (let t = 0; t < 40 && at.size; t += 1 / 30) {
+          f.update(1 / 30);
+          for (const b of at) {
+            if (b.current !== 'feedTogether') at.delete(b);
+            else if (b.taken) fed.add(b);
+          }
+        }
+        birds += f.birds.length;
+        hungry += f.birds.length - fed.size;
+      });
+    // 4 of 720 on 60 seeds; 31 when a bird waited for the one place among the leaves that others had.
+    expect(hungry / birds, `${hungry} of ${birds} without a bite`).toBeLessThan(0.025);
   });
 });
 
