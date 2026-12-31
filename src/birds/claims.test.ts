@@ -7218,10 +7218,15 @@ describe('Blackbirds (research/birds/icteridae.md)', () => {
         f.grow();
         const spread = (xs: number[]) => Math.max(...xs) - Math.min(...xs);
         const nearest = (at: { x: number; y: number }[]) => at.reduce((s, p) => s + Math.min(...at.filter((q) => q !== p).map((q) => Math.hypot(p.x - q.x, p.y - q.y))), 0) / at.length;
-        let from: { x: number; y: number }[] | null = null, runs = 0, before = 0, after = 0, grown = 0;
+        let from: { x: number; y: number }[] | null = null, runs = 0, before = 0, after = 0, grown = 0, stood = 0, close = 0;
         // Six flights as they come up in the flock's own time, from wherever each finds the birds.
         for (let i = 0; i < 90000 && runs < 6; i++) {
           f.update(1 / 30);
+          if (i % 30 === 0) {
+            const down = f.birds.filter((b) => b.onGround);
+            stood += down.length;
+            close += down.filter((b) => down.some((o) => o !== b && Math.hypot(o.pos.x - b.pos.x, o.depth - b.depth) < b.size * MIN_GAP - 0.02)).length;
+          }
           if (f.current === 'flyTogether') from ??= f.birds.map((b) => ({ ...b.pos }));
           else if (from) {
             const at = f.birds.map((b) => ({ ...b.pos }));
@@ -7237,6 +7242,8 @@ describe('Blackbirds (research/birds/icteridae.md)', () => {
           }
         }
         expect(runs, 'flights').toBe(6);
+        // Between flights too, whatever they do: 0.4 to 0.9% over many flocks, 7 to 11% in one row.
+        expect(close / stood, 'share of the time on another').toBeLessThan(0.045);
         if (species !== LARK) expect(grown / runs, 'wider as they land, on average').toBeLessThan(2);
         else expect(grown / runs, 'wider as they land, on average').toBeGreaterThan(1);
         if (species === LARK) expect(after / before, 'distance to the nearest, landed over risen').toBeGreaterThan(1.05);
