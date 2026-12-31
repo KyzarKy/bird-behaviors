@@ -1,4 +1,4 @@
-import { Bird, clamp, FROM_LIMB, rand, TAU } from '../core/Bird';
+import { Bird, clamp, FROM_LIMB, MIN_GAP, rand, TAU } from '../core/Bird';
 import { FOODS, STAND, type FoodKind } from '../core/food';
 import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
 import { STAGE } from '../core/World';
@@ -115,10 +115,17 @@ export abstract class Hirundinidae extends Passeriformes {
     return true;
   }
 
-  /** A flock's birds that find no perch near the first one appear on the wing around it, not on the ground. */
-  override joinNear(lead: Bird, k: number, gap: number) {
-    super.joinNear(lead, k, gap);
-    if (this.pos.y > 0.05) return;
+  /** A new flock is in its rows from the start. A bird with no seat, or one on top of the first bird, appears on the wing around it, not on the ground. */
+  override takeRow() {
+    super.takeRow();
+    const lead = this.flock?.birds[0];
+    if (!lead || lead === this.me) return;
+    const seat = this.rowSeat(this.me);
+    if (seat && Math.hypot(seat.x - lead.pos.x, seat.y - lead.pos.y) > this.size * MIN_GAP) {
+      this.pos = { ...seat };
+      this.airborne = false;
+      return;
+    }
     const { x: [l, r], y: [, top] } = this.box ?? { x: [1, 99], y: [0, 24] };
     const x = clamp(lead.pos.x, l + 15, r - 15) + rand(-15, 15);
     // Not on out of the flock's room from beside its edge.

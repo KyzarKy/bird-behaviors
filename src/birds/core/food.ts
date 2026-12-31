@@ -328,7 +328,7 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     // Under the oak's low limbs, for a flycatcher that hunts inside a tree.
     shadeSwarm: { x: [71, 95], y: 12.5, spread: 2.5 },
     // Flies over the open lawn, for swallows that skim the grass: room for a flock.
-    lawnSwarm: { x: [6, 50], y: 8, spread: 6 },
+    lawnSwarm: { x: [11, 50], y: 8, spread: 6 },
     // Over the shrub and the fence, wide and deep enough for a flock of swallows.
     wideSwarm: { x: [32, 66], y: 17, spread: 7 },
     voles: { x: [16, 44], y: 0 },
