@@ -1190,8 +1190,8 @@ export abstract class Bombycillidae extends Passeriformes {
     }
   }
 
-  /** Its feet among the leaves, off the ground. (swallowFruit and pieceInReach see to the room between birds.) */
-  private roomToEat = (_: Vec, feet: Vec) => this.world.leafy(feet.x, feet.y) && feet.y > this.size * 0.5 && this.inBox(feet);
+  /** Its feet among the leaves, off the ground, with as much room as pieceInReach asks for: with none there, it looks further. */
+  private roomToEat = (_: Vec, feet: Vec) => this.world.leafy(feet.x, feet.y) && feet.y > this.size * 0.5 && this.inBox(feet) && this.clearOf(feet, 0.3);
 
   /** How it can reach a berry from a place that is `ok` now: leaning down to it, or else out. */
   private berryReach(ok = this.roomToEat): Partial<NumericPose> | undefined {
