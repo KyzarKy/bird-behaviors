@@ -1685,7 +1685,7 @@ export class ShortEaredOwl extends Asio {
     const from = { ...this.pos }, dir = this.pose.facing;
     yield* this.flyAlong(1.8, (k) => ({ x: from.x + dir * 14 * k, y: from.y + (low - from.y) * ease(k) }), { each: (k) => {
       // Two bursts of claps, the tips together below the body, and the wings held out between.
-      const clapping = k % 0.5 < 0.32;
+      const clapping = k < 1 && k % 0.5 < 0.32;
       if (clapping) this.say('clap-clap-clap (wings)', 0.05);
       this.pose.flap = clapping ? -0.75 - 0.55 * Math.sin(this.airTime * TAU * 6) : 0.2;
     } });
