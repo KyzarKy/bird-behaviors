@@ -43,7 +43,7 @@ Description now, on both: "A slow hop, a pause with the head tilted one way and 
 - Tags or style: no source found.
 
 ### Peer and glean (`forage`)
-- Hops along twigs searching among the leaves; also picks insects off leaf undersides while hovering briefly [AU]. Moves along twigs and branches, mostly high in treetops [BW]. The Western also comes down to low shrubs [ABC]. **2026-12-30:** The Western takes its prey largely from twigs, not leaves; the Eastern (the bird of [JAMES]) is the leaf picker. The app and both proposed wordings below say leaves: to be corrected with this bird's batch. [AAB-LH 2026-12]
+- Hops along twigs searching among the leaves; also picks insects off leaf undersides while hovering briefly [AU]. Moves along twigs and branches, mostly high in treetops [BW]. The Western also comes down to low shrubs [ABC]. **2026-12-30:** The Western takes its prey largely from twigs, not leaves; the Eastern (the bird of [JAMES]) is the leaf picker. The app now says twigs and leaves (batch 21); both proposed wordings below still say leaves. [AAB-LH 2026-12]
 - Ontario (Eastern), 132 captures: 59% taken by hovering, 32% from a perch, 10% in the air; 97% from leaves. Some of the perched ones hanging from a branch end. Works the tips of live branches in the outer foliage, searches from nearby twigs, stays long in one tree; mean height 7.7 m [JAMES]. No figures found for the Western.
 - Caterpillars the most common prey [ABC]. Berries late summer and fall, red-osier dogwood here [BW].
 - Verdict: incomplete: search from a perch is right, but a short hover to the leaf is common, maybe the usual catch.
