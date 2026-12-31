@@ -149,7 +149,7 @@ export abstract class Buteo extends Accipitridae {
 
   static override behaviors: BehaviorTable<Buteo> = {
     kite: {
-      eats: 'voles',
+      eats: 'openVoles',
       label: 'Kite on the wind',
       feeding: true,
       cue: 'Hangs almost motionless over one spot on set wings, riding the wind and watching for voles, then drops on one feet first. Gulls kite too, but a buteo’s wings are broad and rounded.',
@@ -162,10 +162,10 @@ export abstract class Buteo extends Accipitridae {
 
   /** Hangs in the wind `height` up, `hangs` times (see hangInWind), with a vole a little ahead of it, and drops on that. */
   protected *hangAndDrop(height: number, hangs: number[], kite: number): Script {
-    // Far enough off to come up to it on one course, into the wind.
-    const vole = this.preySpot(this.groundSpot(this.mid + this.inward * 12, 2), 16);
-    const short = Math.sign(vole.x - this.pos.x) * this.size * 0.75;
-    yield* this.hangOver({ x: vole.x - short, y: 0 }, height, hangs, { speed: 0.6, shift: 7, hang: (s) => this.hangInWind(s, kite) });
+    const vole = this.preySpot(this.groundSpot(this.mid + this.inward * 12, 2));
+    // Round to its right first, away from the trees, to come up to it on one course, into the wind.
+    if (this.pos.x < vole.x + 16) yield* this.flyTo({ x: vole.x + 20, y: height }, { land: false });
+    yield* this.hangOver({ x: vole.x + this.size * 0.75, y: 0 }, height, hangs, { speed: 0.6, shift: 7, hang: (s) => this.hangInWind(s, kite) });
     yield* this.carryToPerch(vole);
   }
 
@@ -254,8 +254,11 @@ export abstract class Accipiter extends Accipitridae {
     note: 'Short rounded wings, a long tail and long legs, built to turn through branches after small birds. They hunt by surprise at close range rather than by soaring.',
   };
 
-  // Flap, flap, flap, glide: a quick burst of beats and a short coast on flat wings.
+  // Flap, flap, flap, glide: a quick burst of beats and a short coast on flat wings, seen a little from below so that they show.
   static override flight: Partial<FlightProfile> = {
+    setWing: 0.12,
+    fromBelow: 0.2,
+    wingEase: 0.1,
     cruiseSpeed: 12,
     power: 0.6,
     agility: 0.8,
@@ -1085,7 +1088,7 @@ export class AmericanKestrel extends Falco {
       cue: 'Sits on a high branch, a treetop or a post and watches the grass, on the same perch for a long time or on a new one every few minutes. It bobs its head, pumps its tail, then swoops down and seizes a vole or a grasshopper in its feet. It may eat a small catch on the ground, and carries a bigger one back up.',
     },
     hoverHunt: {
-      eats: 'voles',
+      eats: 'openVoles',
       label: 'Hover-hunt',
       feeding: true,
       cue: 'Faces the wind and hangs over one spot, wings beating fast with short glides between, the tail shifting with each gust and the head perfectly still. It may drop lower a time or two before it plunges on a vole or a grasshopper. It hovers mostly where good perches are few. A Rough-legged Hawk hovers too, but it is many times bigger.',
@@ -1105,14 +1108,13 @@ export class AmericanKestrel extends Falco {
     yield* this.pounceFromPerch(() => this.pumpTail(true), (mark, under) => this.carryToPerch(mark, under, this.meal?.kind !== 'grassBugs'), { slant: 0.4, watch: 3 });
   }
 
-  /** Hangs, and once or twice more a little lower, over the open grass, then plunges on a vole. */
+  /** Hangs, and once or twice more a little lower, in open sky, then plunges on a vole on the open grass. */
   *hoverHunt(): Script {
-    const vole = this.openSpot();
-    // Level with where it will hang first, and far enough out to come up to it on one course.
-    yield* this.flyTo({ x: vole.x + (vole.x - this.pos.x > 14 ? -14 : 14), y: 16 }, { land: false });
-    const short = Math.sign(vole.x - this.pos.x) * this.size * 0.6;
+    const vole = this.preySpot(this.groundSpot(this.mid, 2));
+    // From its right, away from the snag, level with where it will hang first, and far enough out to come up to it on one course.
+    yield* this.flyTo({ x: vole.x + 14, y: 19 }, { land: false });
     const hangs = Array.from({ length: Math.random() < 0.5 ? 2 : 3 }, () => rand(3, 4.5));
-    yield* this.hangOver({ x: vole.x - short, y: 0 }, 15, hangs, { drop: 3, hang: (s) => this.hangInWind(s, 0.15) });
+    yield* this.hangOver({ x: vole.x + this.size * 0.6, y: 0 }, 18, hangs, { drop: 3, hang: (s) => this.hangInWind(s, 0.15) });
     yield* this.carryToPerch(vole);
   }
 

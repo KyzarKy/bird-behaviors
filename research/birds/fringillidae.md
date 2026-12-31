@@ -170,6 +170,7 @@ Description now: "Lands on the tip of a seed head or twig and swings upside down
 ### Setting, flock, plumage
 - Flocks all year, even when nesting [BW, AU]; half a dozen to fifty or more [GS]; over 2,000 in winter on the outer coast [BW]. The app's 30 fits. Spacing: "compact" in flight [GS], no figure. Often with goldfinches in winter [AU].
 - Sexes practically alike [GS]; yellow varies, males often have more [BW]. No variant needed.
+- The flight feathers have yellow bases, obvious in flight and mostly hidden otherwise; in flight the yellow bar becomes a flashing yellow stripe along the wing (All About Birds, https://www.allaboutbirds.org/guide/Pine_Siskin/id and /species-compare, read through a search 2026-12-30, which doesn't tie each point to its page). So the yellow is a stripe, not the whole underwing. The color of the rest of the underside: no source found; ours is a paler gray-brown than the upper side.
 
 ### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
 - https://www.allaboutbirds.org/guide/Pine_Siskin/lifehistory
@@ -216,7 +217,8 @@ Description now: "One large seed at a time, held in the huge bill and cracked wi
 - Proposed wording: "A noisy flock feeds in the treetops and on the ground below, calling all the while and flying back and forth between the two."
 ### Setting, flock, plumage
 - Small loose flocks: 6 to 8, a dozen or fewer in summer, many more in fall and winter [GS]; winter flocks of 15 and about 50 [BUT], 6-10 up to 30 [NH]. The app's 20 fits. Spacing: no source found.
-- Male yellow with dark head and big white wing patch; female grayish with less white [BW, AU]. Bill pale, **greenish in spring and summer** [BW, AU]; the app's text said ivory and the drawing is greenish. Either is right for part of the year; the text says greenish in spring and summer since 2026-12-30. The bill's length and depth in the drawing: not looked up.
+- Male yellow with dark head and big white wing patch; female grayish with less white [BW, AU]. Bill pale, **greenish in spring and summer** [BW, AU]; the app's text said ivory and the drawing is greenish. Either is right for part of the year; the text says greenish in spring and summer since 2026-12-30. Bill "very thick, powerful, conical" (https://www.allaboutbirds.org/guide/Evening_Grosbeak/id, read through a search 2026-12-30): drawn about as deep as it is long since then, it was a spike nearly twice as long.
+- The male's white patch is his white secondaries on a black wing (Missouri Department of Conservation, https://mdc.mo.gov/discover-nature/field-guide/evening-grosbeak); hers are less pure white with dark edges, so her patch is less bold (National Geographic, https://www.nationalgeographic.com/animals/birds/facts/evening-grosbeak). Both read through a search 2026-12-30. Drawn as the inner flight feathers of the open wing, white and pale gray; the folded wing shows two bars, for want of a patch there.
 
 ### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
 - https://www.allaboutbirds.org/guide/Evening_Grosbeak/lifehistory

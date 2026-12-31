@@ -593,14 +593,18 @@ export abstract class Fringillidae extends Passeriformes {
     yield* this.relax();
   }
 
-  /** Reaches out for a berry of the shrub from among its twigs, and eats what is in it. False if none is free. */
-  protected *atBerry(): Script<boolean> {
+  /**
+   * Reaches out for a berry of the shrub from among its twigs, and eats what is in it. With `roomy`, only from a place where it
+   * can be told from the next bird up there and from those on the ground below. False if none is free.
+   */
+  protected *atBerry(roomy = false): Script<boolean> {
     if (!this.canReach('berries')) return false;
     this.feedOn('berries');
     const reach = { neck: 1.1, head: -0.5, pitch: 0.5 };
     // Up at the ends of the twigs where there is one, its feet among the leaves.
     const leafy = (feet: Vec) => this.world.leafy(feet.x, feet.y);
-    const berry = this.pieceInReach(reach, false, undefined, [(u, feet) => u.y > 5.5 && leafy(feet) && this.clearOf(feet, 0.3), (_, feet) => leafy(feet) && this.clearOf(feet, 0.3), () => true]);
+    const free = (feet: Vec) => this.clearOf(feet, roomy ? 0.45 : 0.3) && (!roomy || feet.y > this.size * 0.5);
+    const berry = this.pieceInReach(reach, false, undefined, [(u, feet) => u.y > 5.5 && leafy(feet) && free(feet), (_, feet) => leafy(feet) && free(feet), (_, feet) => !roomy && free(feet)]);
     if (!berry) return false;
     yield* this.reachFor(berry, reach, { hold: Infinity });
     yield* this.relax(0.2);
@@ -1028,7 +1032,8 @@ export abstract class Spinus extends Fringillidae {
     const dir = over > from.x ? 1 : -1;
     // The flight ends half way along its last leg: over the trees either way.
     const turns = this.circles ? Array.from({ length: 1 + 2 * this.circles }, (_, i) => ({ x: over + (i % 2 ? -8 : 8) * dir, y: 34 })) : [{ x: 2 * over - from.x, y: 34 }];
-    yield* this.wheelThrough(turns, { speed: 0.8, spread: this.looseness, round: this.circles ? { height: 4 } : undefined });
+    // Circling, each bird comes round at its own moment, so the flock is never edge-on as one.
+    yield* this.wheelThrough(turns, { speed: 0.8, spread: this.looseness, ripple: this.circles ? 0.5 : 0, hold: true, round: this.circles ? { height: 4 } : undefined });
     yield* this.flyTo(seat ?? this.findPerch(undefined, 'near') ?? this.groundSpot(this.pos.x, 8), { ease: true });
   }
 
@@ -1098,7 +1103,10 @@ export class PineSiskin extends Spinus {
     spots: '#4d4034',
     wing: '#5a4c3c',
     wingBar: '#e8d44a',
-    underwing: '#e5cf3a',
+    // Yellow bases of the flight feathers, a stripe along both sides of the open wing.
+    underwing: '#8f8270',
+    flightFeathers: '#e5cf3a',
+    wingEdge: '#5a4c3c',
     tail: '#4e4438',
     beak: '#5a4e42',
     legs: '#4a3f36',
@@ -1258,7 +1266,7 @@ export abstract class Loxia extends Fringillidae {
 
   *pryCones(): Script {
     // From cone to cone high in a conifer, hanging at every other one, with several seeds out of each (BENK).
-    for (let i = 0; i < 3; i++) if (!(yield* this.atCone(i % 2 === 0, (n) => n < 2, i > 0))) break;
+    yield* this.fromConeToCone(3, (i) => i % 2 === 0, (n) => n < 2);
     yield* this.toPerch();
     yield* this.relax();
   }
@@ -1358,7 +1366,7 @@ export abstract class Hesperiphona extends Fringillidae {
   };
 
   static override ecology: Partial<Ecology> = { perches: ['treetop', 'branch'] };
-  static override look: Partial<Look> = { beakShape: 'stout', beakLength: 0.9, headSize: 1.2, tailLength: 0.4, tailShape: 'square' };
+  static override look: Partial<Look> = { beakShape: 'stout', beakLength: 0.5, headSize: 1.2, tailLength: 0.4, tailShape: 'square' };
 
   static override behaviors: BehaviorTable<Hesperiphona> = {
     forage: {
@@ -1392,18 +1400,18 @@ export abstract class Hesperiphona extends Fringillidae {
     yield* this.tossDown();
   }
 
-  /** A berry up in the shrub or a seed on the ground, and the other if there is no place at the one it wants. */
-  private *berryOrSeed(up: boolean): Script<boolean> {
-    if (up) return (yield* this.atBerry()) || (yield* this.offTheGround('fallenSeed'));
-    return (yield* this.offTheGround('fallenSeed')) || (yield* this.atBerry());
+  /** A berry up in the shrub (`roomy`: see atBerry) or a seed on the ground, and the other if there is no place at the one it wants. */
+  private *berryOrSeed(up: boolean, roomy = true): Script<boolean> {
+    if (up) return (yield* this.atBerry(roomy)) || (yield* this.offTheGround('fallenSeed'));
+    return (yield* this.offTheGround('fallenSeed')) || (yield* this.atBerry(roomy));
   }
 
   /** Berries up in the shrub, then seeds on the ground below it. */
   override *forage(): Script {
     const had = this.taken;
-    for (let i = 0; i < 2; i++) yield* this.atBerry();
+    for (let i = 0; i < 2; i++) yield* this.atBerry(true);
     for (let i = 0; i < 2; i++) yield* this.offTheGround('fallenSeed');
-    if (this.taken === had) yield* this.orWait(() => this.berryOrSeed(true), 8);
+    if (this.taken === had) yield* this.orWait(() => this.berryOrSeed(false, false), 8);
     yield* this.relax();
   }
 
@@ -1414,13 +1422,16 @@ export abstract class Hesperiphona extends Fringillidae {
     // Over the shrub and the near limbs of the oak.
     if (f.lead === this) f.moveTo(57);
     const place = this.placeIn();
-    const end = this.world.time + 24;
+    const end = this.world.time + 36;
     yield* this.wait(this.stagger * 1.5 + 0.05);
+    // Up and down in turn: whoever was last on the ground tries the shrub, and stays below if it is full.
+    let wasUp = false;
     for (let i = place; this.world.time < end; i++) {
       if (i % 3 === 2) {
         yield* this.toPerch(['branch', 'twig'], 'any');
         yield* this.callBursts(2);
-      } else if (!(yield* this.berryOrSeed(i % 3 === 1))) yield* this.lookAround(0.5);
+      } else if (!(yield* this.berryOrSeed(!wasUp))) yield* this.lookAround(0.5);
+      else wasUp = !this.onGround;
     }
     yield* this.relax();
   }
@@ -1451,6 +1462,9 @@ export class EveningGrosbeak extends Hesperiphona {
     eyeLine: '#e8c12a',
     throat: '#5a4426',
     wing: '#161616',
+    // The white inner flight feathers: the patch shows on the open wing, two bars of it on the folded one.
+    wingTip: '#161616',
+    flightFeathers: '#f5f5f2',
     wingBar: '#f5f5f2',
     tail: '#161616',
     beak: '#c8d88a',
@@ -1458,7 +1472,7 @@ export class EveningGrosbeak extends Hesperiphona {
   };
   static override variants: Variants = {
     // Gray with a yellowish wash on the nape and flanks, a dark whisker, and black-and-white wings.
-    female: { body: '#9a9a90', belly: '#c8c4b0', head: '#8a8a84', eyeLine: undefined, throat: '#e8e4d8', wing: '#1e1e1e', tail: '#1e1e1e' },
+    female: { body: '#9a9a90', belly: '#c8c4b0', head: '#8a8a84', eyeLine: undefined, throat: '#e8e4d8', wing: '#1e1e1e', wingTip: '#1e1e1e', flightFeathers: '#c4c4bc', tail: '#1e1e1e' },
   };
 }
 
@@ -1476,6 +1490,8 @@ export abstract class Icteridae extends Passeriformes {
   static override ecology: Partial<Ecology> = { flockSize: 20, perches: ['post', 'branch', 'shrub'], gait: 'walk', groundSpeed: 6, posture: 0.3 };
   // Blackbird males are clearly larger than females.
   static override look: Partial<Look> = { femaleSize: 0.88, build: 0.6, beakLength: 0.7, beakShape: 'cone' };
+
+  override readonly landsOnGround: boolean = true;
 
   static override behaviors: BehaviorTable<Icteridae> = {
     forage: {
@@ -1535,16 +1551,25 @@ export abstract class Icteridae extends Passeriformes {
   *rollFeed(): Script {
     if (!this.flock) return yield* this.walkForage();
     const had = this.taken;
-    yield* this.rollAcross(
+    const [from, to] = this.world.site(this.meal!.kind)!.x;
+    let pecked = false;
+    yield* this.rollInRows(
       function* (this: Icteridae): Script {
         // Down again after a leap.
         if (this.feedingTail) yield* this.poseTo({ tailAngle: this.look.tailCock + this.feedingTail }, 0.1);
-        // One find each, so there is one for everyone; its other pecks find nothing.
+        const bill = this.pos.x + this.pose.facing * this.groundReach;
+        if (bill < from || bill > to) return yield* this.lookAround(0.2);
+        // One find each, so there is one for everyone; its other pecks find nothing. On a little to a seed that is left.
+        const left = this.taken === had && pecked ? this.seedLeft(true) : undefined;
+        const on = left ? (left.x - this.pos.x) * this.pose.facing : 0;
+        if (left && on > 0 && on < this.size * 0.5) yield* this.moveOnGround(left.x);
         yield* this.bite(this.taken === had);
+        pecked = true;
       }.bind(this),
+      { every: 0.9, pace: 0.3, stepSeconds: 0.5, level: [0.08, 0.9] },
     );
-    // One whose neighbors had all the seed near it walks to the nearest that is left.
-    const left = this.taken === had ? this.seedLeft(true) : undefined;
+    // One whose neighbors had all the seed near it walks to the nearest that is left, or back onto the wrack.
+    const left = this.taken === had ? this.seedLeft(true) ?? this.clearStop() : undefined;
     if (!left) return;
     this.claim = left;
     yield* this.moveOnGround(left.x);
@@ -1555,7 +1580,7 @@ export abstract class Icteridae extends Passeriformes {
   /** Up into a tree or two, calling in bursts, then low into dense cover to roost, or there where they are (research/birds/icteridae.md: MU, BENT, GS-BB). */
   *chorus(): Script {
     // Calling hard, with little pause: "the unspeakable din" of a blackbird roost [Allen in BENT].
-    return yield* this.chorusIn(['treetop', 'branch', 'twig', 'snag'], { roost: this.roostsIn ?? undefined, bursts: this.roostsIn ? 10 : 16, pause: [0.1, 0.4], songs: this.singsAtRoost });
+    return yield* this.chorusIn(['treetop', 'branch', 'twig', 'snag', 'roost'], { roost: this.roostsIn ?? undefined, bursts: this.roostsIn ? 10 : 16, pause: [0.1, 0.4], songs: this.singsAtRoost });
   }
 }
 
@@ -1719,6 +1744,13 @@ export class BrewersBlackbird extends Euphagus {
 
 // ---- Molothrus
 
+/** What two cowbirds in a display share: the flock they are in, whose turn it is to bow, and whether he is done. */
+interface Bowing {
+  flock: Molothrus['flock'];
+  turn: string;
+  over: boolean;
+}
+
 export abstract class Molothrus extends Icteridae {
   static override taxon: Taxon = {
     rank: 'genus',
@@ -1757,56 +1789,71 @@ export abstract class Molothrus extends Icteridae {
   protected override feedingTail = 0.8;
 
   /**
-   * On the ground, to another that stands by or flies in (research/birds/icteridae.md: OR12, LASK, AAB-LH): three displays.
-   * A male bows back after each. With no one free, or no room, he sings alone, without the display.
+   * On the ground, between a male and another that stands by or flies in (research/birds/icteridae.md: OR12, LASK, AAB-LH): three
+   * displays. Only males display: before a female it is a male that comes to her. With no one free, or no room, he sings alone,
+   * without the display, and she looks about.
    */
   *bowDisplay(): Script {
-    const him = this;
+    const his = this.variant !== 'female';
     const gap = 1.4 * this.size;
     const range = this.placeRange('grass');
     const free = (x: number) => x > range[0] && x < range[1] && this.clearOf({ x, y: 0 }, 0.4, this.depthTo);
-    // A place for him and one beside it for the other, both clear of the flock.
+    // A place for this one and one beside it for the other, both clear of the flock.
     let [x, side] = [this.pos.x, this.inward];
     for (let k = 0; k < 40 && !(free(x) && free(x + side * gap)); k++) {
       x = rand(...range);
       side = Math.random() < 0.5 ? 1 : -1;
     }
-    if (this.flock && !(this.standingBy.length && free(x) && free(x + side * gap))) return yield* this.phrases(2, 1.5, 1);
-    this.claim = { x, y: 0 };
-    let turn: 'his' | 'other' = 'his';
-    let over = false;
-    const until = this.world.time + 25;
-    const [other] = this.joinedBy(1, function* (b): Script {
-      b.claim = { x: x + side * gap, y: 0 };
-      b.depthTo = him.depthTo;
-      if (b.onGround && Math.abs(b.claim.x - b.pos.x) < 12) yield* b.moveOnGround(b.claim.x, 1, true);
-      else yield* b.flyTo(b.claim, { ease: true });
-      yield* b.stepToDepth();
-      while (!over && him.current === b.current && b.world.time < until) {
-        b.pose.facing = him.pos.x > b.pos.x ? 1 : -1;
-        if (turn === 'other') {
-          if (b.variant !== 'female') yield* b.bowSpread(true);
-          turn = 'his';
-        }
-        yield* b.wait(0.1);
-      }
+    const who = (b: Bird) => his || b.variant !== 'female';
+    if (this.flock && !(this.standingBy.some(who) && free(x) && free(x + side * gap))) return yield* his ? this.phrases(2, 1.5, 1) : this.lookAround(1);
+    const show = { flock: this.flock, turn: 'his', over: false };
+    const [other] = this.joinedBy(1, function* (this: Molothrus, b: Molothrus): Script {
+      b.depthTo = this.depthTo;
+      yield* his ? b.bowBack(this, x + side * gap, show) : b.bowTo(this, x + side * gap, show);
       b.depthTo = b.ownRow;
       yield* b.relax();
-    }, { edge: () => side, variants: [Math.random() < 0.7 ? 'adult' : 'female'] });
-    yield* this.moveOnGround(x, 1, true);
+    }.bind(this), { edge: () => side, variants: [his && Math.random() >= 0.7 ? 'female' : 'adult'], who });
+    yield* his ? this.bowTo(other, x, show) : this.bowBack(other, x, show);
+    if (!show.flock) yield* this.partyLeaves();
+    yield* this.relax();
+  }
+
+  /** To its place in a display, on foot if it is near. */
+  private *takePlace(x: number): Script {
+    this.claim = { x, y: 0 };
+    if (this.onGround && Math.abs(x - this.pos.x) < 12) yield* this.moveOnGround(x, 1, true);
+    else yield* this.flyTo(this.claim, { ease: true });
     yield* this.stepToDepth();
-    const here = () => other.onGround && Math.abs(other.pos.x - x - side * gap) < 0.5;
-    for (let t = 0; t < 8 && !here(); t += 0.1) yield* this.wait(0.1);
-    for (let i = 0; i < 3; i++) {
-      this.pose.facing = side;
+  }
+
+  /** His part of the display, from `x`, until the flock the two are in is turned off. */
+  private *bowTo(other: Molothrus, x: number, show: Bowing): Script {
+    const on = () => this.flock === show.flock;
+    yield* this.takePlace(x);
+    const here = () => other.onGround && other.claim !== null && Math.abs(other.pos.x - other.claim.x) < 0.5;
+    for (let t = 0; t < 8 && on() && !here(); t += 0.1) yield* this.wait(0.1);
+    for (let i = 0; i < 3 && on(); i++) {
+      this.pose.facing = other.pos.x > this.pos.x ? 1 : -1;
       yield* this.bowSpread(other.variant !== 'female');
-      turn = 'other';
-      for (let t = 0; t < 5 && turn !== ('his' as string); t += 0.1) yield* this.wait(0.1);
+      show.turn = 'other';
+      for (let t = 0; t < 5 && on() && show.turn !== 'his'; t += 0.1) yield* this.wait(0.1);
     }
-    over = true;
+    show.over = true;
     yield* this.relax();
-    if (!this.flock) yield* this.partyLeaves();
-    yield* this.relax();
+  }
+
+  /** The part of the one he displays to, at `x`: a male bows back after each, a female looks on. */
+  private *bowBack(him: Molothrus, x: number, show: Bowing): Script {
+    const until = this.world.time + 25;
+    yield* this.takePlace(x);
+    while (!show.over && this.flock === show.flock && him.current === this.current && this.world.time < until) {
+      this.pose.facing = him.pos.x > this.pos.x ? 1 : -1;
+      if (show.turn === 'other') {
+        if (this.variant !== 'female') yield* this.bowSpread(true);
+        show.turn = 'his';
+      }
+      yield* this.wait(0.1);
+    }
   }
 
   /**
