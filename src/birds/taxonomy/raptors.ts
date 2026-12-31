@@ -4,7 +4,7 @@
  */
 import { Bird, clamp, drawnFlapRate, ease, rand, TAU, type NumericPose } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
-import type { World } from '../core/World';
+import { flockSpots, type World } from '../core/World';
 import { AmericanRobin } from './passeriformes';
 import { HouseSparrow } from './seedeaters';
 import { Dunlin } from './shorebirds';
@@ -304,7 +304,7 @@ export abstract class Accipiter extends Accipitridae {
       yield* this.flyTo({ x: near - dir * 3, y: height }, { land: false, speed: 1.2 });
       // They all go up as it comes over the shrub. Where the feet meet the one it is after, and where that one is by then.
       this.startlePrey();
-      const strike = { feet: 2, pitch: 0.1, neck: 0.25 };
+      const strike = Accipiter.GRAB;
       const tip = this.feetIn(strike, dir);
       const meet = { x: far + dir * 2.7, y: height + 1.5 };
       const mark = { x: meet.x - tip.x, y: meet.y - tip.y };
@@ -334,7 +334,7 @@ export abstract class Accipiter extends Accipitridae {
     // The bird is a bundle in the feet from here on, as big as its body was; the take is where they closed on it.
     const { size } = this.party[0];
     this.dismiss();
-    this.take(Infinity, caught, (2.7 * size) / this.size);
+    this.takeQuarry(size, caught);
     yield* this.toPerch(['branch']);
     yield* this.eatCatch();
     yield* this.relax();
@@ -833,13 +833,14 @@ export class PeregrineFalcon extends Falco {
    * reach. `leave`: they are off, out of the frame, the way `dir` points.
    */
   private flockUp() {
-    const { x: [lo, hi], y } = this.meal?.site ?? { x: [44, 56], y: 4 };
-    const sand = this.world.habitat.ground === 'sand';
+    const [lo, hi] = this.meal?.site.x ?? [44, 56];
+    const patch = this.world.food.find((f) => f.kind === this.meal?.kind);
+    const down = patch ? flockSpots(patch) : [];
     const mid = (lo + hi) / 2;
     const birds = Array.from({ length: 8 }, () => flockBird(this.world));
     const slots = birds.map((_, i) => (i ? { x: 4.6 * Math.sin(i * 2.4), y: 0.6 + 2.2 * Math.cos(i * 1.7), late: 0.03 * i } : { x: 0, y: -2.6, late: 0 }));
-    // Where drawFood has the three that were down.
-    const from = birds.map((_, i) => (i < 3 ? { x: lo + [0.15, 0.5, 0.85][i] * (hi - lo), y: sand ? 0.3 : y * [0.2, 0.55, 0.3][i] + 1.5 } : { x: 101 + 2.5 * i, y: 9 + (i % 3) }));
+    // The ones that were down, and the rest from out of the frame.
+    const from = birds.map((_, i): Vec => (down[i] ?? { x: 101 + 2.5 * i, y: 9 + (i % 3) }));
     let hit = -Infinity, dodge = 0, off = Infinity, way = 1;
     const path = (t: number, i: number): Vec => {
       const { x, y, late } = slots[i], w = (TAU * (t - late)) / PeregrineFalcon.WHEEL;
@@ -868,7 +869,7 @@ export class PeregrineFalcon extends Falco {
     yield* this.toPerch();
     yield* this.lookAround(1.5);
     const flock = this.flockUp(), [quarry] = flock.birds;
-    const strike = { feet: 2, pitch: 0.1, neck: 0.25, flap: 0.5 };
+    const strike = { ...PeregrineFalcon.GRAB, flap: 0.5 };
     const chases = Math.random() < 1 / 3;
     let dir: 1 | -1 = this.pos.x < flock.pass.x ? 1 : -1;
     for (let i = 0; i < 3; i++, dir = dir > 0 ? -1 : 1) {
@@ -885,7 +886,7 @@ export class PeregrineFalcon extends Falco {
       if (!miss) {
         const { size } = quarry;
         this.party = this.party.filter((b) => b !== quarry);
-        this.take(Infinity, this.footTip(), (2.7 * size) / this.size);
+        this.takeQuarry(size);
         flock.leave(dir > 0 ? -1 : 1);
       }
       yield* this.goOnPast(dir, strike);
@@ -1540,7 +1541,7 @@ export abstract class Glaucidium extends Strigidae {
     yield* this.lookAround(2);
     yield* this.poseTo({ tailAngle: 0.9 }, 0.1);
     this.startlePrey();
-    const strike = { feet: 2, pitch: 0.1, neck: 0.25 };
+    const strike = Glaucidium.GRAB;
     const tip = this.feetIn(strike, dir);
     const to = { x: at.x + dir, y: at.y + 2 };
     const mark = { x: to.x - tip.x, y: to.y + size * 0.3 - tip.y };
@@ -1548,7 +1549,7 @@ export abstract class Glaucidium extends Strigidae {
     yield* this.alongside(this.flyTo({ x: mark.x - dir * 3, y: mark.y + 2 }, { land: false, speed: 1.3 }), rise, { after: true });
     yield* this.alongside(this.flyTo(mark, { land: false, speed: 1.3, hold: strike }), rise, { after: true });
     this.dismiss();
-    this.take(Infinity, this.footTip(), (2.7 * size) / this.size);
+    this.takeQuarry(size);
     this.world.burst('leaf', to.x, to.y, 5, dir);
     yield* this.toPerch();
     yield* this.eatCatch();

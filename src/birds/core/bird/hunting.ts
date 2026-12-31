@@ -17,7 +17,7 @@ export abstract class HuntingBird extends SwimmingBird {
   }
 
   /**
-   * The catch at the end of a pounce, plunge, sally or stoop: the prey is
+   * The catch at the end of a pounce, a drop from a hover or a sally: the prey is
    * startled as the hunter comes in, and the hunter takes it at `target`. With `pose`, held on
    * the way (legs let down), it comes down on its feet, the body going on from where it was in the air. Feet thrust out
    * ahead (`feet` above 1, an owl) hold the prey from the first touch, and the body comes in over them.
@@ -372,7 +372,16 @@ export abstract class HuntingBird extends SwimmingBird {
     }, { after: true }) : chase;
     this.pose.roll = 0;
     this.dismiss();
-    this.take(Infinity, strike ? this.footTip() : { ...this.pos }, strike && (2.7 * quarry.size) / this.size);
+    if (strike) this.takeQuarry(quarry.size);
+    else this.take(Infinity, { ...this.pos });
+  }
+
+  /** The strike at a bird in the air: feet thrown out ahead of the body. */
+  protected static readonly GRAB = { feet: 2, pitch: 0.1, neck: 0.25 };
+
+  /** A bird `size` big is in the feet: a bundle as big as its body was. */
+  protected takeQuarry(size: number, at = this.footTip()) {
+    this.take(Infinity, at, (2.7 * size) / this.size);
   }
 
   /** The pose of `b`, chasing or chased at up to `speed`: turning about, it rolls edge-on and keeps level, so its facing never flips from one frame to the next. */
