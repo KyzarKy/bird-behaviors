@@ -32,7 +32,7 @@ const TURN = 0.4;
 const STUCK = 1;
 /** Body lengths a second a body goes up or down at most, leaping into a dive (3.6 measured, in an American Coot). */
 const POP = 4;
-/** Body lengths a second the body goes up or down faster, in the frame a bird lands on its feet or takes off, than in the one before (1.65 measured at most, 90,000 times, alone and in flocks; it was 2.5 to 39 when they landed on their bellies). */
+/** Body lengths a second the body goes up or down faster, in the frame a bird lands on its feet or takes off, than in the one before (1.4 measured at most, 300,000 times, alone and in flocks; up to 39 when they landed on their bellies). */
 const STEP = 2;
 /** Times its cruising speed a bird leaves the water at most. */
 const BURST = 1.5;
