@@ -690,6 +690,8 @@ export abstract class Fringillidae extends Passeriformes {
     const free = (feet: Vec) => this.clearOf(feet, roomy ? 0.45 : 0.3) && (!roomy || feet.y > this.size * 0.5);
     const berry = this.pieceInReach(reach, false, undefined, [(u, feet) => u.y > 5.5 && leafy(feet) && free(feet), (_, feet) => leafy(feet) && free(feet), (_, feet) => !roomy && free(feet)]);
     if (!berry) return false;
+    // Out of its row on the ground on the way up: drawn as low as that up there, it would be on top of a bird below.
+    this.depthTo = 0;
     yield* this.reachFor(berry, reach, { hold: Infinity });
     yield* this.relax(0.2);
     yield* this.husk();
@@ -702,6 +704,7 @@ export abstract class Fringillidae extends Passeriformes {
   protected *offTheGround(kind: FoodKind): Script<boolean> {
     if (!this.canReach(kind)) return false;
     this.feedOn(kind);
+    this.depthTo = this.ownRow;
     const had = this.taken;
     yield* this.travelTo(this.clearStop());
     yield* this.huskSeeds(1);
@@ -1117,7 +1120,7 @@ export abstract class Spinus extends Fringillidae {
     // The flight ends half way along its last leg: over the trees either way.
     const turns = this.circles ? Array.from({ length: 1 + 2 * this.circles }, (_, i) => ({ x: over + (i % 2 ? -8 : 8) * dir, y: 34 })) : [{ x: 2 * over - from.x, y: 34 }];
     // Circling, each bird comes round at its own moment, so the flock is never edge-on as one.
-    yield* this.wheelThrough(turns, { speed: 0.8, spread: this.looseness, ripple: this.circles ? 0.5 : 0, round: this.circles ? { height: 4 } : undefined });
+    yield* this.wheelThrough(turns, { speed: 0.8, spread: this.looseness, ripple: this.circles ? 0.5 : 0, hold: true, round: this.circles ? { height: 4 } : undefined });
     yield* this.flyTo(seat ?? this.findPerch(undefined, 'near') ?? this.groundSpot(this.pos.x, 8), { ease: true });
   }
 

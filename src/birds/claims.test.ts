@@ -307,15 +307,15 @@ function checkFishEaten({ rows, size }: Trace) {
   expect(back[back.length - 1].carry).toBeNull();
 }
 
-/** The longest any two of these birds, both down, are drawn closer than MIN_GAP, in seconds. */
-function mergedFor(birds: { x: number; y: number; down: boolean }[][], size: number) {
+/** The longest any two of these birds, both down, are drawn closer than `gap` body lengths, in seconds. */
+function mergedFor(birds: { x: number; y: number; down: boolean }[][], size: number, gap = MIN_GAP - 0.01) {
   let longest = 0;
   birds.forEach((p, i) =>
     birds.slice(i + 1).forEach((q) => {
       let run = 0;
       p.forEach((r, k) => {
         const o = q[k];
-        run = o && r.down && o.down && Math.hypot(r.x - o.x, r.y - o.y) / size < MIN_GAP - 0.01 ? run + 1 : 0;
+        run = o && r.down && o.down && Math.hypot(r.x - o.x, r.y - o.y) / size < gap ? run + 1 : 0;
         longest = Math.max(longest, run);
       });
     }),
@@ -7138,6 +7138,8 @@ describe('Finches (research/birds/fringillidae.md)', () => {
 
     it(`Evening Grosbeak feedTogether, seed ${seed}: noisy, each bird back and forth between shrub, tree and ground`, () => {
       const { birds, size } = traceBehavior('Evening Grosbeak', 'yard', 'feedTogether', seed);
+      const drawn = birds.map((b) => b.rows.map((r, i) => ({ x: r.x, y: r.y - r.depth, down: r.state !== 'air' && r.x === b.rows[i - 1]?.x })));
+      expect(mergedFor(drawn, size, MIN_GAP / 2), 'seconds one stands on the spot of another').toBeLessThanOrEqual(0.51);
       const where = birds.map((b) => new Set(b.takes.map(from)));
       // Up in the shrub each has room to be told from the next. One berry in the run may miss it.
       const gaps = birds.flatMap((b) => b.takes.filter((k) => from(k) === 'plant').map((k) => {
@@ -7165,14 +7167,18 @@ describe('Finches (research/birds/fringillidae.md)', () => {
   }
 
   for (const seed of SEEDS) {
-    it(`Pine Siskin, seed ${seed}: circling, the turn runs through the flock, never most of it edge-on at once`, () => {
+    it(`Pine Siskin, seed ${seed}: circling, the turn runs through the flock, never most of it edge-on at once, and the flock keeps its width`, () => {
       for (const key of ['flyTogether', 'feedTogether']) {
-        const { birds } = traceBehavior('Pine Siskin', 'yard', key, seed);
+        const { birds, size } = traceBehavior('Pine Siskin', 'yard', key, seed);
         const n = Math.min(...birds.map((b) => b.rows.length));
         let most = 0;
         for (let k = 0; k < n; k++) most = Math.max(most, birds.filter((b) => Math.abs(b.rows[k].roll) > 1.2).length / birds.length);
         expect(most, `${key}: the most of the flock edge-on in one moment`).toBeLessThanOrEqual(0.5);
         expect(most, 'they do turn').toBeGreaterThan(0);
+        // From the first turn to the last, the way back between them included.
+        const turning = Array.from({ length: n }, (_, k) => k).filter((k) => birds.some((b) => Math.abs(b.rows[k].roll) > 1.2));
+        const wide = Array.from({ length: turning.at(-1)! - turning[0] }, (_, i) => turning[0] + i).map((k) => Math.max(...birds.map((b) => b.rows[k].x)) - Math.min(...birds.map((b) => b.rows[k].x)));
+        expect(Math.min(...wide) / size, `${key}: body lengths across while it circles`).toBeGreaterThan(2);
       }
     });
 
