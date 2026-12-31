@@ -688,7 +688,7 @@ export abstract class Fringillidae extends Passeriformes {
     // Up at the ends of the twigs where there is one, its feet among the leaves.
     const leafy = (feet: Vec) => this.world.leafy(feet.x, feet.y);
     const free = (feet: Vec) => this.clearOf(feet, roomy ? 0.45 : 0.3) && (!roomy || feet.y > this.size * 0.5);
-    const berry = this.pieceInReach(reach, false, undefined, [(u, feet) => u.y > 5.5 && leafy(feet) && free(feet), (_, feet) => leafy(feet) && free(feet), (_, feet) => free(feet)]);
+    const berry = this.pieceInReach(reach, false, undefined, [(u, feet) => u.y > 5.5 && leafy(feet) && free(feet), (_, feet) => leafy(feet) && free(feet), (_, feet) => !roomy && free(feet)]);
     if (!berry) return false;
     yield* this.reachFor(berry, reach, { hold: Infinity });
     yield* this.relax(0.2);
@@ -1506,7 +1506,7 @@ export abstract class Hesperiphona extends Fringillidae {
     // Over the shrub and the near limbs of the oak.
     if (f.lead === this) f.moveTo(57);
     const place = this.placeIn();
-    const end = this.world.time + 30;
+    const end = this.world.time + 36;
     yield* this.wait(this.stagger * 1.5 + 0.05);
     // Up and down in turn: whoever was last on the ground tries the shrub, and stays below if it is full.
     let wasUp = false;
