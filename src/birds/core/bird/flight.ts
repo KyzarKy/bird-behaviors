@@ -692,7 +692,8 @@ export abstract class FlyingBird extends BirdBody {
       const was = this.pose.pitch;
       this.flightPose(!glide);
       this.pose.pitch = was + clamp(this.pose.pitch - was, -5 * dt, 5 * dt);
-      this.pose.roll = edgeOn(Math.abs(2 * t - 1));
+      // Quickest through edge-on, where it is only a sliver.
+      this.pose.roll = edgeOn(Math.abs(2 * ease(t) - 1));
     }
     this.pose.roll = 0;
   }
