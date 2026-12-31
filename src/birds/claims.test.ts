@@ -2869,6 +2869,7 @@ const CLAIMS: Claim[] = [
       }
       const took = rows.findIndex((r) => r.t >= takes[0].t);
       expect(takes.length, 'one catch').toBe(1);
+      for (const { end } of all.slice(0, 2)) expect(Math.hypot(rows[end].others[0][0] - rows[end].foot[0], rows[end].others[0][1] - rows[end].foot[1]), 'the bird slips past its feet').toBeGreaterThan(2);
       expect(all.slice(0, 2).every(({ end }) => end < took && rows[end + 6].carry === null), 'two come up empty').toBe(true);
       expect(rows[took + 1].others.length, 'one of the flock is gone').toBeLessThan(8);
       const perched = rows.findIndex((r, i) => i > took && r.state === 'perch');
@@ -2895,7 +2896,7 @@ const CLAIMS: Claim[] = [
       if (rows[took + 1].carry === 'vole') return checkCarriedUp(rows, took, pecks);
       expect(rows[took + 1].carry).toBe('grasshopper');
       expect(pecks.filter((p) => p.t > takes[0].t).length, 'bites').toBeGreaterThanOrEqual(3);
-      expect(rows.slice(took + 2).filter((r) => r.carry).every((r) => r.alt < 1), 'eaten where it was caught').toBe(true);
+      expect(rows.slice(took).some((r) => r.state === 'perch'), 'eaten where it was caught').toBe(false);
     },
   },
   {
@@ -2916,6 +2917,7 @@ const CLAIMS: Claim[] = [
         expect(a.y - b.y, 'lower').toBeGreaterThan(2);
         expect(Math.abs(a.x - b.x), 'straight down').toBeLessThan(1);
       });
+      expect(all.at(-1)![0].y, 'never down at the grass').toBeGreaterThan(size);
       expect(all[0][0].x, 'over open grass, clear of the snag').toBeGreaterThan(33);
       checkFeetFirst(rows, takes, size);
       checkCarriedUp(rows, rows.findIndex((r) => r.t >= takes[0].t), pecks);
@@ -6440,8 +6442,8 @@ describe('Falcons', () => {
     const ends = Array.from({ length: 30 }, (_, i) => traceBehavior('Peregrine Falcon', 'beach', 'forage', 1000 + 97 * i)).map(({ rows, takes }) => {
       const all = stoops(rows), took = rows.findIndex((r) => r.t >= takes[0].t);
       if (all.length > 2) {
-        const [q, f] = [rows[took - 1].others[0], rows[took].foot];
-        expect(Math.hypot(q[0] - f[0], q[1] - f[1]), 'the feet on the bird').toBeLessThan(4);
+        const q = rows[took - 1].others[0];
+        expect(Math.hypot(q[0] - takes[0].x, q[1] - takes[0].y), 'the feet on the bird').toBeLessThan(2);
         return 'stoop';
       }
       const run = rows.slice(all[1].end + 25, took);

@@ -837,7 +837,7 @@ export class PeregrineFalcon extends Falco {
     let hit = -Infinity, dodge = 0, off = Infinity, way = 1;
     const path = (t: number, i: number): Vec => {
       const { x, y, late } = slots[i], w = (TAU * (t - late)) / PeregrineFalcon.WHEEL;
-      const open = 1 + Math.exp(-(((t - hit - 0.25) / 0.35) ** 2));
+      const open = i ? 1 + Math.exp(-(((t - hit - 0.25) / 0.35) ** 2)) : 1;
       const up = i ? 0 : dodge * ease(clamp((t - hit + 0.22) / 0.2, 0, 1)) * (1 - ease(clamp((t - hit - 0.3) / 1, 0, 1)));
       const k = ease(clamp(t / 3, 0, 1)), out = Math.max(0, t - off);
       return {
@@ -1098,8 +1098,10 @@ export class AmericanKestrel extends Falco {
   /** Hangs, and once or twice more a little lower, over the open grass, then plunges on a vole. */
   *hoverHunt(): Script {
     const vole = this.openSpot();
+    // Level with where it will hang first, and far enough out to come up to it on one course.
+    yield* this.flyTo({ x: vole.x + (vole.x - this.pos.x > 14 ? -14 : 14), y: 16 }, { land: false });
     const short = Math.sign(vole.x - this.pos.x) * this.size * 0.6;
-    const hangs = Array.from({ length: Math.random() < 0.5 ? 2 : 3 }, () => rand(2.5, 4));
+    const hangs = Array.from({ length: Math.random() < 0.5 ? 2 : 3 }, () => rand(3, 4.5));
     yield* this.hangOver({ x: vole.x - short, y: 0 }, 15, hangs, { drop: 3, hang: (s) => this.hangInWind(s, 0.15) });
     yield* this.carryToPerch(vole);
   }
