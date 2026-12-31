@@ -72,7 +72,8 @@ export abstract class FeedingBird extends PerchingBird {
    * share of the pieces it tips over for and picks hanging upside down by its feet, holding `hangPose` (wings and tail
    * half open for balance), and the next piece after a hang is a lower one where there is one: it drops down the tree.
    * With `hover`, that share it picks in a short hover from just below (a bird that can: `flight.hover`), and swallows
-   * back on a twig. Of several places it goes to one that is `ok`, or waits as for a berry of its own.
+   * back on a twig. Of several places it goes to one that is `ok`, or waits as for a berry of its own. Without `ok`, to one
+   * with its feet among the leaves, if there is any.
    */
   protected *swallowFruit(reach: Partial<NumericPose>, count: number, { hang = 0, hangPose = {}, hangFirst = false, hover = 0, ok }: { hang?: number; hangPose?: Partial<NumericPose>; hangFirst?: boolean; hover?: number; ok?: (piece: Vec, feet: Vec) => boolean } = {}): Script {
     let below = Infinity;
@@ -81,7 +82,7 @@ export abstract class FeedingBird extends PerchingBird {
       let upside = (hangFirst && i === 0) || Math.random() < hang;
       const hovers = hover > 0 && !upside && Math.random() < hover;
       // Hovering, it has the length of its body under the fruit, off the ground.
-      const places = ok || hovers ? [(u: Vec, feet: Vec) => (!ok || ok(u, feet)) && (!hovers || (u.y > this.size * 1.1 && this.inBox({ x: feet.x, y: u.y })))] : [];
+      const places = ok || hovers ? [(u: Vec, feet: Vec) => (!ok || ok(u, feet)) && (!hovers || (u.y > this.size * 1.1 && this.inBox({ x: feet.x, y: u.y })))] : [(_: Vec, feet: Vec) => this.world.leafy(feet.x, feet.y), () => true];
       let berry = this.pieceInReach(reach, upside, below, places);
       if (!berry && upside) berry = this.pieceInReach(reach, (upside = false), below, places);
       if (!berry) {

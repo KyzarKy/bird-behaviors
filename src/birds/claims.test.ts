@@ -3651,6 +3651,7 @@ const CLAIMS: Claim[] = [
     check({ birds }) {
       const rows = birds[0].rows;
       const hanging = (r: Row) => Math.abs(Math.abs(r.rotation) - Math.PI) < 0.1;
+      const yard = new World(HABITATS.yard);
       // Every berry it holds, it took leaning out or hanging, wings and tail held half open, perched, not flying.
       const takes = rows.filter((r, i) => r.carry && !rows[i - 1]?.carry);
       expect(takes.length, 'one berry after another').toBeGreaterThanOrEqual(2);
@@ -3659,6 +3660,7 @@ const CLAIMS: Claim[] = [
         expect(r.wings, `${r.t}: wings open`).toBe('open');
         expect(r.tailFan, `${r.t}: tail half open`).toBeGreaterThan(0.4);
         expect(r.neck, `${r.t}: leaning far out`).toBeGreaterThan(1.3);
+        expect(yard.leafy(r.x, r.y), `${r.t}: its feet among the leaves, not on the air`).toBe(true);
       }
       expect(takes.filter(hanging).length, 'hangs for one').toBeGreaterThanOrEqual(1);
       expect(takes.filter((r) => !hanging(r)).length, 'leans for the others').toBeGreaterThanOrEqual(1);
