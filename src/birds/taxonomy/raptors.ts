@@ -792,8 +792,11 @@ export class PeregrineFalcon extends Falco {
     head: '#2d333b',
     cap: '#2d333b',
     throat: '#f2f0ea',
-    eyeLine: '#26292e',
-    breast: '#cfcac0',
+    // A wide moustache over a white cheek, and thin bars below [MDC-P, BW-P].
+    cheekPatch: '#f2f0ea',
+    faceBars: { color: '#2d333b', at: [0.2], width: 0.6 },
+    spots: '#5c6066',
+    spotBars: true,
     wing: '#4a545e',
     tail: '#4a545e',
     beak: '#555555',
@@ -801,7 +804,7 @@ export class PeregrineFalcon extends Falco {
   };
   static override variants: Variants = {
     // Juvenile: brown above, buff below with heavy dark streaks.
-    juvenile: { body: '#5a4a3e', wing: '#4e4036', tail: '#4e4036', head: '#3e342c', cap: '#3e342c', breast: '#d8c4a8', belly: '#e0ccae', spots: '#5a4030' },
+    juvenile: { body: '#5a4a3e', wing: '#4e4036', tail: '#4e4036', head: '#3e342c', cap: '#3e342c', cheekPatch: '#e0ccae', faceBars: { color: '#3e342c', at: [0.2], width: 0.45 }, breast: '#d8c4a8', belly: '#e0ccae', spots: '#5a4030', spotBars: false },
   };
 
   // research/birds/falconidae.md, Peregrine Falcon.
@@ -868,7 +871,9 @@ export class PeregrineFalcon extends Falco {
     for (let i = 0; i < 3; i++, dir = dir > 0 ? -1 : 1) {
       if (i === 2 && chases) {
         yield* this.swingRound(7, false, 1.4);
-        yield* this.chaseSplit(flock, dir);
+        yield* this.chaseSplit(flock, dir, strike);
+        dir = this.pose.facing;
+        yield* this.goOnPast(dir, strike);
         break;
       }
       const tip = this.feetIn(strike, dir);
@@ -880,12 +885,17 @@ export class PeregrineFalcon extends Falco {
         this.take(Infinity, this.footTip(), (2.7 * size) / this.size);
         flock.leave(dir > 0 ? -1 : 1);
       }
-      yield* this.flyTo({ x: this.pos.x + dir * 8, y: this.pos.y + 1 }, { land: false, glide: true, speed: 1.6, hold: strike });
+      yield* this.goOnPast(dir, strike);
     }
     yield* this.toPerch();
     yield* this.eatCatch();
     yield* this.relax();
     this.dismiss();
+  }
+
+  /** On past the strike, the feet still out. */
+  private goOnPast(dir: 1 | -1, strike: Partial<NumericPose>): Script<unknown> {
+    return this.flyTo({ x: this.pos.x + dir * 8, y: this.pos.y + 1 }, { land: false, glide: true, speed: 1.6, hold: strike });
   }
 
   /**
@@ -931,10 +941,10 @@ export class PeregrineFalcon extends Falco {
   }
 
   /** The bird it is after splits off as the rest leave, and is run down in a level chase (runDown), doubling back once. */
-  private *chaseSplit({ birds, pass, leave }: ReturnType<PeregrineFalcon['flockUp']>, dir: 1 | -1): Script {
+  private *chaseSplit({ birds, pass, leave }: ReturnType<PeregrineFalcon['flockUp']>, dir: 1 | -1, strike: Partial<NumericPose>): Script {
     const [quarry, ...rest] = birds, fly = this.others!;
     leave(dir > 0 ? -1 : 1);
-    const chase = this.runDown(quarry, { ...quarry.pos }, [pass.x + dir * rand(20, 24), pass.x + rand(-3, 3)], { speed: 28, height: 9, start: 12 });
+    const chase = this.runDown(quarry, { ...quarry.pos }, [pass.x + dir * rand(20, 24), pass.x + rand(-3, 3)], { speed: 28, height: 9, start: 12, strike });
     yield* this.alongside(chase, (dt) => {
       this.party = rest;
       fly(dt);
@@ -1034,7 +1044,7 @@ export class AmericanKestrel extends Falco {
     note: 'The smallest falcon, jay-sized, with two black stripes on a pale face and a rusty back and tail. Scarce on the Miller Peninsula. Look on wires and fence posts at field edges in spring, fall and winter.',
   };
 
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 11, power: 0.6, hover: 0.6, flapRate: 6 };
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 11, power: 0.6, hover: 0.6, flapRate: 6, setWing: 0.12, fromBelow: 0.2, wingEase: 0.1 };
 
   static override ecology: Partial<Ecology> = {
     perches: ['post', 'branch', 'treetop'],
@@ -1049,10 +1059,11 @@ export class AmericanKestrel extends Falco {
     wingSpan: 2.3,
     body: '#b8663a',
     belly: '#e9d9c3',
+    // A gray crown and two black bars down a white face, in both sexes [MDC-K, BW-K, AU-K].
     head: '#7d8fa0',
-    cap: '#c46b3c',
     throat: '#f3eee4',
-    eyeLine: '#222222',
+    cheekPatch: '#f3eee4',
+    faceBars: { color: '#222222', at: [0.25, -0.6], width: 0.28 },
     spots: '#3a3028',
     wing: '#7d8fa0',
     tail: '#b5602e',

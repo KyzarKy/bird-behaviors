@@ -318,9 +318,9 @@ export abstract class HuntingBird extends SwimmingBird {
    * the feet as it reaches the last. The hunter keeps to its line `lag` seconds behind and up to `rise` above it,
    * swooping down at it halfway along a long first leg and at every turn, where it slips back underneath; it closes on set
    * wings for the last swoop. Falcons, and any hawk that tail-chases birds. Starts from the air, at any distance. A quarry
-   * already on the wing goes `start` units a second to begin with.
+   * already on the wing goes `start` units a second to begin with. `strike`: the pose it takes it in, feet thrown forward, not tucked up under it.
    */
-  protected *runDown(quarry: Bird, from: Vec, turns: number[], { speed = 24, height = 4, rise = 4.8, lag = 0.3, start = speed }: { speed?: number; start?: number; height?: number; rise?: number; lag?: number } = {}): Script {
+  protected *runDown(quarry: Bird, from: Vec, turns: number[], { speed = 24, height = 4, rise = 4.8, lag = 0.3, start = speed, strike }: { strike?: Partial<NumericPose>; speed?: number; start?: number; height?: number; rise?: number; lag?: number } = {}): Script {
     // The quarry's line, worked out ahead so the hunter can follow it: it brakes and turns about in 0.36 s.
     const STEP = 1 / 120;
     const brake = speed / 0.18;
@@ -353,18 +353,25 @@ export abstract class HuntingBird extends SwimmingBird {
       const [p, q] = [at(t - 0.02), at(t + 0.02)];
       this.bankTurn(quarry, (q.x - p.x) / 0.04, (q.y - p.y) / 0.04, speed);
     });
+    // The feet, not the body, come to its middle.
+    const foot = strike && this.feetIn(strike, Math.sign(line[line.length - 1].x - line[line.length - 2].x) as 1 | -1);
+    const tip = foot ? { x: foot.x, y: foot.y - quarry.size * 0.3 } : { x: 0, y: 0 };
+    const reach = (t: number) => ease(clamp(1 - (end - t) / 0.3, 0, 1));
     const goal = (t: number): Vec => {
       const q = at(t - lag * (1 - ease(clamp(1 - (end - t) / 0.5, 0, 1))));
       // It pulls up hard out of a swoop, so it keeps its speed as it comes about.
       const near = ease(Math.min(1, ...swoops.map((s) => (t < s ? (s - t) / 0.45 : (t - s) / 0.3))));
       const over = (1.5 + (rise - 1.5) * near) * ease(clamp((end - t) / 0.4, 0, 1));
       // It keeps its height over the bird itself, not over where the bird was.
-      return { x: q.x, y: at(t).y + over };
+      const out = reach(t);
+      return { x: q.x - tip.x * out, y: at(t).y + over - tip.y * out };
     };
-    yield* this.flyLine(goal, end, clock, speed);
+    yield* this.alongside(this.flyLine(goal, end, clock, speed), () => {
+      for (const key of Object.keys(strike ?? {}) as (keyof NumericPose)[]) this.pose[key] += (strike![key]! - this.pose[key]) * reach(clock());
+    }, { after: true });
     this.pose.roll = 0;
     this.dismiss();
-    this.take(Infinity, { ...this.pos });
+    this.take(Infinity, strike ? this.footTip() : { ...this.pos }, strike && (2.7 * quarry.size) / this.size);
   }
 
   /** The pose of `b`, chasing or chased at up to `speed`: turning about, it rolls edge-on and keeps level, so its facing never flips from one frame to the next. */

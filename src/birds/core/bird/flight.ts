@@ -673,13 +673,21 @@ export abstract class FlyingBird extends BirdBody {
     const y0 = this.pos.y;
     // `speed`, a multiple of cruise speed, sets the pace of the turn: a display flight slowing as it ends.
     const v = speed ? this.cruise * speed : Math.max(Math.hypot(this.vel.x, this.vel.y), this.cruise * 0.5);
-    let last = this.world.time;
+    // Coming in climbing, dropping or faster, it goes on a little that way and eases into the turn over about this many seconds.
+    const EASE = 0.15;
+    const over = { x: this.vel.x - dir * v, y: this.vel.y };
+    const from = this.world.time;
+    let last = from;
     yield* this.tween((Math.PI * width) / v, (t) => {
-      this.airTime += this.world.time - last;
+      const dt = this.world.time - last, since = last + dt - from, fade = Math.exp(-since / EASE);
+      this.airTime += dt;
       last = this.world.time;
-      this.pos = { x: x0 + dir * width * Math.sin(Math.PI * t), y: y0 - drop * t };
-      this.vel = { x: dir * v * Math.cos(Math.PI * t), y: 0 };
+      this.pos = { x: x0 + dir * width * Math.sin(Math.PI * t) + over.x * since * fade, y: y0 - drop * t + over.y * since * fade };
+      const left = (1 - since / EASE) * fade;
+      this.vel = { x: dir * v * Math.cos(Math.PI * t) + over.x * left, y: over.y * left };
+      const was = this.pose.pitch;
       this.flightPose(!glide);
+      this.pose.pitch = was + clamp(this.pose.pitch - was, -5 * dt, 5 * dt);
       this.pose.roll = edgeOn(Math.abs(2 * t - 1));
     });
     this.pose.roll = 0;
