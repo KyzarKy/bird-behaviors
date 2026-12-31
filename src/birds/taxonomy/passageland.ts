@@ -1323,7 +1323,7 @@ export abstract class Sayornis extends Tyrannidae {
   static override behaviors: BehaviorTable<Sayornis> = {
     tailDip: {
       label: 'Dip the tail',
-      cue: 'Perched on a post or low bush, it keeps dipping its tail down and back up. All phoebes do this; a pewee holds its tail still.',
+      cue: 'Perched on a post or low bush, it keeps dipping its tail down and back up. All phoebes do this.',
     },
   };
 

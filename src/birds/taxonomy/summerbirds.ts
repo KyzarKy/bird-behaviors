@@ -979,6 +979,9 @@ export class BlackHeadedGrosbeak extends Pheucticus {
 
 // ======================================================== Empidonax and Contopus
 
+/** An open wing held as near to a folded one as it is drawn. */
+const SHUT = { flap: -0.12, sweep: 1 };
+
 export abstract class Empidonax extends Tyrannidae {
   static override taxon: Taxon = {
     rank: 'genus',
@@ -1013,10 +1016,12 @@ export abstract class Empidonax extends Tyrannidae {
 
   /** Wings and tail twitch together. */
   private *flick(): Script {
-    this.pose.wings = 'open';
-    yield* this.poseTo({ tailAngle: this.look.tailCock + 0.5, flap: -0.8 }, 0.05);
-    yield* this.poseTo({ tailAngle: this.look.tailCock, flap: -1 }, 0.05);
-    this.pose.wings = 'folded';
+    // The wings only part way out, swept back beside the tail, and shut again: the tail moves more than they do.
+    const p = this.pose, was = { flap: p.flap, sweep: p.sweep };
+    Object.assign(p, { wings: 'open', ...SHUT });
+    yield* this.poseTo({ tailAngle: this.look.tailCock + 0.5, flap: -0.3, sweep: 0.7 }, 0.05);
+    yield* this.poseTo({ tailAngle: this.look.tailCock, ...SHUT }, 0.05);
+    Object.assign(p, { wings: 'folded', ...was });
   }
 
   protected override *landed(): Script {
@@ -1033,14 +1038,14 @@ export class WesternFlycatcher extends Empidonax {
     rank: 'species',
     name: 'Empidonax difficilis',
     common: 'Western Flycatcher',
-    note: 'Olive-brown with yellowish underparts, a teardrop eye-ring and two buffy wing bars. A shade bird of mossy alder and fir, giving a rising pseet from May to August. Splits into Pacific-slope and Cordilleran; Pacific-slope is the local one.',
+    note: 'Olive-brown with yellowish underparts, a teardrop eye-ring and two buffy wing bars. A shade bird of mossy alder and fir, giving a rising suweet from May to August. Splits into Pacific-slope and Cordilleran; Pacific-slope is the local one.',
   };
 
   static override ecology: Partial<Ecology> = {
     habitat: 'yard',
     // Inside the oak, not out on the bare snag's limb.
     perches: ['twig', 'roost'],
-    call: 'a sharp, rising pseet',
+    call: 'suweet (thin, rising)',
     song: 'pseet, ptsick, seet',
     presence: [0, 0, 0, 1, 3, 3, 3, 2, 1, 0, 0, 0],
   };
@@ -1094,7 +1099,7 @@ export class WesternWoodPewee extends Contopus {
   static override ecology: Partial<Ecology> = {
     habitat: 'yard',
     perches: ['branch', 'treetop'],
-    call: 'a nasal, descending peeer',
+    call: 'pee-eeer (nasal, falling)',
     song: 'peeeeer (burry, sliding down)',
     presence: [0, 0, 0, 0, 3, 3, 3, 2, 1, 0, 0, 0],
   };
@@ -1115,7 +1120,7 @@ export class WesternWoodPewee extends Contopus {
   };
 
   // Half of its flights go 2 to 7 m, 38% end on the same spot, 98.7% take the insect in the air: 323 flights [VER]
-  // (research/birds/tyrannidae.md). It lands without a flick of the tail [AAB].
+  // (research/birds/tyrannidae.md).
   protected override sallyRange: [number, number] = [8, 27];
   protected override returnChance = 0.38;
   protected override bringsBack = 0.3;

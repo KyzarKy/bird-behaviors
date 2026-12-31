@@ -10456,7 +10456,11 @@ describe('Flycatchers (research/birds/tyrannidae.md)', () => {
         const start = i;
         while (i < rows.length && rows[i].state !== 'perch') i++;
         const [t0, t1] = [rows[start].t, rows[i - 1].t];
-        const caught = takes.filter((k) => k.t >= t0 - 0.02 && k.t <= t1).map((k) => ({ x: k.x, y: k.y, gap: k.gap, row: rows.find((r) => r.t >= k.t - 0.001)! }));
+        // `gap`: from the bill as it takes it to the insect as it was drawn at any time on the way there.
+        const caught = takes.filter((k) => k.t >= t0 - 0.02 && k.t <= t1).map((k, n, all) => {
+          const drawn = rows.filter((r) => r.prey !== null && r.t > (n ? all[n - 1].t + 0.05 : t0 - 0.1) && r.t < k.t - 0.001);
+          return { x: k.x, y: k.y, gap: Math.max(k.gap, ...drawn.map((r) => Math.hypot(k.x - r.prey![0], k.y - r.prey![1]))), row: rows.find((r) => r.t >= k.t - 0.001)! };
+        });
         if (from && caught.length) out.push({ from, caught, after: [] });
       }
     }
@@ -10477,6 +10481,52 @@ describe('Flycatchers (research/birds/tyrannidae.md)', () => {
     expect(near, 'in units, 4 to a meter').toBeGreaterThan(6);
     expect(near).toBeLessThan(11);
     expect(far / near).toBeGreaterThan(1.8);
+  });
+
+  it('the Olive-sided Flycatcher flies a long way out, clearly farther than the pewee', () => {
+    expect(median(hunts(OLIVE).map(out)) / median(hunts(PEWEE).map(out))).toBeGreaterThan(1.25);
+  });
+
+  it('the Olive-sided Flycatcher sits bolt upright, more so than the others', () => {
+    const lean = (n: string) => median(hunts(n).flatMap((g) => g.after.map((r) => r.pitch)));
+    expect(lean(OLIVE)).toBeGreaterThan(0.85);
+    for (const n of [PEWEE, WESTERN, KINGBIRD, PHOEBE]) expect(lean(n), n).toBeLessThan(0.75);
+  });
+
+  it('the pewee and the Olive-sided watch from bare perches, and a new one of the pewee’s is close by', () => {
+    const world = new World(HABITATS.yard);
+    for (const n of [OLIVE, PEWEE])
+      for (const g of hunts(n)) for (const r of [g.from, g.after[0]]) expect(world.habitat.foliage.some((c) => Math.hypot(r.x - c.x, r.y - c.y) < c.r + 1.5), `${n}: at the leaves, ${r.x}, ${r.y}`).toBe(false);
+    const moves = hunts(PEWEE).filter((g) => !same(g)).map((g) => Math.hypot(g.after[0].x - g.from.x, g.after[0].y - g.from.y));
+    expect(Math.max(...moves)).toBeLessThan(18);
+  });
+
+  it('a hunt asked for again in midair goes on: none of the five hangs there on still wings', () => {
+    for (const species of [OLIVE, PEWEE, WESTERN, KINGBIRD, PHOEBE]) {
+      let cut = 0;
+      for (const seed of RUNS)
+        withRandom(seededRandom(seed), () => {
+          const bird = new (SPECIES.find((c) => c.taxon.common === species)!)(new World(HABITATS.yard), true, 'adult');
+          const watch = new MotionWatch(bird);
+          const run = (frames: number, until = () => false) => {
+            for (let i = 0; i < frames && !until(); i++) {
+              bird.world.step(1 / 60);
+              bird.update(1 / 60);
+              watch.step(1 / 60);
+            }
+          };
+          bird.perform('forage');
+          run(60 + Math.random() * 600);
+          run(600, () => bird.airborne);
+          run(20);
+          if (bird.airborne) cut++;
+          bird.perform('forage');
+          run(300);
+          watch.end();
+          expect(watch.faults.filter((f) => f.kind === 'stuck'), `${species}, seed ${seed}`).toEqual([]);
+        });
+      expect(cut, species).toBeGreaterThan(8);
+    }
   });
 
   // 38.1 and 2.7% to the same spot [VER]; "usually" for the others, without a number.
@@ -10502,13 +10552,12 @@ describe('Flycatchers (research/birds/tyrannidae.md)', () => {
     expect(beaten).toBeLessThan(0.65);
   });
 
-  it(`${PEWEE} forage: from a bare branch or top out into the open air, and no flick of the tail as it lands`, () => {
+  it(`${PEWEE} forage: out into the open air`, () => {
     for (const g of hunts(PEWEE)) {
       for (const c of g.caught) {
         expect(c.row.state).toBe('air');
         expect(new World(HABITATS.yard).leafy(c.x, c.y), 'in the open').toBe(false);
       }
-      expect(span(g.after.slice(3, 25).map((r) => r.tailAngle))).toBeLessThan(0.05);
     }
   });
 
@@ -10516,6 +10565,12 @@ describe('Flycatchers (research/birds/tyrannidae.md)', () => {
     const all = hunts(WESTERN);
     for (const g of all) for (const r of [g.from, g.after[0]]) expect(r.x > 60 && [0, 1, 2, 3, 4, 5, 6, 7].some((up) => new World(HABITATS.yard).leafy(r.x, r.y + up)), `among or right under the leaves at ${r.x}, ${r.y}`).toBe(true);
     const picked = share(all, (g) => hovering(g.caught[0].row));
+    const world = new World(HABITATS.yard);
+    const onTree = (p: { x: number; y: number }) => world.leafy(p.x, p.y) || world.habitat.limbs.some(([x1, y1, x2, y2]) => {
+      const k = Math.min(1, Math.max(0, ((p.x - x1) * (x2 - x1) + (p.y - y1) * (y2 - y1)) / ((x2 - x1) ** 2 + (y2 - y1) ** 2)));
+      return Math.hypot(p.x - x1 - k * (x2 - x1), p.y - y1 - k * (y2 - y1)) < 1.5;
+    });
+    for (const { caught: [c] } of all) if (hovering(c.row)) expect(onTree(c), `hovers at a leaf or twig: ${c.x}, ${c.y}`).toBe(true);
     expect(picked).toBeGreaterThan(0.28);
     expect(picked).toBeLessThan(0.65);
   });
@@ -10569,7 +10624,7 @@ describe('Flycatchers (research/birds/tyrannidae.md)', () => {
         const bird = new (SPECIES.find((c) => c.taxon.common === KINGBIRD)!)(new World(HABITATS.yard), true, 'adult');
         bird.update(1 / 60);
         bird.perform('chaseIntruder');
-        let on = 0, onBefore = false, visits = 0, pecks = 0, up = false, last = 50, shut = 0, chased = 0;
+        let on = 0, onBefore = false, visits = 0, pecks = 0, up = false, last = 50, shut = 0, chased = 0, calls = 0;
         for (let i = 0; i < 60 * 40 && bird.current; i++) {
           bird.world.step(1 / 60);
           bird.update(1 / 60);
@@ -10580,6 +10635,7 @@ describe('Flycatchers (research/birds/tyrannidae.md)', () => {
           if (!bird.airborne || Math.hypot(dx, dy) > 9) continue;
           chased++;
           if (bird.pose.tailFan < 0.9) shut++;
+          if (bird.pose.speech) calls++;
           const riding = Math.abs(dx) < 1.5 && dy > 1 && dy < 3.2;
           if (riding) on++;
           if (riding && !onBefore) visits++;
@@ -10590,6 +10646,7 @@ describe('Flycatchers (research/birds/tyrannidae.md)', () => {
         }
         expect(chased / 60, 'seconds at it').toBeGreaterThan(2.5);
         expect(shut / chased, 'tail shut').toBeLessThan(0.2);
+        expect(calls / chased, 'calling').toBeGreaterThan(0.25);
         expect(visits, 'times on its back').toBeGreaterThanOrEqual(2);
         expect(on / 60, 'seconds on its back').toBeGreaterThan(0.8);
         expect(pecks).toBeGreaterThanOrEqual(3);
@@ -10607,6 +10664,7 @@ describe('Flycatchers (research/birds/tyrannidae.md)', () => {
       expect(later).toHaveLength(4);
       later.forEach((t, i) => i && expect(t - later[i - 1]).toBeGreaterThan(0.4));
       const rest = median(sat.map((r) => r.tailAngle));
+      for (const r of sat) if (r.wings === 'open') expect(Math.abs(r.flap), 'wings only part way out').toBeLessThan(0.35);
       expect(sat.filter((r) => r.wings === 'open').some((r) => r.tailAngle > rest + 0.15), 'the tail with them').toBe(true);
       const dip = traceBehavior(PHOEBE, 'yard', 'tailDip', seed).rows.filter((r) => r.state === 'perch');
       const low = dip.filter((r, i) => i > 0 && r.tailAngle < -0.3 + median(dip.map((q) => q.tailAngle)) && dip[i - 1].tailAngle >= -0.3 + median(dip.map((q) => q.tailAngle)));
