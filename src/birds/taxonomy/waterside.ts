@@ -51,12 +51,15 @@ export abstract class Accipitridae extends Accipitriformes {
   static override behaviors: BehaviorTable<Accipitridae> = {
     soar: {
       label: 'Soar',
-      cue: 'Wide circles without flapping. Note how the wings are held: a Bald Eagle’s are flat as a plank, a Turkey Vulture’s are raised in a V and it teeters.',
+      cue: 'Circles on spread wings, with a few quick flaps between glides.',
     },
   };
 
+  /** How wide its circles are, from the middle. */
+  protected soarRadius = 18;
+
   *soar(): Script {
-    yield* this.soarCircles(13, { x: 46, y: 32 }, 18);
+    yield* this.soarCircles(13, { x: 46, y: 32 }, this.soarRadius);
   }
 }
 
@@ -72,6 +75,10 @@ export abstract class Haliaeetus extends Accipitridae {
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 14, power: 0.35, agility: 0.2, glide: 0.95, flapRate: 2.5, flapDuty: 0.15, cyclePeriod: 6, setWing: 0, fromBelow: 0.2, wingEase: 0.15 };
 
   static override behaviors: BehaviorTable<Haliaeetus> = {
+    soar: {
+      label: 'Soar',
+      cue: 'Wide circles without flapping, the wings held flat as a plank. A Red-tailed Hawk raises its wings a very little, a Turkey Vulture in a clear V, and it teeters.',
+    },
     forage: {
       eats: 'baitfish',
       label: 'Snatch a fish',

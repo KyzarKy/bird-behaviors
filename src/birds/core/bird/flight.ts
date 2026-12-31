@@ -294,10 +294,15 @@ export abstract class FlyingBird extends BirdBody {
     return t < this.burst.end;
   }
 
-  /** The wings' height in a beat at time `t`. A shallow beat swings about a level wing (0.12), not about the full stroke's middle. */
+  /** The wings' height in a beat at time `t`. */
   private beat(t: number, faster = 1): number {
-    const { flapRate, flapDepth: depth = 1 } = { ...this.flight, ...this.stroke };
-    return depth * Math.sin(t * TAU * drawnFlapRate(flapRate * faster)) + (1 - depth) * 0.12;
+    return this.stroked(t * drawnFlapRate({ ...this.flight, ...this.stroke }.flapRate * faster));
+  }
+
+  /** The wings' height `beats` beats in. A shallow beat swings about a level wing (0.12), not about the full stroke's middle. */
+  private stroked(beats: number): number {
+    const { flapDepth: depth = 1 } = { ...this.flight, ...this.stroke };
+    return depth * Math.sin(beats * TAU) + (1 - depth) * 0.12;
   }
 
   /** How fast it turns in flight, in radians a second. */
@@ -397,6 +402,41 @@ export abstract class FlyingBird extends BirdBody {
         this.pos.x += head.x - at.x;
         this.pos.y += head.y - at.y;
       }
+    }
+    p.tailFan = 0;
+    p.tailAngle = this.look.tailCock;
+  }
+
+  /**
+   * Hangs over one spot in the wind for `seconds`: the head stays at one point in the air while the body and tail shift
+   * under it with the gusts. On beating wings, and with them held out still for the last `kite` share of the time, as the
+   * wind blows harder. Buteos.
+   */
+  protected *hangInWind(seconds: number, kite = 1): Script {
+    // It comes to a stop over about this many seconds.
+    const STOP = 0.25;
+    const p = this.pose, from = { ...p }, v = this.vel, spot = this.headPoint();
+    const { flapRate, setWing = 0.12, fromBelow = 0 } = this.flight;
+    this.vel = { x: 0, y: 0 };
+    p.wings = 'open';
+    p.rotation = 0;
+    for (let t = 0; t < seconds; ) {
+      const dt = yield;
+      t += dt;
+      this.airTime += dt;
+      const was = { ...p };
+      const gust = 0.6 * Math.sin(t * 1.9) + 0.4 * Math.sin(t * 4.3 + 1);
+      const beating = t < seconds * (1 - kite);
+      const to = { pitch: (beating ? 0.35 : 0.15) + 0.1 * gust, neck: 0.4, head: -0.7, tailFan: (beating ? 0.8 : 0.3) + 0.2 * gust, tailAngle: -0.2 + 0.2 * gust, feet: 0.4, roll: 0 };
+      const k = ease(Math.min(1, t / 0.5));
+      for (const key of Object.keys(to) as (keyof typeof to)[]) p[key] = from[key] + (to[key] - from[key]) * k;
+      // Shallow beats, from well above the back down to level (Macaulay ML611711208, Rough-legged Hawk).
+      p.flap = beating ? 0.3 + 0.35 * Math.sin(this.airTime * TAU * drawnFlapRate(flapRate * 1.3)) : setWing + 0.06 * gust;
+      p.wingTilt = beating ? 0 : -fromBelow;
+      this.easeWings(was, beating);
+      const run = STOP * (1 - Math.exp(-t / STOP)), at = this.headPoint();
+      this.pos.x += spot.x + v.x * run - at.x;
+      this.pos.y += spot.y + v.y * run - at.y;
     }
     p.tailFan = 0;
     p.tailAngle = this.look.tailCock;
@@ -545,7 +585,7 @@ export abstract class FlyingBird extends BirdBody {
     if (f.flapBurst && flapping) flapping = this.inBurst();
     if (flapping) {
       p.wings = 'open';
-      p.flap = f.flapBurst ? Math.sin((this.airTime - this.burst.from) * TAU * this.burst.rate) : this.beat(this.flightClock);
+      p.flap = f.flapBurst ? this.stroked((this.airTime - this.burst.from) * this.burst.rate) : this.beat(this.flightClock);
     } else if (f.restPose === 'folded') {
       p.wings = 'folded';
     } else {

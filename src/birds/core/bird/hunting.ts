@@ -30,7 +30,10 @@ export abstract class HuntingBird extends SwimmingBird {
     if (land && pose) {
       // In the air `pos` is under the body, on the ground under the feet: a leg's length apart. It slows at the last.
       const ahead = (pose.feet ?? 0) > 1;
-      const foot = ahead ? this.billWith({ rotation: 0, roll: 0, facing: target.x > this.pos.x ? 1 : -1, ...pose }, { x: 0, y: 0 }, false, true) : { x: 0, y: -this.frame.legFull };
+      // Facing it, or as it does already, dropping on one about below it.
+      const dir = Math.abs(target.x - this.pos.x) < this.size * 0.15 ? this.pose.facing : target.x > this.pos.x ? 1 : -1;
+      if (ahead) this.pose.facing = dir;
+      const foot = ahead ? this.billWith({ rotation: 0, roll: 0, facing: dir, ...pose }, { x: 0, y: 0 }, false, true) : { x: 0, y: -this.frame.legFull };
       const to = { x: target.x - foot.x, y: target.y - foot.y };
       const pace = () => clamp(Math.hypot(to.x - this.pos.x, to.y - this.pos.y) / (this.size * 0.4), 0.4, 1);
       yield* this.flyTo(to, { land: false, speed, hold: pose, pace });
@@ -751,7 +754,7 @@ export abstract class HuntingBird extends SwimmingBird {
     // All on the side it comes from, so it faces one way from the first to the last.
     const step = n ? Math.sign(off) * Math.min(shift, Math.abs(off) / n) : 0;
     for (const [i, s] of hangs.entries()) {
-      yield* this.flyTo({ x: at.x - step * (n - i), y: height }, { land: false, speed, glide: i > 0 });
+      yield* this.flyTo({ x: at.x - step * (n - i), y: height }, { land: false, speed, glide: i > 0 && this.pos.y > height - 1 });
       yield* hang(s);
     }
   }
@@ -795,6 +798,19 @@ export abstract class HuntingBird extends SwimmingBird {
     this.pose.wingTilt = 0;
     yield* strike(mark, under);
     return perch;
+  }
+
+  /**
+   * Down feet first onto small prey at `mark`, the wings drawn in, and as soon as it has it in its feet, up to a perch
+   * with it to eat. Buteos.
+   */
+  protected *carryToPerch(mark: Vec): Script {
+    yield* this.strikeAt(mark, { land: true, speed: 0.9, hold: Infinity, pose: { feet: 1.5, pitch: 0.35, neck: 0.4, head: -0.8, flap: 0.5, sweep: 0.6 } });
+    this.world.burst('dust', mark.x, 0, 4);
+    yield* this.wait(0.4);
+    yield* this.toPerch(this.huntsFrom);
+    yield* this.eatCatch();
+    yield* this.relax();
   }
 
   /**

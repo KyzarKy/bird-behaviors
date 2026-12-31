@@ -908,12 +908,16 @@ function drawTail(ctx: Ctx, k: Look, a: number, b: number, angle: number, fan: n
     if (s < 0) shape(ctx, `rgba(0,0,0,${-0.3 * s})`, outline, false);
   }
   if (k.tailBand) {
-    // The last quarter of the tail, clipped to its outline.
+    // The last quarter of the tail, clipped to its outline, or bars with the tail's own color between them.
+    const bars = k.tailBars ?? 1;
     ctx.save();
     ctx.beginPath();
     outline();
     ctx.clip();
-    shape(ctx, k.tailBand, () => ctx.rect(-len * 1.2, -w1 * 1.2, len * 0.45, w1 * 2.4), false);
+    shape(ctx, k.tailBand, () => {
+      ctx.rect(-len * 1.2, -w1 * 1.2, len * (bars > 1 ? 0.32 : 0.45), w1 * 2.4);
+      for (let i = 1; i < bars; i++) ctx.rect(-len * (0.88 - 0.17 * i), -w1 * 1.2, len * 0.07, w1 * 2.4);
+    }, false);
     ctx.restore();
     shape(ctx, 'transparent', outline);
   }

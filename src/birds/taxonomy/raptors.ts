@@ -3,7 +3,8 @@
  * New World vultures, falcons and owls. Each order is small here, so they share a file.
  */
 import { Bird, clamp, rand, type NumericPose } from '../core/Bird';
-import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants, Vec } from '../core/traits';
+import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
+import type { World } from '../core/World';
 import { AmericanRobin } from './passeriformes';
 import { HouseSparrow } from './seedeaters';
 import { Accipitridae, Accipitriformes } from './waterside';
@@ -140,6 +141,8 @@ export abstract class Buteo extends Accipitridae {
     note: 'Broad-winged, short-tailed hawks of open country. They hunt from a high perch or from the air with very little flapping.',
   };
 
+  // Wings set in a V, higher or lower by species, seen a little from below so that both show.
+  static override flight: Partial<FlightProfile> = { setWing: 0.12, fromBelow: 0.2, wingEase: 0.15 };
   static override ecology: Partial<Ecology> = { perches: ['post', 'treetop'] };
   static override look: Partial<Look> = { build: 0.65, headSize: 0.7, tailLength: 0.38, tailShape: 'fan', wingSpan: 2.2 };
 
@@ -148,59 +151,26 @@ export abstract class Buteo extends Accipitridae {
       eats: 'voles',
       label: 'Kite on the wind',
       feeding: true,
-      cue: 'Hangs almost motionless over one spot on set wings with the tail fanned, riding the breeze and watching for voles, then slides sideways to a new spot. Gulls kite too, but a buteo’s wings are broad and rounded.',
-    },
-    forage: {
-      eats: 'voles',
-      label: 'Hunt from a perch',
-      cue: 'Sits upright and still on a treetop or post for many minutes, head tipped down, then drops on a short glide onto a vole in the grass and mantles over it with the wings spread.',
+      cue: 'Hangs almost motionless over one spot on set wings, riding the wind and watching for voles, then drops on one feet first. Gulls kite too, but a buteo’s wings are broad and rounded.',
     },
   };
 
-  override forage(): Script {
-    return this.perchHunt();
-  }
-
   *kite(): Script {
-    const over = this.huntSpot(24);
-    yield* this.flyTo(over ?? { x: this.mid + this.inward * 12, y: 26 }, { land: false });
-    const home = { ...this.pos };
-    const p = this.pose;
-    this.vel = { x: 0, y: 0 };
-    // The slide goes toward the middle of the voles' ground, so the drop stays over it.
-    const m = this.mealRange();
-    const slide = m && home.x > (m[0] + m[1]) / 2 ? -3 : 3;
-    for (let t = 0; t < 7; ) {
-      const dt = yield;
-      t += dt;
-      this.airTime += dt;
-      // Hangs still on the wind, then slides over a few yards to a new spot and hangs again.
-      const k = Math.min(1, Math.max(0, (t - 3) / 1.5));
-      this.pos.x = home.x + slide * k * k * (3 - 2 * k) + 0.4 * Math.sin(t * 0.7);
-      this.pos.y = home.y + 0.5 * Math.sin(t * 1.1);
-      p.wings = 'open';
-      // Constant small corrections of the wings and tail against the gusts.
-      // Wings held up and spread (seen from the side, flat wings would vanish), trimmed constantly against the gusts.
-      p.flap = 0.6 + 0.2 * Math.sin(t * 3.1) * Math.sin(t * 0.9);
-      p.pitch = 0.15;
-      p.neck = 0.25;
-      p.head = -0.6;
-      p.tailFan = 1;
-    }
-    p.tailFan = 0;
-    // Hanging in the wind pays off: a steep drop onto a vole below.
-    yield* this.grab(this.groundSpot(this.pos.x, 2));
-    yield* this.toPerch();
+    yield* this.hangAndDrop(24, [7], 1);
   }
 
+  /** Hangs in the wind `height` up, `hangs` times (see hangInWind), with a vole a little ahead of it, and drops on that. */
+  protected *hangAndDrop(height: number, hangs: number[], kite: number): Script {
+    // Far enough off to come up to it on one course, into the wind.
+    const vole = this.preySpot(this.groundSpot(this.mid + this.inward * 12, 2), 16);
+    const short = Math.sign(vole.x - this.pos.x) * this.size * 0.75;
+    yield* this.hangOver({ x: vole.x - short, y: 0 }, height, hangs, { speed: 0.6, shift: 7, hang: (s) => this.hangInWind(s, kite) });
+    yield* this.carryToPerch(vole);
+  }
+
+  /** Sits and watches, for minutes in the real bird, and swoops. */
   *perchHunt(): Script {
-    yield* this.toPerch();
-    const perch = { ...this.pos };
-    yield* this.lookAround(2.5);
-    yield* this.poseTo({ head: -0.7, neck: 0.6 }, 0.3);
-    yield* this.wait(1.2);
-    yield* this.grab(this.preySpot(this.groundSpot(perch.x + (perch.x < 50 ? 1 : -1) * 10, 2)), 3);
-    yield* this.toPerch();
+    yield* this.pounceFromPerch(() => this.relax(0.2), (vole) => this.carryToPerch(vole), { slant: 0.4, watch: 5 });
   }
 }
 
@@ -216,6 +186,26 @@ export class RedTailedHawk extends Buteo {
     call: 'keeeeer (a hoarse, descending scream)',
     presence: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
   };
+
+  // research/birds/accipitridae.md, Red-tailed Hawk.
+  static override behaviors: BehaviorTable<RedTailedHawk> = {
+    forage: {
+      eats: 'voles',
+      label: 'Hunt from a perch',
+      cue: 'Sits upright on a treetop, a high limb or a pole and watches the ground for many minutes. When it sees a vole it swoops down, grabs it in its feet and carries it up to a perch to eat.',
+    },
+    soar: {
+      label: 'Soar',
+      cue: 'Wide, slow circles with hardly a wingbeat, the wings raised in a very slight V. A Rough-legged Hawk’s V is clearer, and a Bald Eagle holds its wings flat.',
+    },
+  };
+
+  // High up, and often not at the very top [LEY].
+  protected override huntsFrom: PerchKind[] = ['treetop', 'branch', 'snag'];
+
+  override forage(): Script {
+    return this.perchHunt();
+  }
 
   static override look: Partial<Look> = {
     length: 0.55,
@@ -234,6 +224,15 @@ export class RedTailedHawk extends Buteo {
     // Juvenile: the tail is brown with narrow dark bands, not red; a pale eye.
     juvenile: { tail: '#8a7058', eye: '#c8b080' },
   };
+}
+
+/** One of the small-bird flock a hawk or falcon is after: the size and plain brown it is drawn with (smallBird in drawFood.ts). */
+function flockSparrow(world: World): Bird {
+  const sparrow = new HouseSparrow(world, false, 'female');
+  const brown = '#7a5f45', pale = '#c9b89a';
+  Object.assign(sparrow.look, { body: brown, head: brown, cap: brown, wing: brown, tail: brown, belly: pale, breast: pale, eyeLine: undefined, wingBar: undefined });
+  sparrow.scale(0.65);
+  return sparrow;
 }
 
 export abstract class Accipiter extends Accipitridae {
@@ -259,47 +258,12 @@ export abstract class Accipiter extends Accipitridae {
   static override ecology: Partial<Ecology> = { perches: ['branch', 'treetop'], groundSpeed: 2.5 };
   static override look: Partial<Look> = { build: 0.5, headSize: 0.7, tailLength: 0.6, wingSpan: 2, legLength: 0.3, eye: '#c8452a' };
 
-  static override behaviors: BehaviorTable<Accipiter> = {
-    forage: {
-      eats: 'flock',
-      label: 'Ambush dash',
-      cue: 'Waits out of sight in the trees, then comes through the yard a few feet off the ground, hugging cover, flushes the small birds from the bush and grabs one, and pops up onto a branch on the far side to eat it. Over in seconds. Compare its size and how twisty the line is with the other accipiter.',
-    },
-  };
+  /** The bird it is after, feeding by the flock. */
+  protected abstract quarry(): Bird;
 
-  /** Number of straight runs in the dash; more runs means more turns. */
-  protected dashLegs = 2;
-  /** Height change between runs, in stage units. */
-  protected dashJink = 0.6;
-  protected dashSpan = 50;
-  /** Multiple of cruise speed. */
-  protected dashSpeed = 1.3;
-
+  // Two of three dashes miss, as accipiters' attacks do on average (Toland 1986: 33% succeed).
   override forage(): Script {
-    return this.ambushDash();
-  }
-
-  *ambushDash(): Script {
-    yield* this.toPerch();
-    const perch = { ...this.pos };
-    yield* this.lookAround(2);
-    const mark = this.preySpot({ x: clamp(perch.x + (perch.x < 50 ? 1 : -1) * this.dashSpan, 6, 94), y: 3 });
-    const dir = mark.x > perch.x ? 1 : -1;
-    yield* this.poseTo({ pitch: 0.25, neck: 0.5, crouch: 0.3 }, 0.2);
-    // A fast, low, jinking run at the flock, which bursts out of cover as it comes.
-    this.startlePrey();
-    // Each run is at least as long as two of its turns at that speed; a prey spot close to the perch gets fewer
-    // runs, or one straight one, as closer jinks would only loop.
-    const legs = Math.max(1, Math.min(this.dashLegs, Math.floor(Math.abs(mark.x - perch.x) / (2 * this.turnRadius * this.dashSpeed))));
-    for (let i = 1; i < legs; i++) {
-      const x = perch.x + ((mark.x - perch.x) * i) / legs;
-      yield* this.flyTo({ x, y: Math.max(1, mark.y + (i % 2 ? -1 : 1) * this.dashJink) }, { land: false, speed: this.dashSpeed });
-    }
-    yield* this.strikeAt(mark, { speed: this.dashSpeed, hold: Infinity });
-    this.world.burst('leaf', this.pos.x, this.pos.y, 6, dir);
-    yield* this.toPerch();
-    yield* this.eatCatch();
-    yield* this.relax();
+    return this.dashFromCover(() => this.quarry());
   }
 
   /**
@@ -404,9 +368,8 @@ export class CoopersHawk extends Accipiter {
     },
   };
 
-  // Two of three dashes miss, as accipiters' attacks do on average (Toland 1986: 33% succeed).
-  override forage(): Script {
-    return this.dashFromCover(() => new AmericanRobin(this.world, false));
+  protected override quarry(): Bird {
+    return new AmericanRobin(this.world, false);
   }
 }
 
@@ -418,7 +381,8 @@ export class SharpShinnedHawk extends Accipiter {
     note: 'Jay-sized with a small, round head, a square-tipped tail and pencil-thin legs. Scarcer than Cooper’s Hawk at Miller Peninsula, mostly seen in fall and winter hunting the songbird flocks in yards and hedgerows.',
   };
 
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 11, agility: 0.9, flapRate: 7 };
+  // 3 to 6 quick, shallow beats, then a short glide [HW-S, AAB-LH].
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 11, agility: 0.9, flapRate: 7, flapBurst: [3, 6], flapDepth: 0.7 };
 
   static override ecology: Partial<Ecology> = {
     call: 'kik-kik-kik-kik (higher and thinner than Cooper’s)',
@@ -445,10 +409,24 @@ export class SharpShinnedHawk extends Accipiter {
     juvenile: { body: '#6a5240', head: '#6a5240', wing: '#5e4838', tail: '#6a5848', breast: undefined, spots: '#7a4a2e', eye: '#d8c040' },
   };
 
-  protected override dashLegs = 4;
-  protected override dashJink = 2.5;
-  protected override dashSpan = 40;
-  protected override dashSpeed = 1.5;
+  // research/birds/accipitridae.md, Sharp-shinned Hawk.
+  static override behaviors: BehaviorTable<SharpShinnedHawk> = {
+    forage: {
+      eats: 'flock',
+      label: 'Ambush dash',
+      cue: 'Waits hidden among the branches, then bursts out fast and low, following the ground and keeping hedges and shrubs between it and the small birds, so they don’t see it until the last moment. They scatter, and most dashes miss. When one works, it grabs a bird about the size of a sparrow in its feet and carries it off. Compare its size and its quick, snappy wingbeats, a few and then a short glide, with the other accipiter.',
+    },
+    soar: {
+      label: 'Soar',
+      cue: 'Circles tightly on spread wings, mostly on migration, with a few quick flaps between glides.',
+    },
+  };
+
+  protected override soarRadius = 9;
+
+  protected override quarry(): Bird {
+    return flockSparrow(this.world);
+  }
 }
 
 export abstract class Circus extends Accipitridae {
@@ -903,12 +881,7 @@ export class Merlin extends Falco {
   /** A sparrow breaks from the shrub over the open lawn, doubling back at each of `turns`, and is run down near the shrub again. */
   private *chaseSparrow(turns: number[]): Script {
     const [lo, hi] = this.mealRange() ?? [44, 56];
-    // One of the flock: the size and plain brown it is drawn with (smallBird in drawFood.ts).
-    const sparrow = new HouseSparrow(this.world, false, 'female');
-    const brown = '#7a5f45', pale = '#c9b89a';
-    Object.assign(sparrow.look, { body: brown, head: brown, cap: brown, wing: brown, tail: brown, belly: pale, breast: pale, eyeLine: undefined, wingBar: undefined });
-    sparrow.scale(0.65);
-    yield* this.runDown(sparrow, { x: lo + 0.15 * (hi - lo), y: 2.5 }, [...turns, lo - rand(0, 1.5)]);
+    yield* this.runDown(flockSparrow(this.world), { x: lo + 0.15 * (hi - lo), y: 2.5 }, [...turns, lo - rand(0, 1.5)]);
     // Up over the shrub to a perch to pluck and eat it.
     yield* this.flyTo({ x: (lo + hi) / 2, y: 14 }, { land: false });
     yield* this.toPerch(['post']);

@@ -973,7 +973,7 @@ export abstract class FeedingBird extends PerchingBird {
     let x = this.aheadIn(site.x);
     if (away) {
       const [lo, hi] = site.x, me = this.pos.x;
-      const sides = [[lo, me - away], [me + away, hi]].filter(([a, b]) => b > a);
+      const sides = [[lo, Math.min(hi, me - away)], [Math.max(lo, me + away), hi]].filter(([a, b]) => b > a);
       const side = sides[Math.floor(Math.random() * sides.length)];
       x = side ? rand(side[0], side[1]) : me - lo > hi - me ? lo : hi;
     }
