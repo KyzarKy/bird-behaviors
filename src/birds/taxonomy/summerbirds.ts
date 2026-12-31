@@ -860,6 +860,7 @@ export abstract class Pheucticus extends Cardinalidae {
   };
 
   static override look: Partial<Look> = { beakLength: 0.5, headSize: 1.15 };
+  protected override picksAtFeet = false;
 
   static override behaviors: BehaviorTable<Pheucticus> = {
     forage: {
@@ -949,7 +950,7 @@ export class BlackHeadedGrosbeak extends Pheucticus {
   static override flight: Partial<FlightProfile> = { flapRate: 10 };
   static override ecology: Partial<Ecology> = {
     habitat: 'yard',
-    call: 'a sharp, squeaky pik',
+    call: 'pik (sharp and squeaky)',
     song: 'a long, rich, robin-like warble, faster and more slurred than a robin’s',
     presence: [0, 0, 0, 2, 3, 3, 3, 2, 1, 0, 0, 0],
   };
@@ -961,6 +962,10 @@ export class BlackHeadedGrosbeak extends Pheucticus {
     head: '#1a1a1a',
     cap: '#1a1a1a',
     wing: '#1a1a1a',
+    // The white patch of the open wing, two bars of it on the folded one; yellow under the wing (BW).
+    wingTip: '#1a1a1a',
+    flightFeathers: '#ffffff',
+    underwing: '#e8c832',
     wingBar: '#ffffff',
     tail: '#1a1a1a',
     beak: '#a8a090',
@@ -968,7 +973,7 @@ export class BlackHeadedGrosbeak extends Pheucticus {
   };
   static override variants: Variants = {
     // Female: brown with a striped head and a buff breast.
-    female: { head: '#4a3a2a', cap: '#3a2a1e', eyeLine: '#f6f2ea', body: '#7a5a3a', belly: '#e8c890', wing: '#4a3a2a', tail: '#4a3a2a' },
+    female: { head: '#4a3a2a', cap: '#3a2a1e', eyeLine: '#f6f2ea', body: '#7a5a3a', belly: '#e8c890', wing: '#4a3a2a', wingTip: undefined, flightFeathers: undefined, tail: '#4a3a2a' },
   };
 }
 

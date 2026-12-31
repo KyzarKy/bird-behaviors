@@ -300,14 +300,15 @@ for (const [name, scene, key] of todo) {
       lines.forEach((l, i) => s.fillText(l, 6, 34 + 14 * i));
       pick.forEach(({ c }, i) => s.drawImage(c, (i % cols) * W, top + Math.floor(i / cols) * H));
       Math.random = realRandom;
-      return { url: sheet.toDataURL('image/png'), trace: { size: +bird.size.toFixed(2), length: bird.look.length, ...traces[0], birds: flock ? traces : undefined }, takes, secs: +t.toFixed(1), label: spec.label, kind, cue: spec.cue, odd, backward: +backward.toFixed(1), peek };
+      // The trace as text: a long run of a big flock is too much to pass over as objects.
+      return { url: sheet.toDataURL('image/png'), trace: JSON.stringify({ size: +bird.size.toFixed(2), length: bird.look.length, ...traces[0], birds: flock ? traces : undefined }), takes, secs: +t.toFixed(1), label: spec.label, kind, cue: spec.cue, odd, backward: +backward.toFixed(1), peek };
     },
     [name, scene, key, withPeek, burst, close, seed, female, together],
   );
   if (!res) continue;
   const file = `${name.replace(/[^A-Za-z]+/g, '')}-${scene}-${key}${female ? '-female' : ''}${close ? '-close' : ''}${burst ? '-burst' : ''}${seed !== 1 ? `-s${seed}` : ''}.png`;
   writeFileSync(`${out}/${file}`, Buffer.from(res.url.split(',')[1], 'base64'));
-  writeFileSync(`${out}/${file.replace(/png$/, 'trace.json')}`, JSON.stringify(res.trace));
+  writeFileSync(`${out}/${file.replace(/png$/, 'trace.json')}`, res.trace);
   meta.push({ file, name, scene, key, label: res.label, kind: res.kind, cue: res.cue, secs: res.secs, takes: res.takes, backward: res.backward, odd: res.odd, peek: res.peek });
   process.stdout.write('.');
 }

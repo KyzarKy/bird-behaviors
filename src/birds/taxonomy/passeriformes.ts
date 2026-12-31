@@ -88,7 +88,10 @@ export abstract class Passeriformes extends Bird {
     this.feedOn('seedHeads');
     // On to another plant where one is free, or the one it is on.
     const on = (u: Vec) => Math.hypot(u.x - this.pos.x, u.y - this.pos.y) < this.size * 0.5;
-    const heads = this.meal!.site.units!;
+    // For one that reaches across (picksAtFeet false), only a head with another in reach beside it.
+    const all = this.meal!.site.units!;
+    const beside = (u: Vec, o: Vec) => Math.abs(Math.abs(o.x - u.x) - this.size * 0.4) < this.size * 0.1 && o.y - u.y > -this.size * 0.2 && o.y - u.y < this.size * 0.4;
+    const heads = this.picksAtFeet === false ? all.filter((u) => all.some((o) => beside(u, o))) : all;
     const free = [heads.filter((u) => this.clearOf(u, 0.35) && !on(u)), heads.filter((u) => this.clearOf(u, MIN_GAP + 0.03))].find((us) => us.length) ?? [];
     const seat = free[Math.floor(Math.random() * free.length)];
     if (!seat) return false;

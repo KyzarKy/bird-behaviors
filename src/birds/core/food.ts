@@ -269,7 +269,7 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     fallenSeed: { x: [33, 56], y: 0, units: [...along(14, 33, 43, 0.12), ...[44.4, 45.9, 47.1, 48.6, 50.2, 51.5, 52.9, 54.6, 55.7].map((x) => ({ x, y: 0.12 }))] },
     // Scattered over the open lawn, past the fir's trunk and up to the shrub: a winter blackbird flock rolls across it
     // (Icteridae rollFeed; research/birds/icteridae.md: seeds in winter, flocks feeding on open ground [AAB]). A food of
-    // its own, so the birds that take fallenSeed stay near the shrub. It reaches just into the brush, which rollAcross
+    // its own, so the birds that take fallenSeed stay near the shrub. It reaches just into the brush, which rollInRows
     // stops short of.
     lawnSeed: { x: [5, 44], y: 0, units: [5.6, 7.3, 8.9, 10.8, 13.1, 14.7, 16.4, 18.6, 20.1, 21.9, 23.8, 25.2, 27.1, 28.9, 30.6, 32.2, 33.6, 34.3, 35, 35.8, 36.5, 37.1, 38, 38.6, 39.4, 40.1, 40.7, 41.5, 42.2, 42.8].map((x) => ({ x, y: 0.12 })) },
     nectar: { x: [43, 57], y: 8.5, spread: 2.5 },

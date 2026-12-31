@@ -199,8 +199,8 @@ export abstract class FeedingBird extends PerchingBird {
     return low === null ? { pitch: pitch - 0.55 * depth, neck: -0.6 * depth, head: -1.1 * depth } : { pitch: pitch - 0.9 * depth, neck: -1.4, head: -1.5, crouch: 0.45 };
   }
 
-  /** Whether it bends down to the head it stands on and those beside its feet, not across to a taller one. */
-  protected picksAtFeet = false;
+  /** Whether it bends down to the head it stands on and those beside its feet, not across to a taller one; false: across to another, never down between its toes. */
+  protected picksAtFeet?: boolean;
 
   /**
    * For a bird up on a weed (or hanging from it) after its seeds: the pose that brings the bill onto a seed head, the one
@@ -212,7 +212,7 @@ export abstract class FeedingBird extends PerchingBird {
     // An exception to the food rule that what a bird took is back only when the behavior ends: a head holds many seeds,
     // so the one it picked at last is full again. A flockmate's will do if there is no other.
     this.world.restore(this.me);
-    const near = this.world.food.find((f) => f.kind === this.meal!.kind)!.units.filter((u) => Math.hypot(u.x - this.pos.x, u.y - this.pos.y) < this.size && (!this.picksAtFeet || u.y < this.pos.y + 0.3));
+    const near = this.world.food.find((f) => f.kind === this.meal!.kind)!.units.filter((u) => Math.hypot(u.x - this.pos.x, u.y - this.pos.y) < this.size && (!this.picksAtFeet || u.y < this.pos.y + 0.3) && (this.picksAtFeet !== false || Math.abs(u.x - this.pos.x) > this.size * 0.3));
     const rest = this.restingPose();
     let best: { facing: 1 | -1; pose: Partial<NumericPose> } | null = null;
     let least = Infinity;
@@ -901,10 +901,15 @@ export abstract class FeedingBird extends PerchingBird {
     return (clear && spots.find((p) => this.clearOf(p, MIN_GAP + 0.05, this.depthTo))) || spots[0];
   }
 
-  /** Its next stop: in a flock, the first of a dozen with nobody there or on the way there. */
+  /** Its next stop: in a flock, the first of a dozen with nobody there or on the way there; with none, the nearest free place to the last of them, beside the food if need be. */
   protected clearStop(): Vec {
     let spot = this.nextStop();
-    for (let k = 0; k < 12 && !this.clearOf(spot, MIN_GAP + 0.05, this.depthAt(spot.x)); k++) spot = this.nextStop();
+    const free = (q: Vec) => this.clearOf(q, MIN_GAP + 0.05, this.depthAt(q.x));
+    for (let k = 0; k < 12 && !free(spot); k++) spot = this.nextStop();
+    if (!free(spot)) {
+      const beside = Array.from({ length: 24 }, (_, i) => ((i + 1) / 8) * this.size).flatMap((d) => [spot.x - d, spot.x + d]).map((x) => this.inBoxX(this.world.clampLand(x)));
+      spot = beside.map((x) => ({ x, y: this.restY(x) })).find(free) ?? spot;
+    }
     return (this.claim = spot);
   }
 

@@ -1158,6 +1158,10 @@ export abstract class Bombycillidae extends Passeriformes {
       flock: true,
       weight: 2,
     },
+    sing: {
+      label: 'Trill and hiss',
+      cue: 'It has no true song. What you hear are very high, thin trills and hisses, given perched and in flight. A feeding flock keeps up a soft, hissing chatter.',
+    },
     lineUp: {
       label: 'Sit shoulder to shoulder',
       cue: 'Between feeding bouts the flock perches close together in a row along a bare branch, sleek and upright, giving thin, high trills.',
@@ -1181,11 +1185,13 @@ export abstract class Bombycillidae extends Passeriformes {
       const reach = this.berryReach();
       if (!reach) return;
       yield* this.swallowFruit(reach, 1, { hover: 0.2, ok: this.roomToEat });
+      // In a flock what it had is there again for the next: a shrub holds many more than are drawn, and a flock would strip it.
+      if (this.flock?.on) this.world.restore(this);
     }
   }
 
-  /** Its feet among the leaves, off the ground, with room to be told from the next bird. */
-  private roomToEat = (_: Vec, feet: Vec) => this.world.leafy(feet.x, feet.y) && feet.y > this.size * 0.5 && this.inBox(feet) && this.clearOf(feet, 0.45);
+  /** Its feet among the leaves, off the ground, with as much room as pieceInReach asks for: with none there, it looks further. */
+  private roomToEat = (_: Vec, feet: Vec) => this.world.leafy(feet.x, feet.y) && feet.y > this.size * 0.5 && this.inBox(feet) && this.clearOf(feet, 0.3);
 
   /** How it can reach a berry from a place that is `ok` now: leaning down to it, or else out. */
   private berryReach(ok = this.roomToEat): Partial<NumericPose> | undefined {
@@ -1217,16 +1223,15 @@ export abstract class Bombycillidae extends Passeriformes {
     this.say(this.ecology.call, 1.2);
     const end = this.world.time + 18;
     const before = this.taken;
+    const hungry = () => this.world.time < end || (this.taken < before + 2 && this.world.time < end + 14);
     let seated = false;
-    while (this.world.time < end || (this.taken === before && this.world.time < end + 14)) {
+    while (hungry()) {
       const had = this.taken;
       yield* this.pickBerries(3);
-      if (this.taken > had) seated = false;
-      if (!seated) yield* this.flyTo((this.claim = this.bareSeat()), { ease: true });
+      const ate = this.taken > had;
+      if (ate || !seated) yield* this.flyTo((this.claim = this.bareSeat()), { ease: true });
       seated = true;
-      // The berries it had are there again for the next: a shrub holds many more than are drawn, and a flock would strip it.
-      this.world.restore(this);
-      yield* this.wait(rand(0.5, 1.5));
+      yield* this.wait(ate ? rand(1, 2) : rand(0.3, 0.8));
     }
     yield* this.regroup(() => this.lookAround(0.3));
     const next = f.seat(this.me, ['roost', 'branch', 'twig'], 5, this.size * 0.42);
@@ -1234,7 +1239,7 @@ export abstract class Bombycillidae extends Passeriformes {
     yield* this.relax();
   }
 
-  /** The nearest free seat in the flock's room on a bare limb or the fence, close by the next bird, or a place on the ground. */
+  /** The nearest free seat in the flock's room on a bare limb or the fence, close by the next bird, or else some other perch. */
   private bareSeat(): Vec {
     const gap = this.size * 0.35;
     const far = (s: Vec) => Math.hypot(s.x - this.pos.x, s.y - this.pos.y);
@@ -1242,7 +1247,7 @@ export abstract class Bombycillidae extends Passeriformes {
       .filter((q) => ['branch', 'twig', 'post'].includes(q.kind))
       .flatMap((q) => this.world.seatsOn(q, gap))
       .filter((s) => this.inBox(s) && this.clearOf(s, 0.33))
-      .sort((a, b) => far(a) - far(b))[0] ?? this.clearSpot(this.pos.x, 8);
+      .sort((a, b) => far(a) - far(b))[0] ?? this.findPerch(undefined, 'near') ?? this.pos;
   }
 
   /**
@@ -1260,7 +1265,7 @@ export abstract class Bombycillidae extends Passeriformes {
     };
     for (let t = 0; t < 6 && !free(); t += 0.3) yield* this.wait(0.3);
     const at = free();
-    if (!at) return yield* this.swallowHeld();
+    if (!at) return yield* this.tossDown();
     const side: 1 | -1 = this.pos.x < at.x ? 1 : -1;
     this.claim = this.besideMate(at, side);
     const pass: BerryPass = { at, pair: [this], has: this, left: Math.random() < 0.8 ? 5 : Math.random() < 0.5 ? 4 : 6, leaning: new Set(), until: this.world.time + 40 };
@@ -1321,34 +1326,19 @@ export abstract class Bombycillidae extends Passeriformes {
       if (gives || pass.has !== this) continue;
       // Turns away and hops aside with it, stands erect a moment, and hops back to offer it, or eats it.
       this.pose.facing = -side as 1 | -1;
-      yield* this.hopAside(this.besideMate(pass.at, side, 1));
+      yield* this.clamber(this.besideMate(pass.at, side, 1));
       const rest = this.restingPose();
       yield* this.poseTo({ pitch: rest.pitch + 0.2, neck: rest.neck + 0.15 }, 0.15);
       yield* this.wait(rand(0.8, 1.1));
       if (!pass.left) {
-        yield* this.swallowHeld();
+        yield* this.tossDown();
         pass.left = -1;
       } else {
-        this.pose.facing = side;
-        yield* this.hopAside(home);
+        yield* this.clamber(home);
       }
     }
-    if (this.pose.carry) yield* this.swallowHeld();
+    yield* this.tossDown();
     yield* this.relax();
-  }
-
-  /** One small hop along the perch, the way it faces. */
-  private *hopAside(to: Vec): Script {
-    const from = this.pos;
-    yield* this.tween(0.18, (t) => (this.pos = { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t + this.size * 0.07 * Math.sin(Math.PI * t) }));
-  }
-
-  /** The berry it holds goes down whole with a toss of the head. */
-  private *swallowHeld(): Script {
-    yield* this.poseTo({ head: 0.8, neck: 1.2, beakOpen: 0.6 }, 0.15);
-    this.hold(null);
-    yield* this.poseTo({ beakOpen: 0 }, 0.08);
-    yield* this.relax(0.2);
   }
 
   *flycatch(): Script {
@@ -1412,8 +1402,11 @@ export class CedarWaxwing extends Bombycilla {
     throat: '#2a2420',
     eyeLine: '#16181a',
     wing: '#8a8e92',
-    wingBar: '#d2342a',
+    // Two red dots near the end of the folded wing, the waxy tips of its inner flight feathers (BENT); the wing's own color round them.
+    wingTip: '#8a8e92',
+    wingTipSpots: '#d2342a',
     tail: '#7a7d80',
+    tailBand: '#f0cf3a',
     beak: '#222222',
     legs: '#2a2420',
   };

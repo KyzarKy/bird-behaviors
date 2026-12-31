@@ -215,7 +215,7 @@ Not found: seconds between songs, head angle in numbers, wingbeat rate, a flock 
 - Proposed wording: "Walks through the grass, pushes its closed bill into the ground and opens it to pry a hole, then takes the grub or insect inside. It also picks up insects and seeds from the surface."
 - App: gaping is shared by blackbirds and starlings [ABC-WM, BW-BB family text]: see sturnidae.md for the starling's.
 
-### Sing from a fence post (`postSong`)
+### Sing from a post or shrub (`postSong`)
 Description now: "Chest thrust out and head back so the yellow and the black V show from far off. After each phrase it flicks the tail open and the white outer feathers flash. A pipit or a sparrow never sits this tall on a post."
 - Perch: fence posts, shrub tops, utility poles, any high thing [BW-WM]; treetops, power lines [MDC-WM]; a clod or boulder, sometimes the ground or in flight [GS-WM].
 - Head thrown back on a fence post [LL-WM, a newspaper column]. The yellow breast and black V are easy to see there [ABC-WM]. "Chest thrust out" while singing: no source; it is described when he faces a female, with the bill straight up, tail spread wide and wings flicked [AU-WM].
@@ -265,6 +265,7 @@ Three birds follow the sections above. These numbers have no source; change them
 - Cowbird: tail cocked 0.8 radians while it feeds; three bow displays a run; the other bird a male 7 times in 10.
 - Meadowlark: flock spacing 2 body lengths; bursts of 3 to 5 drawn beats; flights at about 5 units over the grass; two songs with two calls after each.
 - Brewer's: three song notes a run.
-- All: feeding flocks stand in three rows, so that no two birds read as one.
+- All: feeding flocks stand in three rows, so that no two birds read as one. Rolling, they walk 0.3 body lengths a second and one flies over the rest every 0.9 s; on the beach the flock starts on the sand a third of its width before the wrack.
+- All: a flock that flies off together lands on one side of the shrub, no wider than it stood (the meadowlarks wider).
 
 Not done: Brewer's ruff-out display and its short glides before landing; the meadowlark's jump flight and chases.
