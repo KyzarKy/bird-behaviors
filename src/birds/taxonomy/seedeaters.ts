@@ -1182,7 +1182,10 @@ export class PineSiskin extends Spinus {
     spots: '#4d4034',
     wing: '#5a4c3c',
     wingBar: '#e8d44a',
-    underwing: '#e5cf3a',
+    // Yellow bases of the flight feathers, a stripe along both sides of the open wing.
+    underwing: '#8f8270',
+    flightFeathers: '#e5cf3a',
+    wingEdge: '#5a4c3c',
     tail: '#4e4438',
     beak: '#5a4e42',
     legs: '#4a3f36',
@@ -1442,7 +1445,7 @@ export abstract class Hesperiphona extends Fringillidae {
   };
 
   static override ecology: Partial<Ecology> = { perches: ['treetop', 'branch'] };
-  static override look: Partial<Look> = { beakShape: 'stout', beakLength: 0.9, headSize: 1.2, tailLength: 0.4, tailShape: 'square' };
+  static override look: Partial<Look> = { beakShape: 'stout', beakLength: 0.5, headSize: 1.2, tailLength: 0.4, tailShape: 'square' };
 
   static override behaviors: BehaviorTable<Hesperiphona> = {
     forage: {
@@ -1535,6 +1538,9 @@ export class EveningGrosbeak extends Hesperiphona {
     eyeLine: '#e8c12a',
     throat: '#5a4426',
     wing: '#161616',
+    // The white inner flight feathers: the patch shows on the open wing, two bars of it on the folded one.
+    wingTip: '#161616',
+    flightFeathers: '#f5f5f2',
     wingBar: '#f5f5f2',
     tail: '#161616',
     beak: '#c8d88a',
@@ -1542,7 +1548,7 @@ export class EveningGrosbeak extends Hesperiphona {
   };
   static override variants: Variants = {
     // Gray with a yellowish wash on the nape and flanks, a dark whisker, and black-and-white wings.
-    female: { body: '#9a9a90', belly: '#c8c4b0', head: '#8a8a84', eyeLine: undefined, throat: '#e8e4d8', wing: '#1e1e1e', tail: '#1e1e1e' },
+    female: { body: '#9a9a90', belly: '#c8c4b0', head: '#8a8a84', eyeLine: undefined, throat: '#e8e4d8', wing: '#1e1e1e', wingTip: '#1e1e1e', flightFeathers: '#c4c4bc', tail: '#1e1e1e' },
   };
 }
 
