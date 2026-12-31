@@ -5,7 +5,6 @@
  */
 import { clamp, ON_WOOD, rand } from '../core/Bird';
 import type { NumericPose } from '../core/Bird';
-import { MIN_GAP } from '../core/bird/measures';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants, Vec } from '../core/traits';
 import { topOf, type Trunk } from '../core/World';
 import { Passeriformes, RedBreastedNuthatch, Turdidae } from './passeriformes';
@@ -1191,8 +1190,8 @@ export abstract class Bombycillidae extends Passeriformes {
     }
   }
 
-  /** Its feet among the leaves, off the ground, with room to be told from the next bird. */
-  private roomToEat = (_: Vec, feet: Vec) => this.world.leafy(feet.x, feet.y) && feet.y > this.size * 0.5 && this.inBox(feet) && this.clearOf(feet, MIN_GAP + 0.05);
+  /** Its feet among the leaves, off the ground. (swallowFruit and pieceInReach see to the room between birds.) */
+  private roomToEat = (_: Vec, feet: Vec) => this.world.leafy(feet.x, feet.y) && feet.y > this.size * 0.5 && this.inBox(feet);
 
   /** How it can reach a berry from a place that is `ok` now: leaning down to it, or else out. */
   private berryReach(ok = this.roomToEat): Partial<NumericPose> | undefined {

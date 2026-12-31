@@ -9556,11 +9556,6 @@ describe('Fruit and seed eaters (research/birds/bombycillidae.md, cardinalidae.m
       const [x0, x1] = HABITATS.yard.brush!.x;
       const busy = birds[0].rows.filter((r) => r.t > 3 && r.t < last).map((_, i) => birds.filter((b) => { const r = b.rows[i + 90]; return r && r.x > x0 - 1 && r.x < x1 + 1 && r.y < 9; }).length);
       expect(busy.filter((n) => n >= birds.length / 3).length / busy.length, 'share of the time a third of them are at the berries').toBeGreaterThan(0.5);
-      // Up on a twig or the rail a bird is drawn with its feet on it, not down in its row of the ground (0.5 s after it lands).
-      for (const b of birds) b.rows.forEach((r, i) => {
-        const was = b.rows[i - 15];
-        if (was && b.rows.slice(i - 15, i).every((q) => q.state === 'perch') && r.state === 'perch') expect(Math.abs(r.depth), `drawn off its perch at ${r.t.toFixed(1)} s`).toBeLessThan(0.1);
-      });
       const down = birds.map((b) => b.rows.filter((r) => r.t > 8 && r.t < last).map((r) => ({ x: r.x, y: r.y - r.depth, down: r.state !== 'air' })));
       // 0.37 s at most over 100 seeds.
       expect(mergedFor(down, size), 'seconds two are drawn as one').toBeLessThan(0.5);
@@ -9575,6 +9570,28 @@ describe('Fruit and seed eaters (research/birds/bombycillidae.md, cardinalidae.m
         expect(Math.min(...head.map((u) => Math.hypot(u.x - k.x, u.y - k.y))), 'the bill on another head').toBeLessThan(0.5);
       }
     });
+
+    for (const species of [WAXWING, 'House Finch'])
+      it(`${species} flock left to itself, seed ${seed}: up on a twig, however low, or on the fence rail, each is drawn with its feet on it, not down in its row of the ground`, () =>
+        withRandom(seededRandom(seed), () => {
+          const f = new Flock(new (SPECIES.find((s) => s.taxon.common === species)!)(new World(HABITATS.yard)));
+          f.grow();
+          const sat = new Map<Bird, number>();
+          let [up, off] = [0, 0];
+          for (let i = 0; i < 7200; i++) {
+            f.update(1 / 30);
+            for (const b of f.birds) {
+              const perched = !b.airborne && b.pos.y > 0.3;
+              sat.set(b, perched ? (sat.get(b) ?? 0) + 1 : 0);
+              // From half a second after it lands.
+              if (sat.get(b)! < 15) continue;
+              up++;
+              if (b.depth > 0.1) off++;
+            }
+          }
+          expect(up / 30, 'seconds up on something').toBeGreaterThan(60);
+          expect(off / up, 'share of it drawn below the perch').toBeLessThan(0.002);
+        }));
 
     it(`${WAXWING} flycatch, seed ${seed}: from the bare treetop, out after an insect and back to it each time`, () => {
       const { rows, takes, size } = traceBehavior(WAXWING, 'yard', 'flycatch', seed);

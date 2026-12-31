@@ -46,7 +46,12 @@ Description now: "Between feeding bouts the flock perches close together in a ro
 - Upright: rests erect, silent and still, "like little falcons" [BENT]. In cold wind the posture changes: squats low, leans forward with the back almost level, head drawn in, facing the wind [BENT].
 - Verdict: right. "Shoulder to shoulder" is a shade tighter than the sources (close together, in rows); touching is described only for pairs and in one courting account.
 
+### Voice (`sing`, read 2026-12-31)
+- No true song: the usual sound is a very high, hissy note, a clear whistle only at its loudest [BENT]. Audubon lists only calls: a high trill, a lisp and a thin "tseee" [AU].
+- A note is given each time a bird takes wing; a winter flock keeps up a soft hissing while it feeds and rests [BENT].
+
 ### Setting, flock, plumage
+- Red tips: small oblong waxy ends of the inner flight feathers (secondaries), usually on six or seven of them [BENT]. Small marks near the end of the folded wing, not bars across it. Yellow band at the very tip of the tail [AU, BENT].
 - Edges, open woods, shrubs and small trees with berries, streamsides; avoids forest interior [BW]. Yard scene: shrub berries for feeding, snag or treetop for resting and flycatching, insect swarm.
 - Diet over the year 84% fruit, 12% insects, 4% flowers [AUK-snippet]; about 70% fruit [EDW]. Winter: almost all fruit [BW].
 - Flock: almost always, except when nesting [AU]. Migrating flocks of 30-100 from August [AU]. Mid-September groups of a dozen or so; 75 or more in one tree in winter; nesting neighbors go for food four or five together [BENT]. Into the thousands in fall and winter [BW]. Our 15 is within the range. The note "Flocks are largest in fall and winter, into the thousands": right [BW].
