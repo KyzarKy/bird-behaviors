@@ -115,7 +115,7 @@ export class WhiteThroatedSparrow extends Zonotrichia {
 
   static override ecology: Partial<Ecology> = {
     call: 'seep (a thin, sharp note) and a hard chink',
-    song: 'old Sam Peabody Peabody Peabody (clear, quavering whistles)',
+    song: 'poor Sam Peabody Peabody Peabody (clear, quavering whistles)',
     presence: [1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1],
   };
 
@@ -156,12 +156,12 @@ export class WhiteThroatedSparrow extends Zonotrichia {
     },
     whistle: {
       label: 'Whistle the Peabody song',
-      cue: 'From a perch in cover it whistles two long, clear notes, then three quick triplets, often written as “Poor Sam Peabody, Peabody, Peabody”. It sings mostly in spring, and sometimes in winter.',
+      cue: 'From a perch in a tree, usually not a very exposed one, it whistles two long, clear notes, then three quick triplets, often written as “Poor Sam Peabody, Peabody, Peabody”. It sings mostly in spring, and sometimes in winter.',
     },
   };
 
   *whistle(): Script {
-    yield* this.toPerch(['shrub']);
+    yield* this.toPerch(['twig']);
     yield* this.poseTo({ pitch: this.restingPose().pitch + 0.3, neck: 1.25, head: 0.5 }, 0.2);
     this.say(`♪ ${this.ecology.song}`, 4);
     for (let i = 0; i < 2; i++) {

@@ -52,6 +52,8 @@ export interface Habitat {
   litter?: [number, number];
   /** Bare earth, where birds dust-bathe (World.place), round the foot of a tree, out to the edge of its crown (the dripline): x of the trunk, x range, and how far toward the viewer it reaches. */
   soil?: { x: number; from: number; to: number; depth: number }[];
+  /** Open grass clear of the trees and the shrub, where a grassland bird flushes (World.place): the lawn, or the dune grass. */
+  grass?: { from: number; to: number }[];
   /** Low brush under a shrub, x range and height: a tangle of stems drawn over the birds in it (drawBirds), so a bird under it shows only between the stems. */
   brush?: { x: [number, number]; h: number };
   trunks: Trunk[];
@@ -517,6 +519,12 @@ export class World {
     return Math.max(0, ...over.map((o) => o.y + o.h * Math.sqrt(1 - ((x - o.x) / (o.w / 2)) ** 2)));
   }
 
+  /** Whether what is drawn at a point is leaves: none past the edge of them or of the scene, nor on a trunk that stands in front. */
+  leafy(x: number, y: number): boolean {
+    const { foliage, trunks } = this.habitat;
+    return x > 0 && foliage.some((c) => Math.hypot(x - c.x, y - c.y) <= c.r) && !trunks.some((t) => Math.abs(x - t.x) < t.width / 2 && y < t.top);
+  }
+
   /** Height of whatever a bird's feet would rest on: 0 on land, the bottom under water. */
   floorY(x: number): number {
     return floorAt(this.habitat, x);
@@ -530,11 +538,11 @@ export class World {
 
   /**
    * Spots to sit at perch `q`, `gap` apart along what holds it up, nearest `q` first: back along the limb from a
-   * branch or twig tip, over a log, a rock or the leaves of a shrub (and with `inShrub` in among them, first with `deep`), or along the top rail of
+   * branch or twig tip, over a log, a rock or the leaves of a shrub (and with `inShrub` in among them, first with `deep`; only there, its head in them too, if `deep` is a bird's length), or along the top rail of
    * the fence a post is in. A treetop or a lone post has room for one. Every spot is on something drawn (see
    * drawWorld), never in the air beside it.
    */
-  seatsOn(q: Perch, gap: number, inShrub = false, deep = false): Vec[] {
+  seatsOn(q: Perch, gap: number, inShrub = false, deep: boolean | number = false): Vec[] {
     const { limbs, props, foliage } = this.habitat;
     const seats: Vec[] = [{ x: q.x, y: q.y }];
     const limb = limbs.find(([, , x2, y2]) => Math.hypot(x2 - q.x, y2 - q.y) < 1);
@@ -560,10 +568,12 @@ export class World {
       // With `inShrub`, then in among the leaves, a body's room under the top and off the ground, once the tops are
       // taken: only for a flock that goes into the shrub together (Flock.seat), not every bird that perches on one.
       const inside: Vec[] = [];
-      const inLeaves = (x: number, y: number) => clumps.some((c) => Math.hypot(x - c.x, y - c.y) <= c.r);
+      // For a bird of the length `deep`, its feet and its head too.
+      const inLeaves = (x: number, y: number) => (typeof deep === 'number' ? this.leafy(x, y) && this.leafy(x, y + 0.75 * deep) : clumps.some((c) => Math.hypot(x - c.x, y - c.y) <= c.r));
       for (let s = 0; s < 12; s += gap)
         for (const x of s ? [q.x + s, q.x - s] : [q.x]) for (let y = leaves(x) - gap; y >= 1.5; y -= gap) if (inShrub && inLeaves(x, y)) inside.push({ x, y });
       inside.sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y));
+      if (typeof deep === 'number') return inside;
       if (deep) seats.unshift(...inside);
       else seats.push(...inside);
     }
@@ -594,6 +604,7 @@ export const HABITATS: Record<HabitatId, Habitat> = {
     litter: [60, 73],
     // Only under the oak: a patch at every tree leaves too little lawn.
     soil: [{ x: 86, from: 68.7, to: 103, depth: 5.5 }],
+    grass: [{ from: 10, to: 40 }],
     // Under the shrub (x 42-58), where a skulker scratches.
     brush: { x: [43, 57], h: 2.2 },
     trunks: [
@@ -691,6 +702,7 @@ export const HABITATS: Record<HabitatId, Habitat> = {
     ground: 'sand',
     land: [4, 55],
     water: { from: 58 },
+    grass: [{ from: 5, to: 28 }],
     // A bare snag above the beach: bark from the foot to just under the top.
     trunks: [{ x: 8, top: 42, width: 2.2, climb: [2, 38], color: '#8d8478' }],
     // Two bare, broken-off limbs (`snag` perches): a roost snag that seats a small group of vultures sunning together.
@@ -716,7 +728,7 @@ export const HABITATS: Record<HabitatId, Habitat> = {
       { kind: 'roost', x: 17, y: 40.3 },
       { kind: 'roost', x: 1, y: 30.3 },
       { kind: 'roost', x: 1, y: 23.8 },
-      { kind: 'thicket', x: 13.5, y: 7.2 },
+      { kind: 'thicket', x: 10.9, y: 4.85 },
       { kind: 'log', x: 26, y: 1.6 },
       { kind: 'rock', x: 44, y: 3 },
       { kind: 'post', x: 66, y: 9 },
