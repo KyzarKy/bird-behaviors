@@ -104,6 +104,8 @@ export interface FlightProfile {
   setWing?: number;
   /** Set wings drawn as if seen a little from below and ahead: the near one this much up and slanting back, the far one as much down and forward (PLANK in drawBird), so level wings (setWing 0) show as one long straight line, not edge-on. */
   fromBelow?: number;
+  /** How far the wingtips are drawn back (Pose.sweep) at the end of each beat, and all through a rest between bursts (`flapBurst`), the wings half folded (a Barn Swallow's). Unset: not at all. */
+  tipSweep?: number;
   /** Seconds the wings take to ease between beating and set, either way (unset: at once). */
   wingEase?: number;
   /** How far it tips from side to side on set wings, as `wingTilt` (0 steady). The rocking is irregular, as if unsteady. */
@@ -169,6 +171,11 @@ export interface Ecology {
   flockSize: number;
   /** Gap between neighbors in a flock, in body lengths, when there is room for it. */
   flockSpacing: number;
+  /**
+   * A flock rests in rows, side by side along bare wood (swallows): its room is where there are seats enough for them all, not
+   * a perch for each, and it stays in the room its rows are in.
+   */
+  inRows?: boolean;
   /** Share of a flock in juvenile plumage, for a species with one: geese and swans winter in families. */
   flockJuveniles?: number;
   /**

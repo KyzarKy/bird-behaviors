@@ -1458,10 +1458,7 @@ export abstract class Apodidae extends Apodiformes {
 
   /** A flock's swifts appear on the wing around the first one, already flying: none is ever on the ground. */
   override joinNear(lead: Bird) {
-    this.pos = { x: this.within(lead.pos.x + rand(-15, 15)), y: clamp(lead.pos.y + rand(-7, 7), 6, this.sky) };
-    this.airborne = true;
-    this.pose.facing = Math.random() < 0.5 ? 1 : -1;
-    this.vel = { x: this.pose.facing * this.flight.cruiseSpeed, y: 0 };
+    this.joinOnWing({ x: this.within(lead.pos.x + rand(-15, 15)), y: clamp(lead.pos.y + rand(-7, 7), 6, this.sky) });
   }
 
   /** A swift never lands, so nothing below ever has to bring it down. */

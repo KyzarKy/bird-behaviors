@@ -1,4 +1,4 @@
-import { clamp, MIN_GAP, rand } from './bird/measures';
+import { clamp, MIN_GAP, rand, SHARE_GAP } from './bird/measures';
 import type { Bird } from './Bird';
 import { FOODS, foodsIn, needsAll, type FoodSpec } from './food';
 import { behaviorsOf, variantsOf, type SpeciesClass } from './reflect';
@@ -30,6 +30,7 @@ export interface Box {
   x: [number, number];
   y: [number, number];
 }
+const inside = (q: Vec, box: Box) => q.x >= box.x[0] && q.x <= box.x[1] && q.y >= box.y[0] && q.y <= box.y[1];
 
 /**
  * The birds on the stage: one, or a flock of one species when the Flock setting is on, all in the one shared
@@ -217,12 +218,13 @@ export class Flock {
     return !!swims && !perches.length;
   }
 
-  /** How many perches the species uses are in `box`. */
+  /** How many perches the species uses are in `box`; for a flock that rests in rows, how many seats along them. */
   private perchesIn(box: Box): number {
     const lead = this.lead;
-    return lead.world.habitat.perches.filter(
-      (q) => lead.ecology.perches.includes(q.kind) && q.y <= lead.flight.ceiling && q.x >= box.x[0] && q.x <= box.x[1] && q.y >= box.y[0] && q.y <= box.y[1],
-    ).length;
+    const perches = lead.world.habitat.perches.filter((q) => lead.ecology.perches.includes(q.kind) && q.y <= lead.flight.ceiling);
+    const seats: Vec[] = lead.ecology.inRows ? perches.flatMap((q) => lead.world.seatsOn(q, lead.size * SHARE_GAP)) : perches;
+    // Both posts of a fence give the rail's seats.
+    return new Set(seats.filter((q) => inside(q, box)).map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`)).size;
   }
 
   /** Back to one bird: the one nearest the middle of the flock stays where it is; the rest leave, taking back whatever they had going. */
@@ -351,8 +353,17 @@ export class Flock {
     const sitting = [...this.birds].sort((p, q) => Math.hypot(p.pos.x - mid.x, p.pos.y - mid.y) - Math.hypot(q.pos.x - mid.x, q.pos.y - mid.y)).slice(0, seats.length);
     // All claimed now, before a bird without a seat looks for a spot of its own and takes one.
     for (const b of this.birds) b.claim = null;
-    sitting.sort((p, q) => p.pos.x - q.pos.x).forEach((b, i) => (b.claim = seats[i]));
-    return new Map(sitting.map((b, i) => [b, seats[i]]));
+    const seated = new Map<Bird, Vec>();
+    // A flock that rests in rows is in them already: who sits at a seat keeps it, and only the others move.
+    if (this.lead.ecology.inRows)
+      for (const b of sitting) {
+        const own = seats.find((q) => !b.airborne && ![...seated.values()].includes(q) && Math.hypot(q.x - b.pos.x, q.y - b.pos.y) < tight / 2);
+        if (own) seated.set(b, own);
+      }
+    const free = seats.filter((q) => ![...seated.values()].includes(q));
+    sitting.filter((b) => !seated.has(b)).sort((p, q) => p.pos.x - q.pos.x).forEach((b, i) => seated.set(b, free[i]));
+    for (const [b, seat] of seated) b.claim = seat;
+    return seated;
   }
 
   /** How long `bird` waits before it joins in what the flock is doing. */
@@ -443,7 +454,7 @@ export class Flock {
   /** Whether `b` is out of the flock's room and can fly back to it. Checked whenever it starts a behavior of its own. */
   private strays(b: Bird): boolean {
     const a = this.area;
-    return !!a && (b.pos.x < a.x[0] || b.pos.x > a.x[1] || b.pos.y < a.y[0] || b.pos.y > a.y[1]) && b.autoOptions().some((o) => o.key === 'fly');
+    return !!a && !inside(b.pos, a) && b.autoOptions().some((o) => o.key === 'fly');
   }
 
   /**

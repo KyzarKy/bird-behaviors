@@ -1087,6 +1087,14 @@ export abstract class FlockingBird extends HuntingBird {
     this.pose.facing = Math.random() < 0.5 ? 1 : -1;
   }
 
+  /** Joins the flock already flying, at `at` (see joinNear). */
+  protected joinOnWing(at: Vec, facing: 1 | -1 = Math.random() < 0.5 ? 1 : -1) {
+    this.pos = at;
+    this.airborne = true;
+    this.pose.facing = facing;
+    this.vel = { x: this.pose.facing * this.flight.cruiseSpeed, y: 0 };
+  }
+
   /**
    * Others of its kind beside it, only for a behavior that cannot happen alone (a dabbling hen's
    * suitors, joinedBy). They sit still, a body and a half apart, for the behavior to place and move.

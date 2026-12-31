@@ -60,6 +60,22 @@ Description now: "Song is delivered from a perch, head back and bill open, mostl
 - Verdict: incomplete, and misleading for the Violet-green, whose song is described in flight.
 - Proposed wording, Violet-green: "Before dawn the male flies back and forth in the dark over a small area, repeating two or three slight notes, tsip tseet tsip." Tree: "A run of liquid, chirping notes, repeated over and over from a perch near the nest or in flight, starting well before sunrise." Barn: "A long, soft twitter with a few harsh notes mixed in, from first light through the day."
 
+### In the app (2026-12-31)
+Four stage units to a meter. The order of the three birds is from the sources above; the numbers are ours unless a source is named.
+
+| | Height over the yard, median | Beats, then wings set | Turns |
+|---|---|---|---|
+| Violet-green | 9 m, at a swarm over the trees (3 m if the high one is out of reach) | 4-7 shallow beats at 9 a second, then set for half of each 1.4 s | loops up and over |
+| Tree | 4 m | 3-5 beats at 6 a second, then set for about two thirds of each 2 s, tips lowered | level, 1.5 m wide, on set wings |
+| Barn | 0.8 m | 6-8 beats at 6.5 a second (2.5-8.5 [BRU-snippet]), then half folded for a quarter of each 1.8 s; about 7 beats, then 2 or 3 beats' rest in the video [ML425539081] | level, 0.75 m wide |
+
+- Over the beach the Barn Swallow hunts at 0.5 to 3.5 m; the Tree and the Violet-green share a swarm at 2 to 6 m, so there only the wingbeats, the turns and the colors tell those two apart.
+- Swarms for a flock: `lawnSwarm` (low, for the Barn Swallow) and `wideSwarm` (for the other two), 3 to 3.5 m deep and 8.5 to 11 m long, so that a whole flock spreads out in it. Alone, a Barn Swallow keeps to the lowest third. A Barn Swallow flock reaches 3.5 m up, higher than the sources' few feet, for room to draw 15 birds.
+- Rows: at `flockSpacing` where there is room, on most branches closer, 0.55 to 0.7 body lengths (closest a neighbor lets another in: 0.65 [HUT]). One bird in five lands at about a third of a body length, is met with an open bill and pecks, and moves along within about a second.
+- The Violet-green's white rump patches show in flight; on a perch the folded wing covers them.
+- Barn Swallow `flockSize` 20 (draws 15), from the 15-50 at one fence [HUT].
+- Not shown: the Tree Swallow taking insects off the water, the white spots in the Barn Swallow's tail, the Tree Swallow's browner first-year female.
+
 ## Violet-green Swallow (Tachycineta thalassina)
 ### Flight
 - Highly acrobatic; more fluttery than the Tree Swallow [BW]; faster beats, less gliding [AU]. On clear, warm days circles at a great height; otherwise sweeps low over fields, ponds and streams in loose flocks [BENT 380].
@@ -121,6 +137,7 @@ All accessed 2026-12-25.
 - [HUT] Hutton 1978, Spacing of perched swallows, Wilson Bull. 90:396-403; https://archive.org/stream/biostor-200270/biostor-200270_djvu.txt (scanned text; Barn and Cliff Swallows, Kansas)
 - [FRO] Flight altitudes of three swallow species, Frontiers in Ecology and Evolution 2018, 6:182, table 1; https://www.frontiersin.org/articles/10.3389/fevo.2018.00182/full (read through a page summary)
 - [PARK] Park, Rosén & Hedenström 2001, Flight kinematics of the barn swallow, J. Exp. Biol. 204:2741, abstract; https://lup.lub.lu.se/record/131562
+- [ML425539081] Macaulay Library, Barn Swallow video, https://macaulaylibrary.org/asset/425539081 (watched 2026-12; probably slowed, so only counts in beats are used)
 - [EDW] Ehrlich, Dobkin & Wheye 1988, Stanford Birds, https://web.stanford.edu/group/stanfordbirds/text/species/ + Violet-green_Swallow.html, Barn_Swallow.html
 - [MDC-T], [MDC-B] Missouri Dept. of Conservation, https://mdc.mo.gov/discover-nature/field-guide/ + tree-swallow, barn-swallow
 - [AUM] Audubon Magazine, How do birds drink on the fly, https://www.audubon.org/magazine/how-do-birds-drink-fly

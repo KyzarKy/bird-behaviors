@@ -946,9 +946,9 @@ export abstract class FeedingBird extends PerchingBird {
 
   /**
    * An x in the range for the next catch, at least `min` away from a bird already flying through it: ahead while there
-   * is room ahead, not behind it. Turning back after every catch, it would flick left and right.
+   * is room ahead, more than `room`, not behind it. Turning back after every catch, it would flick left and right.
    */
-  protected aheadIn([lo, hi]: [number, number], min = 2): number {
+  protected aheadIn([lo, hi]: [number, number], min = 2, room = 0): number {
     // In a flock, a bird in the air keeps to the part of it a turn inside the room, while there is any: at the edge
     // it has no room to swing round past a catch, and it flicks back and forth between bugs a wingspan apart.
     const box = this.box;
@@ -959,11 +959,14 @@ export abstract class FeedingBird extends PerchingBird {
     const right: [number, number] = [Math.max(lo, this.pos.x + min), hi];
     const left: [number, number] = [lo, Math.min(hi, this.pos.x - min)];
     const ways = !this.airborne ? [] : this.pose.facing > 0 ? [right, left] : [left, right];
-    return rand(...(ways.find(([a, b]) => b > a) ?? [lo, hi]));
+    return rand(...(ways.find(([a, b]) => b > a + room) ?? [lo, hi]));
   }
 
-  /** Where the next catch is. One it picks itself is at least `away` to either side of the bird, or at the far end of food that does not reach so far. */
-  protected preySpot(fallback: Vec, away = 0): Vec {
+  /**
+   * Where the next catch is. One it picks itself is at least `away` to either side of the bird, or at the far end of food that does not reach so far;
+   * and at least `min` ahead of it on the wing (see aheadIn), or, with less than a third of the food there, anywhere.
+   */
+  protected preySpot(fallback: Vec, away = 0, min?: number): Vec {
     const site = this.meal?.site;
     if (!site) return fallback;
     const lead = this.takeLead();
@@ -971,7 +974,7 @@ export abstract class FeedingBird extends PerchingBird {
     const piece = site.units?.length ? this.pickPiece(site.units) : null;
     if (piece) return { ...piece };
     // Anywhere through a loose swarm or flock's depth, but not into the ground under it; a fish stays in the water.
-    let x = this.aheadIn(site.x);
+    let x = this.aheadIn(site.x, min, min && (site.x[1] - site.x[0]) / 3);
     if (away) {
       const [lo, hi] = site.x, me = this.pos.x;
       const sides = [[lo, Math.min(hi, me - away)], [Math.max(lo, me + away), hi]].filter(([a, b]) => b > a);

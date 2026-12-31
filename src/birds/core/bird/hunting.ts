@@ -882,8 +882,21 @@ export abstract class HuntingBird extends SwimmingBird {
    * Flies through a swarm to `bug` and snaps it up, for a bird that hawks insects on the wing. It takes each one
    * on a long, level run: one that is not well out ahead of it (behind it, or straight above or below) it first
    * swings round to come at from the side, not back and forth or up and down inside a swarm smaller than its turn.
+   * With `swing` it turns back to one behind it in a level turn that many units wide (swingRound), not up and over, so a
+   * low flier stays low; on set wings if it `sails`.
    */
-  protected *sweepTo(bug: Vec, opts: FlyOpts = {}): Script {
+  protected *sweepTo(bug: Vec, { swing = 0, sails = false, ...opts }: FlyOpts & { swing?: number; sails?: boolean } = {}): Script {
+    if (swing && this.airborne) {
+      const on = this.pose.facing;
+      const run = Math.abs(this.billTip().x - this.pos.x) + swing * rand(1, 1.3);
+      if ((bug.x - this.pos.x) * on < run) {
+        const [lo, hi] = this.box?.x ?? [1, 99];
+        const x = clamp(on > 0 ? Math.max(this.pos.x, bug.x + run) : Math.min(this.pos.x, bug.x - run), lo + swing, hi - swing);
+        if ((x - this.pos.x) * on > 2) yield* this.flyTo({ x, y: bug.y }, { ...opts, land: false });
+        // Tighter where it is close to the edge of the scene, so that it doesn't swing out past it.
+        yield* this.swingRound(clamp(on > 0 ? 99 - this.pos.x : this.pos.x - 1, 0.5, swing), sails);
+      }
+    }
     // Ahead is the way it is going, which a steep climb or dive can leave different from the way it faces.
     const dir = Math.abs(this.vel.x) > 0.5 ? Math.sign(this.vel.x) : this.pose.facing;
     // The bill gets there first, so the run is that much shorter.
@@ -891,7 +904,7 @@ export abstract class HuntingBird extends SwimmingBird {
     if (this.airborne && (bug.x - this.pos.x) * dir - reach < Math.abs(bug.y - this.pos.y)) {
       // The run starts level with the bug: on this side of it if that is still ahead, else on past both, to swing
       // round and come back at it.
-      const run = reach + rand(6, 10);
+      const run = reach + (swing ? swing * rand(1, 1.3) : rand(6, 10));
       let x = (bug.x - dir * run - this.pos.x) * dir > 0 ? bug.x - dir * run : (dir > 0 ? Math.max(bug.x, this.pos.x) : Math.min(bug.x, this.pos.x)) + dir * run;
       // No room on past it (the edge of the flock's room or the stage): it turns round now, to the start of a run
       // between it and the bug, and comes at the bug from there, not past it to the edge and round in a loop.

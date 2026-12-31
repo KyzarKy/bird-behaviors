@@ -1290,7 +1290,7 @@ describe('food in the scene', () => {
         // From the first bite to the last it stays at the food (at its foods, when it moves from one to another).
         // Insects caught in the air are taken on sallies from a perch, so a flycatcher goes back to its perch between catches.
         // One that carries its catch up to a perch to eat goes back out for the next.
-        const margin = kinds.includes('swarm') || EATS_ON_PERCH.has(`${cls.taxon.common}:${b.key}`) ? Infinity : Math.max(8, bird.size);
+        const margin = kinds.includes('swarm') || kinds.includes('wideSwarm') || EATS_ON_PERCH.has(`${cls.taxon.common}:${b.key}`) ? Infinity : Math.max(8, bird.size);
         const [lo, hi] = [Math.min(...sites.map((s) => s.x[0])), Math.max(...sites.map((s) => s.x[1]))];
         for (const x of track.slice(takes[0], takes[takes.length - 1]))
           expect(x, `wanders to x=${x.toFixed(1)} between bites, away from the ${kinds.join(' and ')}`).toBeGreaterThanOrEqual(lo - margin);
@@ -1404,6 +1404,8 @@ describe('food in the scene', () => {
     treeBugs: /insect|caterpillar|bug|spider/i,
     stemBugs: /insect|caterpillar|bug|spider|aphid/i,
     skySwarm: /insect|moth|beetle/i,
+    lawnSwarm: /insect|fly|flies/i,
+    wideSwarm: /insect|fly|flies/i,
     shadeSwarm: /insect|gnat|midge|fl(y|ies)/i,
     swarm: /insect|gnat|midge|fl(y|ies)|moth|bug/i,
     sandCritters: /crab|amphipod|worm|crustacean|invertebrate|sand flea|hopper/i,

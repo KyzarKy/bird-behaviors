@@ -1,5 +1,5 @@
-import { FROM_LIMB, rand, TAU } from '../core/Bird';
-import { STAND } from '../core/food';
+import { Bird, FROM_LIMB, MIN_GAP, clamp, rand, TAU } from '../core/Bird';
+import { STAND, type FoodKind } from '../core/food';
 import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
 import { STAGE } from '../core/World';
 import { Contopus, Passeriformes, Tyrannidae } from './passeriformes';
@@ -9,6 +9,9 @@ import { Contopus, Passeriformes, Tyrannidae } from './passeriformes';
 
 // ============================================================== Hirundinidae
 
+/** Where swallows sit: bare branches, the fence and posts, the drift log. */
+const ROWS: PerchKind[] = ['branch', 'post', 'twig', 'treetop', 'snag', 'roost', 'log'];
+
 export abstract class Hirundinidae extends Passeriformes {
   static override taxon: Taxon = {
     rank: 'family',
@@ -17,74 +20,192 @@ export abstract class Hirundinidae extends Passeriformes {
     note: 'Aerial insect-eaters with long pointed wings, tiny bills that open very wide, and feet too small for walking. They feed on the wing all day and perch mostly on wires, twigs and nest boxes.',
   };
 
-  // Flap, then a long glide on spread wings: far less flapping than a perching songbird of the same size.
+  // Uneven bursts of beats with the wings set between them; how long each is tells the species apart (research/birds/hirundinidae.md).
   static override flight: Partial<FlightProfile> = {
     cruiseSpeed: 11,
     power: 0.8,
     agility: 0.9,
     braking: 0.3,
     glide: 0.85,
-    flapRate: 10,
-    flapDuty: 0.6,
-    cyclePeriod: 1,
+    flapRate: 6,
     restPose: 'spread',
+    wingEase: 0.1,
   };
 
-  static override ecology: Partial<Ecology> = { flockSize: 12, perches: ['twig', 'post'], gait: 'hop', groundSpeed: 2, posture: 0.3 };
+  static override ecology: Partial<Ecology> = { flockSize: 12, perches: ROWS, inRows: true, gait: 'hop', groundSpeed: 2, posture: 0.3 };
   static override look: Partial<Look> = { beakShape: 'thin', beakLength: 0.3, legLength: 0.05, wingSpan: 2, tailShape: 'forked', build: 0.4 };
 
   static override behaviors: BehaviorTable<Hirundinidae> = {
     forage: {
-      eats: 'swarm',
+      eats: 'wideSwarm',
       label: 'Hawk insects on the wing',
-      cue: 'Never still in the air: a few quick flaps, a long swoop or glide, a sharp turn toward an insect, and the bill gapes. Height over the ground and how much of the time the wings are set tell the species apart.',
+      roams: true,
+      cue: 'Never still in the air: a few quick flaps, a glide, and a sharp turn after a flying insect.',
     },
     feedTogether: {
-      eats: 'swarm',
+      eats: 'wideSwarm',
       label: 'Hawk insects together',
-      cue: 'The flock feeds together over water or a field, each bird swooping and twisting after flying insects, often low over the surface in bad weather.',
+      cue: 'The flock feeds together over water or a field, each bird swooping and twisting after flying insects.',
       feeding: true,
       flock: true,
       weight: 2,
     },
     lineUp: {
       label: 'Line up on a perch',
-      cue: 'Swallows rest together in rows on a bare branch or fence, evenly spaced and facing the same way, especially in late summer before they migrate.',
+      cue: 'Swallows rest side by side in long rows on a bare branch or fence, close but not touching. One that lands too near is met with an open bill or a peck. The rows are longest in late summer, before they migrate.',
       flock: true,
     },
   };
 
-  /** Lowest and highest height of the feeding sweeps, in stage units. */
-  protected hawkLow = 4;
-  protected hawkHigh = 18;
-  /** Multiple of cruise speed during a sweep. */
+  /** Multiple of cruise speed as it hunts. */
   protected swoopSpeed = 1.1;
-  /** Every Nth sweep is flown on set wings. Higher means more flapping. */
-  protected glideEvery = 2;
+  /** Width of the level turns it hunts in, in stage units; 0 loops up and over instead. */
+  protected swing = 0;
+  /** It keeps low over the ground, higher only where a flock needs the room. */
+  protected skims = false;
+  /** Those turns are on set wings. */
+  protected sails = false;
 
-  override forage(): Script {
-    return this.hawk();
-  }
-
-  *hawk(sweeps = 5): Script {
-    for (let i = 0; i < sweeps; i++) {
-      // In a flock, inside its room: one past the edge would be pulled back to it, sweep after sweep at the same spot.
-      const b = this.box;
-      const bug = this.preySpot({ x: this.aheadIn(b?.x ?? [15, 85], 6), y: rand(this.hawkLow, Math.min(this.hawkHigh, b?.y[1] ?? Infinity)) });
-      this.pose.beakOpen = 1;
-      yield* this.sweepTo(bug, { speed: this.swoopSpeed, glide: i % this.glideEvery === this.glideEvery - 1 });
-      this.pose.beakOpen = 0;
-    }
+  override *forage(): Script {
+    yield* this.hawk(6);
+    this.roaming = false;
     yield* this.toPerch();
     yield* this.relax();
   }
 
-  /** Evenly spaced along a perch, all facing the same way. One with no room left to sit stays on the wing as long as the row sits. */
-  *lineUp(): Script {
-    if (!(yield* this.perchInRows(['branch', 'post', 'twig', 'treetop', 'log'], 5, 0.55))) return yield* this.hawk(12);
-    this.pose.facing = 1;
-    yield* this.wait(rand(6, 10));
+  /** `sweeps` insects caught, each on a run of its own through the swarm, the bill opening as it gets there. */
+  protected *hawk(sweeps: number): Script {
+    for (let i = 0; i < sweeps; i++) {
+      const b = this.box;
+      const spot = this.preySpot({ x: this.aheadIn(b?.x ?? [15, 85], 6), y: rand(10, 18) }, this.airborne ? 0 : this.size * 1.6, this.size * 1.6);
+      // No higher than it flies in the flock's room (see flyTo). Alone, one that skims takes the lowest third.
+      const y = this.skims && !this.flock ? 2 + (spot.y - 2) / 3 : Math.min(spot.y, b ? b.y[1] - 3 : Infinity);
+      const bug = y < spot.y ? this.aimAt({ x: spot.x, y }) : spot;
+      yield* this.gaping(this.sweepTo(bug, { speed: this.swoopSpeed, swing: this.swing, sails: this.sails }), bug);
+    }
+  }
+
+  /** The flock's room goes to its swarm, however high that is, and once every bird has fed they all come down to rest. */
+  override *feedTogether(): Script {
+    const food = this.foods[0];
+    const site = food && this.world.site(food);
+    if (site && this.flock?.birds[0] === this.me) this.flock.moveTo((site.x[0] + site.x[1]) / 2, site.y);
+    if (site) this.feedOn(food);
+    yield* this.wait(this.stagger * 1.5);
+    this.say(this.ecology.call, 1.2);
+    yield* this.hawk(5);
+    yield* this.regroup(() => this.hawk(1));
+    this.pose.beakOpen = 0;
+    yield* this.toRow();
     yield* this.relax();
+  }
+
+  /** The seat `bird` has in the flock's rows. */
+  private rowSeat(bird: Bird): Vec | null | undefined {
+    return this.flock?.seat(bird, ROWS, 5, this.size * this.ecology.flockSpacing);
+  }
+
+  /** Its place in the flock's rows, as far from the next as there is room for. False if there is none left. */
+  protected *toRow(): Script<boolean> {
+    const seat = this.rowSeat(this.me);
+    if (!seat) return false;
+    yield* this.wait(this.stagger * 1.5);
+    // Each at a pace of its own, so that two on the way to seats side by side don't fly as one.
+    yield* this.flyTo(seat, { speed: 0.85 + 0.1 * ((this.flock?.birds.indexOf(this.me) ?? 0) % 4) });
+    return true;
+  }
+
+  /** A new flock is in its rows from the start. A bird with no seat, or one on top of the first bird, appears on the wing around it, not on the ground. */
+  override takeRow() {
+    super.takeRow();
+    const lead = this.flock?.birds[0];
+    if (!lead || lead === this.me) return;
+    const seat = this.rowSeat(this.me);
+    if (seat && Math.hypot(seat.x - lead.pos.x, seat.y - lead.pos.y) > this.size * MIN_GAP) {
+      this.pos = { ...seat };
+      this.airborne = false;
+      return;
+    }
+    const { x: [l, r], y: [, top] } = this.box ?? { x: [1, 99], y: [0, 24] };
+    const x = clamp(lead.pos.x, l + 15, r - 15) + rand(-15, 15);
+    // Not on out of the flock's room from beside its edge.
+    this.joinOnWing({ x, y: rand(top - 14, top - 2) }, x < l + 10 ? 1 : x > r - 10 ? -1 : undefined);
+  }
+
+  /** The neighbor it has landed too near to, until it moves off (see lineUp). */
+  private pressing: Bird | null = null;
+
+  /**
+   * In rows. Every fifth bird comes in late and lands too near a neighbor, which meets it with an open bill and a peck,
+   * and moves along to its own place. One with no room left to sit stays on the wing as long as the row sits.
+   */
+  *lineUp(): Script {
+    this.pressing = null;
+    const until = this.world.time + rand(11, 14);
+    const seat = this.rowSeat(this.me);
+    const near = seat && (this.flock?.birds.indexOf(this.me) ?? 0) % 5 === 4 ? this.tooNear(seat) : null;
+    if (near) {
+      // Taken, so that two late ones don't go for the same gap.
+      this.claim = near.at;
+      const sits = () => near.mate.current === this.current && !near.mate.airborne && Math.hypot(near.mate.pos.x - near.at.x, near.mate.pos.y - near.at.y) < this.size;
+      // In the air already, it hunts on until its neighbor sits.
+      for (const late = this.world.time + 5; this.world.time < late && !sits(); ) yield* this.airborne ? this.hawk(1) : this.wait(0.1);
+      if (sits()) {
+        yield* this.flyTo(near.at);
+        this.pressing = near.mate;
+        yield* this.wait(rand(0.9, 1.2));
+        this.pressing = null;
+        this.claim = seat!;
+        // Along the wood in small sideways steps, the feet never off it.
+        const from = { ...this.pos };
+        const steps = Math.ceil(Math.hypot(seat!.x - from.x, seat!.y - from.y));
+        yield* this.tween(steps * 0.14, (t) => {
+          this.pos = { x: from.x + (seat!.x - from.x) * t, y: from.y + (seat!.y - from.y) * t };
+          this.pose.crouch = 0.25 * Math.abs(Math.sin(Math.PI * steps * t));
+        });
+        this.pose.crouch = 0;
+      }
+    }
+    if (!(yield* this.toRow())) return yield* this.hawk(10);
+    this.pose.facing = 1;
+    while (this.world.time < until) {
+      // Not one that left as the flock was turned off.
+      const by = this.flock?.birds.find((b) => b instanceof Hirundinidae && b.pressing === this.me);
+      if (by) yield* this.peckAt(by);
+      else yield* this.wait(0.1);
+    }
+    yield* this.relax();
+  }
+
+  /** A place on the same wood as `seat`, too near a mate that sits beside it, with nobody on the way from there. */
+  private tooNear(seat: Vec): { mate: Bird; at: Vec } | null {
+    const far = (a: Vec, b: Vec) => Math.hypot(a.x - b.x, a.y - b.y) / this.size;
+    const { world, flock } = this;
+    const woods = world.habitat.perches.filter((q) => ROWS.includes(q.kind)).map((q) => world.seatsOn(q, 0.3));
+    const wood = woods.find((spots) => spots.some((q) => far(q, seat) < 0.1)) ?? [];
+    for (const mate of flock?.birds ?? []) {
+      const c = mate.claim;
+      if (mate === this.me || !c || far(c, seat) < 0.5 || far(c, seat) > 2 || !wood.some((q) => far(q, c) < 0.1)) continue;
+      const clear = (q: Vec, to: Vec | null | undefined) => !to || (far(to, q) > 0.28 && far(to, q) + far(to, seat) > far(q, seat) + 0.1);
+      // Clear of where every other bird sits now, is going, and has its seat.
+      const at = wood.find((q) => Math.abs(far(q, c) - 0.34) < 0.05 && far(q, seat) < far(c, seat) && flock!.birds.every((b) => b === this.me || [b.claim, this.rowSeat(b), b.airborne ? null : b.pos].every((to) => clear(q, to))));
+      if (at) return { mate, at };
+    }
+    return null;
+  }
+
+  /** Meets a bird that is `pressing` it with an open bill and quick pecks at it, until it moves off. */
+  private *peckAt(by: Bird): Script {
+    this.pose.facing = by.pos.x > this.pos.x ? 1 : -1;
+    const rest = this.restingPose();
+    const gape = { beakOpen: 1, pitch: rest.pitch - 0.15, neckExt: rest.neckExt + 0.2 };
+    yield* this.poseTo(gape, 0.12);
+    while (this.flock && by instanceof Hirundinidae && by.pressing === this.me && by.current === this.current) {
+      yield* this.poseTo({ ...gape, beakOpen: 0.3, pitch: rest.pitch - 0.35, neckExt: rest.neckExt + 0.8 }, 0.08);
+      yield* this.poseTo(gape, 0.14);
+    }
+    yield* this.relax(0.2);
+    this.pose.facing = 1;
   }
 }
 
@@ -107,14 +228,14 @@ export class VioletGreenSwallow extends Tachycineta {
     note: 'Green back, violet rump, and white that wraps up over the eye and onto the flanks so the rump shows as two white patches. Feeds high over the Miller Peninsula clearings and the Gardiner bluffs from April to August. In fall migration, thousands gather in south-central Washington.',
   };
 
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 12, flapRate: 12 };
+  // Quick, shallow beats between long glides [AAB-LH]; faster than a Tree Swallow's, and less gliding [AU].
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 12, flapRate: 9, flapDepth: 0.7, flapBurst: [4, 7], flapDuty: 0.5, cyclePeriod: 1.4, setWing: 0.1, fromBelow: 0.3 };
   static override ecology: Partial<Ecology> = {
     // Thousands gather in fall migration (BirdWeb); 30 is the most a flock draws (FLOCK_CAP).
     flockSize: 30, scenes: { beach: 3 },
     habitat: 'yard',
-    perches: ['twig', 'branch'],
     call: 'chit-chit, tsip',
-    song: 'a soft, rapid twitter of tsiit-tsiit notes',
+    song: 'tsip tseet tsip',
     presence: [0, 0, 1, 3, 3, 3, 3, 2, 1, 0, 0, 0],
   };
 
@@ -127,15 +248,60 @@ export class VioletGreenSwallow extends Tachycineta {
     tail: '#2b2f3a',
     beak: '#222222',
     legs: '#4a4038',
+    rump: '#f6f6f2',
   };
   static override variants: Variants = {
     // Female: duller and browner above, with less white on the face.
     female: { body: '#4e6e58', head: '#566a5e', cap: '#566a5e' },
   };
 
-  protected override hawkLow = 12;
-  protected override hawkHigh = 34;
+  static override behaviors: BehaviorTable<VioletGreenSwallow> = {
+    forage: {
+      eats: { yard: ['skySwarm', 'wideSwarm'], beach: 'wideSwarm' },
+      label: 'Hawk insects on the wing',
+      roams: true,
+      cue: 'Circles high over the trees, often higher than other swallows, or skims low over water and fields. Bursts of quick, shallow wingbeats between long glides look fluttery and a little off balance. It turns sharply after small flying insects. A Tree Swallow beats its wings more slowly and glides even more.',
+    },
+    feedTogether: {
+      eats: { yard: ['skySwarm', 'wideSwarm'], beach: 'wideSwarm' },
+      label: 'Hawk insects together',
+      cue: 'A loose flock, sometimes several hundred birds, circles and twists after small flying insects, high over the trees or low over water and fields. Other swallows and swifts often join in.',
+      feeding: true,
+      flock: true,
+      weight: 2,
+    },
+    sing: {
+      label: 'Sing',
+      cue: 'Before dawn the male flies back and forth in the dark over a small area, twisting this way and that, and repeats two or three slight notes: tsip tseet tsip.',
+    },
+  };
+
   protected override swoopSpeed = 1.3;
+
+  /** Up to the insects high overhead, unless they are out of the flock's room. */
+  protected override nearestFood(kinds: FoodKind[]): FoodKind | undefined {
+    return kinds.find((k) => this.canReach(k)) ?? super.nearestFood(kinds);
+  }
+
+  /** In flight, over a small area [BENT]: erratic, back and forth, the notes over and over. */
+  override *sing(): Script {
+    const b = this.box;
+    const over = { x: this.within(this.pos.x + this.inward * 14, 16), y: Math.min(b ? b.y[1] - 6 : Infinity, rand(20, 28)) };
+    let t = 0;
+    const notes = (dt: number) => {
+      // A phrase of three notes, a fifth of a second each, every second or so.
+      const was = t;
+      t += dt;
+      if (Math.floor(was / 1.2) !== Math.floor(t / 1.2) || !was) this.say(`♪ ${this.ecology.song}`, 1);
+      const k = t % 1.2;
+      this.pose.beakOpen = k < 0.6 && k % 0.2 < 0.12 ? 0.8 : 0;
+    };
+    for (let i = 0, side = this.inward; i < 7; i++, side = -side as 1 | -1)
+      yield* this.alongside(this.flyTo({ x: over.x + side * rand(5, 9), y: over.y + rand(-3, 3) }, { land: false }), notes, { after: true });
+    this.pose.beakOpen = 0;
+    yield* this.toPerch();
+    yield* this.relax();
+  }
 }
 
 export class TreeSwallow extends Tachycineta {
@@ -146,10 +312,10 @@ export class TreeSwallow extends Tachycineta {
     note: 'Glossy blue-green above, white below, with a white throat that stops at a clean dark cap and no white on the rump. The earliest swallow back, from March, perching on bare twigs and nest boxes in the yard. Gathers in flocks in late summer before migrating.',
   };
 
-  static override flight: Partial<FlightProfile> = { flapRate: 10 };
+  // The most gliding of the three: a few quick beats, then a long sail with the wingtips lowered, in long curves [AAB-LH, BENT 386, 393].
+  static override flight: Partial<FlightProfile> = { flapRate: 6, flapBurst: [3, 5], flapDuty: 0.35, cyclePeriod: 2, setWing: -0.12, fromBelow: 0.3, agility: 0.6 };
   static override ecology: Partial<Ecology> = { flockSize: 20, scenes: { beach: 2 },
     habitat: 'yard',
-    perches: ['twig', 'post'],
     call: 'chee-weet, chi-veet',
     song: 'liquid gurgling twitters, chee-ter-weet',
     presence: [0, 0, 2, 3, 3, 3, 2, 2, 1, 0, 0, 0],
@@ -170,8 +336,29 @@ export class TreeSwallow extends Tachycineta {
     juvenile: { body: '#6a6662', head: '#6a6662', cap: '#6a6662', wing: '#4e4a46', tail: '#4e4a46' },
   };
 
-  protected override hawkLow = 5;
-  protected override hawkHigh = 14;
+  static override behaviors: BehaviorTable<TreeSwallow> = {
+    forage: {
+      eats: 'wideSwarm',
+      label: 'Hawk insects on the wing',
+      roams: true,
+      cue: 'Flies in long curves low over water or a meadow: a few quick flaps, then a long glide with the wingtips lowered, often right round a wide turn. It snaps up insects in the air, and glides more than any other swallow.',
+    },
+    feedTogether: {
+      eats: 'wideSwarm',
+      label: 'Hawk insects together',
+      cue: 'Many birds gather at one swarm of insects, usually within 40 feet of the ground, each gliding through it in long curves with sudden twists and turns.',
+      feeding: true,
+      flock: true,
+      weight: 2,
+    },
+    sing: {
+      label: 'Sing',
+      cue: 'A run of liquid, chirping notes, repeated over and over from a perch near the nest or in flight, starting well before sunrise.',
+    },
+  };
+
+  protected override swing = 6;
+  protected override sails = true;
 }
 
 export abstract class Hirundo extends Hirundinidae {
@@ -193,10 +380,11 @@ export class BarnSwallow extends Hirundo {
     note: 'Steel-blue back, rusty throat and forehead, buff belly and a long, deeply forked tail. Skims the grass and the water within a few feet of the surface. Common April to September around Discovery Bay farms and the Gardiner bluffs.',
   };
 
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 11, flapRate: 9, glide: 0.7 };
-  static override ecology: Partial<Ecology> = { scenes: { beach: 3 },
+  // About seven strong, smooth beats, the wingtips drawn back at the end of each, then two or three beats' time with the wings half folded [ML425539081, AAB-LH].
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 11, flapRate: 6.5, flapBurst: [6, 8], flapDuty: 0.75, cyclePeriod: 1.8, glide: 0.7, tipSweep: 0.6 };
+  // 15-50 at one fence in late summer [HUT].
+  static override ecology: Partial<Ecology> = { flockSize: 20, scenes: { beach: 3 },
     habitat: 'yard',
-    perches: ['post', 'twig'],
     call: 'kvick-kvick, witt-witt',
     song: 'a long, rambling twitter ending in a dry rattle',
     presence: [0, 0, 0, 3, 3, 3, 3, 3, 2, 0, 0, 0],
@@ -220,11 +408,30 @@ export class BarnSwallow extends Hirundo {
     female: { belly: '#e8c8a8', tailLength: 0.6 },
   };
 
-  // The only swallow here that works the grass tops: low passes, mostly flapped.
-  protected override hawkLow = 1.2;
-  protected override hawkHigh = 5;
+  static override behaviors: BehaviorTable<BarnSwallow> = {
+    forage: {
+      eats: 'lawnSwarm',
+      label: 'Hawk insects on the wing',
+      roams: true,
+      cue: 'Skims low over the grass or water with strong, smooth wingbeats, the wingtips drawn back at the end of each, and short rests with the wings half folded. It swings left and right and turns sharply to catch flies in the air, usually one fairly large insect at a time.',
+    },
+    feedTogether: {
+      eats: 'lawnSwarm',
+      label: 'Hawk insects together',
+      cue: 'The birds skim back and forth low over a field or water, lower than most swallows, each turning sharply after flies of its own.',
+      feeding: true,
+      flock: true,
+      weight: 2,
+    },
+    sing: {
+      label: 'Sing',
+      cue: 'A long, soft twitter with a few harsh notes mixed in, from first light through the day.',
+    },
+  };
+
   protected override swoopSpeed = 1.2;
-  protected override glideEvery = 4;
+  protected override swing = 3;
+  protected override skims = true;
 }
 
 // ================================================================== Parulidae

@@ -597,6 +597,11 @@ export abstract class FlyingBird extends BirdBody {
       else p.flap = 0.12;
     }
     this.easeWings(was, flapping);
+    if (f.tipSweep) {
+      // Back as each stroke ends, below; in a rest, back within a tenth of a second and out again as long before the next beat.
+      const { end, next } = this.burst, t = this.airTime;
+      p.sweep = f.tipSweep * (flapping ? clamp(-p.flap, 0, 1) : clamp(Math.min(t - end, next - t) / 0.1, 0, 1));
+    }
     this.adjustFlightPose();
     if (p.pitch < 0) p.pitch *= this.slant;
     this.slant = 1;

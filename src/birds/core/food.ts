@@ -37,6 +37,8 @@ export type FoodKind =
   | 'skySwarm'
   /** Gnats in the shade under a tree's limbs. */
   | 'shadeSwarm'
+  | 'lawnSwarm'
+  | 'wideSwarm'
   | 'sandCritters'
   | 'clams'
   | 'mussels'
@@ -97,6 +99,8 @@ export const FOODS: Record<FoodKind, FoodSpec> = {
   swarm: { item: 'insect', onWing: true },
   skySwarm: { looksLike: 'swarm', item: 'insect', onWing: true },
   shadeSwarm: { looksLike: 'swarm', item: 'insect', onWing: true },
+  lawnSwarm: { looksLike: 'swarm', item: 'insect', onWing: true },
+  wideSwarm: { looksLike: 'swarm', item: 'insect', onWing: true },
   sandCritters: { item: 'crab', hidden: true },
   clams: { item: 'clam' },
   mussels: { item: 'meat' },
@@ -323,6 +327,10 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     skySwarm: { x: [32, 74], y: 38, spread: 6 },
     // Under the oak's low limbs, for a flycatcher that hunts inside a tree.
     shadeSwarm: { x: [71, 95], y: 12.5, spread: 2.5 },
+    // Flies over the open lawn, for swallows that skim the grass: room for a flock.
+    lawnSwarm: { x: [11, 50], y: 8, spread: 6 },
+    // Over the shrub and the fence, wide and deep enough for a flock of swallows.
+    wideSwarm: { x: [32, 66], y: 17, spread: 7 },
     voles: { x: [16, 44], y: 0 },
     openVoles: { x: [39, 44], y: 0 },
     flock: { x: [44, 56], y: 4, spread: 4 },
@@ -343,6 +351,9 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     wrack: { x: [33, 42], y: 0 },
     carrion: { x: [36, 39], y: 0 },
     swarm: { x: [33, 43], y: 5, spread: 2.5 },
+    // Low over the sand and the water's edge, and a higher one: each wide enough for a flock of swallows.
+    lawnSwarm: { x: [31, 73], y: 8, spread: 6 },
+    wideSwarm: { x: [28, 62], y: 16, spread: 7 },
     // Mussels and clams on the bottom from the shallows out to the deep water, for the diving ducks: a Bufflehead
     // works the inner end, a Long-tailed Duck the outer.
     // Thickest where most divers feed, enough there for a raft of nine diving three times over (fixed spots after the first 16,
