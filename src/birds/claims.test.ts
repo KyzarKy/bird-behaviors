@@ -6349,6 +6349,25 @@ describe('Hawks and vultures in the air', () => {
     expect(climbs, 'flights that go up').toBeGreaterThan(10);
   });
 
+  it.each([['Red-tailed Hawk', 'forage'], ['Rough-legged Hawk', 'perchHunt']] as const)('%s, a vole showing right under its perch: drops straight onto it, never tail first, turning round or sinking into the ground', (species, key) => {
+    for (const seed of SEEDS)
+      for (const x of [32, 37])
+        withRandom(seededRandom(seed), () => {
+          const bird = new (SPECIES.find((c) => c.taxon.common === species)!)(new World(HABITATS.yard), true, 'adult');
+          bird.update(1 / 60);
+          bird.world.peek = { kind: 'voles', x, y: 0, t: 0.6, seconds: 2 };
+          const watch = new MotionWatch(bird);
+          const { rows, takes } = runTraced(bird, key, { onStep: (_, frame) => frame && watch.step(1 / 60) }).traces[0];
+          watch.end();
+          expect(takes.length).toBe(1);
+          expect(watch.faults, `vole at ${x}, seed ${seed}`).toEqual([]);
+          const drop = rows.filter((r) => r.state === 'air' && r.t > takes[0].t - 1 && r.t < takes[0].t + 0.4);
+          expect(new Set(drop.map((r) => r.facing)).size, `facing one way, vole at ${x}, seed ${seed}`).toBe(1);
+          // The two frames it touches down in may show the talons under the grass, as the owls' do.
+          expect(drop.filter((r) => r.foot[1] < -0.6).length, `frames with its feet in the ground, vole at ${x}, seed ${seed}`).toBeLessThan(3);
+        });
+  });
+
   it('A Turkey Vulture kettle climbs all the while it circles, not only at first', () => {
     for (const seed of SEEDS)
       for (const { rows } of traceBehavior('Turkey Vulture', 'beach', 'kettle', seed).birds) {
@@ -6389,6 +6408,7 @@ describe('Turns: foreshortened, never a flip', () => {
     ['Cooper’s Hawk', 'yard', 'forage'],
     ['Sharp-shinned Hawk', 'yard', 'forage'],
     ['Rough-legged Hawk', 'yard', 'soar'],
+    ['Sharp-shinned Hawk', 'yard', 'soar'],
     ['Sanderling', 'beach', 'wheelTogether'],
     ['Dunlin', 'beach', 'wheel'],
     ['Sanderling', 'beach', 'wheel'],

@@ -802,10 +802,10 @@ export abstract class HuntingBird extends SwimmingBird {
 
   /**
    * Down feet first onto small prey at `mark`, the wings drawn in, and as soon as it has it in its feet, up to a perch
-   * with it to eat. Buteos.
+   * with it to eat. `under`: it drops on one right below, the feet straight down, not ahead of it. Buteos.
    */
-  protected *carryToPerch(mark: Vec): Script {
-    yield* this.strikeAt(mark, { land: true, speed: 0.9, hold: Infinity, pose: { feet: 1.5, pitch: 0.35, neck: 0.4, head: -0.8, flap: 0.5, sweep: 0.6 } });
+  protected *carryToPerch(mark: Vec, under = false): Script {
+    yield* this.strikeAt(mark, { land: true, speed: 0.9, hold: Infinity, pose: { feet: under ? 1 : 1.5, pitch: 0.35, neck: 0.4, head: -0.8, flap: 0.5, sweep: 0.6 } });
     this.world.burst('dust', mark.x, 0, 4);
     yield* this.wait(0.4);
     yield* this.toPerch(this.huntsFrom);

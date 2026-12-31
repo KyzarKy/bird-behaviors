@@ -170,7 +170,7 @@ export abstract class Buteo extends Accipitridae {
 
   /** Sits and watches, for minutes in the real bird, and swoops. */
   *perchHunt(): Script {
-    yield* this.pounceFromPerch(() => this.relax(0.2), (vole) => this.carryToPerch(vole), { slant: 0.4, watch: 5 });
+    yield* this.pounceFromPerch(() => this.relax(0.2), (vole, under) => this.carryToPerch(vole, under), { slant: 0.4, watch: 5 });
   }
 }
 

@@ -465,7 +465,9 @@ export abstract class FlyingBird extends BirdBody {
     const bounds = flapping && f.restPose === 'folded' && f.flapDuty < 1;
     let bob = 0;
     let vy = 0;
-    for (let t = 0; t < seconds; ) {
+    let edge = 0;
+    // On past its time until it is side-on again: ending edge-on, it would snap round in one frame.
+    for (let t = 0; t < seconds || edge > 0; ) {
       const dt = yield;
       t += dt;
       this.airTime += dt;
@@ -487,7 +489,7 @@ export abstract class FlyingBird extends BirdBody {
       if (across !== 0) p.facing = across > 0 ? 1 : -1;
       // The circle starts where it heads toward or away from us: it rolls into that over half a turn's time, not at once
       // (a facing it came in with the other way turns over in rollOver).
-      const edge = edgeOn(Math.abs(across) / 0.5) * Math.min(1, (2 * t) / this.halfTurn);
+      edge = edgeOn(Math.abs(across) / 0.5) * Math.min(1, (2 * t) / this.halfTurn);
       p.roll = 0;
       p.wings = beat ? 'open' : 'folded';
       p.pitch = 0.05 + (tall && 0.7 * Math.atan2(tall * Math.cos(angle), radius * Math.max(0.35, Math.abs(Math.sin(angle))))) + (bounds ? 0.7 * Math.atan2(vy, Math.max(4, Math.abs(this.vel.x))) : 0);
