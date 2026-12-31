@@ -485,7 +485,7 @@ export abstract class Sphyrapicus extends Picidae {
     }
     // Then at it, round the trunk: the other bird turns and goes as it comes.
     fled = clock();
-    Object.assign(v, { rotation: 0, wings: 'open', tailAngle: 0 });
+    Object.assign(v, { rotation: 0, wings: 'open', tailAngle: 0, stand: 0 });
     other.airborne = true;
     const c = path(clock() + 0.3);
     // Close in to the trunk: the turn back from a fast chase swings a few units wide (sweep: out to the edge of the site's

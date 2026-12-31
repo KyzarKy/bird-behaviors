@@ -4082,8 +4082,9 @@ const CLAIMS: Claim[] = [
           // From the back: no bird on the ground behind it as it goes up.
           const behind = birds.filter((o, m) => m !== k && o.rows[i]?.state === 'ground' && o.rows[i].x * dir < x0 * dir - size * 0.1).length;
           expect(behind, `birds behind the leaper at ${r.t} s`).toBe(0);
-          // Tipping up into the leap and level again on landing over a moment: no jump in body angle from one frame to the next.
-          for (let j = Math.max(1, i - 6); j <= Math.min(b.rows.length - 1, end + 9); j++)
+          // Tipping up into the leap and level again on landing over a moment: no jump in body angle from one frame to the next. Until it bends down to its next peck.
+          const pecks = b.pecks.find((q) => q.t >= b.rows[end].t - 0.02)?.t ?? Infinity;
+          for (let j = Math.max(1, i - 6); j <= Math.min(b.rows.length - 1, end + 9) && b.rows[j].t <= pecks; j++)
             expect(Math.abs(b.rows[j].pitch - b.rows[j - 1].pitch), `pitch at ${b.rows[j].t} s`).toBeLessThanOrEqual(0.15);
         });
       });
