@@ -71,14 +71,19 @@ export abstract class FeedingBird extends PerchingBird {
    * swallow it whole with a toss of the head. Tanagers, and waxwings stripping a tree together. With `hang`, that
    * share of the pieces it tips over for and picks hanging upside down by its feet, holding `hangPose` (wings and tail
    * half open for balance), and the next piece after a hang is a lower one where there is one: it drops down the tree.
+   * With `hover`, that share it picks in a short hover from just below (a bird that can: `flight.hover`), and swallows
+   * back on a twig. Of several places it goes to one that is `ok`, or waits as for a berry of its own.
    */
-  protected *swallowFruit(reach: Partial<NumericPose>, count: number, { hang = 0, hangPose = {}, hangFirst = false }: { hang?: number; hangPose?: Partial<NumericPose>; hangFirst?: boolean } = {}): Script {
+  protected *swallowFruit(reach: Partial<NumericPose>, count: number, { hang = 0, hangPose = {}, hangFirst = false, hover = 0, ok }: { hang?: number; hangPose?: Partial<NumericPose>; hangFirst?: boolean; hover?: number; ok?: (piece: Vec, feet: Vec) => boolean } = {}): Script {
     let below = Infinity;
     for (let i = 0, waits = 0; i < count; i++) {
       // `hangFirst`: its first piece is taken hanging, if one can be, so a run always shows it.
       let upside = (hangFirst && i === 0) || Math.random() < hang;
-      let berry = this.pieceInReach(reach, upside, below);
-      if (!berry && upside) berry = this.pieceInReach(reach, (upside = false), below);
+      const hovers = hover > 0 && !upside && Math.random() < hover;
+      // Hovering, it has the length of its body under the fruit, off the ground.
+      const places = ok || hovers ? [(u: Vec, feet: Vec) => (!ok || ok(u, feet)) && (!hovers || u.y > this.size * 1.1)] : [];
+      let berry = this.pieceInReach(reach, upside, below, places);
+      if (!berry && upside) berry = this.pieceInReach(reach, (upside = false), below, places);
       if (!berry) {
         // In a crowded flock every berry within reach may have a bird at it: it waits its turn a moment.
         if (!this.flock?.on || ++waits > 3) return;
@@ -86,7 +91,8 @@ export abstract class FeedingBird extends PerchingBird {
         i--;
         continue;
       }
-      yield* this.reachFor(berry, { ...reach, ...(upside ? hangPose : {}) }, { hold: Infinity, hang: upside });
+      if (hovers) yield* this.pickInHover(berry, this.feetFor(berry, reach, false));
+      else yield* this.reachFor(berry, { ...reach, ...(upside ? hangPose : {}) }, { hold: Infinity, hang: upside });
       yield* this.poseTo({ neck: 0.95, head: 0, pitch: this.restingPose().pitch }, 0.2);
       yield* this.wait(0.3);
       yield* this.poseTo({ head: 0.8, neck: 1.2 }, 0.15);
@@ -97,6 +103,20 @@ export abstract class FeedingBird extends PerchingBird {
       below = upside ? this.pos.y - 1 : Infinity;
       yield* this.wait(0.3);
     }
+  }
+
+  /** Hovers a moment just below the fruit at `at`, takes it, and lands on the twig at `perch` with it. */
+  private *pickInHover(at: Vec, perch: Vec): Script {
+    const f = this.reachFacing(at, false);
+    const aim = 0.3;
+    const tip = this.billWith({ rotation: 0, roll: 0, facing: f, pitch: 0.45 + (1 - this.flight.hover) * 0.7, neck: 0.6, head: aim }, { x: 0, y: 0 }, false);
+    const spot = { x: at.x - tip.x, y: at.y - tip.y };
+    yield* this.flyTo({ x: spot.x - f * this.size * 0.5, y: Math.max(spot.y - this.size * 0.3, this.restY(spot.x) + this.size * 0.4) }, { land: false, speed: 0.6 });
+    this.pose.facing = f;
+    yield* this.hoverFor(0.5, { aim, headStill: true, settle: spot });
+    this.take(Infinity, at);
+    yield* this.hoverFor(0.3, { aim, drift: { x: -f * this.size * 0.1, y: -this.size * 0.15 } });
+    yield* this.flyTo(perch, { ease: true, speed: 0.6 });
   }
 
   /** Bites per graze ashore (grazeOnLand). */
@@ -658,6 +678,14 @@ export abstract class FeedingBird extends PerchingBird {
           }
         }
     return out;
+  }
+
+  /** Which of the `spots` on a tree's limbs (reachesFromLimbs) to move on to: any one `within` that many body lengths, else the nearest. Never the one it is at. */
+  protected nextOnLimbs<S extends { feet: Vec }>(spots: S[], within = 1.5): S | undefined {
+    const far = ({ feet }: S) => Math.hypot(feet.x - this.pos.x, feet.y - this.pos.y);
+    const others = spots.filter((o) => far(o) > this.size * 0.3);
+    const near = others.filter((o) => far(o) < this.size * within);
+    return near.length ? near[Math.floor(Math.random() * near.length)] : others.sort((a, b) => far(a) - far(b))[0];
   }
 
   /**

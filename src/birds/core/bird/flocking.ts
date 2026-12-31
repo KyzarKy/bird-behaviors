@@ -1129,9 +1129,10 @@ export abstract class FlockingBird extends HuntingBird {
     return flock;
   }
 
-  /** The flockmates on their feet with nothing to do: who can join in (see joinedBy). */
+  /** The flockmates on their feet with nothing to do, the nearest first: who can join in (see joinedBy). */
   protected get standingBy(): Bird[] {
-    return (this.flock?.birds ?? []).filter((b) => b !== this.me && b.current === null && !b.airborne);
+    const far = (b: Bird) => Math.hypot(b.pos.x - this.pos.x, b.pos.y - this.pos.y);
+    return (this.flock?.birds ?? []).filter((b) => b !== this.me && b.current === null && !b.airborne).sort((a, b) => far(a) - far(b));
   }
 
   /**
@@ -1144,10 +1145,9 @@ export abstract class FlockingBird extends HuntingBird {
    * to come instead, of other species, with a flock or without.
    */
   protected joinedBy(n: number, doing: (bird: this, i: number) => Script, { variants = ['female', 'adult'], edge, beside = false, swim = false, guests }: { variants?: Variant[]; edge?: (i: number) => -1 | 1; beside?: boolean; swim?: boolean; guests?: Bird[] } = {}): this[] {
-    const far = (b: Bird) => Math.hypot(b.pos.x - this.pos.x, b.pos.y - this.pos.y);
     if (guests) this.party = guests;
     const flockmates = this.flock && !guests;
-    const birds = (guests ? guests : this.flock ? this.standingBy.sort((a, b) => far(a) - far(b)).slice(0, n) : this.company(n, [beside ? this.pos.x : -Infinity, Infinity], variants)) as Bird[] as unknown as this[];
+    const birds = (guests ? guests : this.flock ? this.standingBy.slice(0, n) : this.company(n, [beside ? this.pos.x : -Infinity, Infinity], variants)) as Bird[] as unknown as this[];
     birds.forEach((b, i) => {
       if (!flockmates && swim) {
         b.pos = { x: STAGE.width + 8 + 4 * i, y: 0 };

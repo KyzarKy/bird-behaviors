@@ -86,6 +86,9 @@ export function wingReach(a: number, span: number, flap: number, sweep: number, 
 /** The pose bent down to the wood it stands on, as far as bentTo takes it. */
 export const ON_WOOD = { pitch: -0.45, neck: -0.9, head: -1.3 };
 
+/** Ways to reach an insect on a leaf standing on a limb: level, a little down, down in front of the feet, and up. */
+export const FROM_LIMB = [{ pitch: 0.35, neck: 0.95, head: 0 }, { pitch: 0.2, neck: 0.6, head: -0.2 }, { pitch: -0.2, neck: 0.3, head: -0.6 }, { pitch: 0.6, neck: 1.2, head: 0.5 }];
+
 /** The parts of the pose a new behavior moves on from smoothly (see Bird.perform): how the body, head, tail and wings are held. */
 export const CARRIES_ON: ReadonlySet<keyof NumericPose> = new Set(['pitch', 'neck', 'neckExt', 'head', 'tailAngle', 'tailFan', 'crouch', 'flap', 'cover']);
 

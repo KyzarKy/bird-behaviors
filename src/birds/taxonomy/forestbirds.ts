@@ -4,6 +4,7 @@
  * the order's `sing`; each family below adds the way it moves through cover.
  */
 import { clamp, ON_WOOD, rand } from '../core/Bird';
+import type { NumericPose } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants, Vec } from '../core/traits';
 import { topOf, type Trunk } from '../core/World';
 import { Passeriformes, RedBreastedNuthatch, Turdidae } from './passeriformes';
@@ -1115,6 +1116,16 @@ export class HermitThrush extends Catharus {
 
 // ============================================================= Bombycillidae
 
+/** A berry going back and forth between two waxwings: the place, its middle and how high it is at each x; the pair, the one that brought it first; who has it; how many more times it changes bills (-1 once it is eaten); who leans in now; and when they give up. */
+interface BerryPass {
+  at: { x: number; top: (x: number) => number };
+  pair: Bombycillidae[];
+  has: Bombycillidae;
+  left: number;
+  leaning: Set<Bombycillidae>;
+  until: number;
+}
+
 export abstract class Bombycillidae extends Passeriformes {
   static override taxon: Taxon = {
     rank: 'family',
@@ -1123,7 +1134,7 @@ export abstract class Bombycillidae extends Passeriformes {
     note: 'Sleek, crested, berry-eating flock birds. They live on fruit most of the year and turn to flying insects in summer.',
   };
 
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 11, agility: 0.6, flapRate: 14, flapDuty: 0.9, cyclePeriod: 0.6 };
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 11, agility: 0.6, flapRate: 14, flapDuty: 0.9, cyclePeriod: 0.6, hover: 0.3 };
   static override ecology: Partial<Ecology> = { flockSize: 15, perches: ['treetop', 'branch', 'shrub'], posture: 0.4 };
   static override look: Partial<Look> = { build: 0.65, headSize: 1.05, crest: 'pointed', beakShape: 'cone', beakLength: 0.4, tailLength: 0.45 };
 
@@ -1131,18 +1142,18 @@ export abstract class Bombycillidae extends Passeriformes {
     forage: {
       eats: 'berries',
       label: 'Pass a berry',
-      cue: 'A bird picks a berry and, instead of eating it, sidles along the branch and hands it to a neighbor, who may hand it on. Berries are swallowed whole with a toss of the head.',
+      cue: 'Two birds, usually a courting pair, pass a berry back and forth. Each takes it, makes one small hop sideways, pauses, then hops back and offers it again, often several times, until one swallows it, usually the female. Now and then a berry goes along a whole row.',
     },
     flycatch: {
       eats: 'swarm',
       label: 'Flycatch from a treetop',
       feeding: true,
-      cue: 'Sits on an exposed treetop, darts out after an insect, and returns to the same lookout. It sallies like a flycatcher but is stockier and keeps a crest.',
+      cue: 'Sits on an exposed treetop, often a dead one, darts out after a flying insect and returns to a perch. In summer several often do this together, most often over water. The crest tells it from a flycatcher.',
     },
     feedTogether: {
       eats: 'berries',
       label: 'Strip a fruiting tree together',
-      cue: 'The flock drops into a fruiting tree or shrub all at once and works it over, swallowing berries whole, then lifts off together.',
+      cue: 'The flock drops into a fruiting tree or shrub all at once. Each bird plucks berries one at a time and swallows them whole, usually perched on a twig, sometimes in a brief hover just below a bunch. Between bouts they sit quiet in rows on bare branches, then come back, and in the end the flock lifts off together.',
       feeding: true,
       flock: true,
       weight: 2,
@@ -1158,76 +1169,194 @@ export abstract class Bombycillidae extends Passeriformes {
     return this.berryPass();
   }
 
-  // Stripping a tree with the flock, each swallows the berries it picks: the flock is all the company it has, and a
-  // pass would need a flockmate to stop what it is doing.
-  protected override feedInFlock(): Script {
-    return this.swallowFruit({ neck: 1.5, head: 0.35, pitch: this.restingPose().pitch - 0.25 }, 3);
+  /**
+   * Berries of the shrub, leaning down to each from the twig (BENT), with a share picked in a short hover from below: mostly it
+   * is perched (research/birds/bombycillidae.md: AAB-LH).
+   */
+  private *pickBerries(count: number): Script {
+    this.feedOn('berries');
+    for (let i = 0; i < count; i++) {
+      const reach = this.berryReach();
+      if (!reach) return;
+      yield* this.swallowFruit(reach, 1, { hover: 0.2, ok: this.roomToEat });
+    }
   }
 
-  *berryPass(): Script {
-    // findPerch skips the perch it is on, and a scene may have only the one shrub.
-    const onShrub = this.world.habitat.perches.some((q) => q.kind === 'shrub' && Math.hypot(q.x - this.pos.x, q.y - this.pos.y) <= 3);
-    const shrub = onShrub ? null : this.findPerch(['shrub'], 'near');
-    if (!onShrub && !shrub) return;
-    // Beside a berry, with a neighbor on the same branch.
-    yield* this.flyTo(this.preySpot(shrub ?? { ...this.pos }));
-    const [mate] = this.company(1);
-    // Leaning in, neck out and bill forward: where the bill gets to, so the two bills meet.
-    const lean = { neck: 1.5, head: 0.35, pitch: this.restingPose().pitch - 0.25 };
-    const saved = { ...this.pose };
-    Object.assign(this.pose, lean);
-    const reach = Math.abs(this.billTip().x - this.pos.x);
-    Object.assign(this.pose, saved);
-    const SIDLE = 0.8;
-    // On whichever side keeps both in the shrub.
-    const [lo, hi] = [45.5, 55.5];
-    const dir: 1 | -1 = this.pos.x + 2 * reach + SIDLE <= hi ? 1 : this.pos.x - 2 * reach - SIDLE >= lo ? -1 : this.pose.facing;
-    // A berry's width between the bill tips, so the bills meet rather than cross.
-    mate.pos = { x: this.pos.x + dir * (2 * reach + SIDLE + 0.25), y: this.pos.y };
-    mate.pose.facing = dir === 1 ? -1 : 1;
-    // Picks a berry, then turns to the neighbor.
-    yield* this.peck(1, 0.8);
-    this.hold(this.pose.carry);
-    this.pose.facing = dir;
-    yield* this.poseTo({ neck: 1.2, head: 0.2, crest: 0.6 }, 0.2);
-    // Sidles along the branch in two little hops.
-    const x0 = this.pos.x;
-    const y0 = this.pos.y;
-    yield* this.tween(0.45, (t) => {
-      this.pos.x = x0 + dir * SIDLE * t;
-      this.pos.y = y0 + 0.25 * Math.abs(Math.sin(t * Math.PI * 2));
-    });
-    this.pos.y = y0;
-    // Both lean in together, bill to bill, and the berry changes bills. The neighbor is the same species,
-    // so its resting pose is this bird's.
-    const rest = this.restingPose();
-    const from = { neck: this.pose.neck, head: this.pose.head, pitch: this.pose.pitch };
-    const bothLean = (t: number) => {
-      Object.assign(this.pose, { neck: from.neck + (lean.neck - from.neck) * t, head: from.head + (lean.head - from.head) * t, pitch: from.pitch + (lean.pitch - from.pitch) * t });
-      Object.assign(mate.pose, { neck: rest.neck + (lean.neck - rest.neck) * t, head: lean.head * t, pitch: rest.pitch + (lean.pitch - rest.pitch) * t });
-    };
-    yield* this.tween(0.3, bothLean);
-    yield* this.wait(0.25);
-    mate.pose.carry = this.pose.carry;
-    this.hold(null);
-    yield* this.wait(0.25);
-    yield* this.tween(0.3, (t) => bothLean(1 - t));
-    // The neighbor swallows it whole with a toss of the head.
-    yield* this.wait(0.3);
-    yield* this.tween(0.15, (t) => Object.assign(mate.pose, { head: 0.8 * t, neck: rest.neck + 0.3 * t, beakOpen: t }));
-    mate.pose.carry = null;
-    yield* this.tween(0.2, (t) => Object.assign(mate.pose, { head: 0.8 * (1 - t), neck: rest.neck + 0.3 * (1 - t), beakOpen: 1 - t }));
-    // Back to the berries for one of its own, swallowed the same way.
-    this.pose.facing = dir === 1 ? -1 : 1;
-    yield* this.peck(1, 0.8);
-    this.hold(this.pose.carry);
-    yield* this.poseTo({ head: 0.8, neck: 1.3, beakOpen: 1 }, 0.12);
-    this.hold(null);
+  /** Its feet among the leaves, off the ground, with room to be told from the next bird. */
+  private roomToEat = (_: Vec, feet: Vec) => this.world.leafy(feet.x, feet.y) && feet.y > this.size * 0.5 && this.clearOf(feet, 0.45);
+
+  /** How it can reach a berry from a place that is `ok` now: leaning down to it, or else out. */
+  private berryReach(ok = this.roomToEat): Partial<NumericPose> | undefined {
+    return [{ pitch: -0.25, neck: 0, head: -0.7 }, this.leanOut].find((r) => this.pieceInReach(r, false, undefined, [ok]));
+  }
+
+  /** Plucks a berry and holds on to it, in a crowd from any place that is free. False if there is none. */
+  private *fetchBerry(): Script<boolean> {
+    this.feedOn('berries');
+    const any = () => true;
+    const reach = this.berryReach() ?? this.berryReach(any);
+    const berry = reach && this.pieceInReach(reach, false, undefined, [this.roomToEat, any]);
+    if (!berry) return false;
+    yield* this.reachFor(berry, reach, { hold: Infinity });
+    yield* this.relax(0.2);
+    return true;
+  }
+
+  /**
+   * As many as have room come down on the shrub at once and swallow a few berries each, then fly up to sit quiet in rows on
+   * bare limbs while others eat, and come back (BENT); in the end the whole flock goes up into the tree together.
+   */
+  override *feedTogether(): Script {
+    const f = this.flock;
+    if (!f) return yield* this.pickBerries(3);
+    // The shrub, the fence and the oak's low limbs.
+    if (f.birds[0] === this) f.moveTo(62);
+    yield* this.wait(this.stagger * 1.5 + 0.05);
+    this.say(this.ecology.call, 1.2);
+    const end = this.world.time + 26;
+    let seated = false;
+    for (this.helpings = 0; this.world.time < end || (!this.helpings && this.world.time < end + 12); ) {
+      // Not a third time before everyone has been once, and so on.
+      if (f.birds.every((b) => b.current !== this.current || (b as this).helpings > this.helpings - 2)) {
+        const had = this.taken;
+        yield* this.pickBerries(3);
+        if (this.taken > had) [seated, this.helpings] = [false, this.helpings + 1];
+      }
+      if (!seated) yield* this.flyTo((this.claim = this.bareSeat()), { ease: true });
+      seated = true;
+      // The berries it had are there again for the next: a shrub holds many more than are drawn, and a flock would strip it.
+      this.world.restore(this);
+      yield* this.wait(rand(0.5, 1.5));
+    }
+    yield* this.regroup(() => this.lookAround(0.3));
+    const next = f.seat(this.me, ['roost', 'branch', 'twig'], 5, this.size * 0.42);
+    yield* this.flyTo(next ?? this.findPerch(undefined, 'near') ?? this.clearSpot(this.pos.x, 8), { ease: true });
     yield* this.relax();
   }
 
+  /** How many times it has been to the berries while the flock feeds together. */
+  private helpings = 0;
+
+  /** The nearest free seat in the flock's room on a bare limb or the fence, close by the next bird, or a place on the ground. */
+  private bareSeat(): Vec {
+    const gap = this.size * 0.35;
+    const far = (s: Vec) => Math.hypot(s.x - this.pos.x, s.y - this.pos.y);
+    return this.world.habitat.perches
+      .filter((q) => ['branch', 'twig', 'post'].includes(q.kind))
+      .flatMap((q) => this.world.seatsOn(q, gap))
+      .filter((s) => this.inBox(s) && this.clearOf(s, 0.33))
+      .sort((a, b) => far(a) - far(b))[0] ?? this.clearSpot(this.pos.x, 8);
+  }
+
+  /**
+   * He takes a berry to another on the fence rail or the top of the shrub, and the two pass it back and forth, bill to bill. Whoever has it turns
+   * away, hops one small step aside, stands erect about a second, hops back and offers it (BENT, BN, TW1). After an odd
+   * number of passes she has it, and eats it: how it usually ends (AAB-LH). In a flock the other is a flockmate with
+   * nothing to do; with none free, or no room, he eats the berry himself.
+   */
+  *berryPass(): Script {
+    if (!(yield* this.orWait(() => this.fetchBerry(), 8))) return yield* this.relax();
+    const free = () => {
+      // Whoever joins him may be sitting there already.
+      const [mate] = this.standingBy;
+      return this.flock && !mate ? undefined : this.passPlaces.find((at) => ([1, -1] as const).every((s) => ((q) => this.inBox(q) && this.clearOf(q, 0.35, undefined, mate))(this.besideMate(at, s))));
+    };
+    for (let t = 0; t < 6 && !free(); t += 0.3) yield* this.wait(0.3);
+    const at = free();
+    if (!at) return yield* this.swallowHeld();
+    const side: 1 | -1 = this.pos.x < at.x ? 1 : -1;
+    this.claim = this.besideMate(at, side);
+    const pass: BerryPass = { at, pair: [this], has: this, left: Math.random() < 0.8 ? 5 : Math.random() < 0.5 ? 4 : 6, leaning: new Set(), until: this.world.time + 40 };
+    pass.pair.push(...this.joinedBy(1, (b) => b.passBerry(-side as 1 | -1, pass), { variants: ['adult'], edge: () => side }));
+    yield* this.passBerry(side, pass);
+    if (!this.flock) yield* this.partyLeaves();
+    yield* this.relax();
+  }
+
+  /** Leaning out to a berry or to its mate's bill. */
+  private get leanOut() {
+    return { neck: 1.5, head: 0.35, pitch: this.restingPose().pitch - 0.25 };
+  }
+
+  /** Where two can pass a berry: on the top rail of the fence, or over the crown of the shrub. */
+  private get passPlaces(): BerryPass['at'][] {
+    const { props, foliage, perches } = this.world.habitat;
+    const rail = props.filter((o) => o.kind === 'rail').sort((a, b) => b.y - a.y)[0];
+    const top = perches.find((q) => q.kind === 'shrub');
+    const crown = top && foliage.find((c) => Math.abs(c.x - top.x) < 1 && Math.abs(c.y + c.r - top.y) < 1);
+    return [...(rail ? [{ x: rail.x, top: () => rail.y + rail.h }] : []), ...(crown ? [{ x: crown.x, top: (x: number) => crown.y + Math.sqrt(crown.r ** 2 - (x - crown.x) ** 2) }] : [])];
+  }
+
+  /** Where it stands for its bill, leaning out, to be in the middle of the place, a berry's width from the mate's; `side` is the way it faces. `aside`: a hop farther out. */
+  private besideMate(at: BerryPass['at'], side: 1 | -1, aside = 0): Vec {
+    const tip = this.billWith({ ...this.leanOut, facing: 1, rotation: 0 }, { x: 0, y: 0 }, true);
+    const x = at.x - side * (tip.x + 0.12 + aside * this.size * 0.17);
+    return { x, y: at.top(x) };
+  }
+
+  /** One bird's part in passing a berry, on the side of the place where it faces `side`. */
+  private *passBerry(side: 1 | -1, pass: BerryPass): Script {
+    const [him] = pass.pair;
+    const mate = () => pass.pair.find((b) => b !== this)!;
+    const on = () => pass.left >= 0 && him.current === this.current && this.world.time < pass.until;
+    const home = this.besideMate(pass.at, side);
+    yield* this.flyTo((this.claim = home), { ease: true });
+    while (on()) {
+      this.pose.facing = side;
+      yield* this.poseTo({ ...this.restingPose(), crest: 0.8 }, 0.15);
+      while (on() && (pass.has === this ? mate().airborne : !pass.leaning.has(mate()))) yield* this.wait(0.05);
+      if (!on()) break;
+      // Both lean in, and the berry changes bills.
+      pass.leaning.add(this);
+      yield* this.poseTo(this.leanOut, 0.3);
+      while (on() && !pass.leaning.has(mate())) yield* this.wait(0.05);
+      const gives = pass.has === this;
+      yield* this.wait(gives ? 0.45 : 0.6);
+      if (gives && on()) {
+        mate().hold(this.pose.carry);
+        this.hold(null);
+        pass.has = mate();
+        pass.left--;
+      }
+      yield* this.wait(gives ? 0.3 : 0.1);
+      pass.leaning.delete(this);
+      yield* this.poseTo(this.restingPose(), 0.2);
+      if (gives || pass.has !== this) continue;
+      // Turns away and hops aside with it, stands erect a moment, and hops back to offer it, or eats it.
+      this.pose.facing = -side as 1 | -1;
+      yield* this.hopAside(this.besideMate(pass.at, side, 1));
+      const rest = this.restingPose();
+      yield* this.poseTo({ pitch: rest.pitch + 0.2, neck: rest.neck + 0.15 }, 0.15);
+      yield* this.wait(rand(0.8, 1.1));
+      if (!pass.left) {
+        yield* this.swallowHeld();
+        pass.left = -1;
+      } else {
+        this.pose.facing = side;
+        yield* this.hopAside(home);
+      }
+    }
+    if (this.pose.carry) yield* this.swallowHeld();
+    yield* this.relax();
+  }
+
+  /** One small hop along the perch, the way it faces. */
+  private *hopAside(to: Vec): Script {
+    const from = this.pos;
+    yield* this.tween(0.18, (t) => (this.pos = { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t + this.size * 0.07 * Math.sin(Math.PI * t) }));
+  }
+
+  /** The berry it holds goes down whole with a toss of the head. */
+  private *swallowHeld(): Script {
+    yield* this.poseTo({ head: 0.8, neck: 1.2, beakOpen: 0.6 }, 0.15);
+    this.hold(null);
+    yield* this.poseTo({ beakOpen: 0 }, 0.08);
+    yield* this.relax(0.2);
+  }
+
   *flycatch(): Script {
-    yield* this.toPerch(['treetop', 'branch']);
+    // A bare treetop where one is free.
+    yield* this.toPerchWhere(() => true, ['treetop'], () => this.toPerch(['branch']));
     for (let i = 0; i < 3; i++) {
       const perch = { ...this.pos };
       const dir = perch.x > 60 ? -1 : 1;

@@ -8,7 +8,7 @@
  * Presence arrays are what separate them from the resident birds: most are
  * zero for several months, and the winter visitors are zero all summer.
  */
-import { clamp, rand, type Bird, type NumericPose, TAU } from '../core/Bird';
+import { clamp, FROM_LIMB, rand, type Bird, type NumericPose, TAU } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Item, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
 import { STAGE, topOf, type HangingNest } from '../core/World';
 import { ChestnutBackedChickadee } from './forestbirds';
@@ -449,20 +449,17 @@ export abstract class Icterus extends Icteridae {
    * then down to a flower for nectar (research/birds/icteridae.md: AAB, BW, AU).
    */
   protected *glean(): Script {
-    const up = [{ pitch: 0.35, neck: 0.95, head: 0 }, { pitch: 0.2, neck: 0.6, head: -0.2 }, { pitch: -0.2, neck: 0.3, head: -0.6 }, { pitch: 0.6, neck: 1.2, head: 0.5 }];
     const under = [{ pitch: -0.2, neck: 0.3, head: 0 }, { pitch: -0.2, neck: 0.3, head: -0.3 }, { pitch: 0.1, neck: 0.6, head: 0.8 }, { pitch: 0.35, neck: 0.9, head: 0.8 }, { pitch: 0.35, neck: 1.2, head: -0.3 }, { pitch: -0.2, neck: 1.2, head: 0.8 }];
     // The one it saw first, wherever that is.
     const seen = this.takeLead();
     if (seen) {
-      yield* this.reachFor(seen, up[1]);
+      yield* this.reachFor(seen, FROM_LIMB[1]);
       yield* this.tossDown();
     }
     for (let i = 0; i < 5; i++) {
-      const far = (o: { feet: Vec }) => Math.hypot(o.feet.x - this.pos.x, o.feet.y - this.pos.y);
       // The oak, the leafy tree; a new spot each time, a hop off where there is one. The last on a limb long enough to beat it on.
-      const spots = this.reachesFromLimbs(up, under).filter((o) => o.feet.x > STAGE.width / 2 && o.hang === (i % 2 === 1) && far(o) > this.size * 0.3 && (i < 4 || Math.abs(o.limb[2] - o.limb[0]) > this.size * 1.5));
-      const near = spots.filter((o) => far(o) < this.size * 1.5);
-      const spot = near.length ? near[Math.floor(Math.random() * near.length)] : spots.sort((a, b) => far(a) - far(b))[0];
+      const spots = this.reachesFromLimbs(FROM_LIMB, under).filter((o) => o.feet.x > STAGE.width / 2 && o.hang === (i % 2 === 1) && (i < 4 || Math.abs(o.limb[2] - o.limb[0]) > this.size * 1.5));
+      const spot = this.nextOnLimbs(spots);
       if (!spot) break;
       yield* this.reachFor(spot.at, spot.reach, { hang: spot.hang, side: spot.side, hold: Infinity, flutter: true });
       yield* this.wait(0.15);
@@ -479,7 +476,7 @@ export abstract class Icterus extends Icteridae {
       yield* this.tossDown();
       yield* this.wait(rand(0.2, 0.5));
     }
-    yield* this.sipNectar(up[1]);
+    yield* this.sipNectar(FROM_LIMB[1]);
     yield* this.relax();
   }
 
@@ -678,24 +675,49 @@ export abstract class Passerina extends Cardinalidae {
   static override look: Partial<Look> = { build: 0.55, beakShape: 'cone', beakLength: 0.45, tailLength: 0.55 };
 
   static override behaviors: BehaviorTable<Passerina> = {
+    forage: {
+      eats: 'grassBugs',
+      label: 'Hop and pick insects',
+      cue: 'Hops along the ground and through low plants, picking off grasshoppers, caterpillars and beetles.',
+    },
+    crackSeed: {
+      eats: 'seedHeads',
+      label: 'Eat seeds from the heads',
+      feeding: true,
+      cue: 'Eats the seeds of grasses and weeds from the standing seed heads, cracking them in its small, cone-shaped bill.',
+    },
+    pluckFruit: {
+      eats: 'berries',
+      label: 'Pluck a berry',
+      feeding: true,
+      cue: 'Reaches out from a perch in a berry bush and picks a berry. It eats berries as well as seeds and insects.',
+    },
     pairedSong: {
-      label: 'Sing in pairs',
-      cue: 'Sings from the top of a bush with the head thrown back, and repeats nearly every phrase twice before moving on to a new one. The doubled phrases, plus the blue head, separate it from a finch.',
+      label: 'Sing notes in pairs',
+      cue: 'The male sings from the top of a bush or small tree. The song is fast and high, and many of its notes come in quick pairs, sometimes in threes.',
     },
   };
 
+  /**
+   * Two songs. Each note comes twice, now and then three times, before the next one, all evenly quick with no longer gap
+   * between different ones (research/birds/cardinalidae.md: EMLEN): the bill opens as wide each time for the same note.
+   */
   *pairedSong(): Script {
-    yield* this.toPerch(['shrub', 'treetop'], 'far');
-    yield* this.poseTo({ pitch: this.restingPose().pitch + 0.25, neck: 1.2, head: 0.45 }, 0.2);
-    this.say(`♪ ${this.ecology.song}`, 3.5);
-    for (let phrase = 0; phrase < 4; phrase++) {
-      for (let rep = 0; rep < 2; rep++) {
-        yield* this.poseTo({ beakOpen: 1 }, 0.07);
-        yield* this.poseTo({ beakOpen: 0.1 }, 0.09);
+    yield* this.toPerch(['shrub'], 'any');
+    for (let song = 0; song < 2; song++) {
+      yield* this.poseTo({ pitch: this.restingPose().pitch + 0.25, neck: 1.2, head: 0.3 }, 0.2);
+      this.say(`♪ ${this.ecology.song}`, 1.8);
+      for (let note = 0; note < 5; note++) {
+        const wide = note % 2 ? 0.55 : 1;
+        for (let n = Math.random() < 0.2 ? 3 : 2; n > 0; n--) {
+          yield* this.poseTo({ beakOpen: wide, head: 0.2 + 0.3 * wide }, 0.07);
+          yield* this.poseTo({ beakOpen: 0.1 }, 0.07);
+        }
       }
-      yield* this.wait(0.25);
+      yield* this.poseTo({ beakOpen: 0 }, 0.1);
+      yield* this.relax();
+      yield* this.lookAround(rand(2, 3));
     }
-    yield* this.poseTo({ beakOpen: 0 }, 0.1);
     yield* this.relax();
   }
 }
