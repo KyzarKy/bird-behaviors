@@ -348,8 +348,9 @@ export abstract class Bird extends FlockingBird {
     if (!dest) return yield* this.lookAround(rand(2, 4));
     if (this.rowsDeep > 1) this.claim = dest;
     if (!(yield* this.flyOver(dest)) && dest.y <= 0.05) yield* this.moveOnGround(dest.x);
-    // Down at the very edge of the scene with its head out of it: it turns round.
-    if (clamp(this.billTip().x, 0, STAGE.width) !== this.billTip().x) this.pose.facing = this.inward;
+    // Down at the very edge of the scene, its head out of it: it turns round.
+    const head = this.headPoint().x;
+    if (head < 0 || head > STAGE.width) this.pose.facing = this.inward;
     yield* this.relax();
   }
 
