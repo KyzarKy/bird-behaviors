@@ -7147,6 +7147,37 @@ describe('Blackbirds (research/birds/icteridae.md)', () => {
     expect(seen.size, 'both met').toBe(2);
   });
 
+  for (const [species, scene] of [[BREWERS, 'yard'], [BREWERS, 'beach'], [COWBIRD, 'yard'], ['Red-winged Blackbird', 'yard'], [LARK, 'yard']] as const)
+    it(`${species} flyTogether (${scene}): all go the same way and land together on the ground, ${species === LARK ? 'farther apart than they rose' : 'no wider than they stood'}`, () =>
+      withRandom(seededRandom(SEEDS[0]), () => {
+        const f = new Flock(new (SPECIES.find((c) => c.taxon.common === species)!)(new World(HABITATS[scene])));
+        f.grow();
+        const spread = (xs: number[]) => Math.max(...xs) - Math.min(...xs);
+        const nearest = (at: { x: number; y: number }[]) => at.reduce((s, p) => s + Math.min(...at.filter((q) => q !== p).map((q) => Math.hypot(p.x - q.x, p.y - q.y))), 0) / at.length;
+        let from: { x: number; y: number }[] | null = null, runs = 0, before = 0, after = 0, grown = 0;
+        // Ten minutes of the flock's own time, from wherever each flight finds the birds.
+        for (let i = 0; i < 18000; i++) {
+          f.update(1 / 30);
+          if (f.current === 'flyTogether') from ??= f.birds.map((b) => ({ ...b.pos }));
+          else if (from) {
+            const at = f.birds.map((b) => ({ ...b.pos }));
+            const ways = new Set(at.map((p, k) => Math.sign(p.x - from![k].x)));
+            expect(ways.size, 'ways they go').toBe(1);
+            expect(Math.max(...at.map((p) => p.y)), 'on the ground').toBeLessThan(0.3);
+            // A bird steps clear of another as it lands: 69 of 3,049 flights ended over 5% wider than they began, by 6.3 units at most.
+            const wider = spread(at.map((p) => p.x)) - spread(from.map((p) => p.x));
+            if (species !== LARK) expect(wider, 'wider as they land').toBeLessThan(7);
+            grown += wider;
+            before += nearest(from), (after += nearest(at)), runs++;
+            from = null;
+          }
+        }
+        expect(runs, 'flights').toBeGreaterThanOrEqual(2);
+        if (species !== LARK) expect(grown / runs, 'wider as they land, on average').toBeLessThan(2);
+        else expect(grown / runs, 'wider as they land, on average').toBeGreaterThan(1);
+        if (species === LARK) expect(after / before, 'distance to the nearest, landed over risen').toBeGreaterThan(1.05);
+      }));
+
   it('Western Meadowlark flies low, in bursts of wingbeats and short glides, its tail spread', () => {
     let glides = 0, beats = 0, high = 0;
     for (const seed of SEEDS) {

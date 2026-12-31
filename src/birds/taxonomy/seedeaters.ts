@@ -1561,6 +1561,8 @@ export abstract class Icteridae extends Passeriformes {
   // Blackbird males are clearly larger than females.
   static override look: Partial<Look> = { femaleSize: 0.88, build: 0.6, beakLength: 0.7, beakShape: 'cone' };
 
+  override readonly landsOnGround: boolean = true;
+
   static override behaviors: BehaviorTable<Icteridae> = {
     forage: {
       eats: { yard: 'worms', beach: 'wrack' },
