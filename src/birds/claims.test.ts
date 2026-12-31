@@ -7259,12 +7259,12 @@ describe('Blackbirds (research/birds/icteridae.md)', () => {
     expect(high, 'height over the grass').toBeLessThan(9);
   });
 
-  // Over 10 rounds of 40 flocks, 0 or 1 bird a round goes without; with no second go at a seed that is left, 23 to 37.
+  // None goes without in 640 flocks; with no second go at a seed that is left, 18 in 192.
   it('a rolling flock: one without a seed walks on to one that is left', () => {
     let dry = 0;
     for (const species of [BREWERS, COWBIRD])
       for (let k = 0; k < 20; k++) dry += traceBehavior(species, 'yard', 'rollFeed', SEEDS[0] + 100 * k).birds.filter((b) => !b.takes.length).length;
-    expect(dry, 'birds without a bite in 40 flocks').toBeLessThanOrEqual(8);
+    expect(dry, 'birds without a bite in 40 flocks').toBe(0);
   });
 
   it('a rolling flock on the beach, from wherever it stands: one that missed the wrack goes back to it', () => {
