@@ -509,7 +509,7 @@ export abstract class Parulidae extends Passeriformes {
       for (const { reach, hang } of reaches) {
         const at = this.pieceInReach(reach, hang, undefined, [(u, feet) => this.worksAt(feet) && ok(feet, u)]);
         if (!at) continue;
-        if (hover && high(at)) yield* this.pickInHover(at, this.feetFor(at, reach, false));
+        if (hover && high(at)) yield* this.pickInHover(this.aimAt(at), this.feetFor(at, reach, false));
         else yield* this.reachFor(at, reach, { hang, hold: Infinity, flutter: true });
         yield* this.wait(0.1);
         if (hang) yield* this.poseTo({ rotation: 0 }, 0.18);
