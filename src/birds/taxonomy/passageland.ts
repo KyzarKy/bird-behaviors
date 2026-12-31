@@ -8,7 +8,7 @@
  * Presence arrays are what separate them from the resident birds: most are
  * zero for several months, and the winter visitors are zero all summer.
  */
-import { clamp, FROM_LIMB, rand, type Bird, type NumericPose, TAU } from '../core/Bird';
+import { clamp, ease, FROM_LIMB, rand, type Bird, type NumericPose, TAU } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Item, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
 import { STAGE, topOf, type HangingNest } from '../core/World';
 import { ChestnutBackedChickadee } from './forestbirds';
@@ -1506,13 +1506,13 @@ export abstract class Megascops extends Strigidae {
   static override behaviors: BehaviorTable<Megascops> = {
     stubPose: {
       label: 'Freeze as a stub',
-      cue: 'Pulls the body in tall and thin, raises the ear tufts and closes the eyes to slits, so it looks like a broken branch stub. A saw-whet can stretch thin too, but it has no ear tufts.',
+      cue: 'When it feels threatened it stands tall and thin, raises its ear tufts, closes its eyes to slits and stays perfectly still, so it looks like a broken branch stub. A saw-whet can stretch thin too, but it has no ear tufts.',
     },
   };
 
   *stubPose(): Script {
     yield* this.toPerch(['branch'], 'near');
-    yield* this.poseTo({ neck: 1.45, neckExt: 0.8, pitch: 1, crest: 1 }, 0.4);
+    yield* this.poseTo({ neck: 1.45, neckExt: 0.8, pitch: 1.25, crest: 1, puff: -1, eyeShut: 0.6 }, 0.4);
     yield* this.wait(3);
     yield* this.relax(0.4);
   }
@@ -1529,6 +1529,14 @@ export class WesternScreechOwl extends Megascops {
   static override ecology: Partial<Ecology> = {
     call: 'boo-boo-boo-boo-boo-boobooboo (a bouncing-ball series that speeds up)',
     presence: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+  };
+
+  // research/birds/strigidae.md, Hoot.
+  static override behaviors: BehaviorTable<WesternScreechOwl> = {
+    hoot: {
+      label: 'Hoot',
+      cue: 'A run of short, soft hoots that speeds up like a ball bouncing to a stop. A pair may call in duet. Heard at night; shown here in daylight.',
+    },
   };
 
   // The hoots speed up like a ball coming to rest.
@@ -1569,6 +1577,11 @@ export abstract class Asio extends Strigidae {
     cyclePeriod: 1.6,
     restPose: 'spread',
     ceiling: 12,
+    hover: 0.3,
+    // Wings in a slight V [BW-E, BOW-E], the beats irregular [NYDEC] (research/birds/strigidae.md).
+    setWing: 0.25,
+    wingEase: 0.15,
+    flapJitter: 0.5,
   };
 
   static override ecology: Partial<Ecology> = { perches: ['post'], posture: 0.5 };
@@ -1578,31 +1591,16 @@ export abstract class Asio extends Strigidae {
     forage: {
       eats: 'voles',
       label: 'Quarter the field',
-      cue: 'Flies back and forth a few feet above the grass in a loose, wobbling, moth-like flight, tilting from wing to wing, then drops onto a vole. A harrier does the same by day with a white rump and a steadier tilt; a short-eared owl hunts at dusk.',
+      cue: 'Flies back and forth a few feet above the grass on slow, floppy wingbeats like a giant moth, wings raised in a slight V, listening for voles. Sometimes it hovers a moment, then drops. A Northern Harrier hunts the same way but has a white rump. Mostly out at dawn and dusk, sometimes by day.',
     },
   };
 
   override forage(): Script {
-    return this.quarter();
+    return this.quarterAndDrop(0.7, 10, 0.5);
   }
 
   protected override adjustFlightPose() {
     this.pose.roll = 0.3 * Math.sin(this.airTime * 2.4);
-  }
-
-  *quarter(): Script {
-    const m = this.mealRange(true);
-    let dir: number = m ? ((m[0] + m[1]) / 2 > this.pos.x ? 1 : -1) : this.inward;
-    yield* this.flyTo({ x: this.within(this.pos.x + dir * 6), y: 2.5 }, { land: false });
-    for (let leg = 0; leg < 4; leg++) {
-      // At the edge of the scene, or of the flock's room, the next leg turns back.
-      const ahead = this.pos.x + dir * rand(10, 16);
-      const x = this.within(ahead);
-      if (x !== ahead) dir = -dir;
-      yield* this.flyTo({ x, y: rand(2, 4) }, { land: false, speed: 0.7 });
-    }
-    yield* this.grab(this.preySpot(this.groundSpot(this.pos.x + dir * 4, 2)));
-    yield* this.toPerch();
   }
 }
 
@@ -1611,7 +1609,7 @@ export class ShortEaredOwl extends Asio {
     rank: 'species',
     name: 'Asio flammeus',
     common: 'Short-eared Owl',
-    note: 'Buff and streaked, with black patches around yellow eyes and a pale, wide-winged look in the air. A scarce winter bird over open fields and the Dungeness lowlands near Sequim from October to March, flying at dusk.',
+    note: 'Buff and streaked, with black patches around yellow eyes and a pale, wide-winged look in the air. A scarce winter bird over open fields and the Dungeness lowlands near Sequim from October to March, flying at dusk. Males are usually paler, white to buff below; females are usually tawny or rusty below.',
   };
 
   static override ecology: Partial<Ecology> = {
@@ -1633,6 +1631,58 @@ export class ShortEaredOwl extends Asio {
     legs: '#e8dcc0',
     eye: '#f0d020',
   };
+  static override variants: Variants = {
+    // Female: tawny to rusty below, darker above [NYDEC, BW-E] (research/birds/strigidae.md).
+    female: { body: '#8c6638', belly: '#cf9a5c', head: '#94744a', wing: '#785630', tail: '#7a6040' },
+  };
+
+  static override behaviors: BehaviorTable<ShortEaredOwl> = {
+    // Its hoots are given in the air; none from a perch were found.
+    hoot: null,
+    skyDance: {
+      label: 'Sky dance',
+      cue: 'The male courts in the air. He spirals up, hovers with a run of short, fast hoots, then dives, clapping his wings together under his body. In winter these owls are mostly silent.',
+    },
+  };
+
+  /** He dances for a female on a fence post, and comes down on the other one. Picked for a female, she sits there and a male comes. */
+  *skyDance(): Script {
+    const hers = this.variant === 'female';
+    yield* this.toPerch(['post']);
+    const { x, y } = this.world.habitat.perches.find((q) => q.kind === 'post' && Math.abs(q.x - this.pos.x) > 3) ?? this.groundSpot(this.mid, 4);
+    const home = { ...this.pos };
+    let ready = false;
+    this.joinedBy(1, function* (b): Script {
+      if (hers) yield* b.danceAloft();
+      yield* b.flyTo({ x, y });
+      ready = true;
+      for (;;) yield* b.lookAround(1);
+    }, { variants: [hers ? 'adult' : 'female'] });
+    while (!ready) yield* this.lookAround(0.3);
+    if (!hers) {
+      yield* this.danceAloft();
+      yield* this.flyTo(home);
+    }
+    yield* this.lookAround(0.6);
+    yield* this.partyLeaves();
+    yield* this.relax();
+  }
+
+  /** Up in a spiral, a hover with his hoots, and a dive with the wings meeting under him in bursts [AU-E, AAB-LH] (research/birds/strigidae.md). */
+  private *danceAloft(): Script {
+    const [low, top, wide] = [9, 34, 7];
+    // In the open sky between the trees.
+    yield* this.flyTo({ x: STAGE.width / 2 - wide / 2, y: low }, { land: false });
+    for (let i = 0; i < 4; i++) yield* this.swingRound(wide, false, 0.8, (low - top) / 4);
+    this.say('hoo-hoo-hoo-hoo-hoo-hoo', 2);
+    yield* this.hoverFor(2);
+    const from = { ...this.pos }, dir = this.pose.facing;
+    this.say('clap-clap-clap (wings)', 1.6);
+    yield* this.flyAlong(1.8, (k) => ({ x: from.x + dir * 14 * k, y: from.y + (low - from.y) * ease(k) }), { each: (k) => {
+      // Two bursts of claps, the tips together below the body, and the wings held out between.
+      this.pose.flap = k % 0.5 < 0.32 ? -0.75 - 0.55 * Math.sin(this.airTime * TAU * 6) : 0.2;
+    } });
+  }
 }
 
 // ================================================================== Landfowl
