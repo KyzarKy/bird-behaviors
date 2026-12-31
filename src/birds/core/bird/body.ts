@@ -4,7 +4,7 @@ import type { DiveProfile, Ecology, FlightProfile, Item, Look, Script, Variant, 
 import { Flock, type Box } from '../Flock';
 import { DEEP, peekSpot, SHELVE, STAGE, type World } from '../World';
 import type { Bird } from '../Bird';
-import { SPEED, clamp, rand, ease, endOn, drawLength, wingReach, type Pose, type NumericPose } from './measures';
+import { TAU, SPEED, clamp, rand, ease, endOn, drawLength, wingReach, type Pose, type NumericPose } from './measures';
 
 /** What a bird is at one moment: its traits, where it is and how it is held, what it is doing it for (its food, its flock and the room it keeps to), where each part of it is drawn, and the small steps every script is made of. */
 export abstract class BirdBody {
@@ -574,6 +574,32 @@ export abstract class BirdBody {
     if (!this.afloat || this.pose.pitch > -0.35) return null;
     const { b } = this.frame;
     return [-1, 1].map((side) => ({ x: -b * 0.6 - this.size * (0.17 - 0.02 * side), y: side * this.pose.stride * this.size * 0.09 }));
+  }
+
+  /**
+   * A leg that trails in flight (Look.legsTrail), let down for a landing or drawn up after takeoff (Pose.stand): from
+   * the hip, by the joint, to the foot, x the way it faces, from its place. It swings down through the air at full length
+   * from behind the tail to under the body, then reaches a little ahead, and bends only where the ground is in its way.
+   * `fx`: how far ahead of its place the foot will stand.
+   */
+  trailingLeg(fx = 0): { hip: Vec; joint: Vec; foot: Vec; under: number } {
+    const { a, b, cy, legFull } = this.frame;
+    const { pitch, stand } = this.pose;
+    const cos = Math.cos(pitch), sin = Math.sin(pitch);
+    const hip = { x: b * 0.55 * sin - a * 0.05 * cos, y: cy - a * 0.05 * sin - b * 0.55 * cos };
+    // Behind the tail, and standing: which way from the hip, and how far.
+    const tip = { x: -a - legFull * 0.95, y: -b * 0.25 };
+    const back = { x: tip.x * cos - tip.y * sin - hip.x, y: cy + tip.x * sin + tip.y * cos - hip.y };
+    const down = { x: fx - hip.x, y: -hip.y - legFull * (1 - stand) };
+    const under = Math.min(1, stand / 0.5);
+    const from = Math.atan2(-back.y, -back.x) + Math.PI, to = Math.atan2(down.y, down.x) + TAU;
+    const angle = from + (to - from) * under + 0.25 * Math.sin(Math.PI * clamp(stand * 2 - 1, 0, 1));
+    const length = Math.hypot(back.x, back.y) * (1 - under) + Math.hypot(down.x, down.y) * under;
+    const foot = { x: hip.x + length * Math.cos(angle), y: hip.y + length * Math.sin(angle) };
+    foot.y = Math.max(foot.y, Math.min(0, this.restY(this.pos.x) - this.pos.y));
+    const dx = foot.x - hip.x, dy = foot.y - hip.y;
+    const out = Math.sqrt(Math.max(0, length ** 2 / (dx * dx + dy * dy) - 1)) / 2;
+    return { hip, joint: { x: hip.x + dx / 2 + dy * out, y: hip.y + dy / 2 - dx * out }, foot, under };
   }
 
   /** A point in the body's frame (see frame), in stage coordinates. */

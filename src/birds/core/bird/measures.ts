@@ -89,8 +89,12 @@ export const ON_WOOD = { pitch: -0.45, neck: -0.9, head: -1.3 };
 /** The parts of the pose a new behavior moves on from smoothly (see Bird.perform): how the body, head, tail and wings are held. */
 export const CARRIES_ON: ReadonlySet<keyof NumericPose> = new Set(['pitch', 'neck', 'neckExt', 'head', 'tailAngle', 'tailFan', 'crouch', 'flap', 'cover']);
 
-/** Units a second a bird's legs come down before it lands, on average: a Great Blue Heron's in about a second, as filmed, a flycatcher's in a tenth (research/birds/ardeidae.md, tyrannidae.md). */
+/** Units a second a bird's legs come down before it lands, on average: a Great Blue Heron's in about a second, as filmed, short ones in LAND_MIN (research/birds/ardeidae.md). */
 export const LEGS_DOWN = 5;
+/** The least time, in seconds, a bird takes to let its legs down, however short. No source gives one: enough for the feet to show before it lands. */
+export const LAND_MIN = 0.5;
+/** By this many seconds before it lands on its feet a bird's body is level, no longer nose down; only then it tips up to stand. */
+export const LEVEL = 0.3;
 /** Units a second the legs go up again after takeoff, on which the bird has pushed off. No source gives a rate: slower than it climbs, so the body doesn't sink back. */
 export const LEGS_UP = 4;
 /** Share of the legs' length they give at touchdown, over GIVE_SECONDS, before they straighten. Not to be seen in the clips (a flycatcher's doesn't show, a heron's was hidden): a little. */

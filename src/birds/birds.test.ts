@@ -272,6 +272,8 @@ describe('simulation', () => {
           // Never head first into the ground or the seabed. A bill may probe in; the head stays out.
           const head = bird.headPoint();
           holds(head.y - head.r * 0.5 >= bird.world.floorY(head.x) - 0.05, () => `head in the ground at ${t()}s, x=${head.x.toFixed(1)}, y=${head.y.toFixed(2)}`);
+          // A bird drawn for the story and moved by this one (flyOther), not stepped itself, keeps its legs up in the air.
+          for (const o of bird.party) holds(!o.airborne || (o as unknown as { script: unknown }).script !== null || o.pose.stand === 0, () => `${(o.constructor as BirdClass).taxon.common} flies on legs let down at ${t()}s`);
           holds(wadesInDepth(bird), () => `wading over its legs at ${t()}s, x=${x.toFixed(1)}, ${(-y).toFixed(2)} deep`);
           if (++frames > 60 * 90) throw new Error(`${key} did not finish within 90 simulated seconds`);
         }
