@@ -7477,6 +7477,23 @@ describe('Blackbirds (research/birds/icteridae.md)', () => {
       }));
   }
 
+  for (const seed of SEEDS)
+    it(`Cedar Waxwing, seed ${seed}: with the flock turned off while two pass a berry, the bird that stays is soon done with it`, () =>
+      withRandom(seededRandom(seed), () => {
+        const f = new Flock(new (SPECIES.find((c) => c.taxon.common === 'Cedar Waxwing')!)(new World(HABITATS.yard)));
+        f.grow();
+        // Both up on the rail or the shrub's crown, face to face and leaning in, one with the berry (lower down, two may only be plucking).
+        const passing = (b: Bird) => b.current === 'forage' && !b.airborne && f.birds.some((o) => o !== b && o.current === 'forage' && !o.airborne && o.pose.facing !== b.pose.facing && Math.abs(o.pos.x - b.pos.x) < b.size * 1.5 && Math.abs(o.pos.y - b.pos.y) < 1 && b.pos.y > 4 && b.pose.neck > 1.4 && o.pose.neck > 1.4 && !!(b.pose.carry || o.pose.carry));
+        for (let i = 0; i < 36000 && !f.birds.some(passing); i++) f.update(1 / 30);
+        const him = f.birds.find(passing);
+        if (!him) return;
+        f.center = () => ({ ...him.pos });
+        const b = f.solo();
+        let t = 0;
+        for (; b.current === 'forage' && t < 60; t += 1 / 30) f.update(1 / 30);
+        expect(t, 'seconds after the flock is off').toBeLessThan(6);
+      }));
+
   for (const [species, scene] of [[BREWERS, 'yard'], [BREWERS, 'beach'], [COWBIRD, 'yard'], ['Red-winged Blackbird', 'yard'], [LARK, 'yard']] as const)
     it(`${species} flyTogether (${scene}): all go the same way and land together on the ground, ${species === LARK ? 'farther apart than they rose' : 'no wider than they stood'}`, () =>
       withRandom(seededRandom(SEEDS[0]), () => {
