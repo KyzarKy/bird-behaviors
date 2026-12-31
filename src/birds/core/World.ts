@@ -117,17 +117,19 @@ export interface FoodPatch {
   moved: number;
 }
 
-/** Where the birds of a flock that has been gathered (World.gather) are: in its cover, on the ground past it, or on the wing. */
+/** Where the small birds of a flock are: in their cover, on the ground past it (World.gather), or on the wing, out of the frame and back. */
 export function flockSpots({ site, side, moved: m, away, gathered, flushed }: FoodPatch): (Vec & { face: number; flying: boolean })[] {
   const [lo, hi] = site.x;
   return ([[0.15, 0.2], [0.5, 0.55], [0.85, 0.3]] as const).map(([dx, dy], i) => {
     const down = (side > 0 ? hi : lo) + side * (4.7 + 2.5 * i);
+    // Out of its cover they scatter to both sides, from the ground past it all to that side.
+    const way = side || (i ? 1 : -1);
     const flying = away > 0 || (m > 0 && m < 1);
     return {
       // Startled, they gather speed as they go, and fan out: the nearest its cover climbs steepest.
-      x: (lo + dx * (hi - lo)) * (1 - m) + down * m + side * 45 * away * away,
-      y: (site.y * dy + 1.5) * (1 - m) + 3 * Math.sin(Math.PI * m) + (40 - 12 * i) * away,
-      face: flying ? ((away > 0 ? flushed : gathered) ? side : -side) : i % 2 ? -1 : 1,
+      x: (lo + dx * (hi - lo)) * (1 - m) + down * m + way * (side ? 45 : 56) * away * away,
+      y: (site.y * dy + (site.y || side ? 1.5 : 0)) * (1 - m) + 3 * Math.sin(Math.PI * m) + (40 - 12 * i) * away,
+      face: flying ? ((away > 0 ? flushed : gathered) ? way : -way) : i % 2 ? -1 : 1,
       flying,
     };
   });
@@ -396,7 +398,7 @@ export class World {
 
   /**
    * The flock comes down to feed on the ground on the `side` of its cover, back from where it fled to if it did, until
-   * `by`'s behavior ends. From then on it flies right out of the frame when startled, not up and out of view.
+   * `by`'s behavior ends. From then on it flies off to that side when startled, not to both.
    */
   gather(kind: FoodKind, side: 1 | -1, by?: Bird) {
     const patch = this.food.find((f) => f.kind === kind);
@@ -416,7 +418,7 @@ export class World {
     this.nests = this.nests.filter((n) => n.until > this.time);
     for (const n of this.nests) n.swing += (n.swingTo - n.swing) * Math.min(1, 2 * dt);
     for (const f of this.food) {
-      f.away = Math.max(0, Math.min(1, f.away + (f.flushed ? dt / (f.side ? 1.6 : 1.2) : -dt / 2)));
+      f.away = Math.max(0, Math.min(1, f.away + (f.flushed ? dt / (f.side ? 1.6 : 2) : -dt / 2)));
       // Out of the frame it changes places at once.
       f.moved = f.away >= 1 ? +f.gathered : Math.max(0, Math.min(1, f.moved + (f.gathered ? dt : -dt) / 1.5));
     }

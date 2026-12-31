@@ -6,7 +6,7 @@ import { seededRandom, withRandom } from './core/seed';
 import { MotionWatch } from './core/motion';
 import { runTraced, type BirdTrace } from './core/trace';
 import { HELD_FISH, type HabitatId, type Look, type Variant } from './core/traits';
-import { BOUGH_BEND, HABITATS, peekSpot, STAGE, World, type Trunk } from './core/World';
+import { BOUGH_BEND, flockSpots, HABITATS, peekSpot, STAGE, World, type Trunk } from './core/World';
 import { CONE_TWIG, FOOD_SITES, FOODS, GALL_TOP, GRASS_DEPTH, REEF, reefTop, SEED_ROWS, STAND, WELL } from './core/food';
 import { SPECIES } from './taxonomy';
 import { inScene } from '../ui/season';
@@ -525,6 +525,9 @@ function owlStrike(rows: Row[], strokes = 0.65) {
   expect(out, 'the feet come out on the way down').toBeGreaterThan(off);
   return { off, swoop: rows.slice(off, out).filter((r) => r.t > rows[off].t + strokes), out, took };
 }
+
+/** Each word a bird says, as its bubble comes up. */
+const bubbles = (rows: Row[]) => rows.flatMap((r, i) => (r.speech && r.speech !== rows[i - 1]?.speech ? [r.speech] : []));
 
 /** A Barn or Short-eared Owl's hunt: the search low over the grass, until it goes for the vole, and the row it has it. */
 function owlHunt(rows: Row[]) {
@@ -1164,6 +1167,7 @@ const CLAIMS: Claim[] = [
       expect(Math.min(...gaps)).toBeGreaterThan(1);
       expect(Math.max(...gaps)).toBeLessThan(2);
       expect(Math.max(...gaps) - Math.min(...gaps), 'even').toBeLessThan(0.1);
+      expect(bubbles(rows), 'one word a note').toEqual(toots.map(() => 'toot'));
     },
   },
   {
@@ -1176,6 +1180,13 @@ const CLAIMS: Claim[] = [
       expect(rows[took].t - rows[off].t, 'seconds to the catch').toBeLessThan(2.5);
       expect(Math.max(...rows.slice(off, took).map((r) => r.speed)), 'faster than it cruises').toBeGreaterThan(20);
       expect(HABITATS.yard.brush!.x[0] < takes[0].x && takes[0].x < HABITATS.yard.brush!.x[1], 'in the bush').toBe(true);
+      const bird = rows.slice(0, took).filter((r) => r.others.length).map((r) => r.others[0]);
+      const sat = bird.filter((o, i) => i && o[0] === bird[i - 1][0] && o[1] === bird[i - 1][1]);
+      expect(sat.length / 30, 'seconds the songbird sits in the bush').toBeGreaterThan(1);
+      const up = bird.length - 1 - bird.lastIndexOf(sat[sat.length - 1]);
+      expect(up / 30, 'starts up before it is hit').toBeGreaterThan(0.05);
+      expect(up / 30, 'at the last moment').toBeLessThan(0.6);
+      expect(Math.hypot(takes[0].x - bird[bird.length - 1][0], takes[0].y - bird[bird.length - 1][1]), 'the talons on it').toBeLessThan(1.5);
       expect(rows.some((r, i) => i > took + 10 && r.state === 'perch' && r.carry === 'prey'), 'to a perch').toBe(true);
     },
   },
@@ -1199,6 +1210,7 @@ const CLAIMS: Claim[] = [
       expect(hoots.length).toBeGreaterThanOrEqual(8);
       expect(gaps.every((g, i) => !i || g < gaps[i - 1] + 0.04), 'each gap no longer than the last').toBe(true);
       expect(gaps[0] / gaps[gaps.length - 1], 'speeds up').toBeGreaterThan(2);
+      expect(bubbles(rows), 'one word a note').toEqual(hoots.map(() => 'boo'));
     },
   },
   {
@@ -1267,6 +1279,7 @@ const CLAIMS: Claim[] = [
         const down = claps.filter((r) => r.state === 'air');
         expect(down[0].y - down[down.length - 1].y, 'dives').toBeGreaterThan(3 * size);
         expect(down.filter((r, i) => i && r.flap < -1.1 && down[i - 1].flap >= -1.1).length, 'claps, below the body').toBeGreaterThanOrEqual(3);
+        expect(claps.filter((r) => r.flap === 0.2).length / 30, 'seconds the word stays up after the claps').toBeLessThan(0.2);
       }
       const sat = shown.filter((r) => r.state !== 'air' && r.others[0][1] < 7);
       expect(Math.min(...sat.map((r) => Math.abs(r.others[0][0] - r.x))), 'two birds, not one').toBeGreaterThan(MIN_GAP * size);
@@ -10384,6 +10397,20 @@ describe('Owls (research/birds/strigidae.md, tytonidae.md)', () => {
     expect(shortEared).toBeLessThan(0.7);
   });
 
+  it('they catch voles all along the grass, and come down on them clear of the shrub', () => {
+    const { foliage } = HABITATS.yard, shrub = Math.min(...foliage.filter((o) => o.y < 6).map((o) => o.x - o.r));
+    for (const species of ['Barn Owl', 'Short-eared Owl']) {
+      const at = Array.from({ length: 40 }, (_, i) => {
+        const { rows, takes } = traceBehavior(species, 'yard', 'forage', i + 1), { hover, took } = owlHunt(rows);
+        return { x: takes[0].x, over: Math.max(...[...hover, ...rows.slice(took - 25, took)].map((r) => r.x)) > shrub };
+      });
+      const xs = at.map((o) => o.x).sort((a, b) => a - b), [lo, hi] = FOOD_SITES.yard.voles!.x;
+      expect(xs[30] - xs[10], `${species}: the middle half of the catches, units apart`).toBeGreaterThan(4);
+      expect(xs.filter((x) => x > hi - 3 || x < lo + 1).length / 40, `${species}: caught at the very end`).toBeLessThan(0.25);
+      expect(at.filter((o) => o.over).length / 40, `${species}: over the shrub`).toBeLessThan(0.1);
+    }
+  });
+
   it('a Pygmy-Owl’s flight dips like a woodpecker’s: up on beating wings, down with them shut', () => {
     const air = SEEDS.flatMap((seed) => {
       const rows = traceBehavior('Northern Pygmy-Owl', 'yard', 'fly', seed).rows;
@@ -10405,5 +10432,34 @@ describe('Owls (research/birds/strigidae.md, tytonidae.md)', () => {
       expect(light(look(name, 'adult')[part]), `${name} ${part}`).toBeGreaterThan(light(look(name, 'female')[part]) + 20);
     expect(look('Barn Owl', 'adult').spots).toBeUndefined();
     expect(look('Barn Owl', 'female').spots).toBeTruthy();
+  });
+});
+
+describe('Small birds a hunter flushes', () => {
+  it('leave the frame from where they were, on the wing, and come back the same way', () => {
+    for (const [scene, side] of [['yard', 0], ['yard', 1], ['yard', -1], ['beach', 0]] as const) {
+      const world = new World(HABITATS[scene]);
+      world.stock(['flock']);
+      const patch = world.food.find((f) => f.kind === 'flock')!;
+      if (side) {
+        world.gather('flock', side);
+        for (let i = 0; i < 120; i++) world.step(1 / 60);
+      }
+      const gone = () => patch.away >= 1;
+      let was = flockSpots(patch);
+      const run = () => {
+        world.step(1 / 60);
+        const now = flockSpots(patch);
+        now.forEach((q, i) => expect(Math.hypot(q.x - was[i].x, q.y - was[i].y) * 60, `${scene} ${side}: units a second`).toBeLessThan(75));
+        was = now;
+      };
+      world.startle('flock');
+      while (!gone()) run();
+      for (const q of was) expect(q.x < -1 || q.x > 101, `${scene} ${side}: out of the frame at ${q.x.toFixed(0)}`).toBe(true);
+      if (side) continue;
+      world.restore();
+      while (patch.away > 0) run();
+      expect(was.every((q) => !q.flying), 'settled').toBe(true);
+    }
   });
 });

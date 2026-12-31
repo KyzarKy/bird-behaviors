@@ -1258,7 +1258,7 @@ export abstract class Strigiformes extends Bird {
   protected *quarterAndDrop(speed: number, height: number, hovers: number): Script {
     const [a, b] = this.mealRange(true) ?? [20, 50];
     yield* this.quarterOver(a, b, 4.5, 2, speed, { swing: 4 });
-    const mark = this.preySpot(this.groundSpot(this.pos.x - this.pose.facing * 14, 2));
+    const mark = this.preySpot(this.groundSpot(this.pos.x - this.pose.facing * 14, 2), 10);
     // One behind it, or too near to come down on at a slant: on past that, and round, to come at it from a little way off.
     const on = this.pose.facing;
     if ((mark.x - this.pos.x) * on < 10) {
@@ -1301,6 +1301,9 @@ export abstract class Strigidae extends Strigiformes {
   /** The words of the call by the note they start at, where its phrases differ. */
   protected hootWords: Record<number, string> = {};
 
+  /** One note in letters, for a call its bubble gives note by note, in time with the bill. */
+  protected hootNote: string | null = null;
+
   /** With no flock about, a mate flies in to a perch near by and answers. */
   protected duets = false;
 
@@ -1342,8 +1345,9 @@ export abstract class Strigidae extends Strigiformes {
   protected *hootOnce(): Script {
     yield* this.poseTo({ pitch: 0.85, neck: 1.1 }, 0.3);
     const secs = this.hootGaps.reduce((a, b) => a + b + 0.25, 1.5);
-    this.say(this.ecology.call, secs);
+    if (!this.hootNote) this.say(this.ecology.call, secs);
     for (const [i, gap] of [...this.hootGaps, 0].entries()) {
+      if (this.hootNote) this.say(this.hootNote, 0.25);
       if (this.hootWords[i]) this.say(this.hootWords[i], secs);
       yield* this.poseTo({ beakOpen: 0.6, head: 0.25 }, 0.12);
       yield* this.poseTo({ beakOpen: 0, head: 0 }, 0.1);
@@ -1525,13 +1529,27 @@ export abstract class Glaucidium extends Strigidae {
     yield* this.relax();
   }
 
+  /** The songbird it is after comes down in the bush between the others there, and starts up as the owl is almost on it. */
   *dayHunt(): Script {
     yield* this.toPerch(this.huntsFrom);
+    const [lo, hi] = this.mealRange() ?? [44, 56];
+    const at = { x: lo + (hi - lo) * (Math.random() < 0.5 ? 0.33 : 0.68), y: 5 };
+    const dir = (this.pose.facing = at.x > this.pos.x ? 1 : -1);
+    const bird = flockSparrow(this.world), { size } = bird;
+    const prey = this.landQuarry(bird, at, dir);
     yield* this.lookAround(2);
     yield* this.poseTo({ tailAngle: 0.9 }, 0.1);
-    const mark = this.preySpot({ x: this.within(this.pos.x + this.inward * 25), y: 8 });
-    yield* this.strikeAt(mark, { hold: Infinity });
-    this.world.burst('leaf', this.pos.x, this.pos.y, 5, mark.x > this.pos.x ? 1 : -1);
+    this.startlePrey();
+    const strike = { feet: 2, pitch: 0.1, neck: 0.25 };
+    const tip = this.feetIn(strike, dir);
+    const to = { x: at.x + dir, y: at.y + 2 };
+    const mark = { x: to.x - tip.x, y: to.y + size * 0.3 - tip.y };
+    const rise = () => prey.rise(clamp(1 - Math.hypot(mark.x - this.pos.x, mark.y - this.pos.y) / 7, 0, 1), to);
+    yield* this.alongside(this.flyTo({ x: mark.x - dir * 3, y: mark.y + 2 }, { land: false, speed: 1.3 }), rise, { after: true });
+    yield* this.alongside(this.flyTo(mark, { land: false, speed: 1.3, hold: strike }), rise, { after: true });
+    this.dismiss();
+    this.take(Infinity, this.footTip(), (2.7 * size) / this.size);
+    this.world.burst('leaf', to.x, to.y, 5, dir);
     yield* this.toPerch();
     yield* this.eatCatch();
     yield* this.relax();
@@ -1560,6 +1578,7 @@ export class NorthernPygmyOwl extends Glaucidium {
   };
 
   protected override hootGaps = Array.from({ length: 7 }, () => 1.2);
+  protected override hootNote = 'toot';
 
   static override look: Partial<Look> = {
     length: 0.17,

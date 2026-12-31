@@ -1544,6 +1544,7 @@ export class WesternScreechOwl extends Megascops {
 
   // The hoots speed up like a ball coming to rest.
   protected override hootGaps = [0.9, 0.7, 0.5, 0.4, 0.3, 0.25, 0.2, 0.16];
+  protected override hootNote = 'boo';
 
   static override look: Partial<Look> = {
     length: 0.22,
@@ -1682,10 +1683,11 @@ export class ShortEaredOwl extends Asio {
     this.say('hoo-hoo-hoo-hoo-hoo-hoo', 2);
     yield* this.hoverFor(2);
     const from = { ...this.pos }, dir = this.pose.facing;
-    this.say('clap-clap-clap (wings)', 1.6);
     yield* this.flyAlong(1.8, (k) => ({ x: from.x + dir * 14 * k, y: from.y + (low - from.y) * ease(k) }), { each: (k) => {
       // Two bursts of claps, the tips together below the body, and the wings held out between.
-      this.pose.flap = k % 0.5 < 0.32 ? -0.75 - 0.55 * Math.sin(this.airTime * TAU * 6) : 0.2;
+      const clapping = k % 0.5 < 0.32;
+      if (clapping) this.say('clap-clap-clap (wings)', 0.05);
+      this.pose.flap = clapping ? -0.75 - 0.55 * Math.sin(this.airTime * TAU * 6) : 0.2;
     } });
   }
 }
