@@ -330,7 +330,7 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     // Flies over the open lawn, for swallows that skim the grass: room for a flock.
     lawnSwarm: { x: [6, 50], y: 8, spread: 6 },
     // Over the shrub and the fence, wide and deep enough for a flock of swallows.
-    wideSwarm: { x: [32, 66], y: 18, spread: 7 },
+    wideSwarm: { x: [32, 66], y: 17, spread: 7 },
     voles: { x: [16, 44], y: 0 },
     openVoles: { x: [39, 44], y: 0 },
     flock: { x: [44, 56], y: 4, spread: 4 },
