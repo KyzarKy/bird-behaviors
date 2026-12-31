@@ -37,7 +37,7 @@ Description now: "Moves from branch to branch at a slow pace, stopping to stare 
 ## Black-headed Grosbeak (Pheucticus melanocephalus)
 ### Flight
 - Tags "Rapid Wingbeats, Undulating" [AU]. Yellow under the wings and white in the outer tail show in flight, both on the male; yellow underwing on the female too [BW].
-- Song flight: the male flies above the female with wings and tail fully spread, singing almost without a break [AU, BW], then returns to the same perch [EDW]. Not in the app.
+- Song flight: the male flies above the female with wings and tail fully spread, singing almost without a break [AU, BW], then returns to the same perch [EDW]. In the app as `songFlight`.
 
 ### Hop and pick insects (`forage`)
 Description now: "Comes down into low growth or onto the ground to pick off grasshoppers and other insects. A grosbeak more often gleans up in the foliage; a bunting feeds mainly low."
@@ -82,7 +82,7 @@ Description now: same text as the grosbeak's.
 - Verdict: right for the bunting, but the grosbeak half should go.
 - Proposed wording: "Hops along the ground and through low plants, picking off grasshoppers, caterpillars and beetles."
 
-### Seed heads and grass (no behavior in the app yet)
+### Seed heads and grass (`crackSeed`)
 - May bend grass stalks down to the ground to eat the seeds from them [AU]. Seeds are mainly of grasses, also weed seeds; perhaps most of the winter diet [AU].
 - Clinging to a seed head, stripping, husking: no source found.
 - The yard has seed heads. This fits the bird better than the berry does.
@@ -125,3 +125,14 @@ Read 2026-12-25.
 - [EMLEN] A behavioral and morphological study of sympatry in the Indigo and Lazuli Buntings of the Great Plains, Wilson Bulletin 87(2):145-179, 1975, https://archive.org/download/biostor-233255/biostor-233255.pdf (repetition index: Table 2, p. 158)
 - [NPS-snippet] Animal Life in the Yosemite (1924), Lazuli Bunting, https://www.nps.gov/parkhistory/online_books/grinnell/birds145.htm (now redirects to a general page; search excerpt only)
 - [CONDOR-snippet] search excerpt, probably Condor 49(2):54-73, 1947; not read
+
+## What the app does with it (batch 14), and numbers that are ours
+
+The three birds follow the sections above. These numbers have no source; change them freely:
+
+- Western Tanager: four stops a run, the head turned to one side, then the other, for about 3 s at each; a sally into the air 4 runs in 10; 4 berries in 10 tried in a hover.
+- Black-headed Grosbeak: three stops in the tree and two in the shrub; a song flight goes two body lengths up in one loop. `beakLength` 0.5, as the Evening Grosbeak's.
+- Lazuli Bunting: five notes a song, each sung twice, 1 time in 5 three times; two songs a run.
+- Both seed eaters: two seed heads a run.
+
+Not done: the tanager's two wing bars in two colors (the drawing has one color for both); darker wings on the bunting.

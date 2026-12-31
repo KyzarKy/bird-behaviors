@@ -1,6 +1,7 @@
-import { rand } from '../core/Bird';
+import { FROM_LIMB, rand, TAU } from '../core/Bird';
 import { STAND } from '../core/food';
 import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
+import { STAGE } from '../core/World';
 import { Contopus, Passeriformes, Tyrannidae } from './passeriformes';
 
 // Summer songbirds of the Miller Peninsula: swallows, warblers, tanagers, grosbeaks and the
@@ -710,19 +711,55 @@ export abstract class Cardinalidae extends Passeriformes {
     forage: {
       eats: 'grassBugs',
       label: 'Hop and pick insects',
-      cue: 'Comes down into low growth or onto the ground to pick off grasshoppers and other insects. A grosbeak more often gleans up in the foliage; a bunting feeds mainly low.',
+      cue: 'Comes down into low growth or onto the ground to pick off grasshoppers and other insects.',
     },
     pluckFruit: {
       eats: 'berries',
       label: 'Pluck a berry',
       feeding: true,
-      cue: 'Reaches out from a perch, snips a berry with the heavy bill, then tips its head back and swallows it whole. Fruit is a large part of the late-summer diet.',
+      cue: 'Reaches out from a perch, picks a berry and eats it.',
     },
   };
 
+  /** Share of the berries it picks in a short hover (a bird that can: `flight.hover`). */
+  protected hoverPicks = 0;
+
   *pluckFruit(): Script {
-    // Into the shrub, beside a berry, and reach out for it.
-    yield* this.swallowFruit({ neck: 1.1, head: -0.5, pitch: 0.5 }, 2);
+    // In among the leaves of the shrub, beside a berry, and reach out for it.
+    yield* this.swallowFruit({ neck: 1.1, head: -0.5, pitch: 0.5 }, 3, { hover: this.hoverPicks, ok: (_, feet) => this.world.leafy(feet.x, feet.y) });
+  }
+
+  /** From one seed head to another, a few seeds cracked at each. */
+  *crackSeed(): Script {
+    for (let i = 0; i < 2; i++) if (!(yield* this.orWait(() => this.atSeedHead()))) break;
+    yield* this.relax();
+  }
+
+  /**
+   * From place to place on the limbs of the leafy tree, on the way it is going while it can, `stops` insects picked off
+   * the leaves. `watch` is what it does at each place before it reaches out, and it moves on up to `within` body lengths at a time.
+   */
+  protected *alongLimbs(stops: number, watch: () => Script, within?: number): Script {
+    if (this.meal?.kind !== 'treeBugs') this.feedOn('treeBugs');
+    // The one it saw first, if it can get at it.
+    const seen = this.takeLead();
+    let way = 0;
+    for (let i = 0; i < stops; i++) {
+      const spots = this.reachesFromLimbs(FROM_LIMB, []).filter((o) => o.feet.x > STAGE.width / 2);
+      const on = spots.filter((o) => (o.feet.x - this.pos.x) * way > this.size * 0.3);
+      const first = i || !seen ? undefined : spots.find((o) => Math.hypot(o.at.x - seen.x, o.at.y - seen.y) < 0.5);
+      const spot = first ?? this.nextOnLimbs(way && on.length ? on : spots, within);
+      if (!spot) break;
+      const from = this.pos.x;
+      if (Math.hypot(spot.feet.x - from, spot.feet.y - this.pos.y) > this.size * 1.5) yield* this.flyTo(spot.feet);
+      else yield* this.clamber(spot.feet, true);
+      way = Math.sign(this.pos.x - from);
+      yield* watch();
+      yield* this.reachFor(spot.at, spot.reach, { side: spot.side, hold: Infinity });
+      yield* this.wait(0.15);
+      yield* this.tossDown();
+      yield* this.wait(rand(0.2, 0.5));
+    }
   }
 }
 
@@ -731,33 +768,52 @@ export abstract class Piranga extends Cardinalidae {
     rank: 'genus',
     name: 'Piranga',
     common: 'Tanagers',
-    note: 'Slow, deliberate canopy birds. They move through the treetops in long pauses rather than quick flits, and are easily overlooked until one calls.',
+    note: 'Slow, deliberate canopy birds. They sit still between moves through the treetops and are easily overlooked until one calls.',
   };
 
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 12, power: 0.75, flapRate: 13, flapDuty: 0.9, hover: 0.3 };
   static override ecology: Partial<Ecology> = { perches: ['treetop', 'branch'] };
 
   static override behaviors: BehaviorTable<Piranga> = {
     forage: {
-      eats: 'leafBugs',
+      eats: ['treeBugs', 'swarm'],
       label: 'Work along the canopy',
-      cue: 'Moves from branch to branch at a slow pace, stopping to stare for several seconds before reaching out to take an insect or a berry. Compare the pause length with a warbler’s.',
+      cue: 'Works through the treetops slowly and deliberately. It sits still, turning only its head from side to side, then picks an insect from the leaves and moves on along the canopy. Now and then it flies out to catch one in the air.',
+    },
+    pluckFruit: {
+      eats: 'berries',
+      label: 'Pluck a berry',
+      feeding: true,
+      cue: 'Reaches from a perch and picks a berry with its stout bill, or takes one in a short hover. It eats mostly insects while nesting and more fruit later in the year.',
     },
   };
+
+  protected override hoverPicks = 0.4;
 
   override forage(): Script {
     return this.canopyCreep();
   }
 
+  /** Insects off the leaves with a long still look round before each, and now and then one caught in the air (research/birds/cardinalidae.md: AAB-LH, AU). */
   *canopyCreep(): Script {
-    for (let i = 0; i < 3; i++) {
-      const stop = this.findPerch(['treetop', 'branch'], 'any');
-      if (!stop) break;
-      yield* this.flyTo(stop, { speed: 0.6 });
-      yield* this.lookAround(rand(1.5, 3));
-      yield* this.poseTo({ neck: 1.3, head: 0.3 }, 0.3);
-      yield* this.peck(1, 0.5);
+    yield* this.alongLimbs(4, () => this.turnHead(), 3);
+    if (Math.random() < 0.4) {
+      const perch = { ...this.pos };
+      yield* this.turnHead();
+      this.feedOn('swarm');
+      yield* this.strikeAt(this.preySpot(perch), { speed: 1, hold: 0.5 });
+      yield* this.flyTo(perch, { ease: true });
     }
     yield* this.relax();
+  }
+
+  /** Quite still but for the head, turned slowly to one side and the other. */
+  protected *turnHead(): Script {
+    yield* this.relax();
+    for (const to of [1.1, 0, 2.3, 0.9, 0]) {
+      yield* this.poseTo({ headTurn: to }, 0.25);
+      yield* this.wait(rand(0.3, 0.6));
+    }
   }
 }
 
@@ -803,28 +859,82 @@ export abstract class Pheucticus extends Cardinalidae {
     note: 'Big, thick-billed songbirds that crush hard seeds and also take insects and fruit. The bill is the tool for it and the shape to look for.',
   };
 
-  static override look: Partial<Look> = { beakLength: 1, headSize: 1.15 };
+  static override look: Partial<Look> = { beakLength: 0.5, headSize: 1.15 };
+  protected override picksAtFeet = false;
 
   static override behaviors: BehaviorTable<Pheucticus> = {
+    forage: {
+      eats: ['treeBugs', 'leafBugs'],
+      label: 'Hop and pick insects',
+      cue: 'Hops along the branches through the leaves of trees and shrubs, picking off caterpillars, beetles and other insects. Sometimes it comes down to low growth or the ground.',
+    },
+    pluckFruit: {
+      eats: 'berries',
+      label: 'Pluck a berry',
+      feeding: true,
+      cue: 'Reaches from a perch and picks a berry with its short, thick bill. After nesting it often goes where there are many berries.',
+    },
     crackSeed: {
       eats: 'seedHeads',
       label: 'Crack a seed',
       feeding: true,
-      cue: 'Takes a seed to a branch and works it between the two halves of the bill with a slow, rolling chewing motion, then drops the husk. A finch does the same on a smaller scale; the grosbeak takes visibly longer.',
+      cue: 'Cracks a seed in its short, thick bill and eats the kernel.',
+    },
+    songFlight: {
+      label: 'Sing in flight',
+      cue: 'The male flutters up several feet from a perch with his wings and tail spread, singing nearly without a break for 8 to 10 seconds, then lands on the same perch.',
     },
   };
 
-  *crackSeed(): Script {
-    yield* this.travelTo(this.preySpot(this.findPerch(['shrub']) ?? this.groundSpot(this.pos.x, 8)));
-    yield* this.peck(1);
-    this.hold(this.pose.carry);
-    yield* this.toPerch(['branch']);
-    for (let i = 0; i < 6; i++) {
-      yield* this.poseTo({ beakOpen: 0.6, head: -0.3 }, 0.12);
-      yield* this.poseTo({ beakOpen: 0, head: 0 }, 0.12);
+  /** Up among the leaves of the tree, then of the shrub under it, or the other way round if it saw an insect there. */
+  override *forage(): Script {
+    const low = this.meal?.kind === 'leafBugs' && !!this.takeLead();
+    if (low) yield* this.throughShrub();
+    yield* this.alongLimbs(3, () => this.lookAround(rand(0.2, 0.6)));
+    if (!low) yield* this.throughShrub();
+    yield* this.relax();
+  }
+
+  /** Two insects off the leaves of the shrub, hopping up through it. */
+  private *throughShrub(): Script {
+    if (this.meal?.kind !== 'leafBugs') this.feedOn('leafBugs');
+    const reach = { neck: 1.1, head: -0.3, pitch: 0.5 };
+    const inShrub = (_: Vec, feet: Vec) => this.world.leafy(feet.x, feet.y) && feet.x < 60;
+    for (let i = 0; i < 2; i++) {
+      const bug = this.pieceInReach(reach, false, undefined, [inShrub]);
+      if (!bug) break;
+      yield* this.reachFor(bug, reach, { hold: Infinity, flutter: true });
+      yield* this.wait(0.15);
+      yield* this.tossDown();
+      yield* this.lookAround(rand(0.3, 0.7));
     }
-    this.hold(null);
-    this.world.burst('chip', this.pos.x, this.pos.y, 3);
+  }
+
+  /** One slow loop up off a perch and back to it in 8 to 10 s [AAB-LH], tail spread, the bill hardly ever shut. */
+  *songFlight(): Script {
+    const [out, up] = [this.size * 1.2, this.size * 2];
+    // With room for the loop on both sides.
+    yield* this.toPerchWhere((q) => q.x > out + 3 && q.x < STAGE.width - out - 3, ['treetop', 'branch']);
+    const perch = { ...this.pos };
+    const dir = this.inward;
+    const secs = rand(7.8, 9);
+    const loop = (k: number) => ({ x: perch.x + dir * out * Math.sin(TAU * k), y: perch.y + (up / 2) * (1 - Math.cos(TAU * k)) });
+    yield* this.takeOff(loop(0.1));
+    const from = { ...this.pos };
+    let said = 0;
+    yield* this.flyAlong(secs, (k) => {
+      // From where the takeoff left it, eased onto the loop.
+      const at = loop(0.95 * k), left = Math.max(0, 1 - k * 12);
+      return { x: at.x + (from.x - perch.x) * left, y: at.y + (from.y - perch.y) * left };
+    }, { each: (k) => {
+      Object.assign(this.pose, { tailFan: Math.min(1, k * 12), pitch: 0.3, beakOpen: 0.55 + 0.45 * Math.sin(k * secs * TAU * 3) });
+      if (k * secs > said * 2.6) {
+        this.say(`♪ ${this.ecology.song}`, 2.4);
+        said++;
+      }
+    } });
+    this.pose.beakOpen = 0;
+    yield* this.flyTo(perch, { speed: 0.4, ease: true, hold: { tailFan: 0 } });
     yield* this.relax();
   }
 }
@@ -834,13 +944,13 @@ export class BlackHeadedGrosbeak extends Pheucticus {
     rank: 'species',
     name: 'Pheucticus melanocephalus',
     common: 'Black-headed Grosbeak',
-    note: 'Males are orange and black with white wing patches and a massive pale bill; females are streaked brown with a buff eyebrow. Arrives in May and sings from deciduous trees in the yard until August.',
+    note: 'Males are orange and black with white wing patches and a short, thick, pale bill; females are streaked brown with a white eyebrow. Arrives in May and sings from deciduous trees in the yard until August.',
   };
 
   static override flight: Partial<FlightProfile> = { flapRate: 10 };
   static override ecology: Partial<Ecology> = {
     habitat: 'yard',
-    call: 'a sharp, squeaky pik',
+    call: 'pik (sharp and squeaky)',
     song: 'a long, rich, robin-like warble, faster and more slurred than a robin’s',
     presence: [0, 0, 0, 2, 3, 3, 3, 2, 1, 0, 0, 0],
   };
@@ -852,6 +962,10 @@ export class BlackHeadedGrosbeak extends Pheucticus {
     head: '#1a1a1a',
     cap: '#1a1a1a',
     wing: '#1a1a1a',
+    // The white patch of the open wing, two bars of it on the folded one; yellow under the wing (BW).
+    wingTip: '#1a1a1a',
+    flightFeathers: '#ffffff',
+    underwing: '#e8c832',
     wingBar: '#ffffff',
     tail: '#1a1a1a',
     beak: '#a8a090',
@@ -859,7 +973,7 @@ export class BlackHeadedGrosbeak extends Pheucticus {
   };
   static override variants: Variants = {
     // Female: brown with a striped head and a buff breast.
-    female: { head: '#4a3a2a', cap: '#3a2a1e', eyeLine: '#f0e0c0', body: '#7a5a3a', belly: '#e8c890', wing: '#4a3a2a', tail: '#4a3a2a' },
+    female: { head: '#4a3a2a', cap: '#3a2a1e', eyeLine: '#f6f2ea', body: '#7a5a3a', belly: '#e8c890', wing: '#4a3a2a', wingTip: undefined, flightFeathers: undefined, tail: '#4a3a2a' },
   };
 }
 

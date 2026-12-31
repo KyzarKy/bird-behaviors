@@ -496,11 +496,11 @@ export abstract class BirdBody {
 
   /**
    * Whether no flockmate stands at `p`, or is on its way there, within `gap` body lengths: a spot this bird can
-   * take without being drawn on top of one. With `depth`, in that lane (see depth). Always true for a bird on its own.
+   * take without being drawn on top of one. With `depth`, in that lane (see depth). `except` is one that will make room. Always true for a bird on its own.
    */
-  protected clearOf(p: Vec, gap = 0.5, depth?: number): boolean {
+  protected clearOf(p: Vec, gap = 0.5, depth?: number, except?: Bird): boolean {
     const near = (q: Vec | null, r: number, lane: number) => !!q && Math.hypot(q.x - p.x, q.y - p.y, depth === undefined ? 0 : lane - depth) < r;
-    const by = (b: Bird, r: number) => b !== this.me && (near(b.pos, r, b.depth) || near(b.claim, r, (b as unknown as BirdBody).depthTo));
+    const by = (b: Bird, r: number) => b !== this.me && b !== except && (near(b.pos, r, b.depth) || near(b.claim, r, (b as unknown as BirdBody).depthTo));
     // Birds of other species along with the flock (its first bird's party, see treeToTree) count too, with room for the
     // sway of one hovering.
     const f = this.flock;

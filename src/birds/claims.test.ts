@@ -7211,6 +7211,23 @@ describe('Blackbirds (research/birds/icteridae.md)', () => {
       }));
   }
 
+  for (const seed of SEEDS)
+    it(`Cedar Waxwing, seed ${seed}: with the flock turned off while two pass a berry, the bird that stays is soon done with it`, () =>
+      withRandom(seededRandom(seed), () => {
+        const f = new Flock(new (SPECIES.find((c) => c.taxon.common === 'Cedar Waxwing')!)(new World(HABITATS.yard)));
+        f.grow();
+        // Both up on the rail or the shrub's crown, face to face and leaning in, one with the berry (lower down, two may only be plucking).
+        const passing = (b: Bird) => b.current === 'forage' && !b.airborne && f.birds.some((o) => o !== b && o.current === 'forage' && !o.airborne && o.pose.facing !== b.pose.facing && Math.abs(o.pos.x - b.pos.x) < b.size * 1.5 && Math.abs(o.pos.y - b.pos.y) < 1 && b.pos.y > 4 && b.pose.neck > 1.4 && o.pose.neck > 1.4 && !!(b.pose.carry || o.pose.carry));
+        for (let i = 0; i < 36000 && !f.birds.some(passing); i++) f.update(1 / 30);
+        const him = f.birds.find(passing);
+        if (!him) return;
+        f.center = () => ({ ...him.pos });
+        const b = f.solo();
+        let t = 0;
+        for (; b.current === 'forage' && t < 60; t += 1 / 30) f.update(1 / 30);
+        expect(t, 'seconds after the flock is off').toBeLessThan(6);
+      }));
+
   for (const [species, scene] of [[BREWERS, 'yard'], [BREWERS, 'beach'], [COWBIRD, 'yard'], ['Red-winged Blackbird', 'yard'], [LARK, 'yard']] as const)
     it(`${species} flyTogether (${scene}): all go the same way and land together on the ground, ${species === LARK ? 'farther apart than they rose' : 'no wider than they stood'}`, () =>
       withRandom(seededRandom(SEEDS[0]), () => {
@@ -7582,7 +7599,7 @@ describe('Finches (research/birds/fringillidae.md)', () => {
 
 describe('Seed heads: the bill lands on one', () => {
   // Each take off the ground is within half a head's width (0.5) of a head that is drawn there.
-  for (const [species, key] of [['House Finch', 'forage'], ['House Finch', 'feedTogether'], ['Pine Siskin', 'forage'], ['American Goldfinch', 'forage'], ['American Goldfinch', 'feedTogether'], ['Black-headed Grosbeak', 'crackSeed']] as const)
+  for (const [species, key] of [['House Finch', 'forage'], ['House Finch', 'feedTogether'], ['Pine Siskin', 'forage'], ['American Goldfinch', 'forage'], ['American Goldfinch', 'feedTogether'], ['Black-headed Grosbeak', 'crackSeed'], ['Lazuli Bunting', 'crackSeed']] as const)
     for (const seed of SEEDS)
       it(`${species} ${key}, seed ${seed}`, () => {
         const { birds } = traceBehavior(species, 'yard', key, seed);
@@ -9487,5 +9504,254 @@ describe('Scratching sparrows (research/birds/passerellidae.md)', () => {
 
   it('seen alone: no flock for the towhee, the Fox Sparrow, the Song Sparrow or, here, the White-throated Sparrow', () => {
     for (const name of [TOWHEE, FOX, SONG, THROATED]) expect(Flock.sizeOf(new (cls(name))(new World(HABITATS.yard))), name).toBe(1);
+  });
+});
+
+describe('Fruit and seed eaters (research/birds/bombycillidae.md, cardinalidae.md)', () => {
+  const [WAXWING, TANAGER, GROSBEAK, BUNTING] = ['Cedar Waxwing', 'Western Tanager', 'Black-headed Grosbeak', 'Lazuli Bunting'];
+  const MANY = Array.from({ length: 20 }, (_, i) => i + 1);
+  const flight = (name: string) => new (SPECIES.find((s) => s.taxon.common === name)!)(new World(HABITATS.yard)).flight;
+  /** Stretches of rows for which `on` holds. */
+  const spells = (rows: Trace['rows'], on: (r: Trace['rows'][number]) => boolean) =>
+    rows.reduce<Trace['rows'][]>((out, r, i) => {
+      if (on(r)) i && on(rows[i - 1]) ? out.at(-1)!.push(r) : out.push([r]);
+      return out;
+    }, []);
+  /** When the berry goes from one of the pair to the other, and who has it then (his: the bird the trace follows). */
+  const passes = ({ rows }: Trace) => {
+    const out: { at: number; his: boolean }[] = [];
+    let his: boolean | null = null;
+    rows.forEach((r, at) => {
+      const now = r.carry === 'berry' ? true : r.others[0]?.[8] === 'berry' ? false : null;
+      if (now !== null && his !== null && now !== his) out.push({ at, his: now });
+      his = now ?? his;
+    });
+    return out;
+  };
+
+  for (const seed of SEEDS) {
+    it(`${WAXWING} forage, seed ${seed}: two pass a berry back and forth several times; each takes it, hops one small step aside, stands erect about a second, hops back and offers it`, () => {
+      const trace = traceBehavior(WAXWING, 'yard', 'forage', seed);
+      const { rows, size, takes } = trace;
+      expect(takes.length, 'berries picked for it').toBe(1);
+      const got = passes(trace);
+      expect(got.length, 'passes').toBeGreaterThanOrEqual(4);
+      got.forEach(({ at, his }, k) => {
+        expect(his, 'back and forth').toBe(k % 2 === 1);
+        const r = rows[at], o = r.others[0];
+        expect(Math.min(r.neck, o[3]), 'both lean in').toBeGreaterThan(1.3);
+        expect(r.facing, 'facing each other').toBe(-o[7]);
+        // Until it gives it back, or eats it.
+        const end = got[k + 1]?.at ?? rows.length;
+        const has = rows.slice(at, end).map((q) => (his ? { x: q.x, facing: q.facing } : { x: q.others[0]?.[0], facing: q.others[0]?.[7] })).filter((q) => q.x !== undefined);
+        const home = has[0].x, away = -has[0].facing;
+        const aside = has.filter((q) => Math.abs(Math.abs(q.x - home) - 0.17 * size) < 0.03 * size && q.facing === away);
+        expect(aside.length / 30, 'seconds it stands a small hop aside, turned away').toBeGreaterThan(0.8);
+        if (got[k + 1]) expect(aside.length / 30, 'and no more').toBeLessThan(1.6);
+      });
+      // She comes from outside the scene and goes there again.
+      const her = rows.filter((r) => r.others.length).map((r) => r.others[0][0]);
+      expect([her[0], her.at(-1)!].every((x) => x < 0 || x > STAGE.width)).toBe(true);
+    });
+
+    it(`${WAXWING} feedTogether, seed ${seed}: every bird eats, among the leaves of the shrub, one berry at a time; those that wait sit in rows; they go up into the tree together`, () => {
+      const { birds, size } = traceBehavior(WAXWING, 'yard', 'feedTogether', seed);
+      const last = Math.max(...birds.flatMap((b) => b.takes.map((k) => k.t)));
+      for (const b of birds) {
+        expect(b.takes.length, 'berries').toBeGreaterThanOrEqual(2);
+        b.takes.slice(1).forEach((k, i) => expect(k.t - b.takes[i].t, 'seconds between two').toBeGreaterThan(0.7));
+        for (const k of b.takes) {
+          const r = b.rows.find((q) => q.t >= k.t)!;
+          expect(r.state, 'feet not on the ground').not.toBe('ground');
+          expect(r.y, 'up in the shrub').toBeGreaterThan(0.2 * size);
+        }
+        expect(b.rows.at(-1)!.y, 'up in the tree at the end').toBeGreaterThan(12);
+      }
+      const off = birds.map((b) => b.rows.find((r) => r.t > last && r.state === 'air' && r.t > b.rows.at(-1)!.t - 9)?.t).filter((t) => t !== undefined);
+      expect(off.length, 'on the wing after the last berry').toBeGreaterThan(birds.length * 0.6);
+      // At the shrub, on a twig or in a hover: at least a third of the flock.
+      const [x0, x1] = HABITATS.yard.brush!.x;
+      const busy = birds[0].rows.filter((r) => r.t > 3 && r.t < last).map((_, i) => birds.filter((b) => { const r = b.rows[i + 90]; return r && r.x > x0 - 1 && r.x < x1 + 1 && r.y < 9; }).length);
+      expect(busy.filter((n) => n >= birds.length / 3).length / busy.length, 'share of the time a third of them are at the berries').toBeGreaterThan(0.5);
+      const down = birds.map((b) => b.rows.filter((r) => r.t > 8 && r.t < last).map((r) => ({ x: r.x, y: r.y - r.depth, down: r.state !== 'air' })));
+      // 0.37 s at most over 100 seeds.
+      expect(mergedFor(down, size), 'seconds two are drawn as one').toBeLessThan(0.5);
+    });
+
+    it(`${GROSBEAK} crackSeed, seed ${seed}: takes the seed from a head beside the one it stands on, not from between its toes`, () => {
+      const { rows, takes, size } = traceBehavior(GROSBEAK, 'yard', 'crackSeed', seed);
+      expect(takes.length, 'seeds').toBeGreaterThan(0);
+      for (const k of takes) {
+        const from = rows.find((r) => r.t >= k.t)!;
+        const head = FOOD_SITES.yard.seedHeads!.units!.filter((u) => Math.hypot(u.x - from.x, u.y - from.y) > 0.3 * size);
+        expect(Math.min(...head.map((u) => Math.hypot(u.x - k.x, u.y - k.y))), 'the bill on another head').toBeLessThan(0.5);
+      }
+    });
+
+    for (const species of [WAXWING, 'House Finch'])
+      it(`${species} flock left to itself, seed ${seed}: up on a twig, however low, or on the fence rail, each is drawn with its feet on it, not down in its row of the ground`, () =>
+        withRandom(seededRandom(seed), () => {
+          const f = new Flock(new (SPECIES.find((s) => s.taxon.common === species)!)(new World(HABITATS.yard)));
+          f.grow();
+          const sat = new Map<Bird, number>();
+          let [up, off] = [0, 0];
+          for (let i = 0; i < 7200; i++) {
+            f.update(1 / 30);
+            for (const b of f.birds) {
+              const perched = !b.airborne && b.pos.y > 0.3;
+              sat.set(b, perched ? (sat.get(b) ?? 0) + 1 : 0);
+              // From half a second after it lands.
+              if (sat.get(b)! < 15) continue;
+              up++;
+              if (b.depth > 0.1) off++;
+            }
+          }
+          expect(up / 30, 'seconds up on something').toBeGreaterThan(60);
+          expect(off / up, 'share of it drawn below the perch').toBeLessThan(0.002);
+        }));
+
+    it(`${WAXWING} flycatch, seed ${seed}: from the bare treetop, out after an insect and back to it each time`, () => {
+      const { rows, takes, size } = traceBehavior(WAXWING, 'yard', 'flycatch', seed);
+      expect(takes.length).toBe(3);
+      const from = rows.filter((r) => r.t < takes[0].t && r.state === 'perch').at(-1)!;
+      const top = HABITATS.yard.perches.find((q) => q.kind === 'treetop' && Math.hypot(q.x - from.x, q.y - from.y) < 0.5)!;
+      expect(top, 'a treetop to start from').toBeDefined();
+      takes.forEach((k, i) => {
+        const back = rows.filter((r) => r.t > k.t && r.t < (takes[i + 1]?.t ?? Infinity) && r.state === 'perch');
+        expect(back.length, 'perched after it').toBeGreaterThan(0);
+        expect(Math.hypot(back[0].x - top.x, back[0].y - top.y), 'on the treetop').toBeLessThan(0.5);
+        expect(Math.hypot(k.x - top.x, k.y - top.y) / size, 'out from it, body lengths').toBeGreaterThan(1.5);
+      });
+    });
+
+    it(`${WAXWING} lineUp, seed ${seed}: close together in rows on bare limbs, upright`, () => {
+      const { birds, size } = traceBehavior(WAXWING, 'yard', 'lineUp', seed);
+      const at = birds.map((b) => b.rows.at(-30)!).filter((r) => r.state === 'perch');
+      expect(at.length, 'perched').toBeGreaterThan(birds.length * 0.7);
+      const near = at.map((r) => Math.min(...at.filter((o) => o !== r).map((o) => Math.hypot(o.x - r.x, o.y - r.y))) / size);
+      expect(near.filter((d) => d < 0.6).length / at.length, 'beside another').toBeGreaterThan(0.8);
+      expect(Math.min(...near)).toBeGreaterThan(MIN_GAP - 0.01);
+    });
+
+    it(`${TANAGER} forage, seed ${seed}: sits quite still in the leaves turning only its head from side to side, picks an insect, and goes on along the canopy`, () => {
+      const { rows, takes } = traceBehavior(TANAGER, 'yard', 'forage', seed);
+      // Not the one it may fly out after.
+      const picked = takes.filter((k) => rows.find((r) => r.t >= k.t)!.state === 'perch');
+      expect(picked.length).toBeGreaterThanOrEqual(3);
+      const places = new Set<string>();
+      for (const k of picked) {
+        const i = rows.findIndex((r) => r.t >= k.t);
+        // Where it stood before it leaned out.
+        const before = rows.slice(Math.max(0, i - 75), i - 15);
+        places.add(before[0].x.toFixed(1));
+        expect(new Set(before.map((r) => `${r.x} ${r.y} ${r.wings}`)).size, 'keeps its place').toBe(1);
+        const pitch = before.map((r) => r.pitch), turn = before.map((r) => r.headTurn);
+        expect(Math.max(...pitch) - Math.min(...pitch), 'body').toBeLessThan(0.05);
+        expect(Math.max(...turn) - Math.min(...turn), 'head').toBeGreaterThan(1);
+      }
+      expect(places.size, 'places').toBeGreaterThanOrEqual(3);
+    });
+
+    it(`${GROSBEAK} forage, seed ${seed}: along the branches of the tree and through the shrub, never on the ground`, () => {
+      const { rows, takes } = traceBehavior(GROSBEAK, 'yard', 'forage', seed);
+      expect(takes.filter((k) => k.y > 15).length, 'in the tree').toBeGreaterThanOrEqual(2);
+      expect(takes.filter((k) => k.y < 10 && k.x < 60).length, 'in the shrub').toBeGreaterThanOrEqual(1);
+      expect(rows.some((r) => r.state === 'ground' && r.y < 0.05)).toBe(false);
+    });
+
+    for (const species of [GROSBEAK, BUNTING])
+      it(`${species} crackSeed, seed ${seed}: turns each seed in its bill, cracks it where it stands, and the husk falls`, () => {
+        const { rows, takes } = traceBehavior(species, 'yard', 'crackSeed', seed);
+        expect(takes.length).toBeGreaterThanOrEqual(3);
+        for (const held of spells(rows, (r) => r.carry === 'seed')) {
+          expect(held.length / 30, 'seconds in the bill').toBeGreaterThan(1.2);
+          expect(Math.max(...held.map((r) => r.carryTurn)), 'turned over').toBeGreaterThan(3);
+          expect(new Set(held.map((r) => r.x)).size, 'stays there').toBe(1);
+          expect(rows.filter((r) => r.t > held.at(-1)!.t - 0.3 && r.t < held.at(-1)!.t + 0.3).some((r) => r.chipsFalling > 0), 'husk').toBe(true);
+        }
+      });
+
+    it(`${GROSBEAK} songFlight, seed ${seed}: up off a perch, wings and tail spread, singing nearly all the way for 8 to 10 seconds, and back on the same perch`, () => {
+      const { rows, size } = traceBehavior(GROSBEAK, 'yard', 'songFlight', seed);
+      const up = spells(rows, (r) => r.state === 'air').at(-1)!;
+      const [from, to] = [rows[rows.indexOf(up[0]) - 1], rows.at(-1)!];
+      expect(up.length / 30, 'seconds aloft').toBeGreaterThan(8);
+      expect(up.length / 30).toBeLessThan(10);
+      expect((Math.max(...up.map((r) => r.y)) - from.y) / size, 'body lengths up').toBeGreaterThan(1.5);
+      expect(Math.hypot(to.x - from.x, to.y - from.y)).toBeLessThan(0.1);
+      expect(up.filter((r) => r.wings === 'open' && r.tailFan > 0.9).length / up.length, 'spread').toBeGreaterThan(0.75);
+      const quiet = spells(up, (r) => !r.speech).map((s) => s.length / 30);
+      expect(Math.max(0, ...quiet), 'longest silence, seconds').toBeLessThan(1);
+    });
+
+    it(`${BUNTING} pairedSong, seed ${seed}: from the top of a bush, notes in quick pairs or threes with no longer gap between different ones`, () => {
+      const { rows } = traceBehavior(BUNTING, 'yard', 'pairedSong', seed);
+      const top = HABITATS.yard.perches.find((q) => q.kind === 'shrub')!;
+      const peaks = rows.filter((r, i) => i && r.beakOpen > 0.4 && r.beakOpen >= rows[i - 1].beakOpen && r.beakOpen > (rows[i + 1]?.beakOpen ?? 0));
+      expect(peaks.length, 'notes').toBeGreaterThanOrEqual(16);
+      expect(peaks.every((r) => Math.hypot(r.x - top.x, r.y - top.y) < 0.5)).toBe(true);
+      const songs = peaks.reduce<Trace['rows'][]>((out, r, i) => (i && r.t - peaks[i - 1].t < 1 ? out.at(-1)!.push(r) : out.push([r]), out), []);
+      expect(songs.length).toBe(2);
+      for (const notes of songs) {
+        const gaps = notes.slice(1).map((r, i) => r.t - notes[i].t);
+        expect(Math.max(...gaps), 'seconds between notes').toBeLessThan(0.25);
+        const groups = notes.reduce<number[]>((g, r, i) => (i && r.beakOpen > 0.75 === notes[i - 1].beakOpen > 0.75 ? g[g.length - 1]++ : g.push(1), g), []);
+        expect(groups.every((n) => n === 2 || n === 3), `groups ${groups}`).toBe(true);
+      }
+    });
+  }
+
+  it(`${WAXWING} forage: the one it was brought to usually eats the berry`, () => {
+    const hers = MANY.filter((seed) => !passes(traceBehavior(WAXWING, 'yard', 'forage', seed)).at(-1)!.his).length;
+    expect(hers).toBeGreaterThan(MANY.length * 0.6);
+    expect(hers).toBeLessThan(MANY.length);
+  });
+
+  // The share of berries picked in the air; those from just under them, the body more upright than in flight.
+  const hovered = (traces: Trace[]) => {
+    const all = traces.flatMap((t) => t.birds.flatMap((b) => b.takes.map((k) => ({ k, size: t.size, r: b.rows.find((q) => q.t >= k.t)! }))));
+    const air = all.filter(({ r }) => r.state === 'air');
+    for (const { k, r } of air) {
+      expect(r.y, 'below the berry').toBeLessThan(k.y);
+      expect(r.pitch, 'body up').toBeGreaterThan(0.6);
+      expect(r.speed, 'hardly moving').toBeLessThan(4);
+    }
+    return air.length / all.length;
+  };
+  it(`${WAXWING} feedTogether: usually perched, sometimes in a brief hover just below the berry`, () => {
+    const share = hovered(MANY.slice(0, 4).map((seed) => traceBehavior(WAXWING, 'yard', 'feedTogether', seed)));
+    expect(share).toBeGreaterThan(0.03);
+    expect(share).toBeLessThan(0.4);
+  });
+  it(`${TANAGER} pluckFruit: from a perch or in a short hover`, () => {
+    const share = hovered(MANY.map((seed) => traceBehavior(TANAGER, 'yard', 'pluckFruit', seed)));
+    expect(share).toBeGreaterThan(0.15);
+    expect(share).toBeLessThan(0.7);
+  });
+  it(`${TANAGER} forage: now and then it flies out to catch an insect in the air`, () => {
+    const out = MANY.filter((seed) => traceBehavior(TANAGER, 'yard', 'forage', seed).rows.some((r) => r.carry === 'insect' && r.state === 'air')).length;
+    expect(out).toBeGreaterThan(2);
+    expect(out).toBeLessThan(MANY.length * 0.75);
+  });
+  it(`${TANAGER} fly: swift, on fast wingbeats that hardly stop`, () => {
+    const { rows } = traceBehavior(TANAGER, 'yard', 'fly', 1);
+    const air = rows.filter((r) => r.state === 'air');
+    expect(air.filter((r) => r.wings === 'open').length / air.length).toBeGreaterThan(0.85);
+    expect(flight(TANAGER).cruiseSpeed).toBeGreaterThan(flight(GROSBEAK).cruiseSpeed);
+  });
+  it('marks: the waxwing’s yellow tail tip and small red dots on the folded wing; the white patch of the male grosbeak’s open wing', () => {
+    const waxwing = new (SPECIES.find((s) => s.taxon.common === WAXWING)!)(new World(HABITATS.yard)).look;
+    expect(waxwing.tailBand).toBeTruthy();
+    expect(waxwing.wingTipSpots).toBeTruthy();
+    expect(waxwing.wingBar, 'no red bars across it').toBeUndefined();
+    const male = new (SPECIES.find((s) => s.taxon.common === GROSBEAK)!)(new World(HABITATS.yard)).look;
+    expect(male.flightFeathers).toBe('#ffffff');
+    expect(male.wingTip, 'the rest of the wing dark').toBe(male.wing);
+  });
+  it('bills: the grosbeak’s is short and thick, not as long as its head; its female has a white line over the eye', () => {
+    const { look } = new (SPECIES.find((s) => s.taxon.common === GROSBEAK)!)(new World(HABITATS.yard), true, 'female');
+    expect(look.beakShape).toBe('stout');
+    expect(look.beakLength).toBeLessThan(0.7);
+    expect(look.eyeLine).toBe('#f6f2ea');
   });
 });

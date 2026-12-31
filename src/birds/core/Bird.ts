@@ -7,7 +7,7 @@ import { DEEP, STAGE, type World } from './World';
 import { LANE, MIN_GAP, ROW_PACE, TAU, WAG_SECONDS, REAR_BOBS, offStage, clamp, rand, CARRIES_ON } from './bird/measures';
 import { FlockingBird } from './bird/flocking';
 
-export { TAU, MIN_GAP, LANE, drawnFlapRate, clamp, ease, edgeOn, endOn, rand, drawLength, wingReach, ON_WOOD } from './bird/measures';
+export { TAU, MIN_GAP, LANE, drawnFlapRate, clamp, ease, edgeOn, endOn, rand, drawLength, wingReach, FROM_LIMB, ON_WOOD } from './bird/measures';
 export type { Pose, NumericPose, FlyOpts } from './bird/measures';
 
 /**
@@ -254,8 +254,11 @@ export abstract class Bird extends FlockingBird {
     this.swingLegs(dt, drawn);
     if (this.clearOfCrown) this.behind = this.hiding;
     // In the air a flock has its own shape: a bird is out of its row as it climbs, and back in it as it comes down.
-    const low = this.airborne && this.rowsDeep > 1 ? 1 - clamp((this.pos.y - this.restY(this.pos.x)) / (1.2 * this.size), 0, 1) : 1;
-    const drift = (this.airborne ? (this.rowsDeep > 1 ? 14 : 4) : this.pose.stride ? ROW_PACE : 0) * dt;
+    // On a twig, a rail or a log it is where that is, in no row; the top of a rock has room for rows.
+    const high = this.pos.y - this.restY(this.pos.x);
+    const perched = this.rowsDeep > 1 && !this.airborne && !this.hopping && high > 0.05 && Math.abs(this.pos.y - this.world.rockTop(this.pos.x)) > 0.3;
+    const low = perched ? 0 : this.airborne && this.rowsDeep > 1 ? 1 - clamp(high / (1.2 * this.size), 0, 1) : 1;
+    const drift = (perched ? 3 * this.size : this.airborne ? (this.rowsDeep > 1 ? 14 : 4) : this.pose.stride ? ROW_PACE : 0) * dt;
     this.depth += clamp(this.depthTo * low - this.depth, -drift, drift);
     // The lanes out on the water (depth below 0) end at the shore: a bird coming in has none left when it gets there.
     const water = this.world.habitat.water;

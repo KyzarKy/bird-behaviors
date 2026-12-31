@@ -560,10 +560,6 @@ export abstract class Fringillidae extends Passeriformes {
     },
   };
 
-  /** Seeds eaten at one stop. */
-  protected huskCount = 2;
-  /** Seconds it turns a seed in its bill before it cracks it: 2 to 3 for a small seed, all told (research/birds/fringillidae.md: COU). */
-  protected huskSeconds = 1.8;
   /** Share of its stops at a seed head at which it hangs upside down. At cones it hangs at every other one, unless this is 0. */
   protected hanging = 0;
   /** How often it calls between two stops while the flock feeds. */
@@ -597,86 +593,6 @@ export abstract class Fringillidae extends Passeriformes {
     yield* this.relax();
   }
 
-  /** `visit`, and in a crowded flock, where all the places there may be taken, again after a moment, `tries` times in all. False if there was none to the end. */
-  protected *orWait(visit: () => Script<boolean>, tries = 3): Script<boolean> {
-    for (let k = 1; !(yield* visit()); k++) {
-      if (!this.flock?.on || k === tries) return false;
-      yield* this.lookAround(rand(0.6, 1.2));
-    }
-    return true;
-  }
-
-  /** Seeds off one free seed head in its room, on top of it or upside down under it if it `hang`s. False if there is none. */
-  protected *atSeedHead(hang = false): Script<boolean> {
-    if (!this.canReach('seedHeads')) return false;
-    this.feedOn('seedHeads');
-    // On to another plant where one is free, or the one it is on.
-    const on = (u: Vec) => Math.hypot(u.x - this.pos.x, u.y - this.pos.y) < this.size * 0.5;
-    const heads = this.meal!.site.units!;
-    const free = [heads.filter((u) => this.clearOf(u, 0.35) && !on(u)), heads.filter((u) => this.clearOf(u, MIN_GAP + 0.03))].find((us) => us.length) ?? [];
-    const seat = free[Math.floor(Math.random() * free.length)];
-    if (!seat) return false;
-    yield* this.flyTo((this.claim = { ...seat }), { ease: true });
-    if (hang) yield* this.poseTo({ rotation: Math.PI * this.pose.facing }, 0.18);
-    yield* this.huskSeeds(this.huskCount, hang ? 0.7 : 0.5);
-    if (hang) yield* this.poseTo({ rotation: 0 }, 0.18);
-    return true;
-  }
-
-  /** Picks up `count` seeds one after another where it is, with pecks of `depth`, and husks each. */
-  protected *huskSeeds(count: number, depth = 1): Script {
-    for (let i = 0; i < count; i++) {
-      // An exception to the food rule that what a bird took is back only when the behavior ends: a head holds many seeds,
-      // so only the last one taken is gone, and a flock at one patch doesn't strip it.
-      this.world.restore(this);
-      yield* this.pluck(depth);
-      if (!this.pose.carry) continue;
-      this.hold(this.pose.carry);
-      yield* this.husk();
-      yield* this.relax(0.12);
-      // The husk is down and gone before the next seed.
-      yield* this.wait(0.35);
-    }
-  }
-
-  /** The peck that takes a seed. */
-  protected pluck(depth: number): Script {
-    return this.peck(1, depth);
-  }
-
-  /** What it holds turned over in the bill for `secs` by small, very quick bill movements, the head at about the angle `head`. */
-  protected *rollInBill(secs: number, head: number): Script {
-    // The canary's bill moves 13 to 20 times a second [AND]; 10 is about the fastest that still shows.
-    for (let turn = 1; turn <= Math.round(secs * 10); turn++) {
-      yield* this.poseTo({ beakOpen: 0.5, head, carryTurn: turn * 0.55 }, 0.05);
-      yield* this.poseTo({ beakOpen: 0.15, head: head - 0.08 }, 0.05);
-    }
-  }
-
-  /** The seed in its bill turned over, then bitten, and the husk falls from the bill in two halves (research/birds/fringillidae.md: AND, COU). */
-  protected *husk(head = -0.2): Script {
-    yield* this.rollInBill(this.huskSeconds, head);
-    yield* this.crack(head, 0.14);
-    this.hold(null);
-    yield* this.poseTo({ beakOpen: 0.4, head }, 0.06);
-  }
-
-  /** The side of the bill, a third of the way in from the tip, where the husk drops out (research/birds/fringillidae.md: COU). */
-  protected get gape(): Vec {
-    const [tip, head] = [this.billTip(), this.headPoint()];
-    return { x: tip.x + (head.x - tip.x) / 3, y: tip.y + (head.y - tip.y) / 3 };
-  }
-
-  /** The bite: the bill gapes round the seed, then snaps shut on it with a nod, and stays clamped for `clamped` seconds; the husk falls in two halves `r` body lengths across. */
-  protected *crack(head: number, clamped: number, r = 0.028): Script {
-    yield* this.poseTo({ beakOpen: 0.95, head: head + 0.3 }, 0.09);
-    yield* this.wait(0.05);
-    yield* this.poseTo({ beakOpen: 0, head: head - 0.3 }, 0.05);
-    yield* this.wait(clamped);
-    const at = this.gape;
-    for (const side of [-1, 1]) this.world.emit('chip', at.x, at.y, { vx: side * rand(0.4, 1.2), vy: 0, gravity: 20, life: 0.6, r: this.size * r });
-  }
-
   /**
    * Reaches out for a berry of the shrub from among its twigs, and eats what is in it. With `roomy`, only from a place where it
    * can be told from the next bird up there and from those on the ground below. False if none is free.
@@ -690,8 +606,6 @@ export abstract class Fringillidae extends Passeriformes {
     const free = (feet: Vec) => this.clearOf(feet, roomy ? 0.45 : 0.3) && (!roomy || feet.y > this.size * 0.5);
     const berry = this.pieceInReach(reach, false, undefined, [(u, feet) => u.y > 5.5 && leafy(feet) && free(feet), (_, feet) => leafy(feet) && free(feet), (_, feet) => !roomy && free(feet)]);
     if (!berry) return false;
-    // Out of its row on the ground on the way up: drawn as low as that up there, it would be on top of a bird below.
-    this.depthTo = 0;
     yield* this.reachFor(berry, reach, { hold: Infinity });
     yield* this.relax(0.2);
     yield* this.husk();
@@ -704,7 +618,6 @@ export abstract class Fringillidae extends Passeriformes {
   protected *offTheGround(kind: FoodKind): Script<boolean> {
     if (!this.canReach(kind)) return false;
     this.feedOn(kind);
-    this.depthTo = this.ownRow;
     const had = this.taken;
     yield* this.travelTo(this.clearStop());
     yield* this.huskSeeds(1);

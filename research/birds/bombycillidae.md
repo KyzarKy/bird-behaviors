@@ -46,7 +46,12 @@ Description now: "Between feeding bouts the flock perches close together in a ro
 - Upright: rests erect, silent and still, "like little falcons" [BENT]. In cold wind the posture changes: squats low, leans forward with the back almost level, head drawn in, facing the wind [BENT].
 - Verdict: right. "Shoulder to shoulder" is a shade tighter than the sources (close together, in rows); touching is described only for pairs and in one courting account.
 
+### Voice (`sing`, read 2026-12-31)
+- No true song: the usual sound is a very high, hissy note, a clear whistle only at its loudest [BENT]. Audubon lists only calls: a high trill, a lisp and a thin "tseee" [AU].
+- A note is given each time a bird takes wing; a winter flock keeps up a soft hissing while it feeds and rests [BENT].
+
 ### Setting, flock, plumage
+- Red tips: small oblong waxy ends of the inner flight feathers (secondaries), usually on six or seven of them [BENT]. Small marks near the end of the folded wing, not bars across it. Yellow band at the very tip of the tail [AU, BENT].
 - Edges, open woods, shrubs and small trees with berries, streamsides; avoids forest interior [BW]. Yard scene: shrub berries for feeding, snag or treetop for resting and flycatching, insect swarm.
 - Diet over the year 84% fruit, 12% insects, 4% flowers [AUK-snippet]; about 70% fruit [EDW]. Winter: almost all fruit [BW].
 - Flock: almost always, except when nesting [AU]. Migrating flocks of 30-100 from August [AU]. Mid-September groups of a dozen or so; 75 or more in one tree in winter; nesting neighbors go for food four or five together [BENT]. Into the thousands in fall and winter [BW]. Our 15 is within the range. The note "Flocks are largest in fall and winter, into the thousands": right [BW].
@@ -73,3 +78,13 @@ Read 2026-12-25.
 - [MDC] Missouri Department of Conservation, https://mdc.mo.gov/discover-nature/field-guide/cedar-waxwing
 - [TW1], [TW2] Tweeters list, observers' reports, June 2022, https://mailman1.u.washington.edu/pipermail/tweeters/2022-June/000768.html and 000825.html
 - [AAB-snippet] allaboutbirds.org/guide/Cedar_Waxwing/food; [IFAS-snippet] https://ask.ifas.ufl.edu/publication/UW520; [AUK-snippet] Auk 113(2):414-430, 1996. Search excerpts, pages not read
+
+## What the app does with it (batch 14), and numbers that are ours
+
+The Cedar Waxwing follows the sections above. These numbers have no source; change them freely:
+
+- Passing a berry: five passes 8 times in 10 (she eats it), else four or six (he does); the hop aside is 0.17 body lengths. In a flock with no free neighbor, or no room on the fence rail or the shrub's top, he eats the berry himself.
+- Berries picked in a hover: 1 in 5 tries, half a second under the berry.
+- Feeding together: at most three berries a visit, 1 to 2 s in the rows after eating (0.3 to 0.8 s without), no new visits after 18 s but for a bird with fewer than two berries (up to 14 s more); the flock ends it in the tree. On the ground a flock stands in three rows.
+
+Not done: a berry going down a whole row (in the text only); several birds flycatching over water.
