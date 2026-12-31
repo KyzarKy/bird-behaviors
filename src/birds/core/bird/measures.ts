@@ -89,6 +89,14 @@ export const ON_WOOD = { pitch: -0.45, neck: -0.9, head: -1.3 };
 /** The parts of the pose a new behavior moves on from smoothly (see Bird.perform): how the body, head, tail and wings are held. */
 export const CARRIES_ON: ReadonlySet<keyof NumericPose> = new Set(['pitch', 'neck', 'neckExt', 'head', 'tailAngle', 'tailFan', 'crouch', 'flap', 'cover']);
 
+/** Units a second a bird's legs come down before it lands, on average: a Great Blue Heron's in about a second, as filmed, a flycatcher's in a tenth (research/birds/ardeidae.md, tyrannidae.md). */
+export const LEGS_DOWN = 5;
+/** Units a second the legs go up again after takeoff, on which the bird has pushed off. No source gives a rate: slower than it climbs, so the body doesn't sink back. */
+export const LEGS_UP = 4;
+/** Share of the legs' length they give at touchdown, over GIVE_SECONDS, before they straighten. Not to be seen in the clips (a flycatcher's doesn't show, a heron's was hidden): a little. */
+export const GIVE = 0.15;
+export const GIVE_SECONDS = 0.1;
+
 /** Pose.feet of a bird flying with a fish in its feet: the legs partly let down, the fish clear of the belly. */
 export const HELD_FEET = 0.45;
 
@@ -142,6 +150,12 @@ export interface Pose {
    * first (a raptor's strike). `frame.foot` is where they reach.
    */
   feet: number;
+  /**
+   * How far the legs hold the body up off the soles: 0 up out of the way in flight .. 1 their full length, standing.
+   * `pos` is at the soles, so letting the legs down in the air raises the body over it. Set after every step
+   * (FlyingBird.swingLegs), not by the scripts.
+   */
+  stand: number;
   /** 0 slack .. 1 swollen: a pelican's pouch full of water (with `Look.pouch`), or a gorget flared (a `Look.throat` with no pouch), or the crop (`Look.crop`, a pigeon's coo), or with none of these the neck and breast (a Ruddy Duck's display). */
   throat: number;
   /** -1..1 walking leg swing. */
@@ -220,6 +234,8 @@ export interface FlyOpts {
   hold?: Partial<NumericPose>;
   /** Bring the tip of the bill to the target, not the body: a catch on the wing. */
   bill?: boolean;
+  /** Land with the legs up: onto bark, which it clings to. */
+  legsUp?: boolean;
   /** Fly on past the edge of the scene, out of sight. */
   exit?: boolean;
 }

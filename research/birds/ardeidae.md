@@ -15,7 +15,8 @@ Not found in any source read: a measured Great Blue Heron wingbeat rate (only on
 - Neck: "held in an 'S' formation during flight" [ILDNR]; "head and neck drawn back in an S-shape" [PGC]; "rubbery neck in a loop" [NWF]. Why: top-heavy bill and neck, "it's better balance not to have something sticking way out in front" (Kushlan) [AUMAG]. Exceptions with the neck out: courting males "flying in circles above the colony with the neck extended" [AU, UPS]; birds arriving at ponds in Green's decoy study had necks stretched out [AUMAG].
 - Legs: "legs trailing straight out behind its body" [ILDNR]; "legs held straight to the rear" [PGC]; "collapsible legs trailing like loose baggage" [NWF]. "Well past the tail": no source read (AAB ID page likely; see browser list).
 - Takeoff: "Great Blue Herons take off with neck extended, but then pull it into a graceful S shape as they fly" [UPS]. When approached by people, "usually take off in slow flight, with head and neck drawn back in an S-shape" and legs to the rear [PGC]; startled herons "flapped slowly out of the water" [PGC]. Water and duckweed "trailing off of the feet as the heron takes off" [FP, photo blog]. [UPS] (neck out at takeoff) and [PGC] (neck drawn back) differ; video should settle it. Crouch or jump before liftoff: no source for this species.
-- Landing: must "alight with care to avoid crippling its appendages" [NWF]. No drawable detail found.
+- Landing: must "alight with care to avoid crippling its appendages" [NWF].
+- **Landing, filmed** (one bird onto a nest in a tree, no sign of slow motion) [ML464905, read 2026-12-30]: the legs start down about 0.9 to 1.2 s before touchdown, hang bent under the body at 0.4 to 0.5 s and reach forward for the last 0.2 to 0.3 s. The body tips up steeply for the last 0.5 s, the neck up in an S. Large braking beats until touchdown; then the wings stay half open and raised about 1.5 s more before they fold (not drawn yet). How far the legs bend at touchdown: hidden by twigs, no source.
 - Bearing on code: `adjustFlightPose` (neck folded, legs trailing via `legsTrail`) matches [AU, BW, ILDNR, PGC]; `flapRate 2.3` is near the one sourced count of 2/s [NWF]. A takeoff with the neck briefly out then folding is sourced once [UPS].
 
 ### Stalk and strike (`forage`)
@@ -80,4 +81,5 @@ What the first pass left open:
 - [ABC-H] American Bird Conservancy, https://abcbirds.org/bird/great-blue-heron/
 - [UW14] Rillera, Sebek & Vitruk 2014, student report, Friday Harbor Laboratories, https://digital.lib.washington.edu/researchworks/bitstreams/3e33676c-5508-48a4-9612-3478b69e1e94/download
 - [UW21] Clark, Harbaugh & Jadallah 2021, student report, https://digital.lib.washington.edu/researchworks/bitstreams/f9df7b6a-eeb1-4997-8a6a-e0bd6c97a851/download
+- [ML464905] Macaulay Library video, Great Blue Heron, https://macaulaylibrary.org/asset/464905, watched 2026-12-30
 - [UW-snippet] other False Bay student reports, search excerpt only

@@ -762,6 +762,7 @@ export abstract class FlockingBird extends HuntingBird {
       const slowest = togo < 0 ? -Infinity : Math.min(0.25 * this.cruise * dt, togo);
       const x = clamp(this.pos.x + dir * Math.max(slowest, ((from.x + (at.x - from.x) * joined) * (1 - landing) + home.x * landing - this.pos.x) * dir), 1, 99);
       const y = Math.max(this.restY(x) + 0.3 * joined * (1 - landing), (from.y + (at.y - from.y) * joined) * (1 - landing) + home.y * landing);
+      this.comeDown(down - t);
       // Level or tipped up as it comes down, not nose first.
       this.follow({ x, y }, dt, { flapping: landing > 0.3 || joined < 0.5 || phase < flapDuty, turn: 5, tilt: (pitch) => pitch * (1 - landing) + 0.35 * landing });
     }

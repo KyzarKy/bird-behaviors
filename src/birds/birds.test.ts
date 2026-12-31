@@ -102,6 +102,15 @@ describe('the movement check (MotionWatch)', () => {
     w.step(1 / 30);
     expect(w.faults.map((f) => f.kind)).toEqual(['pop']);
   });
+  it('catches a bird that lands on its belly and is up on its legs in the next frame, and the same at takeoff', () => {
+    for (const air of [true, false]) {
+      const b = make(SPECIES.find((s) => s.taxon.common === 'Tree Swallow')!, 'yard');
+      b.pos = { x: 40, y: 0 };
+      const w = new MotionWatch(b);
+      for (const up of [air, !air]) Object.assign(b, { airborne: up }).pose.stand = up ? 0 : 1, w.step(1 / 60);
+      expect(w.faults.map((f) => f.kind)).toEqual(['pop']);
+    }
+  });
   it('catches a flock bird that changes rows in one frame, and a bird that doesn’t swim standing on the water or drawn under it', () => {
     const run = (step: (b: Bird, i: number) => void) => {
       const b = make(SPECIES.find((s) => s.taxon.common === 'Dunlin')!, 'beach');
@@ -2068,7 +2077,7 @@ describe('a behavior that happens at a place', () => {
 // in a shake stood tilted, and could not walk.
 describe('a behavior cut short', () => {
   /** Held smoothly into the next behavior, not reset (CARRIES_ON in core/bird/measures.ts), or not part of the resting pose. */
-  const CARRIED = ['pitch', 'neck', 'neckExt', 'head', 'tailAngle', 'tailFan', 'crouch', 'flap', 'cover', 'facing', 'rotation', 'wings', 'speech'];
+  const CARRIED = ['pitch', 'neck', 'neckExt', 'head', 'tailAngle', 'tailFan', 'crouch', 'flap', 'cover', 'facing', 'rotation', 'wings', 'speech', 'stand'];
   for (const cls of SPECIES)
     it(`${cls.taxon.common} is left with nothing of it in its pose`, () =>
       seeded(23, () => {

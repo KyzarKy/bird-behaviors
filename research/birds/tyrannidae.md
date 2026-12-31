@@ -69,6 +69,7 @@ Description now: "Song is delivered from a perch, head back and bill open, mostl
 ## Western Flycatcher (Empidonax difficilis)
 ### Flight
 - Quick darts over short distances inside the tree [VER]; flight "hesitating", like a kingbird's [BENT 251]. Wingbeat rate: no source found.
+- Landing, filmed (one bird) [Macaulay Library video ML201785521, https://macaulaylibrary.org/asset/201785521, read 2026-12-30]: from fluttering to wings folded and standing upright in under 0.1 s, with no crouch to be seen.
 ### Sally for insects (`forage`)
 - Perch: the middle and lower inside of trees, almost never the open [VER]; lower or middle canopy [BW]; any level in shade [AU].
 - 40% of feeding flights take prey off a surface: leaves 18.4%, stems and branches 11.6%, trunk 6.1%, ground 2.7% (picked in passing), buildings 1.4%. Often hovers before the insect first [VER]. Hovers at leaves and twigs [BW, AU].
