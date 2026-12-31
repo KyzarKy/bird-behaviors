@@ -193,7 +193,7 @@ function drawEpaulet(ctx: Ctx, k: Look, a: number, b: number, show: number) {
   if (k.epaulet && s > 0.2) shape(ctx, k.epaulet, () => ctx.ellipse(a * 0.02, b * 0.05 * s, a * (0.1 + 0.28 * s), b * 0.3 * s, -0.15, 0, TAU), false);
 }
 
-function drawWing(ctx: Ctx, color: string, a: number, b: number, span: number, flap: number, sweep = 0, pointed = false, feathers?: string, stripe?: string, bend = 0, tip?: string, { wingEdge: edge, wingTipSpots: spots, wingPit: pit }: Partial<Look> = {}, under = false) {
+function drawWing(ctx: Ctx, color: string, a: number, b: number, span: number, flap: number, sweep = 0, pointed = false, feathers?: string, stripe?: string, bend = 0, tip?: string, { wingEdge: edge, wingTipSpots: spots, wingPit: pit }: Partial<Look> = {}, under = false, broad = 0) {
   // A pointed wing narrows all the way to its tip: the trailing edge runs close under the leading edge instead of
   // bowing out toward the tail.
   let { lift, tipX } = wingReach(a, span, flap, sweep, pointed ? 'pointed' : undefined);
@@ -212,7 +212,8 @@ function drawWing(ctx: Ctx, color: string, a: number, b: number, span: number, f
     }
     ctx.quadraticCurveTo(a * 0.35, lift * 0.9 + b * 0.25, tipX, lift + b * 0.25);
     if (pointed) ctx.quadraticCurveTo(-a * 0.15, lift * 0.62 + b * 0.25, -a * 0.45, b * 0.25);
-    else ctx.quadraticCurveTo(-a * 0.75, lift * 0.4 + b * 0.25, -a * 0.65, b * 0.25);
+    // `broad`: how far the rear edge of a level wing seen from below bows down, so it has the wing's width, not a spike's.
+    else ctx.quadraticCurveTo(-a * 0.75 - PLANK * broad, lift * 0.4 + b * 0.25 - broad, -a * 0.65, b * 0.25);
     ctx.closePath();
   };
   if (stripe) {
@@ -624,6 +625,22 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
     }
     ctx.restore();
   }
+  if (k.faceBars) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, hr, 0, TAU);
+    ctx.clip();
+    const { color, at, width } = k.faceBars;
+    // Down from the eye, drawing in a little.
+    for (const x of at) shape(ctx, color, () => {
+      ctx.moveTo(hr * (x - width / 2), hr * 0.25);
+      ctx.lineTo(hr * (x + width / 2), hr * 0.25);
+      ctx.lineTo(hr * (x + width * 0.3), -hr * 0.8);
+      ctx.lineTo(hr * (x - width * 0.3), -hr * 0.8);
+      ctx.closePath();
+    }, false);
+    ctx.restore();
+  }
   if (k.mask) {
     ctx.save();
     ctx.beginPath();
@@ -915,8 +932,8 @@ function drawTail(ctx: Ctx, k: Look, a: number, b: number, angle: number, fan: n
     outline();
     ctx.clip();
     shape(ctx, k.tailBand, () => {
-      ctx.rect(-len * 1.2, -w1 * 1.2, len * (bars > 1 ? 0.32 : 0.45), w1 * 2.4);
-      for (let i = 1; i < bars; i++) ctx.rect(-len * (0.88 - 0.17 * i), -w1 * 1.2, len * 0.07, w1 * 2.4);
+      ctx.rect(-len * 1.2, -w1 * 1.2, len * (bars > 1 ? 0.3 : 0.45), w1 * 2.4);
+      for (let i = 1; i < bars; i++) ctx.rect(-len * (0.9 - 0.13 * i), -w1 * 1.2, len * 0.05, w1 * 2.4);
     }, false);
     ctx.restore();
     shape(ctx, 'transparent', outline);
@@ -1238,8 +1255,10 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   // Under the root of the wing: covered by it, except as it is raised.
   if (k.wingPit && open) shape(ctx, k.wingPit, () => ctx.ellipse(-a * 0.08, b * 0.02, a * 0.42, b * 0.34, 0, 0, TAU), false);
   if (k.spots) {
-    for (let i = 0; i < 7; i++) {
-      shape(ctx, k.spots, () => ctx.arc(-a * 0.55 + i * a * 0.2, -b * (0.3 + 0.28 * (i % 2)), b * 0.08, 0, TAU), false);
+    const step = k.spotBars ? 0.08 : 0.2;
+    for (let i = 0; i * step < 1.25; i++) {
+      const [x, y] = [-a * 0.55 + i * a * step, -b * (0.3 + 0.28 * (i % 2))];
+      shape(ctx, k.spots, () => (k.spotBars ? ctx.ellipse(x, y, b * 0.025, b * 0.2, 0, 0, TAU) : ctx.arc(x, y, b * 0.08, 0, TAU)), false);
     }
   }
   if (k.backStripes && open) stripeBack(ctx, k.backStripes, a, b);
@@ -1305,7 +1324,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     ctx.save();
     slant();
     if (meet) lean(-1);
-    if (p.bank < 1) drawWing(ctx, k.wing, a, b, span, p.flap - tilt, p.sweep, k.wingShape === 'pointed', k.flightFeathers, k.wingStripe, p.wingBend, k.wingTip, k);
+    if (p.bank < 1) drawWing(ctx, k.wing, a, b, span, p.flap - tilt, p.sweep, k.wingShape === 'pointed', k.flightFeathers, k.wingStripe, p.wingBend, k.wingTip, k, false, (plank / PLANK) * span * 0.2);
     ctx.globalAlpha *= Math.min(1, p.bank);
     if (p.bank > 0) drawWing(ctx, k.underwing ?? k.belly, a, b, span, p.flap - tilt, p.sweep, k.wingShape === 'pointed', k.flightFeathers, undefined, 0, k.wingTip, k, true);
     ctx.restore();

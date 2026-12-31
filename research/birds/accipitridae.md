@@ -93,8 +93,8 @@ Verdict, claim by claim:
 - In the app since 2026-12, in a cue of its own: the proposed wording, plus the prey size [BW-C, AAB-C] and the shrub between hawk and birds [AU-C, DIN]. Three dashes, two of them misses, after the 33% success of accipiters as a group [TOL].
 
 ### Soar (`Accipitridae.soar`, inherited)
-- Soars [AU-C tag; TPF-C]. The shared cue names only the Bald Eagle and Turkey Vulture. Wing position of a soaring Cooper's: no source found (lead only: Wikipedia, "quite level wings").
-- Verdict: nothing wrong for this species; the cue doesn't say how a Cooper's looks.
+- Soars [AU-C tag; TPF-C]. In the app since 2026-12-31 the shared text ("a few stiff wingbeats between glides") is this bird's alone, the circle is drawn as a round one seen a little from the side, and in a glide its level wings are tipped a little toward us so that they show (our own drawing). Wing position of a soaring Cooper's: no source found (lead only: Wikipedia, "quite level wings").
+- Verdict: right.
 
 ### Species note
 - Dark cap [AU-C], long rounded white-tipped tail [BW-C, MDC-C], crow-sized [AU-C]: right. Paler nape and local status: not checked.
@@ -137,7 +137,7 @@ Verdict, claim by claim:
 - Verdict on the description: incomplete.
 - Proposed wording: "Glides back and forth a few feet above the grass with wings held in a shallow V, rocking from side to side as it looks and listens for voles. A Turkey Vulture holds its wings the same way but doesn't hunt this low. When it finds one it hovers a moment, then drops feet-first into the grass."
 
-### Soar (`Accipitridae.soar`, inherited)
+### Soar (`Accipitridae.soar`, inherited; a text of its own since 2026-12-25)
 - Tagged "Soaring" [AU-H]. Its glide is a shallow V [ADFG-H], so soaring art should not use the eagle's flat wing. Wing set while circling high: no source found.
 
 ### Company
@@ -187,7 +187,7 @@ Description until 2026-12: "Hangs almost motionless over one spot on set wings w
 - Height and seconds in numbers: no source found beyond "mid to high" and that one minute.
 - Broad, rounded wings: right [AU-R, AUMAG].
 - Verdict: right in the main; fan and sideways slide unsourced.
-- **In the app since 2026-12-31:** the fan and the slide are out of the text, and it drops on a vole feet first, as from a hover [BW-RL for the talons]. No clip of a Red-tailed Hawk kiting was found (four Macaulay clips, 2026-12-30). Our own numbers: 24 units up, 7 s.
+- **In the app since 2026-12-31:** the fan and the slide are out of the text, and it drops on a vole feet first, as from a hover [BW-RL for the talons]. No clip of a Red-tailed Hawk kiting was found (four Macaulay clips, 2026-12-30). Our own numbers: 24 units up, 7 s. It hangs in the open, clear of the trees (`openVoles`), and always faces left, as if the wind held.
 ### Soar (`Accipitridae.soar`, inherited)
 - Soars "in wide circles on a slight dihedral" [HW-R]. Pairs circle high together and call in courtship [AU-R].
 - Verdict: incomplete; the shared cue names only the eagle and the vulture.
