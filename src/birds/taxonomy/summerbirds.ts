@@ -1,4 +1,4 @@
-import { Bird, FROM_LIMB, rand, TAU } from '../core/Bird';
+import { Bird, FROM_LIMB, clamp, rand, TAU } from '../core/Bird';
 import { STAND, type FoodKind } from '../core/food';
 import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
 import { STAGE } from '../core/World';
@@ -77,7 +77,7 @@ export abstract class Hirundinidae extends Passeriformes {
   protected *hawk(sweeps: number): Script {
     for (let i = 0; i < sweeps; i++) {
       const b = this.box;
-      const spot = this.preySpot({ x: this.aheadIn(b?.x ?? [15, 85], 6), y: rand(10, 18) }, this.airborne ? 0 : this.size * 1.6, this.size * 1.6, true);
+      const spot = this.preySpot({ x: this.aheadIn(b?.x ?? [15, 85], 6), y: rand(10, 18) }, this.airborne ? 0 : this.size * 1.6, this.size * 1.6);
       // No higher than it flies in the flock's room (see flyTo). Alone, one that skims takes the lowest third.
       const y = this.skims && !this.flock ? 2 + (spot.y - 2) / 3 : Math.min(spot.y, b ? b.y[1] - 3 : Infinity);
       const bug = y < spot.y ? this.aimAt({ x: spot.x, y }) : spot;
@@ -96,11 +96,7 @@ export abstract class Hirundinidae extends Passeriformes {
     yield* this.hawk(5);
     yield* this.regroup(() => this.hawk(1));
     this.pose.beakOpen = 0;
-    // Cut off in a turn, it rolls out of it on the way down.
-    let roll = this.pose.roll;
-    yield* this.alongside(this.toRow(), (dt) => {
-      if (roll) this.pose.roll = roll = Math.max(0, roll - 10 * dt);
-    });
+    yield* this.toRow();
     yield* this.relax();
   }
 
@@ -114,11 +110,8 @@ export abstract class Hirundinidae extends Passeriformes {
     const seat = this.rowSeat(this.me);
     if (!seat) return false;
     yield* this.wait(this.stagger * 1.5);
-    // Each on a way and at a pace of its own, not one on top of another to seats side by side.
-    const i = this.flock?.birds.indexOf(this.me) ?? 0, speed = 0.85 + 0.1 * (Math.floor(i / 5) % 4);
-    if (this.airborne && Math.abs(seat.x - this.pos.x) > 2 * this.size)
-      yield* this.flyTo({ x: (this.pos.x + seat.x) / 2, y: (this.pos.y + seat.y) / 2 + ((i % 5) - 2) * 0.5 * this.size }, { speed, land: false });
-    yield* this.flyTo(seat, { speed });
+    // Each at a pace of its own, so that two on the way to seats side by side don't fly as one.
+    yield* this.flyTo(seat, { speed: 0.85 + 0.1 * ((this.flock?.birds.indexOf(this.me) ?? 0) % 4) });
     return true;
   }
 
@@ -126,12 +119,10 @@ export abstract class Hirundinidae extends Passeriformes {
   override joinNear(lead: Bird, k: number, gap: number) {
     super.joinNear(lead, k, gap);
     if (this.pos.y > 0.05) return;
-    const top = this.box?.y[1] ?? 24;
-    this.pos = { x: this.within(lead.pos.x + rand(-15, 15)), y: rand(top - 9, top - 2) };
-    this.airborne = true;
-    // Not on out of the scene from beside its edge.
-    if (Math.min(this.pos.x, STAGE.width - this.pos.x) < 20) this.pose.facing = this.inward;
-    this.vel = { x: this.pose.facing * this.cruise, y: 0 };
+    const { x: [l, r], y: [, top] } = this.box ?? { x: [1, 99], y: [0, 24] };
+    const x = clamp(lead.pos.x, l + 15, r - 15) + rand(-15, 15);
+    // Not on out of the flock's room from beside its edge.
+    this.joinOnWing({ x, y: rand(top - 14, top - 2) }, x < l + 10 ? 1 : x > r - 10 ? -1 : undefined);
   }
 
   /** The neighbor it has landed too near to, until it moves off (see lineUp). */
@@ -250,6 +241,7 @@ export class VioletGreenSwallow extends Tachycineta {
     tail: '#2b2f3a',
     beak: '#222222',
     legs: '#4a4038',
+    rump: '#f6f6f2',
   };
   static override variants: Variants = {
     // Female: duller and browner above, with less white on the face.
@@ -384,8 +376,7 @@ export class BarnSwallow extends Hirundo {
   // About seven strong, smooth beats, the wingtips drawn back at the end of each, then two or three beats' time with the wings half folded [ML425539081, AAB-LH].
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 11, flapRate: 6.5, flapBurst: [6, 8], flapDuty: 0.75, cyclePeriod: 1.8, glide: 0.7, tipSweep: 0.6 };
   // 15-50 at one fence in late summer [HUT].
-  // The rows in the sources are on fences and wires, so it doesn't fly from its low hunting up to a treetop to rest.
-  static override ecology: Partial<Ecology> = { flockSize: 20, scenes: { beach: 3 }, perches: ROWS.filter((k) => k !== 'treetop'),
+  static override ecology: Partial<Ecology> = { flockSize: 20, scenes: { beach: 3 },
     habitat: 'yard',
     call: 'kvick-kvick, witt-witt',
     song: 'a long, rambling twitter ending in a dry rattle',

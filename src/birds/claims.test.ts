@@ -10842,6 +10842,117 @@ describe('Swallows (research/birds/hirundinidae.md)', () => {
     }
   });
 
+  /** Runs `fn` on a flock of `n` in `scene`; `step` moves it on a thirtieth of a second. */
+  const inFlock = (n: string, scene: HabitatId, seed: number, fn: (flock: Flock, step: () => void) => void, auto = false) =>
+    withRandom(seededRandom(seed), () => {
+      const bird = new (cls(n))(new World(HABITATS[scene]), true, 'adult');
+      bird.auto = auto;
+      const flock = new Flock(bird);
+      flock.grow();
+      fn(flock, () => flock.update(1 / 30));
+    });
+  const SCENES = ['yard', 'beach'] as const;
+
+  it('together: spread through the swarm, not in a pile, from the first moment on the wing', () => {
+    for (const n of ALL) {
+      let on = 0;
+      let flying = 0;
+      for (const scene of SCENES)
+        for (const seed of SEEDS)
+          inFlock(n, scene, seed, (flock, step) => {
+            expect(flock.birds.filter((b) => b.pos.y < 0.05).length, `${n}, on the ground as the flock appears`).toBe(0);
+            flock.perform('feedTogether');
+            for (let i = 0; i < 150; i++) {
+              step();
+              const air = flock.birds.filter((b) => i >= 90 && b.airborne);
+              flying += air.length;
+              // Within 1.5 units across and 1 up of another; a body is 5 long.
+              on += air.filter((b) => air.some((o) => o !== b && Math.abs(o.pos.x - b.pos.x) < 1.5 && Math.abs(o.pos.y - b.pos.y) < 1)).length;
+            }
+          });
+      expect(on / flying, `${n}, flying on top of another`).toBeLessThan(0.26);
+    }
+  });
+
+  it('on their own time a flock rests on wood, not on the ground', () => {
+    for (const n of ALL) {
+      let down = 0;
+      let sat = 0;
+      for (const scene of SCENES)
+        for (const seed of SEEDS)
+          inFlock(n, scene, seed, (flock, step) => {
+            for (let i = 0; i < 4500; i++) {
+              step();
+              for (const b of flock.birds) if (!b.airborne) (sat++, b.pos.y < 0.05 && down++);
+            }
+          }, true);
+      expect(down / sat, `${n}, sitting on the ground`).toBeLessThan(0.25);
+    }
+  });
+
+  it('lineUp again: who sits in the row stays where it is', () => {
+    let moved = 0;
+    let all = 0;
+    for (const n of ALL)
+      for (const seed of SEEDS)
+        inFlock(n, 'beach', seed, (flock, step) => {
+          flock.perform('lineUp');
+          for (let i = 0; i < 900 && flock.birds.some((b) => b.current); i++) step();
+          const at = flock.birds.map((b) => (b.airborne || b.pos.y < 0.1 ? null : { ...b.pos }));
+          flock.perform('lineUp');
+          for (let i = 0; i < 270; i++) step();
+          // Not the late ones, every fifth, which land in another place first.
+          flock.birds.forEach((b, i) => at[i] && i % 5 !== 4 && (all++, Math.hypot(b.pos.x - at[i].x, b.pos.y - at[i].y) > 0.5 && moved++));
+        });
+    expect(moved / all).toBeLessThan(0.02);
+  });
+
+  it('lineUp from the air: nobody hangs still up there waiting for its neighbor to sit', () => {
+    for (const n of ALL)
+      for (const seed of SEEDS)
+        inFlock(n, 'yard', seed, (flock, step) => {
+          flock.perform('feedTogether');
+          for (let i = 0; i < 120; i++) step();
+          flock.perform('lineUp');
+          const still = flock.birds.map(() => 0);
+          for (let i = 0; i < 300; i++) {
+            const was = flock.birds.map((b) => ({ ...b.pos }));
+            step();
+            flock.birds.forEach((b, k) => {
+              still[k] = b.airborne && Math.hypot(b.pos.x - was[k].x, b.pos.y - was[k].y) < 0.02 ? still[k] + 1 : 0;
+              expect(still[k] / 30, `${n}, seconds still in midair`).toBeLessThan(0.5);
+            });
+          }
+        });
+  });
+
+  it('lineUp ends for the one bird left when the flock is turned off while a neighbor presses it', () => {
+    for (const n of ALL) {
+      let pressed = 0;
+      for (const seed of MANY.slice(0, 12))
+        inFlock(n, 'yard', seed, (flock, step) => {
+          flock.perform('lineUp');
+          const met = () => flock.birds.map((b) => (b as unknown as { pressing: Bird | null }).pressing).find((b) => b?.pose.beakOpen === 1);
+          for (let i = 0; i < 360 && !met(); i++) step();
+          const bird = met();
+          if (!bird) return;
+          pressed++;
+          // The one that stays is the nearest to the middle of the flock (Flock.solo).
+          flock.center = () => ({ ...bird.pos });
+          expect(flock.solo()).toBe(bird);
+          for (let i = 0; i < 900 && bird.current; i++) step();
+          expect(bird.current, `${n}, seed ${seed}: still at it after half a minute`).toBeNull();
+        });
+      expect(pressed, `${n}, pressed`).toBeGreaterThan(0);
+    }
+  });
+
+  it('white patches beside the rump: on the Violet-green, not on the Tree Swallow', () => {
+    const look = (n: string) => new (cls(n))(new World(HABITATS.yard)).look;
+    expect(look(VIOLET).rump).toBe(look(VIOLET).belly);
+    expect(look(TREE).rump).toBeUndefined();
+  });
+
   it('songs: the Violet-green’s in flight, back and forth over a small area; the others’ from a perch', () => {
     const singing = (rows: Row[]) => rows.filter((r) => r.speech?.startsWith('♪'));
     for (const t of runs(VIOLET, 'sing')) {

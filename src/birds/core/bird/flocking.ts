@@ -419,7 +419,7 @@ export abstract class FlockingBird extends HuntingBird {
     while (this.world.time < until && this.group.some((b) => b.current === this.current && b.met < n)) {
       if (doing.next(yield).done) doing = meanwhile();
     }
-    if (!this.airborne) yield* this.relax(0.1);
+    yield* this.relax(0.1);
   }
 
   /**
@@ -1085,6 +1085,14 @@ export abstract class FlockingBird extends HuntingBird {
     }
     this.airborne = false;
     this.pose.facing = Math.random() < 0.5 ? 1 : -1;
+  }
+
+  /** Joins the flock already flying, at `at` (see joinNear). */
+  protected joinOnWing(at: Vec, facing: 1 | -1 = Math.random() < 0.5 ? 1 : -1) {
+    this.pos = at;
+    this.airborne = true;
+    this.pose.facing = facing;
+    this.vel = { x: this.pose.facing * this.flight.cruiseSpeed, y: 0 };
   }
 
   /**

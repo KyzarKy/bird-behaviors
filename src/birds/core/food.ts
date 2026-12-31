@@ -328,7 +328,7 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     // Under the oak's low limbs, for a flycatcher that hunts inside a tree.
     shadeSwarm: { x: [71, 95], y: 12.5, spread: 2.5 },
     // Flies over the open lawn, for swallows that skim the grass: room for a flock.
-    lawnSwarm: { x: [9, 47], y: 8, spread: 6 },
+    lawnSwarm: { x: [6, 50], y: 8, spread: 6 },
     // Over the shrub and the fence, wide and deep enough for a flock of swallows.
     wideSwarm: { x: [32, 66], y: 18, spread: 7 },
     voles: { x: [16, 44], y: 0 },
@@ -352,7 +352,7 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     carrion: { x: [36, 39], y: 0 },
     swarm: { x: [33, 43], y: 5, spread: 2.5 },
     // Low over the sand and the water's edge, and a higher one: each wide enough for a flock of swallows.
-    lawnSwarm: { x: [33, 71], y: 8, spread: 6 },
+    lawnSwarm: { x: [31, 73], y: 8, spread: 6 },
     wideSwarm: { x: [28, 62], y: 16, spread: 7 },
     // Mussels and clams on the bottom from the shallows out to the deep water, for the diving ducks: a Bufflehead
     // works the inner end, a Long-tailed Duck the outer.

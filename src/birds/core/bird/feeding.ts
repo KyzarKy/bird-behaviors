@@ -912,7 +912,7 @@ export abstract class FeedingBird extends PerchingBird {
     const free = (q: Vec) => this.clearOf(q, MIN_GAP + 0.05, this.depthAt(q.x));
     for (let k = 0; k < 12 && !free(spot); k++) spot = this.nextStop();
     if (!free(spot)) {
-      const beside = Array.from({ length: 16 }, (_, i) => ((i + 1) / 8) * this.size).flatMap((d) => [spot.x - d, spot.x + d]).map((x) => this.inBoxX(this.world.clampLand(x)));
+      const beside = Array.from({ length: 24 }, (_, i) => ((i + 1) / 8) * this.size).flatMap((d) => [spot.x - d, spot.x + d]).map((x) => this.inBoxX(this.world.clampLand(x)));
       spot = beside.map((x) => ({ x, y: this.restY(x) })).find(free) ?? spot;
     }
     return (this.claim = spot);
@@ -962,38 +962,18 @@ export abstract class FeedingBird extends PerchingBird {
     return rand(...(ways.find(([a, b]) => b > a + room) ?? [lo, hi]));
   }
 
-  /** Of these insects the one on whose way, over the next second or so, the fewest flying flockmates are, each on its way to its own. */
-  private clearest(spots: Vec[]): Vec {
-    const mates = this.flock!.birds.filter((b) => b !== this.me && b.airborne);
-    const near = (p: Vec, q: Vec) => Math.abs(p.x - q.x) < 2.5 && Math.abs(p.y - q.y) < 1.3;
-    const at = (b: { pos: Vec; pose: { facing: number } }, to: Vec, s: number) => {
-      // To one behind it, a body length on before it is round.
-      const on = b.pose.facing, back = (to.x - b.pos.x) * on < 0 ? this.size : 0, far = s * this.cruise;
-      const k = Math.min(1, far / Math.max(1, Math.abs(to.x - b.pos.x)));
-      return { x: b.pos.x + on * (back && far > back ? 2 * back - far : far), y: b.pos.y + (to.y - b.pos.y) * k };
-    };
-    const crowd = (q: Vec) => [0.2, 0.4, 0.6, 0.8, 1, 1.2].reduce((n, s) => n + mates.filter((m) => near(at(this.me, q, s), at(m, m.aim ?? m.pos, s))).length, 0);
-    return spots.map((q) => ({ q, n: crowd(q) })).reduce((a, b) => (b.n < a.n ? b : a)).q;
-  }
-
   /**
    * Where the next catch is. One it picks itself is at least `away` to either side of the bird, or at the far end of food that does not reach so far;
    * and at least `min` ahead of it on the wing (see aheadIn), or, with less than a third of the food there, anywhere.
-   * With `apart`, in a flock on the wing, out of the way of the others (see clearest).
    */
-  protected preySpot(fallback: Vec, away = 0, min?: number, apart = false): Vec {
+  protected preySpot(fallback: Vec, away = 0, min?: number): Vec {
     const site = this.meal?.site;
     if (!site) return fallback;
     const lead = this.takeLead();
     if (lead) return this.aimAt(lead);
     const piece = site.units?.length ? this.pickPiece(site.units) : null;
     if (piece) return { ...piece };
-    const spots = Array.from({ length: apart && this.flock ? 16 : 1 }, () => this.looseSpot(site, away, min));
-    return this.aimAt(spots.length > 1 ? this.clearest(spots) : spots[0]);
-  }
-
-  /** Anywhere through a loose swarm or flock's depth, but not into the ground under it; a fish stays in the water. For `away` and `min` see preySpot. */
-  private looseSpot(site: FoodSite, away: number, min?: number): Vec {
+    // Anywhere through a loose swarm or flock's depth, but not into the ground under it; a fish stays in the water.
     let x = this.aheadIn(site.x, min, min && (site.x[1] - site.x[0]) / 3);
     if (away) {
       const [lo, hi] = site.x, me = this.pos.x;
@@ -1002,6 +982,6 @@ export abstract class FeedingBird extends PerchingBird {
       x = side ? rand(side[0], side[1]) : me - lo > hi - me ? lo : hi;
     }
     const y = site.y + (site.spread ? rand(-1, 1) * site.spread : 0);
-    return { x, y: site.y > 0 ? Math.max(1, y) : site.y < 0 ? clamp(y, this.world.floorY(x) + 0.6, -0.4) : y };
+    return this.aimAt({ x, y: site.y > 0 ? Math.max(1, y) : site.y < 0 ? clamp(y, this.world.floorY(x) + 0.6, -0.4) : y });
   }
 }

@@ -445,11 +445,9 @@ export class Flock {
     const stops = options.some((b) => b.spec.leaves) && Math.random() < 0.3 ? this.stops() : [];
     if (stops.length) this.stop = stops[Math.floor(Math.random() * stops.length)];
     const atStop = !!this.stop && (stops.length > 0 || Math.abs(c.x - this.stop.x) < FRAME.width / 2);
-    const a = this.area;
-    const inRows = this.lead.ecology.inRows && !!a && this.birds.every((b) => inside(b.pos, a));
     // Where the next birds come in (see comeIn), when the last ones are gone.
     if (this.passedOn) this.area = this.anchor({ x: STAGE.width - c.x, y: 0 });
-    else if (!inRows) this.area = this.anchor(atStop ? { x: this.stop!.x, y: this.stop!.y } : undefined, atStop ? 0 : undefined, atStop);
+    else this.area = this.anchor(atStop ? { x: this.stop!.x, y: this.stop!.y } : undefined, atStop ? 0 : undefined, atStop);
     this.turn = { own: new Map(this.birds.map((b) => [b, { left: 1 + Math.floor(Math.random() * 2), wait: this.strays(b) ? 0 : rand(0, 4) }])) };
   }
 
