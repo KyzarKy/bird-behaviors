@@ -7137,8 +7137,14 @@ describe('Finches (research/birds/fringillidae.md)', () => {
     });
 
     it(`Evening Grosbeak feedTogether, seed ${seed}: noisy, each bird back and forth between shrub, tree and ground`, () => {
-      const { birds } = traceBehavior('Evening Grosbeak', 'yard', 'feedTogether', seed);
+      const { birds, size } = traceBehavior('Evening Grosbeak', 'yard', 'feedTogether', seed);
       const where = birds.map((b) => new Set(b.takes.map(from)));
+      // Up in the shrub each has room to be told from the next. One berry in the run may miss it.
+      const gaps = birds.flatMap((b) => b.takes.filter((k) => from(k) === 'plant').map((k) => {
+        const at = (o: BirdTrace) => o.rows.find((r) => r.t >= k.t)!;
+        return Math.min(...birds.filter((o) => o !== b && at(o).state === 'perch').map((o) => Math.hypot(at(o).x - at(b).x, at(o).y - at(b).y) / size));
+      }));
+      expect(gaps.filter((d) => d < 0.4).length, 'berries taken on top of another bird').toBeLessThanOrEqual(1);
       expect(where.filter((w) => w.has('plant') && w.has('ground')).length / birds.length, 'feed both up and down').toBeGreaterThan(0.5);
       expect(birds.filter((b) => b.rows.some((r) => r.state === 'perch' && r.y > 14 && r.t > 1)).length / birds.length, 'up in the oak').toBeGreaterThan(0.35);
       expect(birds.reduce((n, b) => n + b.rows.filter((r, i) => i && r.speech && !b.rows[i - 1].speech).length, 0), 'calls').toBeGreaterThan(30);
@@ -7158,17 +7164,6 @@ describe('Finches (research/birds/fringillidae.md)', () => {
     });
   }
 
-  it('flyTogether: siskins fly close together, goldfinches looser', () => {
-    const wide = (species: string) => {
-      let sum = 0;
-      for (let seed = 1; seed <= 8; seed++) {
-        const { birds, size } = traceBehavior(species, 'yard', 'flyTogether', seed);
-        const xs = underWay(birds)(0.85).map((r) => r.x);
-        sum += (Math.max(...xs) - Math.min(...xs)) / size / 8;
-      }
-      return sum;
-    };
-    expect(wide('American Goldfinch') / wide('Pine Siskin'), 'how much wider 12 goldfinches fly than 24 siskins').toBeGreaterThan(1.25);
   for (const seed of SEEDS) {
     it(`Pine Siskin, seed ${seed}: circling, the turn runs through the flock, never most of it edge-on at once`, () => {
       for (const key of ['flyTogether', 'feedTogether']) {
@@ -7199,6 +7194,17 @@ describe('Finches (research/birds/fringillidae.md)', () => {
     });
   }
 
+  it('flyTogether: siskins fly close together, goldfinches looser', () => {
+    const wide = (species: string) => {
+      let sum = 0;
+      for (let seed = 1; seed <= 8; seed++) {
+        const { birds, size } = traceBehavior(species, 'yard', 'flyTogether', seed);
+        const xs = underWay(birds)(0.85).map((r) => r.x);
+        sum += (Math.max(...xs) - Math.min(...xs)) / size / 8;
+      }
+      return sum;
+    };
+    expect(wide('American Goldfinch') / wide('Pine Siskin'), 'how much wider 12 goldfinches fly than 24 siskins').toBeGreaterThan(1.25);
   });
 
   it('American Goldfinch forage: mostly upright on the head, bending down to it and fluttering for balance; now and then upside down', () => {

@@ -677,14 +677,18 @@ export abstract class Fringillidae extends Passeriformes {
     for (const side of [-1, 1]) this.world.emit('chip', at.x, at.y, { vx: side * rand(0.4, 1.2), vy: 0, gravity: 20, life: 0.6, r: this.size * r });
   }
 
-  /** Reaches out for a berry of the shrub from among its twigs, and eats what is in it. False if none is free. */
-  protected *atBerry(): Script<boolean> {
+  /**
+   * Reaches out for a berry of the shrub from among its twigs, and eats what is in it. With `roomy`, only from a place where it
+   * can be told from the next bird up there and from those on the ground below. False if none is free.
+   */
+  protected *atBerry(roomy = false): Script<boolean> {
     if (!this.canReach('berries')) return false;
     this.feedOn('berries');
     const reach = { neck: 1.1, head: -0.5, pitch: 0.5 };
     // Up at the ends of the twigs where there is one, its feet among the leaves.
     const leafy = (feet: Vec) => this.world.leafy(feet.x, feet.y);
-    const berry = this.pieceInReach(reach, false, undefined, [(u, feet) => u.y > 5.5 && leafy(feet) && this.clearOf(feet, 0.3), (_, feet) => leafy(feet) && this.clearOf(feet, 0.3), () => true]);
+    const free = (feet: Vec) => this.clearOf(feet, roomy ? 0.45 : 0.3) && (!roomy || feet.y > this.size * 0.5);
+    const berry = this.pieceInReach(reach, false, undefined, [(u, feet) => u.y > 5.5 && leafy(feet) && free(feet), (_, feet) => leafy(feet) && free(feet), (_, feet) => free(feet)]);
     if (!berry) return false;
     yield* this.reachFor(berry, reach, { hold: Infinity });
     yield* this.relax(0.2);
@@ -1480,18 +1484,18 @@ export abstract class Hesperiphona extends Fringillidae {
     yield* this.tossDown();
   }
 
-  /** A berry up in the shrub or a seed on the ground, and the other if there is no place at the one it wants. */
-  private *berryOrSeed(up: boolean): Script<boolean> {
-    if (up) return (yield* this.atBerry()) || (yield* this.offTheGround('fallenSeed'));
-    return (yield* this.offTheGround('fallenSeed')) || (yield* this.atBerry());
+  /** A berry up in the shrub (`roomy`: see atBerry) or a seed on the ground, and the other if there is no place at the one it wants. */
+  private *berryOrSeed(up: boolean, roomy = true): Script<boolean> {
+    if (up) return (yield* this.atBerry(roomy)) || (yield* this.offTheGround('fallenSeed'));
+    return (yield* this.offTheGround('fallenSeed')) || (yield* this.atBerry(roomy));
   }
 
   /** Berries up in the shrub, then seeds on the ground below it. */
   override *forage(): Script {
     const had = this.taken;
-    for (let i = 0; i < 2; i++) yield* this.atBerry();
+    for (let i = 0; i < 2; i++) yield* this.atBerry(true);
     for (let i = 0; i < 2; i++) yield* this.offTheGround('fallenSeed');
-    if (this.taken === had) yield* this.orWait(() => this.berryOrSeed(true), 8);
+    if (this.taken === had) yield* this.orWait(() => this.berryOrSeed(false, false), 8);
     yield* this.relax();
   }
 
@@ -1502,13 +1506,16 @@ export abstract class Hesperiphona extends Fringillidae {
     // Over the shrub and the near limbs of the oak.
     if (f.lead === this) f.moveTo(57);
     const place = this.placeIn();
-    const end = this.world.time + 24;
+    const end = this.world.time + 30;
     yield* this.wait(this.stagger * 1.5 + 0.05);
+    // Up and down in turn: whoever was last on the ground tries the shrub, and stays below if it is full.
+    let wasUp = false;
     for (let i = place; this.world.time < end; i++) {
       if (i % 3 === 2) {
         yield* this.toPerch(['branch', 'twig'], 'any');
         yield* this.callBursts(2);
-      } else if (!(yield* this.berryOrSeed(i % 3 === 1))) yield* this.lookAround(0.5);
+      } else if (!(yield* this.berryOrSeed(!wasUp))) yield* this.lookAround(0.5);
+      else wasUp = !this.onGround;
     }
     yield* this.relax();
   }
