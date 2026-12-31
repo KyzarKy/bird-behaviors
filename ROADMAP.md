@@ -134,9 +134,6 @@ Two stages in split view, each with its own bird, running the same behavior in s
 ### ID quiz
 A silhouette performs behaviors and you name the species from movement alone. Needs a silhouette flag in `drawBird` (fill everything one color) and a small quiz component. Good fit with auto mode.
 
-### Sharp-shinned Hawk, and how the other hawks soar
-- The Sharp-shinned Hawk still has the first version of the ambush: it waits in plain view on a pole, though its text says it waits out of sight. The parts are there: `Bird.intoCover` hides it behind the fir, `Accipiter.dashFromCover` makes the dash, and `Bird.runDown` (only the Merlin uses it) is a level chase after a dodging bird. Which of them fits needs research on this species first.
-
 ## Other ideas
 
 - **Things the renderer cannot draw yet.** A wing epaulet (Red-winged Blackbird), a rump patch (Yellow-rumped Warbler), a head that turns without the neck (owls), and prey carried in hawk and owl talons (voles peek on the ground, but are not drawn in a bird's feet). Each is worked around in the species files today.
