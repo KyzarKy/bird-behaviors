@@ -10,6 +10,7 @@ import { STAGE } from './World';
  * - `jump`: is somewhere else in the next frame, farther than it could have moved.
  * - `pop`: its body goes up or down with a jerk as it leaves the water without flying, or comes back (a leap into a dive, a climb
  *   onto a rock); or, taking off from under the surface (the shallows, a plunge), it is out of the water faster than it flies.
+ *   Or it lands on its belly and is up on its legs in the next frame, or drops from its legs onto its belly as it takes off.
  *   A swimmer that puts its feet down on the bottom isn't watched: it goes up 0.1 body lengths at once.
  *   Or it is drawn that much higher or lower in the next frame because it changed rows in its flock (Bird.depth) faster than it moves.
  * - `onwater`: a bird that doesn't swim stands on the surface, not on the bottom, or flies over the water in a row so near the viewer that it is drawn under it.
@@ -31,6 +32,8 @@ const TURN = 0.4;
 const STUCK = 1;
 /** Body lengths a second a body goes up or down at most, leaping into a dive (3.6 measured, in an American Coot). */
 const POP = 4;
+/** Body lengths a second the body goes up or down faster, in the frame a bird lands on its feet or takes off, than in the one before (1.65 measured at most, 90,000 times, alone and in flocks; it was 2.5 to 39 when they landed on their bellies). */
+const STEP = 2;
 /** Times its cruising speed a bird leaves the water at most. */
 const BURST = 1.5;
 const DASH = 1.5;
@@ -41,7 +44,7 @@ export class MotionWatch {
   seen = 0;
   /** Going backward in the frame just watched, however briefly. */
   back = false;
-  private was: { x: number; y: number; body: number; depth: number; mode: string } | null = null;
+  private was: { x: number; y: number; body: number; depth: number; mode: string; upright: boolean; went: number } | null = null;
   private run: Fault | null = null;
   private rush: Fault | null = null;
   private still: Fault | null = null;
@@ -58,7 +61,7 @@ export class MotionWatch {
     // Out past the edge, down in a chimney or deep under water nobody sees it, and scripts put it where they need it.
     const seen = b.pos.x >= 0 && b.pos.x <= STAGE.width && b.pose.murk < 0.5 && b.rim === null;
     const mode = b.airborne ? 'air' : b.submerged || b.afloat ? 'water' : 'land';
-    this.was = seen ? { x: b.pos.x, y: b.pos.y, body: b.pos.y + b.frame.cy, depth: b.depth, mode } : null;
+    this.was = seen ? { x: b.pos.x, y: b.pos.y, body: b.pos.y + b.frame.cy, depth: b.depth, mode, upright: b.pose.rotation === 0, went: was ? b.pos.y + b.frame.cy - was.body : 0 } : null;
     this.back = false;
     if (!seen || !was) return this.end();
     this.seen += dt;
@@ -71,9 +74,11 @@ export class MotionWatch {
     if (far > 4 * b.cruise * dt + b.size * 0.8) this.faults.push(fault('jump', far));
 
     const from = b.world.habitat.water?.from ?? Infinity;
-    const rise = Math.abs(this.was!.body - was.body);
+    const went = this.was!.went, rise = Math.abs(went);
     if (mode !== was.mode && mode !== 'air' && was.mode !== 'air' && Math.min(b.pos.x, was.x) > from && Math.max(b.pos.y, was.y) > 0 && rise > POP * b.size * dt) this.faults.push(fault('pop', rise));
     if (mode === 'air' && was.y < 0 && was.x > from && dy > BURST * b.cruise * dt) this.faults.push(fault('pop', dy));
+    // Off its feet or onto them, faster than it was going. Against bark or under a twig it swings about its feet instead.
+    else if ((mode === 'air' ? was.mode === 'land' : mode === 'land' && was.mode === 'air') && b.pose.rotation === 0 && was.upright && Math.max(went - Math.max(0, was.went), Math.min(0, was.went) - went) > STEP * b.size * dt) this.faults.push(fault('pop', rise));
 
     const row = Math.abs(b.depth - was.depth);
     if (row > (mode === 'air' || was.mode === 'air' ? BURST * b.cruise : POP * b.size) * dt) this.faults.push(fault('pop', row));
