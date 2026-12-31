@@ -465,7 +465,9 @@ export abstract class FlyingBird extends BirdBody {
     const bounds = flapping && f.restPose === 'folded' && f.flapDuty < 1;
     let bob = 0;
     let vy = 0;
-    for (let t = 0; t < seconds; ) {
+    let edge = 0;
+    // On past its time until it is side-on again: ending edge-on, it would snap round in one frame.
+    for (let t = 0; t < seconds || edge > 0; ) {
       const dt = yield;
       t += dt;
       this.airTime += dt;
@@ -487,7 +489,7 @@ export abstract class FlyingBird extends BirdBody {
       if (across !== 0) p.facing = across > 0 ? 1 : -1;
       // The circle starts where it heads toward or away from us: it rolls into that over half a turn's time, not at once
       // (a facing it came in with the other way turns over in rollOver).
-      const edge = edgeOn(Math.abs(across) / 0.5) * Math.min(1, (2 * t) / this.halfTurn);
+      edge = edgeOn(Math.abs(across) / 0.5) * Math.min(1, (2 * t) / this.halfTurn);
       p.roll = 0;
       p.wings = beat ? 'open' : 'folded';
       p.pitch = 0.05 + (tall && 0.7 * Math.atan2(tall * Math.cos(angle), radius * Math.max(0.35, Math.abs(Math.sin(angle))))) + (bounds ? 0.7 * Math.atan2(vy, Math.max(4, Math.abs(this.vel.x))) : 0);
@@ -517,6 +519,7 @@ export abstract class FlyingBird extends BirdBody {
     // Heavy, underpowered birds need a visible wind-up.
     if (p.rotation === 0) yield* this.poseTo({ crouch: 0.5, pitch: 0.2 }, 0.08 + 0.25 * (1 - this.flight.power));
     p.rotation = 0;
+    this.clung = false;
     p.crouch = p.cover = 0;
     this.airborne = true;
     this.airTime = 0;
@@ -673,15 +676,25 @@ export abstract class FlyingBird extends BirdBody {
     const y0 = this.pos.y;
     // `speed`, a multiple of cruise speed, sets the pace of the turn: a display flight slowing as it ends.
     const v = speed ? this.cruise * speed : Math.max(Math.hypot(this.vel.x, this.vel.y), this.cruise * 0.5);
-    let last = this.world.time;
-    yield* this.tween((Math.PI * width) / v, (t) => {
-      this.airTime += this.world.time - last;
-      last = this.world.time;
-      this.pos = { x: x0 + dir * width * Math.sin(Math.PI * t), y: y0 - drop * t };
-      this.vel = { x: dir * v * Math.cos(Math.PI * t), y: 0 };
+    // Coming in climbing, dropping or faster, it goes on a little that way and eases into the turn over about this many seconds.
+    const EASE = 0.15;
+    const over = { x: this.vel.x - dir * v, y: this.vel.y };
+    const seconds = (Math.PI * width) / v;
+    // At one pace all the way: it neither starts nor ends at a stop.
+    for (let since = 0; since < seconds; ) {
+      const dt = yield;
+      this.airTime += dt;
+      since = Math.min(seconds, since + dt);
+      const t = since / seconds, fade = Math.exp(-since / EASE);
+      this.pos = { x: x0 + dir * width * Math.sin(Math.PI * t) + over.x * since * fade, y: y0 - drop * t + over.y * since * fade };
+      const left = (1 - since / EASE) * fade;
+      this.vel = { x: dir * v * Math.cos(Math.PI * t) + over.x * left, y: over.y * left };
+      const was = this.pose.pitch;
       this.flightPose(!glide);
-      this.pose.roll = edgeOn(Math.abs(2 * t - 1));
-    });
+      this.pose.pitch = was + clamp(this.pose.pitch - was, -5 * dt, 5 * dt);
+      // Quickest through edge-on, where it is only a sliver.
+      this.pose.roll = edgeOn(Math.abs(2 * ease(t) - 1));
+    }
     this.pose.roll = 0;
   }
 

@@ -51,7 +51,7 @@ export abstract class Spizella extends Passerellidae {
   protected override feedsIn = 'open' as const;
 
   protected override nextStop(): Vec {
-    return this.foodSpot(8, 1.5);
+    return this.foodSpot(8, 3);
   }
 
   *topTrill(): Script {
@@ -296,7 +296,7 @@ export abstract class Sturnella extends Icteridae {
 
   static override behaviors: BehaviorTable<Sturnella> = {
     postSong: {
-      label: 'Sing from a fence post',
+      label: 'Sing from a post or shrub',
       cue: 'The male sits on top of a post or shrub with his head thrown back, the yellow breast and black V in full view, and sings a clear whistle that falls into a flutelike gurgle. Between songs he gives short calls, and with each one the tail snaps open and flashes its white edges.',
     },
     forage: {
@@ -424,6 +424,9 @@ export abstract class Icterus extends Icteridae {
 
   static override ecology: Partial<Ecology> = { flockSize: 1, perches: ['twig', 'branch', 'treetop'], gait: 'hop', groundSpeed: 5, posture: 0.35 };
   static override look: Partial<Look> = { beakShape: 'dagger', beakLength: 0.75, tailLength: 0.6 };
+
+  // From tree to tree.
+  override readonly landsOnGround: boolean = false;
 
   static override behaviors: BehaviorTable<Icterus> = {
     forage: {
@@ -1091,7 +1094,7 @@ export abstract class Motacillidae extends Passeriformes {
   /** Across the field on foot together, then up, round and back down (research/birds/motacillidae.md). */
   override *feedTogether(): Script {
     if (!this.flock) return yield* this.forage();
-    yield* this.rollAcross(() => this.peck(1), 0.3, 0.8, { leaps: false, stride: 0.7 });
+    yield* this.walkAcross(() => this.peck(1), 0.3, 0.7);
     // The first ones across go on feeding where they are till the last are.
     yield* this.regroup(function* (this: Motacillidae) {
       yield* this.lookAround(rand(0.4, 0.9));
@@ -1457,7 +1460,7 @@ export class RoughLeggedHawk extends Buteo {
 
   static override behaviors: BehaviorTable<RoughLeggedHawk> = {
     forage: {
-      eats: 'voles',
+      eats: 'openVoles',
       label: 'Hover over a field',
       weight: 3,
       cue: 'Faces into the wind and hangs over one spot on beating wings, its head perfectly still while the body and tail shift with each gust. When the wind is strong enough it stops flapping and just hangs. Then it pulls in its wings and drops feet first on a vole. A Red-tailed Hawk mostly sits and watches.',
@@ -1614,6 +1617,7 @@ export class WesternScreechOwl extends Megascops {
 
   // The hoots speed up like a ball coming to rest.
   protected override hootGaps = [0.9, 0.7, 0.5, 0.4, 0.3, 0.25, 0.2, 0.16];
+  protected override hootNote = 'boo';
 
   static override look: Partial<Look> = {
     length: 0.22,
@@ -1752,10 +1756,11 @@ export class ShortEaredOwl extends Asio {
     this.say('hoo-hoo-hoo-hoo-hoo-hoo', 2);
     yield* this.hoverFor(2);
     const from = { ...this.pos }, dir = this.pose.facing;
-    this.say('clap-clap-clap (wings)', 1.6);
     yield* this.flyAlong(1.8, (k) => ({ x: from.x + dir * 14 * k, y: from.y + (low - from.y) * ease(k) }), { each: (k) => {
       // Two bursts of claps, the tips together below the body, and the wings held out between.
-      this.pose.flap = k % 0.5 < 0.32 ? -0.75 - 0.55 * Math.sin(this.airTime * TAU * 6) : 0.2;
+      const clapping = k < 1 && k % 0.5 < 0.32;
+      if (clapping) this.say('clap-clap-clap (wings)', 0.05);
+      this.pose.flap = clapping ? -0.75 - 0.55 * Math.sin(this.airTime * TAU * 6) : 0.2;
     } });
   }
 }
