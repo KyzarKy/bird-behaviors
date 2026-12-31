@@ -74,7 +74,10 @@ export abstract class Hirundinidae extends Passeriformes {
   /** `sweeps` insects caught, each on a run of its own through the swarm, the bill opening as it gets there. */
   protected *hawk(sweeps: number): Script {
     for (let i = 0; i < sweeps; i++) {
-      const bug = this.preySpot({ x: this.aheadIn(this.box?.x ?? [15, 85], 6), y: rand(10, 18) }, 0, this.size * 1.6);
+      const b = this.box;
+      const spot = this.preySpot({ x: this.aheadIn(b?.x ?? [15, 85], 6), y: rand(10, 18) }, 0, this.size * 1.6);
+      // No higher than it flies in the flock's room (see flyTo).
+      const bug = b && spot.y > b.y[1] - 3 ? this.aimAt({ x: spot.x, y: b.y[1] - 3 }) : spot;
       yield* this.gaping(this.sweepTo(bug, { speed: this.swoopSpeed, swing: this.swing, sails: this.sails }), bug);
     }
   }
@@ -155,8 +158,8 @@ export abstract class Hirundinidae extends Passeriformes {
     const wood = woods.find((spots) => spots.some((q) => far(q, seat) < 0.1)) ?? [];
     for (const mate of flock?.birds ?? []) {
       const c = mate.claim;
-      if (mate === this.me || !c || far(c, seat) < 0.6 || far(c, seat) > 2 || !wood.some((q) => far(q, c) < 0.1)) continue;
-      const at = wood.find((q) => Math.abs(far(q, c) - 0.42) < 0.05 && far(q, seat) < far(c, seat) && flock!.birds.every((b) => b === this.me || !b.claim || far(b.claim, q) > 0.36));
+      if (mate === this.me || !c || far(c, seat) < 0.5 || far(c, seat) > 2 || !wood.some((q) => far(q, c) < 0.1)) continue;
+      const at = wood.find((q) => Math.abs(far(q, c) - 0.34) < 0.05 && far(q, seat) < far(c, seat) && flock!.birds.every((b) => b === this.me || !b.claim || far(b.claim, q) > 0.28));
       if (at) return { mate, at };
     }
     return null;
@@ -197,7 +200,7 @@ export class VioletGreenSwallow extends Tachycineta {
   };
 
   // Quick, shallow beats between long glides [AAB-LH]; faster than a Tree Swallow's, and less gliding [AU].
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 12, flapRate: 9, flapDepth: 0.7, flapBurst: [4, 7], flapDuty: 0.5, cyclePeriod: 1.4 };
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 12, flapRate: 9, flapDepth: 0.7, flapBurst: [4, 7], flapDuty: 0.5, cyclePeriod: 1.4, setWing: 0.1, fromBelow: 0.3 };
   static override ecology: Partial<Ecology> = {
     // Thousands gather in fall migration (BirdWeb); 30 is the most a flock draws (FLOCK_CAP).
     flockSize: 30, scenes: { beach: 3 },
@@ -280,7 +283,7 @@ export class TreeSwallow extends Tachycineta {
   };
 
   // The most gliding of the three: a few quick beats, then a long sail with the wingtips lowered, in long curves [AAB-LH, BENT 386, 393].
-  static override flight: Partial<FlightProfile> = { flapRate: 6, flapBurst: [3, 5], flapDuty: 0.35, cyclePeriod: 2, setWing: -0.15, agility: 0.6 };
+  static override flight: Partial<FlightProfile> = { flapRate: 6, flapBurst: [3, 5], flapDuty: 0.35, cyclePeriod: 2, setWing: -0.12, fromBelow: 0.3, agility: 0.6 };
   static override ecology: Partial<Ecology> = { flockSize: 20, scenes: { beach: 2 },
     habitat: 'yard',
     call: 'chee-weet, chi-veet',
