@@ -646,6 +646,7 @@ export abstract class Scolopacidae extends Charadriiformes {
   /**
    * Where it stands for its next bite, the food `range` or less from here and at least `min`: of a dozen such places, the best for room
    * round it and for the way there. An animal it has seen decides it instead.
+   * Not clearStop: that takes the first place with nobody near, this the one with the most room, and it counts birds where they are bound.
    */
   protected stopSpot(range: number, min = 0): number {
     let { x } = this.foodSpot(range, min);

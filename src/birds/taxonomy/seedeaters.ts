@@ -7,8 +7,8 @@
  * New World sparrows inherit the double-scratch from Passerellidae, each with
  * its own share of it (`scratching`).
  */
-import { type Bird, clamp, type FlyOpts, MIN_GAP, type NumericPose, rand } from '../core/Bird';
-import { CONE_TWIG } from '../core/food';
+import { type Bird, clamp, type FlyOpts, MIN_GAP, type NumericPose, rand, TAU } from '../core/Bird';
+import { CONE_TWIG, type FoodKind } from '../core/food';
 import type { Flock } from '../core/Flock';
 import { STAGE } from '../core/World';
 import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
@@ -525,6 +525,9 @@ export class SavannahSparrow extends Passerculus {
 
 // ============================================================== Fringillidae
 
+/** Where the bill of a finch at a cone goes from its feet (Fringillidae.leaning, hung). */
+type ConeReach = Partial<NumericPose> & { head: number };
+
 export abstract class Fringillidae extends Passeriformes {
   static override taxon: Taxon = {
     rank: 'family',
@@ -545,22 +548,30 @@ export abstract class Fringillidae extends Passeriformes {
     forage: {
       eats: 'seedHeads',
       label: 'Husk a seed',
-      cue: 'Sits on a seed head or a branch, rolls one seed in its bill, and drops the husk. It eats the seed and spits the hull. A chickadee carries the seed away and hammers it.',
+      cue: 'Turns each seed in its bill, cracks it, and lets the husk fall.',
     },
     feedTogether: {
       eats: 'seedHeads',
       label: 'Feed together',
-      cue: 'The flock settles into one weedy patch or tree and feeds together, each bird on its own seed head, until one flies and the rest follow.',
+      cue: 'Outside the nesting season the flock feeds together in a tree or a weedy patch.',
       feeding: true,
       flock: true,
       weight: 2,
     },
   };
 
-  /** Seeds eaten in one visit. */
-  protected huskCount = 3;
+  /** Seeds eaten at one stop. */
+  protected huskCount = 2;
+  /** Seconds it turns a seed in its bill before it cracks it: 2 to 3 for a small seed, all told (research/birds/fringillidae.md: COU). */
+  protected huskSeconds = 1.8;
+  /** Share of its stops at a seed head at which it hangs upside down. At cones it hangs at every other one, unless this is 0. */
+  protected hanging = 0;
+  /** How often it calls between two stops while the flock feeds. */
+  protected chatter = 0;
   /** In flight it calls on one bound in this many. */
   protected callEvery = 2;
+  protected override rowsDeep = 3;
+  protected override piecesEach = 0.75;
   private bound = -1;
 
   /** In a flock a few of the birds call as they fly, not one bubble over another. */
@@ -568,55 +579,293 @@ export abstract class Fringillidae extends Passeriformes {
     return (this.flock?.station(this).rank ?? 0) < 2;
   }
 
+  /** The call comes with the wingbeats that carry it up, not on the dip (research/birds/fringillidae.md: COU, BW, ADW-PS). */
   protected override adjustFlightPose() {
     if (this.airTime < 0.05) this.bound = -1;
-    const n = Math.floor(this.airTime / this.flight.cyclePeriod);
+    const { cyclePeriod, flapDuty } = this.flight;
+    const n = Math.floor(this.airTime / cyclePeriod);
     const calls = n % this.callEvery === 0 && this.isCaller;
-    this.pose.beakOpen = calls && this.airTime % this.flight.cyclePeriod < 0.35 ? 0.7 : 0;
+    this.pose.beakOpen = calls && this.airTime % cyclePeriod < cyclePeriod * flapDuty ? 0.7 : 0;
     if (n === this.bound) return;
     this.bound = n;
     if (calls) this.say(this.ecology.call, 0.35);
   }
 
-  override forage(): Script {
-    return this.seedHusk();
-  }
-
-  *seedHusk(): Script {
-    yield* this.travelTo(this.preySpot(this.findPerch(['flower', 'shrub']) ?? this.groundSpot(this.pos.x, 8)));
-    yield* this.huskSeeds(this.huskCount, 0.5);
+  /** From one seed head to another. */
+  override *forage(): Script {
+    for (let i = 0; i < 3; i++) if (!(yield* this.orWait(() => this.atSeedHead(Math.random() < this.hanging)))) break;
     yield* this.relax();
   }
 
-  /**
-   * Picks up `count` seeds one after another where it is, with pecks of `depth`: each is turned over in the bill by small,
-   * very quick bill movements, then bitten, and the husk falls from the bill in two halves (research/birds/fringillidae.md: AND).
-   */
+  /** `visit`, and in a crowded flock, where all the places there may be taken, again after a moment, `tries` times in all. False if there was none to the end. */
+  protected *orWait(visit: () => Script<boolean>, tries = 3): Script<boolean> {
+    for (let k = 1; !(yield* visit()); k++) {
+      if (!this.flock?.on || k === tries) return false;
+      yield* this.lookAround(rand(0.6, 1.2));
+    }
+    return true;
+  }
+
+  /** Seeds off one free seed head in its room, on top of it or upside down under it if it `hang`s. False if there is none. */
+  protected *atSeedHead(hang = false): Script<boolean> {
+    if (!this.canReach('seedHeads')) return false;
+    this.feedOn('seedHeads');
+    // On to another plant where one is free, or the one it is on.
+    const on = (u: Vec) => Math.hypot(u.x - this.pos.x, u.y - this.pos.y) < this.size * 0.5;
+    const heads = this.meal!.site.units!;
+    const free = [heads.filter((u) => this.clearOf(u, 0.35) && !on(u)), heads.filter((u) => this.clearOf(u, MIN_GAP + 0.03))].find((us) => us.length) ?? [];
+    const seat = free[Math.floor(Math.random() * free.length)];
+    if (!seat) return false;
+    yield* this.flyTo((this.claim = { ...seat }), { ease: true });
+    if (hang) yield* this.poseTo({ rotation: Math.PI * this.pose.facing }, 0.18);
+    yield* this.huskSeeds(this.huskCount, hang ? 0.7 : 0.5);
+    if (hang) yield* this.poseTo({ rotation: 0 }, 0.18);
+    return true;
+  }
+
+  /** Picks up `count` seeds one after another where it is, with pecks of `depth`, and husks each. */
   protected *huskSeeds(count: number, depth = 1): Script {
     for (let i = 0; i < count; i++) {
       // An exception to the food rule that what a bird took is back only when the behavior ends: a head holds many seeds,
       // so only the last one taken is gone, and a flock at one patch doesn't strip it.
       this.world.restore(this);
-      yield* this.peck(1, depth);
+      yield* this.pluck(depth);
+      if (!this.pose.carry) continue;
       this.hold(this.pose.carry);
-      // The canary's bill moves 13 to 20 times a second [AND]; 10 is about the fastest that still shows.
-      for (let turn = 1; turn <= 7; turn++) {
-        yield* this.poseTo({ beakOpen: 0.5, head: -0.2, carryTurn: turn * 0.55 }, 0.05);
-        yield* this.poseTo({ beakOpen: 0.15, head: -0.28 }, 0.05);
-      }
-      // The bite: the bill gapes round the seed, then snaps shut on it with a nod, and stays clamped a moment.
-      yield* this.poseTo({ beakOpen: 0.95, head: 0.1 }, 0.09);
-      yield* this.wait(0.05);
-      yield* this.poseTo({ beakOpen: 0, head: -0.5 }, 0.05);
-      yield* this.wait(0.14);
-      const at = this.billTip();
-      this.hold(null);
-      for (const side of [-1, 1]) this.world.emit('chip', at.x, at.y, { vx: side * rand(0.4, 1.2), vy: 0, gravity: 20, life: 0.6, r: this.size * 0.028 });
-      yield* this.poseTo({ beakOpen: 0.4, head: -0.2 }, 0.06);
+      yield* this.husk();
       yield* this.relax(0.12);
       // The husk is down and gone before the next seed.
       yield* this.wait(0.35);
     }
+  }
+
+  /** The peck that takes a seed. */
+  protected pluck(depth: number): Script {
+    return this.peck(1, depth);
+  }
+
+  /** What it holds turned over in the bill for `secs` by small, very quick bill movements, the head at about the angle `head`. */
+  protected *rollInBill(secs: number, head: number): Script {
+    // The canary's bill moves 13 to 20 times a second [AND]; 10 is about the fastest that still shows.
+    for (let turn = 1; turn <= Math.round(secs * 10); turn++) {
+      yield* this.poseTo({ beakOpen: 0.5, head, carryTurn: turn * 0.55 }, 0.05);
+      yield* this.poseTo({ beakOpen: 0.15, head: head - 0.08 }, 0.05);
+    }
+  }
+
+  /** The seed in its bill turned over, then bitten, and the husk falls from the bill in two halves (research/birds/fringillidae.md: AND, COU). */
+  protected *husk(head = -0.2): Script {
+    yield* this.rollInBill(this.huskSeconds, head);
+    yield* this.crack(head, 0.14);
+    this.hold(null);
+    yield* this.poseTo({ beakOpen: 0.4, head }, 0.06);
+  }
+
+  /** The side of the bill, a third of the way in from the tip, where the husk drops out (research/birds/fringillidae.md: COU). */
+  protected get gape(): Vec {
+    const [tip, head] = [this.billTip(), this.headPoint()];
+    return { x: tip.x + (head.x - tip.x) / 3, y: tip.y + (head.y - tip.y) / 3 };
+  }
+
+  /** The bite: the bill gapes round the seed, then snaps shut on it with a nod, and stays clamped for `clamped` seconds; the husk falls in two halves `r` body lengths across. */
+  protected *crack(head: number, clamped: number, r = 0.028): Script {
+    yield* this.poseTo({ beakOpen: 0.95, head: head + 0.3 }, 0.09);
+    yield* this.wait(0.05);
+    yield* this.poseTo({ beakOpen: 0, head: head - 0.3 }, 0.05);
+    yield* this.wait(clamped);
+    const at = this.gape;
+    for (const side of [-1, 1]) this.world.emit('chip', at.x, at.y, { vx: side * rand(0.4, 1.2), vy: 0, gravity: 20, life: 0.6, r: this.size * r });
+  }
+
+  /**
+   * Reaches out for a berry of the shrub from among its twigs, and eats what is in it. With `roomy`, only from a place where it
+   * can be told from the next bird up there and from those on the ground below. False if none is free.
+   */
+  protected *atBerry(roomy = false): Script<boolean> {
+    if (!this.canReach('berries')) return false;
+    this.feedOn('berries');
+    const reach = { neck: 1.1, head: -0.5, pitch: 0.5 };
+    // Up at the ends of the twigs where there is one, its feet among the leaves.
+    const leafy = (feet: Vec) => this.world.leafy(feet.x, feet.y);
+    const free = (feet: Vec) => this.clearOf(feet, roomy ? 0.45 : 0.3) && (!roomy || feet.y > this.size * 0.5);
+    const berry = this.pieceInReach(reach, false, undefined, [(u, feet) => u.y > 5.5 && leafy(feet) && free(feet), (_, feet) => leafy(feet) && free(feet), (_, feet) => !roomy && free(feet)]);
+    if (!berry) return false;
+    // Out of its row on the ground on the way up: drawn as low as that up there, it would be on top of a bird below.
+    this.depthTo = 0;
+    yield* this.reachFor(berry, reach, { hold: Infinity });
+    yield* this.relax(0.2);
+    yield* this.husk();
+    yield* this.relax(0.12);
+    yield* this.wait(0.35);
+    return true;
+  }
+
+  /** Down to the ground for a seed that lies there. False if it found none. */
+  protected *offTheGround(kind: FoodKind): Script<boolean> {
+    if (!this.canReach(kind)) return false;
+    this.feedOn(kind);
+    this.depthTo = this.ownRow;
+    const had = this.taken;
+    yield* this.travelTo(this.clearStop());
+    yield* this.huskSeeds(1);
+    return this.taken > had;
+  }
+
+  protected override nextStop(): Vec {
+    return this.foodSpot(10);
+  }
+
+  // ---- In a conifer's cones
+
+  /** The bill at a cone, for a bird standing on its twig and for one hanging from it: either way the feet are on the twig. */
+  protected leaning: ConeReach = { pitch: -0.7, neck: -0.85, head: -1.2, crouch: 0.8 };
+  protected hung: ConeReach = { pitch: 0.1, neck: -0.2, head: -1 };
+  /** Whether it gets from cone to cone with bill and feet (billClimb), not in hops. */
+  protected climbsWithBill = false;
+  /** Seconds it needs to get to a cone and eat a seed out of it. */
+  protected coneSeconds = 5.5;
+  /** Birds in each group that leaves a tree together, and the seconds between groups. */
+  protected partySize = Infinity;
+  protected partyGap = 0;
+
+  /** Its number in the flock for the behavior under way (see Flock.station). */
+  protected get flockNumber(): number {
+    const { rank, side } = this.flock?.station(this) ?? { rank: 0, side: 0 };
+    return 2 * rank - (side === 1 ? 1 : 0);
+  }
+
+  /** Where its body and its middle (between bill and feet) are, or will be at the cone it is going to; null on its way to neither. */
+  protected room: { body: Vec; mid: Vec } | null = null;
+
+  override perform(key: string) {
+    super.perform(key);
+    // Cut short at a cone, it no longer holds the place there.
+    this.room = null;
+  }
+
+  protected roomAt(cone: Vec, feet: Vec, hang: boolean) {
+    return { body: { x: feet.x, y: feet.y + (hang ? -1 : 1) * this.size * 0.31 }, mid: { x: (cone.x + feet.x) / 2, y: (cone.y + feet.y) / 2 } };
+  }
+
+  /** Whether its body there would be `gap` body lengths clear of every flockmate's, where they are and where they are going. */
+  protected hasRoom(cone: Vec, feet: Vec, hang: boolean, gap: number): boolean {
+    const mine = this.roomAt(cone, feet, hang);
+    const far = (a: Vec, b: Vec) => Math.hypot(a.x - b.x, a.y - b.y) / this.size;
+    return this.group.every((b) => {
+      if (b === this || !b.room) return true;
+      return far(mine.body, b.room.body) >= gap && far(mine.mid, b.room.mid) >= gap * 0.7;
+    });
+  }
+
+  /** Whether a cone is one it goes to first. */
+  protected prefersCone(_at: Vec): boolean {
+    return true;
+  }
+
+  /** Seeds out of one cone for as long as there is to be `more` (after so many), upside down if it `hang`s; with `next`, a cone it can clamber to from here. False if none is free. */
+  protected *atCone(hang: boolean, more: (seeds: number) => boolean, next = false): Script<boolean> {
+    const reach = hang ? this.hung : this.leaning;
+    const near = (u: Vec, by: number) => !next || Math.hypot(u.x - this.pos.x, u.y - this.pos.y) < this.size * by;
+    // Far enough to climb for: a step or more with the bill, two on its own.
+    const off = (feet: Vec) => !next || Math.hypot(feet.x - this.pos.x, feet.y - this.pos.y) > this.size * (this.flock ? 0.52 : 0.88);
+    const cone = this.pieceInReach(reach, hang, undefined, [
+      (u, feet) => near(u, 1.6) && off(feet) && this.prefersCone(u) && this.hasRoom(u, feet, hang, 0.65) && this.clearOf(feet, 0.3),
+      (u, feet) => near(u, 2.4) && this.prefersCone(u) && this.hasRoom(u, feet, hang, 0.5) && this.clearOf(feet, 0.3),
+      ...[0.65, 0.5, MIN_GAP + 0.1].map((gap) => (u: Vec, feet: Vec) => near(u, 2.4) && this.hasRoom(u, feet, hang, gap) && this.clearOf(feet, 0.3)),
+    ]);
+    if (!cone) return false;
+    const trees = this.world.food.flatMap((f) => (f.kind === 'cones' ? f.units : []));
+    // An exception to the food rule that what a bird took is back only when the behavior ends: a cone holds many seeds, so
+    // it is never used up. The one it was at last stays open as it goes; one before that is full again.
+    for (const u of trees) if (u.by === this && Math.hypot(u.x - this.pos.x, u.y - this.pos.y) > this.size) u.gone = false;
+    this.room = this.roomAt(cone, this.claim ?? this.pos, hang);
+    const climb = this.climbsWithBill ? { twigs: trees.map((u) => ({ x: u.x, y: u.y + CONE_TWIG.up })), half: CONE_TWIG.half } : undefined;
+    yield* this.reachFor(cone, reach, { hang, climb, hold: Infinity, work: () => this.openCone(reach) });
+    yield* this.eatSeed(reach);
+    for (let n = 1; more(n); n++) {
+      yield* this.openCone(reach);
+      // The same cone again, for its next seed (the same exception).
+      for (const u of trees) if (u.by === this && u.x === cone.x && u.y === cone.y) u.gone = false;
+      this.take(Infinity, cone);
+      yield* this.eatSeed(reach);
+    }
+    return true;
+  }
+
+  /** `cones` of them one after another, upside down at those that `hangs` says, and up on its feet again at the end. */
+  protected *fromConeToCone(cones: number, hangs: (i: number) => boolean, more: (seeds: number) => boolean = () => false): Script {
+    this.feedOn('cones');
+    for (let i = 0; i < cones; i++) if (!(yield* this.orWait(() => this.atCone(hangs(i), more, i > 0)))) break;
+    if (this.pose.rotation) yield* this.poseTo({ rotation: 0 }, 0.18);
+    this.room = null;
+  }
+
+  /** The bill in between the scales for the seed. */
+  protected *openCone(reach: ConeReach): Script {
+    for (let i = 0; i < 2; i++) {
+      yield* this.poseTo(reach, 0.12);
+      yield* this.wait(0.06);
+      yield* this.poseTo({ head: reach.head + 0.3 }, 0.1);
+    }
+    yield* this.poseTo(reach, 0.12);
+  }
+
+  /** The seed it has taken out of a cone, eaten: up on its feet, or upside down as it is. */
+  protected *eatSeed(reach: ConeReach): Script {
+    const hangs = this.pose.rotation !== 0;
+    if (!hangs) yield* this.relax(0.12);
+    yield* this.husk(hangs ? reach.head + 0.35 : undefined);
+    yield* this.wait(0.2);
+  }
+
+  /** The flock spreads through the conifer, each bird from cone to cone in its own time, then leaves for perches in the next tree, a group (partySize) at a time. */
+  protected *throughCones(): Script {
+    const f = this.flock;
+    if (!f) return yield* this.fromConeToCone(3, (i) => this.hanging > 0 && i % 2 === 0);
+    const start = this.world.time;
+    this.room = null;
+    // The room takes in the whole crown.
+    if (f.lead === this) f.moveTo(12, 27);
+    const place = this.flockNumber;
+    const leave = start + 18 + (this.partySize < Infinity ? Math.floor(place / this.partySize) * this.partyGap : 0);
+    yield* this.wait(this.stagger);
+    this.feedOn('cones');
+    const hangs = this.hanging > 0;
+    let hang = hangs && place % 2 === 0;
+    let at = false;
+    while (this.world.time < leave - this.coneSeconds) {
+      const seeds = Math.random() < 0.5 ? 1 : 2;
+      // With no time for another cone it goes on at this one until shortly before its group leaves.
+      const more = (n: number) => this.world.time < leave - this.coneSeconds + 1 && (n < seeds || this.world.time > leave - this.coneSeconds);
+      const fed: boolean = (yield* this.atCone(hang, more, at)) || (hangs && (yield* this.atCone(!hang, more, at)));
+      if (this.chatter && Math.random() < this.chatter) yield* this.callOut(0.1);
+      if (!fed) yield* this.lookAround(0.5);
+      at ||= fed;
+      hang = hangs && !hang;
+    }
+    yield* this.readyToGo(leave);
+    yield* this.wait(leave - this.world.time);
+    yield* this.poseTo({ ...this.restingPose(), rotation: 0 }, 0.2);
+    yield* this.toNextTree(f);
+    yield* this.relax();
+  }
+
+  /** Done with its last cone, until its group leaves: it looks about, and calls. */
+  protected *readyToGo(leave: number): Script {
+    while (this.world.time < leave - 0.6) {
+      if (this.chatter && Math.random() < this.chatter) yield* this.callOut(0.1);
+      yield* this.lookAround(Math.min(rand(0.5, 1.2), leave - this.world.time));
+    }
+  }
+
+  /** Off to a seat in the next tree, the callers first, calling. */
+  protected *toNextTree(f: Flock): Script {
+    if (this.isCaller) yield* this.callOut(0.1);
+    else yield* this.wait(rand(0.2, 0.35));
+    this.room = null;
+    const seat = f.seat(this, this.ecology.perches, 5, this.size * 0.6, true);
+    if (seat) yield* this.flyOver(seat, { ease: true });
+    else yield* this.toPerch();
   }
 }
 
@@ -673,22 +922,20 @@ export class HouseFinch extends Haemorhous {
     },
   };
 
-  protected override huskCount = 2;
+  // No source times it for this bird.
+  protected override huskSeconds = 0.7;
   protected override songPerches: PerchKind[] = ['treetop', 'branch'];
   protected override songs = 5;
   protected override fliesAsOne = true;
 
+  /** A short way on along the ground. */
+  protected override nextStop(): Vec {
+    return this.foodSpot(this.size, this.size * 0.5);
+  }
+
   /** Some seeds from a seed head, then more from the ground below; in a flock, whichever of the two is in its room. */
   override *forage(): Script {
-    if (this.canReach('seedHeads')) {
-      this.feedOn('seedHeads');
-      const free = this.meal!.site.units!.filter((u) => this.clearOf(u, 0.35));
-      const seat = free[Math.floor(Math.random() * free.length)];
-      if (seat) {
-        yield* this.flyTo((this.claim = { ...seat }), { ease: true });
-        yield* this.huskSeeds(this.huskCount, 0.5);
-      }
-    }
+    yield* this.atSeedHead();
     if (this.canReach('lawnSeed')) {
       this.feedOn('lawnSeed');
       // Under the weeds, or nearby in a flock that has them out of its room.
@@ -696,7 +943,7 @@ export class HouseFinch extends Haemorhous {
       if (!this.onGround) yield* this.flyTo({ x: under, y: 0 }, { ease: true });
       this.claim = null;
       for (let i = 0; i < 2; i++) {
-        yield* this.moveOnGround(this.foodSpot(this.size, this.size * 0.5).x);
+        yield* this.moveOnGround(this.clearStop().x);
         yield* this.huskSeeds(1);
       }
     }
@@ -773,20 +1020,51 @@ export class PurpleFinch extends Haemorhous {
     rank: 'species',
     name: 'Haemorhous purpureus',
     common: 'Purple Finch',
-    note: 'Males are washed raspberry over head, back and breast, with a pale eyebrow and a short notched tail. Found in the conifer edge around Gardiner and the Miller Peninsula, scarce in winter and more regular from April to September. Outside the breeding season often in small flocks.',
+    note: 'Males are washed raspberry over head, back and breast, with a pale eyebrow and a short notched tail. Found in the conifer edge around Gardiner and the Miller Peninsula, scarce in winter and more regular from April to September. Outside the breeding season often in small flocks, rarely of more than a dozen birds.',
   };
 
   static override ecology: Partial<Ecology> = {
-    // Flocks of 2 to over 200, alone or with other species (Animal Diversity Web).
-    flockSize: 200,
+    // A dozen at most is the rule for the California form, ours (Grinnell & Storer).
+    flockSize: 12,
     perches: ['treetop', 'branch'],
     call: 'pik (a dry, metallic note)',
     song: 'a rich, fast warble, longer and smoother than a robin’s',
     presence: [1, 1, 2, 2, 3, 3, 3, 2, 2, 2, 1, 1],
   };
 
-  // A forest bird that takes a few seeds and moves on.
-  protected override huskCount = 2;
+  static override behaviors: BehaviorTable<PurpleFinch> = {
+    forage: {
+      eats: ['cones', 'berries', 'lawnSeed'],
+      label: 'Husk a seed',
+      cue: 'Feeds at the tips of branches on seeds, buds and berries, and sometimes in weeds or on the ground. It turns each seed in its thick bill, cracks it, and lets the husk fall.',
+    },
+    feedTogether: {
+      eats: 'cones',
+      label: 'Feed together',
+      cue: 'Outside the nesting season small flocks feed together on seeds, buds and berries in the outer branches of trees and shrubs.',
+    },
+  };
+
+  /** Out at the ends of the boughs: of the cones about as high up, the farthest to its side of the trunk. */
+  protected override prefersCone(at: Vec): boolean {
+    const cones = this.world.site('cones')!;
+    const mid = (cones.x[0] + cones.x[1]) / 2;
+    const out = (u: Vec) => (u.x - mid) * Math.sign(at.x - mid);
+    return cones.units!.every((u) => Math.abs(u.y - at.y) > 1.2 || out(u) <= out(at) + 0.5);
+  }
+
+  /** Seeds out of the cones at the tips of the fir's boughs, then berries at the tips of the shrub's twigs, now and then a seed off the ground; in a flock, whichever is in its room, and the ground when all places up there are taken. */
+  override *forage(): Script {
+    const had = this.taken;
+    if (this.canReach('cones')) yield* this.fromConeToCone(2, () => false, (n) => n < this.huskCount);
+    if (this.canReach('berries')) for (let i = 0; i < 2; i++) if (!(yield* this.orWait(() => this.atBerry()))) break;
+    if (this.taken === had || (!this.flock?.on && Math.random() < 0.3)) yield* this.offTheGround('lawnSeed');
+    yield* this.relax();
+  }
+
+  override feedTogether(): Script {
+    return this.throughCones();
+  }
 
   static override look: Partial<Look> = {
     length: 0.15,
@@ -817,41 +1095,39 @@ export abstract class Spinus extends Fringillidae {
     rank: 'genus',
     name: 'Spinus',
     common: 'Siskins and goldfinches',
-    note: 'Small, slender-billed finches that hang from the thin tips of seed heads and cones. They fly in a deep bound and call on every bound.',
+    note: 'Small, slender-billed finches that feed at the thin tips of twigs, seed heads and cones, sometimes upside down. They fly in deep bounds and often call as their wings carry them up.',
   };
 
-  static override flight: Partial<FlightProfile> = { cruiseSpeed: 9, flapRate: 15, flapDuty: 0.4, cyclePeriod: 0.4, boundDepth: 1 };
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 9, flapRate: 15 };
   static override ecology: Partial<Ecology> = { perches: ['branch', 'twig', 'flower'] };
   static override look: Partial<Look> = { build: 0.55, beakLength: 0.4 };
 
-  static override behaviors: BehaviorTable<Spinus> = {
-    fly: {
-      label: 'Fly to a new spot',
-      cue: 'Deep, rolling bounds, a call on each dip. The pattern repeats along the whole flight line, so you hear the rhythm before you see the bird.',
-    },
-    forage: {
-      eats: 'seedHeads',
-      label: 'Hang and feed',
-      cue: 'Lands on the tip of a seed head or twig and swings upside down to pick at it, fluttering the wings for balance. Only chickadees and crossbills hang like this.',
-    },
-  };
+  protected override callEvery = 1;
+  /** How many times a flock circles over the place it is going to before it comes down. */
+  protected circles = 0;
 
-  /** Perches it hangs from. */
-  protected hangOn: PerchKind[] = ['twig'];
-  override forage(): Script {
-    return this.hangFeed();
+  /** All up at once and over to the next trees as one flock, close or loose as the species keeps (Ecology.flockSpacing), circling there first if it does. */
+  protected override *toNextTree(f: Flock): Script {
+    // Nobody before the last is done: they go in the same moment.
+    yield* this.regroup(() => this.lookAround(0.2));
+    this.room = null;
+    // Into the trees, up on the oak's inner limbs too: there is no twig for each of a big flock.
+    const seat = f.seat(this, ['branch', 'twig', 'treetop', 'roost'], 5, this.size * 0.6, true);
+    const from = f.center();
+    const [lo, hi] = f.area!.x;
+    const over = (lo + hi) / 2;
+    const dir = over > from.x ? 1 : -1;
+    // The flight ends half way along its last leg: over the trees either way.
+    const turns = this.circles ? Array.from({ length: 1 + 2 * this.circles }, (_, i) => ({ x: over + (i % 2 ? -8 : 8) * dir, y: 34 })) : [{ x: 2 * over - from.x, y: 34 }];
+    // Circling, each bird comes round at its own moment, so the flock is never edge-on as one.
+    yield* this.wheelThrough(turns, { speed: 0.8, spread: this.looseness, ripple: this.circles ? 0.5 : 0, hold: true, round: this.circles ? { height: 4 } : undefined });
+    yield* this.flyTo(seat ?? this.findPerch(undefined, 'near') ?? this.groundSpot(this.pos.x, 8), { ease: true });
   }
 
-  *hangFeed(): Script {
-    // Hangs upside down from a seed head.
-    const perch = this.preySpot(this.findPerch(this.hangOn) ?? { ...this.pos });
-    yield* this.flyTo(perch);
-    yield* this.poseTo({ rotation: Math.PI * this.pose.facing }, 0.18);
-    for (let i = 0; i < 3; i++) {
-      yield* this.peck(2, 0.7);
-      yield* this.wait(rand(0.1, 0.4));
-    }
-    yield* this.poseTo({ rotation: 0 }, 0.18);
+  override *flyTogether(): Script {
+    const f = this.flock;
+    if (!f || f.away) return yield* super.flyTogether();
+    yield* this.toNextTree(f);
     yield* this.relax();
   }
 }
@@ -864,15 +1140,47 @@ export class PineSiskin extends Spinus {
     note: 'A small, heavily streaked brown finch with a sharp bill and yellow in the wing and tail. Flocks come and go with the cone crop: scarce some years, abundant in the Gardiner and Miller Peninsula alders and conifers in others, mostly outside summer. Flocks are tight and noisy, feeding together in one tree and moving on all at once. Winter flocks of over 2,000 have been seen on the outer coast, and migrating flocks can number several thousand.',
   };
 
-  static override ecology: Partial<Ecology> = { flockSize: 30,
+  static override ecology: Partial<Ecology> = {
+    // Close together in the air (Grinnell & Storer), no figure.
+    flockSize: 30, flockSpacing: 1,
     call: 'tit-i-tit, and a rising, buzzy zzzreeee',
     song: 'a rambling jumble of twitters and wheezy buzzes',
     presence: [2, 2, 2, 2, 2, 2, 1, 1, 1, 2, 2, 2],
   };
 
-  // Feeds in the conifer tops, calling rather less per bound than a goldfinch.
-  protected override hangOn: PerchKind[] = ['twig', 'treetop'];
-  protected override callEvery = 3;
+  static override behaviors: BehaviorTable<PineSiskin> = {
+    fly: {
+      label: 'Fly to a new spot',
+      cue: 'Flies in deep bounds, calling often. The flock keeps close together, each bird rising and falling on its own, and often circles before it lands.',
+    },
+    forage: {
+      eats: ['cones', 'seedHeads', 'lawnSeed'],
+      label: 'Hang and feed',
+      cue: 'Climbs about cones, twig tips and seed heads, often hanging upside down to pull out the small seeds, and sometimes comes down to the ground for them. Chickadees and goldfinches hang this way too.',
+    },
+    feedTogether: {
+      eats: 'cones',
+      label: 'Feed together',
+      cue: 'The flock spreads through one tree or weedy patch for the seeds, calling all the while, birds perched every way up, and hulls and bud scales patter down. Then all of them leave at once.',
+    },
+  };
+
+  protected override hanging = 0.6;
+  protected override chatter = 0.6;
+  protected override circles = 1;
+
+  /** From cone to cone in the fir, then on to a seed head, now and then a seed off the ground; in a flock, whichever is in its room, and the ground when all places up there are taken. */
+  override *forage(): Script {
+    const had = this.taken;
+    if (this.canReach('cones')) yield* this.fromConeToCone(3, (i) => i % 2 === 0);
+    if (this.canReach('seedHeads')) yield* this.orWait(() => this.atSeedHead(Math.random() < this.hanging));
+    if (this.taken === had || (!this.flock?.on && Math.random() < 0.3)) yield* this.offTheGround('lawnSeed');
+    yield* this.relax();
+  }
+
+  override feedTogether(): Script {
+    return this.throughCones();
+  }
 
   static override look: Partial<Look> = {
     length: 0.13,
@@ -882,7 +1190,10 @@ export class PineSiskin extends Spinus {
     spots: '#4d4034',
     wing: '#5a4c3c',
     wingBar: '#e8d44a',
-    underwing: '#e5cf3a',
+    // Yellow bases of the flight feathers, a stripe along both sides of the open wing.
+    underwing: '#8f8270',
+    flightFeathers: '#e5cf3a',
+    wingEdge: '#5a4c3c',
     tail: '#4e4438',
     beak: '#5a4e42',
     legs: '#4a3f36',
@@ -894,21 +1205,66 @@ export class AmericanGoldfinch extends Spinus {
     rank: 'species',
     name: 'Spinus tristis',
     common: 'American Goldfinch',
-    note: 'Breeding males are bright yellow with a black cap and black wings; females and winter birds are dull olive-brown. Common at Gardiner and the Miller Peninsula from April to September on thistle and dandelion heads; a few stay through winter. Outside the nesting season they travel in flocks, often with siskins.',
+    note: 'Breeding males are bright yellow with a black cap and black wings; females and winter birds are dull olive-brown. Common at Gardiner and the Miller Peninsula from April to September on thistle and dandelion heads; a few stay through winter. Outside the nesting season they travel in loose flocks, from a handful of birds to about 40, often with siskins.',
   };
 
-  static override flight: Partial<FlightProfile> = { flapDuty: 0.3, cyclePeriod: 0.38 };
-
   static override ecology: Partial<Ecology> = {
-    // Winter flocks of up to 300 are common (Birds of Stanford).
-    flockSize: 300,
-    call: 'po-ta-to-chip',
+    // "Small groups" (Animal Diversity Web), 6 to 8 in a winter half day and 40 in a May morning at one place (Grinnell & Storer): our number
+    // in between. Looser in the air than siskins (the same), no figure.
+    flockSize: 12, flockSpacing: 2,
+    call: 'per-chick-o-ree',
     song: 'a long, bright string of twitters and whistles',
     presence: [1, 1, 1, 2, 3, 3, 3, 3, 3, 2, 1, 1],
   };
 
-  protected override hangOn: PerchKind[] = ['flower'];
-  protected override callEvery = 1;
+  static override behaviors: BehaviorTable<AmericanGoldfinch> = {
+    fly: {
+      label: 'Fly to a new spot',
+      cue: 'Flies in deep bounds: a few quick wingbeats carry it up, then it folds its wings and drops. It often calls on each climb, a light per-chick-o-ree.',
+    },
+    forage: {
+      eats: 'seedHeads',
+      label: 'Pick seeds from a seed head',
+      cue: 'Lands on a seed head or the stem just below it, bends down and picks out seeds from beside its feet, fluttering its wings to balance as the stem sways. Sometimes it hangs upside down to reach them.',
+    },
+    feedTogether: {
+      eats: 'seedHeads',
+      label: 'Feed together',
+      cue: 'The flock feeds together on the seed heads of a weedy patch, often several birds on one plant, calling as they fly from one to the next.',
+    },
+  };
+
+  protected override hanging = 0.25;
+  protected override picksAtFeet = true;
+
+  /** On a swaying stem it flutters its wings and spreads its tail to keep its balance as it bends down. */
+  protected override *pluck(depth: number): Script {
+    if (this.onGround || Math.random() < 0.3) return yield* this.peck(1, depth);
+    const p = this.pose;
+    p.wings = 'open';
+    let t = 0;
+    const seed = this.peck(1, depth);
+    const wait = this.wait(0.2);
+    function* balancing(): Script {
+      yield* wait;
+      yield* seed;
+    }
+    yield* this.alongside(balancing(), (dt) => {
+      t += dt;
+      p.flap = 0.2 + 0.45 * Math.sin(t * 9 * TAU);
+      p.tailFan = 0.6 * Math.min(1, t / 0.1);
+    });
+    p.wings = 'folded';
+    p.flap = 0;
+    yield* this.poseTo({ tailFan: 0 }, 0.1);
+  }
+
+  /** In the middle of the weeds. */
+  override *feedTogether(): Script {
+    const weeds = this.world.site('seedHeads');
+    if (weeds && this.flock?.lead === this) this.flock.moveTo((weeds.x[0] + weeds.x[1]) / 2);
+    yield* super.feedTogether();
+  }
 
   static override look: Partial<Look> = {
     length: 0.12,
@@ -968,21 +1324,27 @@ export abstract class Loxia extends Fringillidae {
     },
   };
 
-  /** Birds in each group that leaves a tree together, and the seconds between groups (research/birds/fringillidae.md: FRN; no figures there). */
-  protected partySize = 5;
-  protected partyGap = 1.5;
+  // Groups in all sources, no figures (research/birds/fringillidae.md: FRN). Half a second longer between them, and a flock on its way
+  // between two trees farther apart than one frame was out of the camera's sight too long.
+  protected override partySize = 5;
+  protected override partyGap = 1;
+  protected override hanging = 0.5;
+  protected override climbsWithBill = true;
+  protected override coneSeconds = 7;
   protected override fliesAsOne = true;
   protected override callEvery = 1;
-
-  /** Its number in the flock for the behavior under way (see Flock.station). */
-  private get flockNumber(): number {
-    const { rank, side } = this.flock?.station(this) ?? { rank: 0, side: 0 };
-    return 2 * rank - (side === 1 ? 1 : 0);
-  }
 
   /** Two in each group, and the flock's first bird. */
   protected override get isCaller(): boolean {
     return this.flockNumber % this.partySize < 2 || this.flock?.lead === this;
+  }
+
+  protected override leaning: ConeReach = { pitch: -0.8, neck: -0.7, head: -1.25 };
+  protected override hung: ConeReach = { pitch: 0.3, neck: 0.4, head: -0.9 };
+
+  /** In the top of the tree on its own; a flock takes all of it. */
+  protected override prefersCone(at: Vec): boolean {
+    return !!this.flock || at.y > 27;
   }
 
   override forage(): Script {
@@ -991,71 +1353,15 @@ export abstract class Loxia extends Fringillidae {
 
   *pryCones(): Script {
     // From cone to cone high in a conifer, hanging at every other one, with several seeds out of each (BENK).
-    for (let i = 0; i < 3; i++) if (!(yield* this.pryCone(i % 2 === 0, (n) => n < 2, i > 0))) break;
+    yield* this.fromConeToCone(3, (i) => i % 2 === 0, (n) => n < 2);
     yield* this.toPerch();
     yield* this.relax();
   }
 
-  /** The bill at a cone, for a bird standing on its twig and for one hanging from it: either way the feet are on the twig. */
-  private readonly leaning = { pitch: -0.8, neck: -0.7, head: -1.25 };
-  private readonly hung = { pitch: 0.3, neck: 0.4, head: -0.9 };
-
-  /** Where its body and its middle (between bill and feet) are, or will be at the cone it is going to; null on its way to neither. */
-  private room: { body: Vec; mid: Vec } | null = null;
-
-  override perform(key: string) {
-    super.perform(key);
-    // Cut short at a cone, it no longer holds the place there.
-    this.room = null;
-  }
-
-  private roomAt(cone: Vec, feet: Vec, hang: boolean) {
-    return { body: { x: feet.x, y: feet.y + (hang ? -1 : 1) * this.size * 0.31 }, mid: { x: (cone.x + feet.x) / 2, y: (cone.y + feet.y) / 2 } };
-  }
-
-  /** Whether its body there would be `gap` body lengths clear of every flockmate's, where they are and where they are going. */
-  private hasRoom(cone: Vec, feet: Vec, hang: boolean, gap: number): boolean {
-    const mine = this.roomAt(cone, feet, hang);
-    const far = (a: Vec, b: Vec) => Math.hypot(a.x - b.x, a.y - b.y) / this.size;
-    return this.group.every((b) => {
-      if (b === this || !b.room) return true;
-      return far(mine.body, b.room.body) >= gap && far(mine.mid, b.room.mid) >= gap * 0.7;
-    });
-  }
-
-  /** Seeds out of one cone for as long as there is to be `more` (after so many), upside down if it `hang`s; with `next`, a cone it can clamber to from here. False if none is free. */
-  protected *pryCone(hang: boolean, more: (seeds: number) => boolean, next = false): Script<boolean> {
-    const reach = hang ? this.hung : this.leaning;
-    const near = (u: Vec, by: number) => !next || Math.hypot(u.x - this.pos.x, u.y - this.pos.y) < this.size * by;
-    // Far enough to climb for: a step or more with the bill, two on its own.
-    const off = (feet: Vec) => !next || Math.hypot(feet.x - this.pos.x, feet.y - this.pos.y) > this.size * (this.flock ? 0.52 : 0.88);
-    // In the top of the tree on its own; a flock takes all of it.
-    const high = (u: Vec) => !!this.flock || u.y > 27;
-    const cone = this.pieceInReach(reach, hang, undefined, [
-      (u, feet) => near(u, 1.6) && off(feet) && high(u) && this.hasRoom(u, feet, hang, 0.65),
-      ...[0.65, 0.5, MIN_GAP + 0.1].map((gap) => (u: Vec, feet: Vec) => near(u, 2.4) && this.hasRoom(u, feet, hang, gap)),
-    ]);
-    if (!cone) return false;
-    const trees = this.world.food.flatMap((f) => (f.kind === 'cones' ? f.units : []));
-    // An exception to the food rule that what a bird took is back only when the behavior ends: a cone holds many seeds, so
-    // it is never used up. The one it was at last stays open as it goes; one before that is full again.
-    for (const u of trees) if (u.by === this && Math.hypot(u.x - this.pos.x, u.y - this.pos.y) > this.size) u.gone = false;
-    this.room = this.roomAt(cone, this.claim ?? this.pos, hang);
-    const climb = { twigs: trees.map((u) => ({ x: u.x, y: u.y + CONE_TWIG.up })), half: CONE_TWIG.half };
-    yield* this.reachFor(cone, reach, { hang, climb, hold: Infinity, work: () => this.prySeed(reach) });
-    yield* this.eatSeed(reach);
-    for (let n = 1; more(n); n++) {
-      yield* this.prySeed(reach);
-      // The same cone again, for its next seed (the same exception).
-      for (const u of trees) if (u.by === this && u.x === cone.x && u.y === cone.y) u.gone = false;
-      this.take(Infinity, cone);
-      yield* this.eatSeed(reach);
-    }
-    return true;
-  }
-
   /** Up to a free twig about a step away, upright, to set off from. Stays where it is if there is none. */
-  private *climbOff(): Script {
+  protected override *readyToGo(leave: number): Script {
+    yield* this.wait(leave - 2.5 - this.world.time);
+    if (this.world.time >= leave - 1.2) return;
     const twigs = this.world.food.flatMap((f) => (f.kind === 'cones' ? f.units.map((u) => ({ x: u.x, y: u.y + CONE_TWIG.up })) : []));
     // Where its bill will be as it sits there.
     const bill = (t: Vec) => this.billWith({ ...this.restingPose(), rotation: 0, facing: t.x > this.pos.x ? 1 : -1 }, t);
@@ -1075,7 +1381,7 @@ export abstract class Loxia extends Fringillidae {
    * The crossed bill at work, step by step as Benkman (1987) saw it: slid in between two scales with a biting motion, the
    * lower jaw pushed sideways to part them, driven deeper and pushed again, then the tongue in for the loose seed.
    */
-  private *prySeed(reach: Partial<NumericPose>): Script {
+  protected override *openCone(reach: ConeReach): Script {
     const at = (deep: number) => ({ ...reach, neckExt: 0.7 + 0.3 * deep });
     yield* this.poseTo({ ...at(0), beakOpen: 0.25 }, 0.15);
     for (const deep of [0.6, 1]) {
@@ -1090,49 +1396,16 @@ export abstract class Loxia extends Fringillidae {
   }
 
   /** The seed husked in the bill by small quick movements (about 1.6 to 2.6 s a seed: BENK), then swallowed. */
-  private *eatSeed(reach: Partial<NumericPose>): Script {
-    const head = reach.head! + 0.35;
+  protected override *eatSeed(reach: ConeReach): Script {
+    const head = reach.head + 0.35;
     yield* this.poseTo({ head, neckExt: 0.7 }, 0.12);
     for (let i = 0; i < 10; i++) yield* this.poseTo({ beakOpen: i % 2 ? 0.1 : 0.45, head: head + (i % 2 ? 0.05 : 0), carryTurn: i * 0.4 }, 0.15);
     this.hold(null);
     yield* this.poseTo({ beakOpen: 0 }, 0.08);
   }
 
-  /** The flock spreads through the conifer, each bird from cone to cone in its own time, then leaves for perches in the next tree a group at a time. */
-  override *feedTogether(): Script {
-    const f = this.flock;
-    if (!f) return yield* this.forage();
-    const start = this.world.time;
-    this.room = null;
-    // The room takes in the whole crown.
-    if (f.lead === this) f.moveTo(12, 27);
-    const place = this.flockNumber;
-    const leave = start + 18 + Math.floor(place / this.partySize) * this.partyGap;
-    yield* this.wait(this.stagger * 1.5);
-    let hang = place % 2 === 0;
-    let at = false;
-    while (this.world.time < leave - 7) {
-      const seeds = Math.random() < 0.5 ? 1 : 2;
-      // With no time for another cone it goes on at this one until shortly before its group leaves.
-      const more = (n: number) => this.world.time < leave - 6 && (n < seeds || this.world.time > leave - 7);
-      const fed: boolean = (yield* this.pryCone(hang, more, at)) || (yield* this.pryCone(!hang, more, at));
-      if (!fed) yield* this.lookAround(0.5);
-      at ||= fed;
-      hang = !hang;
-    }
-    // Done with its last cone, it climbs up to go.
-    yield* this.wait(leave - 2.5 - this.world.time);
-    if (this.world.time < leave - 1.2) yield* this.climbOff();
-    yield* this.wait(leave - this.world.time);
-    yield* this.poseTo({ ...this.restingPose(), rotation: 0 }, 0.2);
-    // The caller goes first, calling.
-    if (this.isCaller) yield* this.callOut(0.1);
-    else yield* this.wait(rand(0.2, 0.5));
-    this.room = null;
-    const seat = f.seat(this, this.ecology.perches, 5, this.size * 0.6, true);
-    if (seat) yield* this.flyOver(seat, { ease: true });
-    else yield* this.toPerch();
-    yield* this.relax();
+  override feedTogether(): Script {
+    return this.throughCones();
   }
 }
 
@@ -1180,16 +1453,75 @@ export abstract class Hesperiphona extends Fringillidae {
   };
 
   static override ecology: Partial<Ecology> = { perches: ['treetop', 'branch'] };
-  static override look: Partial<Look> = { beakShape: 'stout', beakLength: 0.9, headSize: 1.2, tailLength: 0.4, tailShape: 'square' };
+  static override look: Partial<Look> = { beakShape: 'stout', beakLength: 0.5, headSize: 1.2, tailLength: 0.4, tailShape: 'square' };
 
   static override behaviors: BehaviorTable<Hesperiphona> = {
     forage: {
+      eats: ['berries', 'fallenSeed'],
       label: 'Crack a seed',
-      cue: 'One large seed at a time, held in the huge bill and cracked with an audible pop. It sheds the hulls rather than carrying them off, and eats few seeds per visit compared with a House Finch.',
+      cue: 'Takes a large seed or a berry with a stone in its huge bill, works off the skin and flesh, cracks the stone, and swallows the kernel while the shell falls. It feeds in the tops of trees and shrubs and on the ground below.',
+    },
+    feedTogether: {
+      eats: ['berries', 'fallenSeed'],
+      label: 'Feed together',
+      cue: 'A noisy flock feeds on seeds and berries up in trees and shrubs and on the ground below, calling all the while and flying back and forth between the two.',
     },
   };
 
-  protected override huskCount = 1;
+  protected override huskSeconds = 1;
+
+  /** The skin and flesh of a berry worked off, then the stone in it, or a big seed, clamped hard till it cracks; the shell falls and the kernel goes down. */
+  protected override *husk(head = -0.2): Script {
+    if (this.pose.carry === 'berry') {
+      for (let i = 0; i < 3; i++) {
+        yield* this.rollInBill(0.4, head);
+        const at = this.gape;
+        this.world.emit('berry', at.x, at.y, { vx: rand(-0.6, 0.6), vy: 0, gravity: 20, life: 0.5, r: this.size * 0.02 });
+      }
+      this.hold('seed');
+    }
+    this.pose.carrySize = 1.4;
+    yield* this.rollInBill(this.huskSeconds, head);
+    yield* this.crack(head, 0.45, 0.045);
+    this.pose.carrySize = 0.7;
+    yield* this.tossDown();
+  }
+
+  /** A berry up in the shrub (`roomy`: see atBerry) or a seed on the ground, and the other if there is no place at the one it wants. */
+  private *berryOrSeed(up: boolean, roomy = true): Script<boolean> {
+    if (up) return (yield* this.atBerry(roomy)) || (yield* this.offTheGround('fallenSeed'));
+    return (yield* this.offTheGround('fallenSeed')) || (yield* this.atBerry(roomy));
+  }
+
+  /** Berries up in the shrub, then seeds on the ground below it. */
+  override *forage(): Script {
+    const had = this.taken;
+    for (let i = 0; i < 2; i++) yield* this.atBerry(true);
+    for (let i = 0; i < 2; i++) yield* this.offTheGround('fallenSeed');
+    if (this.taken === had) yield* this.orWait(() => this.berryOrSeed(false, false), 8);
+    yield* this.relax();
+  }
+
+  /** Each bird in its own time from the shrub to the ground below, up into the oak beside it, and back. */
+  override *feedTogether(): Script {
+    const f = this.flock;
+    if (!f) return yield* this.forage();
+    // Over the shrub and the near limbs of the oak.
+    if (f.lead === this) f.moveTo(57);
+    const place = this.placeIn();
+    const end = this.world.time + 36;
+    yield* this.wait(this.stagger * 1.5 + 0.05);
+    // Up and down in turn: whoever was last on the ground tries the shrub, and stays below if it is full.
+    let wasUp = false;
+    for (let i = place; this.world.time < end; i++) {
+      if (i % 3 === 2) {
+        yield* this.toPerch(['branch', 'twig'], 'any');
+        yield* this.callBursts(2);
+      } else if (!(yield* this.berryOrSeed(!wasUp))) yield* this.lookAround(0.5);
+      else wasUp = !this.onGround;
+    }
+    yield* this.relax();
+  }
 }
 
 export class EveningGrosbeak extends Hesperiphona {
@@ -1197,7 +1529,7 @@ export class EveningGrosbeak extends Hesperiphona {
     rank: 'species',
     name: 'Hesperiphona vespertina',
     common: 'Evening Grosbeak',
-    note: 'A chunky finch: the male has a dark head with a yellow brow, a yellow body, black wings with a large white patch, and a pale ivory bill. Irregular at Gardiner and the Miller Peninsula; most records are of small flocks in maples and conifers in winter and spring, cracking seeds. Flocks are noisy, calling constantly as they feed and fly.',
+    note: 'A chunky finch: the male has a dark head with a yellow brow, a yellow body, black wings with a large white patch, and a pale bill, greenish in spring and summer. Irregular at Gardiner and the Miller Peninsula; most records are of small flocks in maples and conifers in winter and spring, cracking seeds. Flocks are noisy, calling constantly as they feed and fly.',
   };
 
   static override ecology: Partial<Ecology> = { flockSize: 20,
@@ -1217,6 +1549,9 @@ export class EveningGrosbeak extends Hesperiphona {
     eyeLine: '#e8c12a',
     throat: '#5a4426',
     wing: '#161616',
+    // The white inner flight feathers: the patch shows on the open wing, two bars of it on the folded one.
+    wingTip: '#161616',
+    flightFeathers: '#f5f5f2',
     wingBar: '#f5f5f2',
     tail: '#161616',
     beak: '#c8d88a',
@@ -1224,7 +1559,7 @@ export class EveningGrosbeak extends Hesperiphona {
   };
   static override variants: Variants = {
     // Gray with a yellowish wash on the nape and flanks, a dark whisker, and black-and-white wings.
-    female: { body: '#9a9a90', belly: '#c8c4b0', head: '#8a8a84', eyeLine: undefined, throat: '#e8e4d8', wing: '#1e1e1e', tail: '#1e1e1e' },
+    female: { body: '#9a9a90', belly: '#c8c4b0', head: '#8a8a84', eyeLine: undefined, throat: '#e8e4d8', wing: '#1e1e1e', wingTip: '#1e1e1e', flightFeathers: '#c4c4bc', tail: '#1e1e1e' },
   };
 }
 

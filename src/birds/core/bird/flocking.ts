@@ -87,7 +87,8 @@ export abstract class FlockingBird extends HuntingBird {
    * comes round at each, and quickest halfway between. The turns lean one way, then the other, so every leg after the
    * first shows the other side of the birds (Pose.bank): underparts, then backs. Each bird keeps its own place, up to
    * `spread` from the middle, places spaced evenly. With `ripple` a turn runs through the flock from its front end to
-   * its back in that many seconds. `shape(j)` is the flock's outline at the end of leg j: `spread` stretched `x` and `y` times and
+   * its back in that many seconds; with `hold` each bird is back in its place soon after its turn, and the flock keeps its width: without,
+   * the first to turn fly back into the rest. `shape(j)` is the flock's outline at the end of leg j: `spread` stretched `x` and `y` times and
    * tilted (its slope), passing smoothly from one to the next. With `arch` the flock doesn't go straight back at a turn but
    * round: each leg bows `arch` units a second of its length, up one way and down the other, so the legs join into
    * loops, and nobody turns quite edge-on. With `joins`, the flight set off at world time `at` from `from`, and each bird, in
@@ -99,21 +100,23 @@ export abstract class FlockingBird extends HuntingBird {
    * Without `joins`, every bird must start it in the same step. Returns the world time at which the last of the
    * flock is through, the same for every bird, so they can time what comes next together.
    */
-  protected *wheelThrough(turns: Vec[], { speed = 1, spread = { x: 0, y: 0 }, ripple = 0, arch = 0, shape, joins, levels = false, round }: { speed?: number; spread?: Vec; ripple?: number; arch?: number; shape?: (j: number) => { x: number; y: number; tilt: number }; joins?: { at: number; from: Vec; rank: number }; levels?: boolean; round?: { height: number; across?: number } } = {}): Script<number> {
+  protected *wheelThrough(turns: Vec[], { speed = 1, spread = { x: 0, y: 0 }, ripple = 0, hold = false, arch = 0, shape, joins, levels = false, round }: { speed?: number; spread?: Vec; ripple?: number; hold?: boolean; arch?: number; shape?: (j: number) => { x: number; y: number; tilt: number }; joins?: { at: number; from: Vec; rank: number }; levels?: boolean; round?: { height: number; across?: number } } = {}): Script<number> {
     const birds = this.group;
     const c0 = joins ? joins.from : this.flock && birds.length > 1 && (spread.x || spread.y) ? this.flock.center() : { ...this.pos };
     // In the order they stand in, so none crosses the rest to its place, nor from it down to a row (rowSpot).
     // The flock may be turned off on the way (Flock.solo): the one that stays has the only place left.
     const place = flockPlaces(birds.length, spread)[joins ? Math.min(joins.rank, birds.length - 1) : this.placeIn(birds)];
-    const lag = spread.x ? ripple * (0.5 - (0.5 * place.x) / spread.x) : 0;
+    // With `hold`, half of them turn before the middle of the flock does, half after.
+    const lag = spread.x ? ripple * ((hold ? 0 : 0.5) - (0.5 * place.x) / spread.x) : 0;
     const path = [c0, ...turns];
     // A leg runs on a half cosine: its middle, the fastest part, is at flying speed.
     const secs = turns.map((q, j) => Math.max(0.6, (Math.PI * Math.hypot(q.x - path[j].x, q.y - path[j].y)) / (2 * this.cruise * speed)));
     const ends = secs.map((_, j) => secs.slice(0, j + 1).reduce((a, b) => a + b, 0));
     const stop = ends[ends.length - 1] - secs[secs.length - 1] / 2;
     if (!this.airborne) yield* this.takeOff(turns[0]);
-    // Its own wingbeat, not one beat for the whole flock.
-    this.airTime = Math.random();
+    const bounds = this.flight.restPose === 'folded' && this.flight.flapDuty < 1;
+    // Its own wingbeat, and bounds, not one beat for the whole flock.
+    this.airTime = Math.random() * (bounds ? this.flight.cyclePeriod : 1);
     const t0 = joins ? this.world.time - joins.at : 0;
     const through = this.world.time - t0 + stop + ripple;
     // Edge-on at each turn, and where it cuts across the circle.
@@ -141,19 +144,22 @@ export abstract class FlockingBird extends HuntingBird {
       this.airTime += dt;
       const joined = Math.min(1, (t - t0) / (secs[0] - t0));
       // They all set off at once; the ripple is in the turns.
-      at = Math.max(0, t - lag * joined);
-      const { j, s, side, near: closer, x: cx, y: cy, right } = course(at);
+      const turned = Math.max(0, t - lag * joined);
+      at = hold ? t - lag * joined * clamp(2 - Math.min(...rolls.map((e) => Math.abs(t - e))) / half, 0, 1) : turned;
+      const { s, near: closer, x: cx, y: cy } = course(at);
+      const { j, side, right } = course(turned);
       const m = joined * joined * (3 - 2 * joined);
       const [u, v] = shape ? [shape(j - 1), shape(j)] : [];
       const mix = (k: 'x' | 'y' | 'tilt') => u![k] + (v![k] - u![k]) * s;
       const own = u ? { x: place.x * mix('x'), y: place.y * mix('y') + place.x * mix('tilt') } : place;
       const x = cx + from.x + (own.x - from.x) * m;
-      const y = Math.max(this.restY(x) + 0.4 * m, cy + from.y + (own.y - from.y) * m);
+      const { lift, beats } = bounds ? this.bounding() : { lift: 0, beats: true };
+      const y = Math.max(this.restY(x) + 0.4 * m, cy + from.y + (own.y - from.y) * m + lift * m);
       // A flock away from the scene may come in from past the edge, or go out over it.
-      this.follow({ x: this.flock?.away ? x : clamp(x, 1, 99), y }, dt);
+      this.follow({ x: this.flock?.away ? x : clamp(x, 1, 99), y }, dt, bounds ? { flapping: beats, turn: 5 } : {});
       p.facing = right ? 1 : -1;
       // Edge-on at each turn, and level again by the end.
-      const near = Math.min(...rolls.map((e) => Math.abs(at - e))) / half;
+      const near = Math.min(...rolls.map((e) => Math.abs(turned - e))) / half;
       p.roll = edgeOn(near, arch ? 1.2 : undefined);
       // With `levels`, side-on again while still partly rolled, so the change of side is lost in the turn.
       p.bank = j === 0 ? 0 : side * Math.min(1, (stop - at) / 0.2, levels ? Math.max(0, 1 - near / 0.6) : 1);
@@ -701,6 +707,22 @@ export abstract class FlockingBird extends HuntingBird {
   /** The height, in body lengths, such a flock keeps level at all the way across (a low, straight flier); null: over in a shallow arc. */
   protected flockLevel: number | null = null;
 
+  /** How far the birds of one flock in the air are from its middle: the closer the species keeps (Ecology.flockSpacing), the less. */
+  protected get looseness(): Vec {
+    const size = Math.max(...this.group.map((b) => b.size));
+    return { x: size * 2.6 * (this.ecology.flockSpacing / 1.5), y: size };
+  }
+
+  /** For a bird that flies in bounds, on a course worked out ahead: how far above its line it is now, rising while its wings beat (`beats`) and dropping with them shut. No bounds: always 0, beating. */
+  protected bounding(size = this.size): { lift: number; beats: boolean } {
+    const { restPose, flapDuty, cyclePeriod, boundDepth = 1 } = this.flight;
+    const phase = (this.airTime % cyclePeriod) / cyclePeriod;
+    const beats = phase < flapDuty;
+    if (restPose !== 'folded' || flapDuty >= 1) return { lift: 0, beats };
+    const wave = beats ? ease(phase / flapDuty) : 1 - ease((phase - flapDuty) / (1 - flapDuty));
+    return { lift: size * 0.2 * boundDepth * (wave - 0.5), beats };
+  }
+
   /**
    * One loose flock across the scene: the birds lift off within a second of the first, close up to a place each in the
    * flock (rising and dipping in bounds of their own, if they fly in bounds), all go the same way, and come down in a loose
@@ -727,7 +749,7 @@ export abstract class FlockingBird extends HuntingBird {
     const end = c0.x > (lo + hi) / 2 ? lo + half : hi - half;
     const home = { x: end - half + spots[i].x, y: 0 };
     const dir = end > c0.x ? 1 : -1;
-    const place = flockPlaces(n, { x: size * 2.6, y: size })[i];
+    const place = flockPlaces(n, this.looseness)[i];
     const secs = Math.max(3.6, 1.2 + (Math.PI * Math.abs(end - c0.x)) / (1.7 * this.cruise));
     const lift = f.delay(this.me) * 0.6;
     const down = secs - f.delay(this.me) * 0.3;
@@ -741,9 +763,7 @@ export abstract class FlockingBird extends HuntingBird {
     }
     const from = { ...this.pos };
     const left = this.world.time - start;
-    const { restPose, flapDuty, cyclePeriod, boundDepth = 1 } = this.flight;
-    const bound = restPose === 'folded' && flapDuty < 1 ? size * 0.2 * boundDepth : 0;
-    this.airTime = 0.1 + Math.random() * cyclePeriod;
+    this.airTime = 0.1 + Math.random() * this.flight.cyclePeriod;
     const smooth = (v: number) => ease(clamp(v, 0, 1));
     const p = this.pose;
     for (let t = left; t < down; ) {
@@ -751,12 +771,11 @@ export abstract class FlockingBird extends HuntingBird {
       t += dt;
       this.airTime += dt;
       const s = 0.5 - 0.5 * Math.cos((Math.PI * Math.min(t, secs)) / secs);
-      const phase = (this.airTime % cyclePeriod) / cyclePeriod;
-      const wave = phase < flapDuty ? smooth(phase / flapDuty) : 1 - smooth((phase - flapDuty) / (1 - flapDuty));
+      const { lift, beats } = this.bounding(size);
       const joined = smooth((t - left) / 1.1);
       const landing = smooth((t - down + 1.2) / 1.2);
       const course = this.flockLevel === null ? c0.y * (1 - s) + size * 2.8 * Math.sin(Math.PI * s) : size * this.flockLevel;
-      const at = { x: c0.x + (end - c0.x) * s + place.x, y: course + place.y + bound * (wave - 0.5) };
+      const at = { x: c0.x + (end - c0.x) * s + place.x, y: course + place.y + lift };
       // One that set off ahead of the rest flies on slowly until they are up with it, never back to them (only to its own place, if it is past that).
       const togo = (home.x - this.pos.x) * dir;
       const slowest = togo < 0 ? -Infinity : Math.min(0.25 * this.cruise * dt, togo);
@@ -764,7 +783,7 @@ export abstract class FlockingBird extends HuntingBird {
       const y = Math.max(this.restY(x) + 0.3 * joined * (1 - landing), (from.y + (at.y - from.y) * joined) * (1 - landing) + home.y * landing);
       this.comeDown(down - t);
       // Level or tipped up as it comes down, not nose first.
-      this.follow({ x, y }, dt, { flapping: landing > 0.3 || joined < 0.5 || phase < flapDuty, turn: 5, tilt: (pitch) => pitch * (1 - landing) + 0.35 * landing });
+      this.follow({ x, y }, dt, { flapping: landing > 0.3 || joined < 0.5 || beats, turn: 5, tilt: (pitch) => pitch * (1 - landing) + 0.35 * landing });
     }
     this.pos = home;
     const pitch = p.pitch;
