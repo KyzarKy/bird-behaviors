@@ -2949,6 +2949,8 @@ const CLAIMS: Claim[] = [
       });
       expect(all.at(-1)![0].y, 'never down at the grass').toBeGreaterThan(size);
       for (const h of all) checkOpenSky(h, 'yard', size);
+      const last = all.at(-1)!.at(-1)!, ahead = (takes[0].x - last.x) * last.facing;
+      expect(ahead > 0 && ahead < size, `the vole just ahead of it, not ${ahead.toFixed(1)}`).toBe(true);
       checkFeetFirst(rows, takes, size);
       checkCarriedUp(rows, rows.findIndex((r) => r.t >= takes[0].t), pecks);
     },

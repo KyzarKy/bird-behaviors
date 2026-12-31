@@ -1112,9 +1112,11 @@ export class AmericanKestrel extends Falco {
   *hoverHunt(): Script {
     const vole = this.preySpot(this.groundSpot(this.mid, 2));
     // From its right, away from the snag, level with where it will hang first, and far enough out to come up to it on one course.
-    yield* this.flyTo({ x: vole.x + 14, y: 19 }, { land: false });
+    yield* this.flyTo({ x: vole.x + 20, y: 21 }, { land: false });
+    // It goes on for a quarter second's flight as it stops (hangInWind), and then has the vole just ahead of it.
+    const x = vole.x + this.size * 0.4 + this.cruise * 0.25;
     const hangs = Array.from({ length: Math.random() < 0.5 ? 2 : 3 }, () => rand(3, 4.5));
-    yield* this.hangOver({ x: vole.x + this.size * 0.6, y: 0 }, 18, hangs, { drop: 3, hang: (s) => this.hangInWind(s, 0.15) });
+    yield* this.hangOver({ x, y: 0 }, 20, hangs, { drop: 3, hang: (s) => this.hangInWind(s, 0.15) });
     yield* this.carryToPerch(vole);
   }
 

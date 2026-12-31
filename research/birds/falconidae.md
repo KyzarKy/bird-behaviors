@@ -192,7 +192,7 @@ Description now: "Perched on a wire or post, it bobs its tail up and down every 
 - A hover is two or three hangs of 3 to 4.5 s, each 3 units lower, a short glide at the end of each: 7 to 13 s in all, as the two clips (Macaulay ML549321661, ML626126458) suggest. One clip shows no glide at all; the glides are from BOW-K and NPS-K.
 - It eats grasshoppers on the ground and carries voles up [REN, TPF-K].
 - Face (read 2026-12-31): gray crown and two black stripes on white cheeks, the same in male and female [MDC-K]; two bold vertical stripes in both sexes, and two black eyespots on the nape, not drawn [BW-K]; two sharp face stripes [AU-K]. Crown: ADW-K gives the male a blue-gray crown and the female a reddish brown one; none of the pages read names a rusty patch on it, so it is drawn plain gray in both, after MDC-K.
-- It hovers over the open grass between the snag and the shrub, 12 to 18 units up, and takes only voles there.
+- It hovers over the open grass between the snag and the shrub, 14 to 20 units up, and takes only voles there.
 - The male's tail now has its black band and the female's its bars [BW-K, MDC-K, TPF-K].
 ### Setting, flock, plumage
 - Open ground with perches [BW-K, AU-K]: snag, fence, oak limb over the lawn. No wire in the scenes. Voles and large insects right.
