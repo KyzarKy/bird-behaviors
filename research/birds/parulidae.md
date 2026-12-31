@@ -186,6 +186,14 @@ Description now: "Stands on a low twig and flips the tail up and around in a jer
 - https://www.allaboutbirds.org/guide/Black-throated_Gray_Warbler/lifehistory
 - Slow, deliberate hops while it looks around; picks caterpillars from leaves. Lower to middle levels of open conifer woods; the male sings from prominent perches. Mixed flocks on migration and in winter. Agrees that "flits, never pauses" is wrong. Nothing on inner or outer branches.
 
+### Numbers in the app that no source gives (2026-12-31)
+The sources say only "often", "frequently", "sometimes" or "now and then", so these are ours, in the order the words give. Change them if a study turns up (Morrison 1982 has some for the Black-throated Gray).
+- Share of insects taken in a hover: Townsend's 40% ("often"), Wilson's 30%, Yellow-rumped and Orange-crowned 20%, Black-throated Gray 12%.
+- Share taken in the air while gleaning: Wilson's 30% ("frequently"), Yellow-rumped 15% (besides its own flycatching), Black-throated Gray 12%, Townsend's 10%, Orange-crowned 8%.
+- Orange-crowned: a quarter of the rest hanging head down, a tail flick after 70%. Wilson's: a tail jerk after 60%.
+- Pause between insects, shortest first: Wilson's, Townsend's, Orange-crowned, Yellow-rumped, Black-throated Gray.
+- Yellow-rumped: a second insect on 30% of its flights out.
+
 ### For the browser (these five)
 - Orange-crowned: dead leaf clusters, posture there: not on the Life History page; Remsen, Ellerman & Cole 1989, Wilson Bull. 101:645-648 (SORA redirects)
 - Yellow-rumped: does it return to the same perch, how it takes berries: not on the Life History page.

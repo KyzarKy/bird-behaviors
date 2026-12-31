@@ -449,7 +449,7 @@ export abstract class Parulidae extends Passeriformes {
   // Shares of its insects: the sources say only "often" or "sometimes", so the numbers are ours (research/birds/parulidae.md).
   /** Taken in a moment's hover. */
   protected hovers = 0.2;
-  /** Taken hanging head down. */
+  /** Of the others, taken hanging head down. */
   protected hangs = 0;
   /** Flights out after a flying insect instead, where its `eats` has some. */
   protected sallies = 0;
@@ -496,16 +496,20 @@ export abstract class Parulidae extends Passeriformes {
   }
 
   /** One insect off a leaf not far from the last, reaching down, out or up for it, hanging or in a hover. False if none is free. */
-  protected *fromLeaf(): Script<boolean> {
-    const how = Math.random();
-    const hover = how < this.hovers, hang = !hover && how < this.hovers + this.hangs;
+  protected *fromLeaf(hover = Math.random() < this.hovers): Script<boolean> {
+    const hangs = !hover && Math.random() < this.hangs;
     const near = (feet: Vec) => Math.hypot(feet.x - this.pos.x, feet.y - this.pos.y) < this.size * 3;
-    const reaches = hang ? [{ neck: 0.2, head: -0.8 }] : [...FROM_LIMB].sort(() => Math.random() - 0.5);
-    for (const ok of [near, () => true])
-      for (const reach of reaches) {
-        const at = this.pieceInReach(reach, hang, undefined, [(u, feet) => this.worksAt(feet) && ok(feet) && (!hover || u.y > this.size * 1.1)]);
+    const upright = [...FROM_LIMB].sort(() => Math.random() - 0.5).map((reach) => ({ reach, hang: false }));
+    const reaches = hangs ? [{ reach: { neck: 0.2, head: -0.8 }, hang: true }, ...upright] : upright;
+    // Hovering, it has the length of its body under the leaf.
+    const high = (at: Vec) => at.y > this.size * 1.1;
+    const any = () => true;
+    const tests: ((feet: Vec, at: Vec) => boolean)[] = hover ? [(feet, at) => near(feet) && high(at), (_, at) => high(at), near, any] : [near, any];
+    for (const ok of tests)
+      for (const { reach, hang } of reaches) {
+        const at = this.pieceInReach(reach, hang, undefined, [(u, feet) => this.worksAt(feet) && ok(feet, u)]);
         if (!at) continue;
-        if (hover) yield* this.pickInHover(at, this.feetFor(at, reach, false));
+        if (hover && high(at)) yield* this.pickInHover(at, this.feetFor(at, reach, false));
         else yield* this.reachFor(at, reach, { hang, hold: Infinity, flutter: true });
         yield* this.wait(0.1);
         if (hang) yield* this.poseTo({ rotation: 0 }, 0.18);
@@ -691,10 +695,12 @@ export class YellowRumpedWarbler extends Setophaga {
       yield* this.lookAround(rand(0.8, 1.6));
       yield* this.dart();
       if (Math.random() < 0.3) yield* this.dart();
-      this.claim = home;
+      // To another perch if a flockmate has taken it.
+      const to = this.clearOf(home, 0.3) ? home : (this.findPerch(undefined, 'near') ?? home);
+      this.claim = to;
       // The tail spread as it turns back.
       let t = 0;
-      yield* this.alongside(this.flyTo(home), (dt) => {
+      yield* this.alongside(this.flyTo(to), (dt) => {
         t += dt;
         this.pose.tailFan = clamp(Math.min(t * 8, (0.9 - t) * 4), 0, 1);
       });
@@ -838,8 +844,8 @@ export class BlackThroatedGrayWarbler extends Setophaga {
   protected override pace = 2;
 
   /** On the wood of the leafy tree, not in the twigs, with a look around before it reaches out. */
-  protected override *fromLeaf(): Script<boolean> {
-    if (Math.random() < this.hovers) return yield* super.fromLeaf();
+  protected override *fromLeaf(hover = Math.random() < this.hovers): Script<boolean> {
+    if (hover) return yield* super.fromLeaf(true);
     const had = this.taken;
     yield* this.alongLimbs(1, () => this.lookAround(rand(0.5, 1)));
     yield* this.betweenBites();
@@ -870,7 +876,7 @@ export abstract class Cardellina extends Parulidae {
   private seatInside(): Vec | undefined {
     const bush = this.world.habitat.perches.find((q) => q.kind === 'shrub');
     const off = (q: Vec) => Math.hypot(q.x - this.pos.x, q.y - this.pos.y) / this.size;
-    const seats = bush ? this.world.seatsOn(bush, this.size * 0.5, true, true).filter((q) => q.y > 2 && off(q) > 0.6 && this.inBox(q) && this.clearOf(q)) : [];
+    const seats = bush ? this.world.seatsOn(bush, this.size * 0.5, true, this.size).filter((q) => q.y > 2 && off(q) > 0.6 && this.inBox(q) && this.clearOf(q)) : [];
     const near = seats.filter((q) => off(q) < 1.6);
     return near.length ? near[Math.floor(Math.random() * near.length)] : seats.sort((a, b) => off(a) - off(b))[0];
   }
