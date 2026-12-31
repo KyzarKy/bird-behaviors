@@ -141,7 +141,7 @@ Description now: "Climbs, then folds the wings and falls at a small bird in a st
 - Verdict: right on the climb, folded wings, steep dive and height; "small bird" too narrow; strike with the feet and the misses left out. The kestrel half does not hold (see below).
 - Proposed wording (Peregrine): "Climbs high above a flock, folds its wings and falls almost straight down, then levels out hard and strikes with its feet. It often misses, and climbs to try again. A bird knocked from the air is usually picked up off the ground, now and then caught again as it falls."
 ### In the app (2026-12-31)
-- Two stoops miss and the third catches (33%; real: 14.6% of attempts, up to 47% of hunts [BUCH]); every feeding behavior has to end with a meal. In a third of the hunts a level chase takes the place of the third stoop; no source gives that share. The falcon starts as high as the scene goes, about four and a half of its own lengths above the flock.
+- Two stoops miss and the third catches (33%; real: 14.6% of attempts, up to 47% of hunts [BUCH]); every feeding behavior has to end with a meal. In a third of the hunts a level chase takes the place of the third stoop; no source gives that share. The falcon starts as high as the scene goes, about four of its own lengths above the flock.
 - The catch is a grab in flight, as in all but one of the successful Dunlin hunts [BUCH]; the ending on the ground is not drawn.
 - The flock is 8 birds: sandpipers on the beach, sparrows in the yard.
 ### Setting, flock, plumage

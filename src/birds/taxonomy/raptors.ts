@@ -171,7 +171,7 @@ export abstract class Buteo extends Accipitridae {
 
   /** Sits and watches, for minutes in the real bird, and swoops. */
   *perchHunt(): Script {
-    yield* this.pounceFromPerch(() => this.relax(0.2), (vole) => this.carryToPerch(vole), { slant: 0.4, watch: 5 });
+    yield* this.pounceFromPerch(() => this.relax(0.2), (vole, under) => this.carryToPerch(vole, under), { slant: 0.4, watch: 5 });
   }
 }
 
@@ -1091,7 +1091,7 @@ export class AmericanKestrel extends Falco {
       yield* this.toOtherPerch();
       yield* this.lookAround(2.5);
     }
-    yield* this.pounceFromPerch(() => this.pumpTail(true), (mark) => this.carryToPerch(mark, this.meal?.kind !== 'grassBugs'), { slant: 0.4, watch: 3 });
+    yield* this.pounceFromPerch(() => this.pumpTail(true), (mark, under) => this.carryToPerch(mark, under, this.meal?.kind !== 'grassBugs'), { slant: 0.4, watch: 3 });
   }
 
   /** Hangs, and once or twice more a little lower, over the open grass, then plunges on a vole. */
