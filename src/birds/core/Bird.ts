@@ -348,6 +348,7 @@ export abstract class Bird extends FlockingBird {
     if (!dest) return yield* this.lookAround(rand(2, 4));
     if (this.rowsDeep > 1) this.claim = dest;
     if (!(yield* this.flyOver(dest)) && dest.y <= 0.05) yield* this.moveOnGround(dest.x);
+    this.headIn();
     yield* this.relax();
   }
 

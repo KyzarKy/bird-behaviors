@@ -804,8 +804,7 @@ export abstract class Laniidae extends Passeriformes {
       yield* this.poseTo({ head: -0.6, neck: 0.8 }, 0.2);
       yield* this.wait(0.5);
       if (hover) {
-        yield* this.flyTo({ x: spot.x, y: 7 }, { land: false });
-        yield* this.hoverFor(1, { aim: -1 });
+        yield* this.hangOver(spot, 7, [1]);
       }
       yield* this.strikeAt(spot, { land: true, speed: 1.4, hold: Infinity });
       yield* this.killBite();
@@ -1000,8 +999,7 @@ export abstract class Sialia extends Turdidae {
     const spot = this.preySpot(this.groundSpot(perch.x + (perch.x < 50 ? 1 : -1) * rand(4, 8), 1));
     this.pose.facing = spot.x > perch.x ? 1 : -1;
     yield* this.poseTo({ head: -0.6, neck: 0.8 }, 0.15);
-    yield* this.flyTo({ x: spot.x, y: 3 }, { land: false });
-    yield* this.hoverFor(1.2, { aim: -1 });
+    yield* this.hangOver(spot, 3, [1.2]);
     yield* this.strikeAt(spot, { land: true, speed: 0.7, hold: Infinity });
     yield* this.peck(1, 1.2);
     yield* this.flyTo(perch);
@@ -1337,8 +1335,7 @@ export class SaysPhoebe extends Sayornis {
     const perch = { ...this.pos };
     yield* this.lookAround(1.5);
     const x = this.preySpot({ x: clamp(perch.x + (perch.x < 50 ? 1 : -1) * rand(8, 14), 6, 94), y: 0 }).x;
-    yield* this.flyTo({ x, y: 4 }, { land: false });
-    yield* this.hoverFor(1.2, { aim: -0.9 });
+    yield* this.hangOver({ x, y: 0.5 }, 4, [1.2], { hang: (s) => this.hoverFor(s, { aim: -0.9 }) });
     yield* this.strikeAt({ x, y: 0.5 }, { speed: 0.8 });
     this.say('snap!', 0.6);
     yield* this.flyTo(perch);
@@ -1353,11 +1350,11 @@ export class RoughLeggedHawk extends Buteo {
     rank: 'species',
     name: 'Buteo lagopus',
     common: 'Rough-legged Hawk',
-    note: 'Pale head, a dark belly band, a white tail with a dark tip, and dark wrist patches under the wing. A scarce winter bird over the fields around Sequim and the open Miller Peninsula clearings, October to March.',
+    note: 'A white tail with a dark tip. The female usually has a pale head, a solid black belly, black wrist patches under the wing and one dark band at the tip of the tail. The male is usually grayer above, with a dark bib, a mottled belly and several dark bands at the tip of the tail. A scarce winter bird over the fields around Sequim and the open Miller Peninsula clearings, October to March.',
   };
 
-  // A buteo that hovers on the wind more than the others.
-  static override flight: Partial<FlightProfile> = { hover: 0.5, flapRate: 3 };
+  // A buteo that hovers on the wind more than the others, its V clearer, teetering slightly [HW-RL].
+  static override flight: Partial<FlightProfile> = { hover: 0.5, flapRate: 3, setWing: 0.28, teeter: 0.12 };
 
   static override ecology: Partial<Ecology> = {
     call: 'peee-ur (a thin, catlike, descending squeal)',
@@ -1369,46 +1366,49 @@ export class RoughLeggedHawk extends Buteo {
     wingSpan: 2.4,
     legLength: 0.1,
     beakLength: 0.5,
-    body: '#6a5a4a',
+    body: '#6b645c',
     belly: '#efe8dc',
-    band: '#2a2420',
-    head: '#c9bfae',
-    wing: '#5a4a3c',
-    tail: '#e6e0d4',
+    breast: '#3a332d',
+    spots: '#4a4038',
+    head: '#b5ab9c',
+    wing: '#5a544d',
+    tail: '#ece7dc',
+    tailBand: '#2a2420',
+    tailBars: 3,
     underwing: '#f0ece2',
     beak: '#3a3a3a',
     legs: '#d8cdb0',
     eye: '#4b3320',
   };
+  static override variants: Variants = {
+    // Browner above, with a paler head and breast, a solid black belly and one dark band on the tail [HW-RL, BW-RL, NPS-RL].
+    female: { body: '#6a523c', wing: '#5a4432', head: '#d8cdb8', breast: '#e6dcc8', belly: '#231d19', spots: undefined, tailBars: 1 },
+  };
 
   static override behaviors: BehaviorTable<RoughLeggedHawk> = {
     forage: {
-      eats: 'voles',
+      eats: 'openVoles',
       label: 'Hover over a field',
-      cue: 'Hangs in one spot on rapidly beating wings, tail fanned and head down watching for voles, then slides sideways and hangs again. A Red-tailed Hawk mostly sits and watches, or kites on a steady wind without flapping.',
-    },    // Its second way to hunt, and the one the rest of its genus uses.
+      weight: 3,
+      cue: 'Faces into the wind and hangs over one spot on beating wings, its head perfectly still while the body and tail shift with each gust. When the wind is strong enough it stops flapping and just hangs. Then it pulls in its wings and drops feet first on a vole. A Red-tailed Hawk mostly sits and watches.',
+    },
+    // The way its genus hunts most.
     perchHunt: {
       eats: 'voles',
       label: 'Hunt from a perch',
       feeding: true,
-      cue: 'Just as often it sits on a pole or a fence post at the edge of a field and drops on a vole from there, like a Red-tailed Hawk.',
+      weight: 6,
+      cue: 'More often it sits on a pole, a fence post or the thinnest twigs at the top of a tree, and drops on a vole from there.',
+    },
+    soar: {
+      label: 'Soar',
+      cue: 'Wide, slow circles with hardly a wingbeat, the wings raised in a clear V, teetering slightly, less than a Northern Harrier does. A Red-tailed Hawk’s V is very slight.',
     },
   };
 
-  override forage(): Script {
-    return this.hoverHunt();
-  }
-
-  *hoverHunt(): Script {
-    yield* this.flyTo(this.huntSpot(16) ?? { x: this.mid + this.inward * 12, y: 16 }, { land: false });
-    // Hangs over the vole it has seen, slides a little way and hangs again, then drops on it.
-    const vole = this.world.prey ? { x: this.world.prey.x, y: this.world.prey.y } : this.groundSpot(this.pos.x, 2);
-    for (let i = 0; i < 2; i++) {
-      yield* this.hoverFor(i ? 3 : 4, { aim: -1 });
-      yield* this.flyTo({ x: clamp(vole.x + (i ? -1 : 1) * 3, 6, 94), y: 14 }, { land: false, glide: true });
-    }
-    yield* this.grab(vole, 3);
-    yield* this.toPerch();
+  /** Hangs, glides a little way on and hangs again: 2 to 7 seconds each in the real bird (Macaulay ML611711208, ML201466801). */
+  override *forage(): Script {
+    yield* this.hangAndDrop(20, [rand(4, 6), rand(4, 6)], 0.35);
   }
 }
 
@@ -1476,7 +1476,6 @@ export class NorthernSawWhetOwl extends Aegolius {
   protected override hootGaps = Array.from({ length: 23 }, () => 0.28);
   // Low perches, 6 to 12 feet up [BW-S].
   protected override huntsFrom: PerchKind[] = ['bough'];
-  protected override pounceRange = 6;
 
   static override look: Partial<Look> = {
     length: 0.2,
@@ -1537,7 +1536,6 @@ export class WesternScreechOwl extends Megascops {
 
   // The hoots speed up like a ball coming to rest.
   protected override hootGaps = [0.9, 0.7, 0.5, 0.4, 0.3, 0.25, 0.2, 0.16];
-  protected override pounceRange = 7;
 
   static override look: Partial<Look> = {
     length: 0.22,

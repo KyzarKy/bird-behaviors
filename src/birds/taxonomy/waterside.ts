@@ -51,12 +51,17 @@ export abstract class Accipitridae extends Accipitriformes {
   static override behaviors: BehaviorTable<Accipitridae> = {
     soar: {
       label: 'Soar',
-      cue: 'Wide circles without flapping. Note how the wings are held: a Bald Eagle’s are flat as a plank, a Turkey Vulture’s are raised in a V and it teeters.',
+      cue: 'Circles on spread wings, with a few stiff wingbeats between glides.',
     },
   };
 
+  /** How wide its circles are, from the middle. */
+  protected soarRadius = 18;
+
+  // The circle seen a little from the side, and low enough that the whole bird, wings raised, stays in the scene.
   *soar(): Script {
-    yield* this.soarCircles(13, { x: 46, y: 32 }, 18);
+    const y = 32, tall = this.soarRadius / 6;
+    yield* this.soarCircles(13, { x: 46, y }, this.soarRadius, { tall, rise: STAGE.top - y - tall - 1.1 * this.size });
   }
 }
 
@@ -72,6 +77,10 @@ export abstract class Haliaeetus extends Accipitridae {
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 14, power: 0.35, agility: 0.2, glide: 0.95, flapRate: 2.5, flapDuty: 0.15, cyclePeriod: 6, setWing: 0, fromBelow: 0.2, wingEase: 0.15 };
 
   static override behaviors: BehaviorTable<Haliaeetus> = {
+    soar: {
+      label: 'Soar',
+      cue: 'Wide circles without flapping, the wings held flat as a plank. A Red-tailed Hawk raises its wings a very little; a Turkey Vulture holds them raised in a V and teeters.',
+    },
     forage: {
       eats: 'baitfish',
       label: 'Snatch a fish',
@@ -79,12 +88,6 @@ export abstract class Haliaeetus extends Accipitridae {
       cue: 'Swoops down from a high perch or cruises low over the water, thrusts its feet forward and snatches the fish off the surface, usually staying dry. A fish too heavy to lift gets towed to shore as the eagle rows with its wings. An Osprey plunges in feet-first with a splash.',
     },
   };
-
-  // The circle seen a little from the side, and low enough that the whole bird, wings raised, stays in the scene.
-  override *soar(): Script {
-    const y = 32, tall = 3;
-    yield* this.soarCircles(13, { x: 46, y }, 18, { tall, rise: STAGE.top - y - tall - 1.1 * this.size });
-  }
 
   override forage(): Script {
     return this.snatchFish();
@@ -238,6 +241,7 @@ export abstract class Alcedinidae extends Coraciiformes {
     yield* this.relax();
   }
 
+  // Not hangOver: it hangs over a fish that swims, keeping its head still and its eye on it.
   *hoverHunt(): Script {
     const water = this.world.habitat.water;
     if (!water) return;

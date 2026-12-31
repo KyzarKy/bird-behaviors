@@ -181,7 +181,9 @@ export abstract class FlyingBird extends BirdBody {
       // In unison the clock alone says when to flap, so a bird that starts a leg a moment after the rest, or nears
       // the end of one first, keeps in step; only coming down does it beat its wings on its own. An erratic flier's
       // rhythm (flapJitter) runs on through its short darts the same way.
-      const flapping = glide ? dist < 3 && land : f.flapBurst ? this.inBurst() : (!cruising && (land || !(this.unison || f.flapJitter))) || phase < f.flapDuty;
+      // One that glides for seconds between its beats (a buteo, an eagle, a vulture) beats all the way up a climb: its speed carries it up on set wings a moment, not to a treetop.
+      const climbs = !glide && f.restPose === 'spread' && f.cyclePeriod * (1 - f.flapDuty) > 3 && dy > 2 && dy > 0.25 * Math.abs(dx);
+      const flapping = climbs || (glide ? dist < 3 && land : f.flapBurst ? this.inBurst() : (!cruising && (land || !(this.unison || f.flapJitter))) || phase < f.flapDuty);
 
       // Brake early enough to arrive under control: poor brakers need a long approach.
       const now = pace ? cruise * pace() : cruise;
@@ -191,7 +193,7 @@ export abstract class FlyingBird extends BirdBody {
       // The flap/rest cycle shows up as a rise and fall around the line of travel. Bounds are deepest flying level:
       // going up to a perch overhead, a deep drop would eat the whole climb.
       const drop = sink * (1 + ((f.boundDepth ?? 1) - 1) * Math.abs(dx / dist));
-      if (cruising && !glide && f.flapDuty < 1) wy += flapping ? (drop * (1 - f.flapDuty)) / f.flapDuty : -drop;
+      if (cruising && !glide && !climbs && f.flapDuty < 1) wy += flapping ? (drop * (1 - f.flapDuty)) / f.flapDuty : -drop;
 
       const want = Math.atan2(wy, wx);
       const wantMag = Math.hypot(wx, wy);
@@ -292,10 +294,15 @@ export abstract class FlyingBird extends BirdBody {
     return t < this.burst.end;
   }
 
-  /** The wings' height in a beat at time `t`. A shallow beat swings about a level wing (0.12), not about the full stroke's middle. */
+  /** The wings' height in a beat at time `t`. */
   private beat(t: number, faster = 1): number {
-    const { flapRate, flapDepth: depth = 1 } = { ...this.flight, ...this.stroke };
-    return depth * Math.sin(t * TAU * drawnFlapRate(flapRate * faster)) + (1 - depth) * 0.12;
+    return this.stroked(t * drawnFlapRate({ ...this.flight, ...this.stroke }.flapRate * faster));
+  }
+
+  /** The wings' height `beats` beats in. A shallow beat swings about a level wing (0.12), not about the full stroke's middle. */
+  private stroked(beats: number): number {
+    const { flapDepth: depth = 1 } = { ...this.flight, ...this.stroke };
+    return depth * Math.sin(beats * TAU) + (1 - depth) * 0.12;
   }
 
   /** How fast it turns in flight, in radians a second. */
@@ -401,6 +408,41 @@ export abstract class FlyingBird extends BirdBody {
   }
 
   /**
+   * Hangs over one spot in the wind for `seconds`: the head stays at one point in the air while the body and tail shift
+   * under it with the gusts. On beating wings, and with them held out still for the last `kite` share of the time, as the
+   * wind blows harder. Buteos.
+   */
+  protected *hangInWind(seconds: number, kite = 1): Script {
+    // It comes to a stop over about this many seconds.
+    const STOP = 0.25;
+    const p = this.pose, from = { ...p }, v = this.vel, spot = this.headPoint();
+    const { flapRate, setWing = 0.12, fromBelow = 0 } = this.flight;
+    this.vel = { x: 0, y: 0 };
+    p.wings = 'open';
+    p.rotation = 0;
+    for (let t = 0; t < seconds; ) {
+      const dt = yield;
+      t += dt;
+      this.airTime += dt;
+      const was = { ...p };
+      const gust = 0.6 * Math.sin(t * 1.9) + 0.4 * Math.sin(t * 4.3 + 1);
+      const beating = t < seconds * (1 - kite);
+      const to = { pitch: (beating ? 0.35 : 0.15) + 0.1 * gust, neck: 0.4, head: -0.7, tailFan: (beating ? 0.8 : 0.3) + 0.2 * gust, tailAngle: -0.2 + 0.2 * gust, feet: 0.4, roll: 0 };
+      const k = ease(Math.min(1, t / 0.5));
+      for (const key of Object.keys(to) as (keyof typeof to)[]) p[key] = from[key] + (to[key] - from[key]) * k;
+      // Shallow beats, from well above the back down to level (Macaulay ML611711208, Rough-legged Hawk).
+      p.flap = beating ? 0.3 + 0.35 * Math.sin(this.airTime * TAU * drawnFlapRate(flapRate * 1.3)) : setWing + 0.06 * gust;
+      p.wingTilt = beating ? 0 : -fromBelow;
+      this.easeWings(was, beating);
+      const run = STOP * (1 - Math.exp(-t / STOP)), at = this.headPoint();
+      this.pos.x += spot.x + v.x * run - at.x;
+      this.pos.y += spot.y + v.y * run - at.y;
+    }
+    p.tailFan = 0;
+    p.tailAngle = this.look.tailCock;
+  }
+
+  /**
    * Circle on set wings. Poor gliders have to keep adding flaps. `rise` caps how far it climbs above where it starts
    * circling (unset: as high as the scene, or the top of the flock's box, allows). `flapping`: a bird that doesn't
    * glide flies the same loop with its wings beating all the way round (a coot's short flight). `from`: the end of the
@@ -423,15 +465,18 @@ export abstract class FlyingBird extends BirdBody {
     const bounds = flapping && f.restPose === 'folded' && f.flapDuty < 1;
     let bob = 0;
     let vy = 0;
-    for (let t = 0; t < seconds; ) {
+    let edge = 0;
+    // On past its time until it is side-on again: ending edge-on, it would snap round in one frame.
+    for (let t = 0; t < seconds || edge > 0; ) {
       const dt = yield;
       t += dt;
       this.airTime += dt;
       angle += w * dt;
       this.vel = { x: radius * w * Math.sin(angle), y: 0 };
       this.pos.x = clamp(center.x - radius * Math.cos(angle), 1, 99);
-      // Climbing in the thermal, as high as the scene allows, or the top of the box in a flock.
-      this.pos.y = Math.min(Math.max(y0, Math.min(box ? box.y[1] : this.sky, y0 + rise)), y0 + t * 0.9 * f.glide) + tall * Math.sin(angle);
+      // Climbing in the thermal all the while, as high as the scene allows, or the top of the box in a flock.
+      const room = Math.max(0, Math.min(box ? box.y[1] - y0 : this.sky - y0, rise));
+      this.pos.y = y0 + t * Math.min(0.9 * f.glide, room / seconds) + tall * Math.sin(angle);
       const beat = !bounds || (this.flightClock % f.cyclePeriod) / f.cyclePeriod < f.flapDuty;
       if (bounds) {
         vy += clamp((beat ? (10 * (1 - f.flapDuty)) / f.flapDuty : -10) - bob * 2 - vy, -80 * dt, 80 * dt);
@@ -444,7 +489,7 @@ export abstract class FlyingBird extends BirdBody {
       if (across !== 0) p.facing = across > 0 ? 1 : -1;
       // The circle starts where it heads toward or away from us: it rolls into that over half a turn's time, not at once
       // (a facing it came in with the other way turns over in rollOver).
-      const edge = edgeOn(Math.abs(across) / 0.5) * Math.min(1, (2 * t) / this.halfTurn);
+      edge = edgeOn(Math.abs(across) / 0.5) * Math.min(1, (2 * t) / this.halfTurn);
       p.roll = 0;
       p.wings = beat ? 'open' : 'folded';
       p.pitch = 0.05 + (tall && 0.7 * Math.atan2(tall * Math.cos(angle), radius * Math.max(0.35, Math.abs(Math.sin(angle))))) + (bounds ? 0.7 * Math.atan2(vy, Math.max(4, Math.abs(this.vel.x))) : 0);
@@ -543,7 +588,7 @@ export abstract class FlyingBird extends BirdBody {
     if (f.flapBurst && flapping) flapping = this.inBurst();
     if (flapping) {
       p.wings = 'open';
-      p.flap = f.flapBurst ? Math.sin((this.airTime - this.burst.from) * TAU * this.burst.rate) : this.beat(this.flightClock);
+      p.flap = f.flapBurst ? this.stroked((this.airTime - this.burst.from) * this.burst.rate) : this.beat(this.flightClock);
     } else if (f.restPose === 'folded') {
       p.wings = 'folded';
     } else {

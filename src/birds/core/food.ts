@@ -51,6 +51,7 @@ export type FoodKind =
   | 'baitfish'
   // Larger prey
   | 'voles'
+  | 'openVoles'
   | 'flock'
   | 'carrion';
 
@@ -105,6 +106,8 @@ export const FOODS: Record<FoodKind, FoodSpec> = {
   minnows: { item: 'fish', hidden: true },
   baitfish: { item: 'fish', hidden: true },
   voles: { item: 'vole', hidden: true },
+  // Out from under the trees, for a hawk that hangs in the open sky over them.
+  openVoles: { looksLike: 'voles', item: 'vole', hidden: true },
   flock: { item: 'prey' },
   carrion: { item: null },
 };
@@ -316,6 +319,7 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     // High over the clearing, between the snag and the oak: where a nighthawk hunts.
     skySwarm: { x: [32, 74], y: 38, spread: 6 },
     voles: { x: [16, 44], y: 0 },
+    openVoles: { x: [39, 44], y: 0 },
     flock: { x: [44, 56], y: 4, spread: 4 },
     carrion: { x: [91, 95], y: 0 },
   },
@@ -326,6 +330,7 @@ export const FOOD_SITES: Record<HabitatId, Partial<Record<FoodKind, FoodSite>>> 
     fallenSeed: { x: [5, 28], y: 0, units: along(23, 5, 28, 0.12) },
     grassBugs: { x: [5, 17], y: 0 },
     voles: { x: [5, 17], y: 0 },
+    openVoles: { x: [24, 28], y: 0 },
     // Along the top of the drift log.
     ants: { x: [21, 31], y: 1.6, stand: [19.5, 32.5] },
     // In the wet ground up from the water's edge.

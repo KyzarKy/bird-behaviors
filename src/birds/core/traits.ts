@@ -243,6 +243,8 @@ export interface Look {
   tail: string;
   /** A pale band across the end of the tail (a Band-tailed Pigeon's), widest when the tail is spread. Unset: none. */
   tailBand?: string;
+  /** `tailBand` drawn as this many narrow dark bars side by side instead of one band (a male Rough-legged Hawk's 3). */
+  tailBars?: number;
   /** The outer tail feathers, down both edges of the tail (a pipit's white), widest when the tail is spread. Unset: like the rest. */
   tailEdge?: string;
   /** `tailEdge` hardly shows while the tail is shut, and comes out as it opens (a junco's). Unset: it shows either way. */
