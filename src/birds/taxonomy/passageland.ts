@@ -291,15 +291,60 @@ export abstract class Sturnella extends Icteridae {
 
   // Stiff, shallow flutters between glides on set wings.
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 10, flapRate: 8, flapDuty: 0.55, cyclePeriod: 0.9, restPose: 'spread', glide: 0.55 };
-  static override ecology: Partial<Ecology> = { flockSize: 8, perches: ['post', 'shrub'], posture: 0.45 };
-  static override look: Partial<Look> = { build: 0.75, beakShape: 'dagger', beakLength: 0.9, tailLength: 0.4, tailShape: 'fan', band: '#161616' };
+  static override ecology: Partial<Ecology> = { flockSize: 8, flockSpacing: 2, perches: ['post', 'shrub'], posture: 0.45 };
+  static override look: Partial<Look> = { build: 0.75, beakShape: 'dagger', beakLength: 0.9, tailLength: 0.4, tailShape: 'fan', tailEdge: '#f4f1ea', tailEdgeHides: true, band: '#161616' };
 
   static override behaviors: BehaviorTable<Sturnella> = {
     postSong: {
       label: 'Sing from a fence post',
-      cue: 'Chest thrust out and head back so the yellow and the black V show from far off. After each phrase it flicks the tail open and the white outer feathers flash. A pipit or a sparrow never sits this tall on a post.',
+      cue: 'The male sits on top of a post or shrub with his head thrown back, the yellow breast and black V in full view, and sings a clear whistle that falls into a flutelike gurgle. Between songs he gives short calls, and with each one the tail snaps open and flashes its white edges.',
     },
+    forage: {
+      eats: ['fieldBugs', 'lawnSeed'],
+      label: 'Walk and probe',
+      cue: 'Walks through the grass, pushes its closed bill into the ground and opens it to pry a hole, then takes the grub or insect inside. It also picks up insects and seeds from the surface.',
+    },
+    feedTogether: {
+      eats: ['lawnSeed', 'fieldBugs'],
+      label: 'Feed spread over the field',
+      cue: 'In winter a loose flock spreads over the field, each bird walking and probing the ground on its own for insects and picking up seeds.',
+      feeding: true,
+      flock: true,
+      weight: 2,
+    },
+    fly: {
+      label: 'Fly to a new spot',
+      cue: 'Goes up from the grass with its white tail edges showing and flies off low: a burst of quick, stiff wingbeats, a short glide, then another burst.',
+      weight: 2,
+    },
+    flyTogether: {
+      label: 'Flush one after another',
+      cue: 'The flock goes up loosely, some birds late, one after another. Each takes a course of its own low over the grass, in bursts of wingbeats and short glides, and comes down apart from the rest.',
+      flock: true,
+      weight: 2,
+    },
+    // A loose flock whose birds act on their own, roosting on the ground in small groups [GS-WM, STAN-WM]: no rolling flock, no roost in the trees.
+    rollFeed: null,
+    chorus: null,
   };
+
+  protected override keepsLow = 5;
+
+  /** It gapes for what is in the ground, and pecks a seed from the surface (research/birds/icteridae.md: ABC-WM, MDC-WM, AAB-LH). */
+  protected override bite(eat = true): Script {
+    return this.meal?.kind === 'lawnSeed' ? super.bite(eat) : this.pryOpen();
+  }
+
+  /** Spread over the whole field, each then walking and feeding on its own. */
+  override *feedTogether(): Script {
+    const f = this.flock;
+    if (!f) return yield* this.forage();
+    if (f.birds[0] === this) f.moveTo(this.world.site('lawnSeed')!.x.reduce((a, b) => a + b) / 2);
+    yield* this.spreadOver('lawnSeed', f.birds);
+    // From there each goes where it likes, clear of the others.
+    this.stretch = null;
+    yield* this.forage();
+  }
 
   /** The white outer tail feathers show in flight. */
   protected override adjustFlightPose() {
@@ -308,14 +353,23 @@ export abstract class Sturnella extends Icteridae {
 
   *postSong(): Script {
     yield* this.toPerch(['post', 'shrub']);
-    yield* this.poseTo({ pitch: this.restingPose().pitch + 0.3, neck: 1.3, head: 0.6 }, 0.25);
-    this.say(`♪ ${this.ecology.song}`, 3.4);
+    const rest = this.restingPose();
     for (let i = 0; i < 2; i++) {
+      // About 1.5 s [NG]: the whistle in one breath, then the gurgle.
+      yield* this.poseTo({ pitch: rest.pitch + 0.3, neck: 1.3, head: 0.9 }, 0.25);
+      this.say(`♪ ${this.ecology.song}`, 1.6);
       yield* this.poseTo({ beakOpen: 1 }, 0.1);
+      yield* this.wait(0.6);
+      for (let k = 0; k < 6; k++) yield* this.poseTo({ beakOpen: k % 2 ? 0.8 : 0.4 }, 0.12);
+      yield* this.poseTo({ beakOpen: 0 }, 0.1);
       yield* this.wait(0.7);
-      yield* this.poseTo({ beakOpen: 0.1, tailFan: 1, tailAngle: this.look.tailCock + 0.35 }, 0.08);
-      yield* this.poseTo({ tailFan: 0, tailAngle: this.look.tailCock }, 0.12);
-      yield* this.wait(0.4);
+      yield* this.poseTo({ pitch: rest.pitch + 0.1, neck: 1.1, head: 0.1 }, 0.25);
+      for (let k = 0; k < 2; k++) {
+        this.say('chupp', 0.5);
+        yield* this.poseTo({ beakOpen: 0.6, tailFan: 1 }, 0.07);
+        yield* this.poseTo({ beakOpen: 0, tailFan: 0 }, 0.14);
+        yield* this.wait(0.6);
+      }
     }
     yield* this.relax();
   }
@@ -326,12 +380,12 @@ export class WesternMeadowlark extends Sturnella {
     rank: 'species',
     name: 'Sturnella neglecta',
     common: 'Western Meadowlark',
-    note: 'Brown and streaked above, bright yellow below with a black V. Mostly a bird of winter fields and fence lines around Sequim and the Miller Peninsula clearings, with a few singing males in spring. Winter birds feed in small, loose flocks in the fields.',
+    note: 'Brown and streaked above, bright yellow below with a black V. Mostly a bird of winter fields and fence lines around Sequim and the Miller Peninsula clearings, with a few singing males in spring. In winter, loose flocks of about 10 to 75 feed in the fields and roost on the ground in small groups. Male and female look alike.',
   };
 
   static override ecology: Partial<Ecology> = {
-    // Winter flocks of 40 to 100 (Birds of Stanford).
-    flockSize: 100,
+    // Winter flocks of 10 to 75 (Grinnell and Storer), 40 to 100 (Birds of Stanford).
+    flockSize: 40,
     call: 'chupp (a low, harsh chuck) and a dry rattle',
     song: 'a bubbling, flute-like series of gurgling whistles',
     presence: [2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2],

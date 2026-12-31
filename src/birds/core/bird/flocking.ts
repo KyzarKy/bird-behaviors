@@ -170,11 +170,10 @@ export abstract class FlockingBird extends HuntingBird {
    * `step` and walks on a little between steps, and the bird left at the back flies up over the rest to land in front,
    * so the flock rolls along the food in one direction until its front reaches the far end. `spacing` is body lengths
    * between neighbours walking, `landing` how far in front of the leading bird a leap comes down.
-   * `step(true)` may take the one hidden animal the scene draws, so only the bird that leads gets true.
    * With `leaps` false nobody flies: the whole flock walks across, `stride` body lengths at a time (at most), three
    * deep (see depth), so that neighbours along x are not side by side and each bird shows.
    */
-  protected *rollAcross(step: (find: boolean) => Script, spacing = 0.55, landing = 0.8, { leaps = true, stride = 0.4 }: { leaps?: boolean; stride?: number } = {}): Script {
+  protected *rollAcross(step: () => Script, spacing = 0.55, landing = 0.8, { leaps = true, stride = 0.4 }: { leaps?: boolean; stride?: number } = {}): Script {
     const f = this.flock;
     if (!f) return;
     const size = Math.max(...f.birds.map((o) => o.size));
@@ -189,15 +188,17 @@ export abstract class FlockingBird extends HuntingBird {
     const dir = b - c >= c - a ? 1 : -1;
     const [start, end] = dir > 0 ? [a, b] : [b, a];
     // A whole flock rolls (never fewer birds to fit the food): packed as close as it takes to leave room for three
-    // leaps along the worms, down to MIN_GAP, never wider than the species' own spacing; a big flock on a short strip
+    // leaps along the worms, down to MIN_GAP (in its own row), never wider than the species' own spacing; a big flock on a short strip
     // also lands its leapers closer in front (half a body length at least), so the roll goes on for several leaps.
     const n = Math.max(1, f.birds.length - 1);
-    const g = Math.max(MIN_GAP * size + 0.1, Math.min(size * spacing, (Math.abs(b - a) - 3 * size * landing) / n));
+    // In rows (rowsDeep), next to a bird of another row it may stand closer along x: the rows are more than MIN_GAP apart.
+    const least = this.rowsDeep > 1 ? (MIN_GAP * size) / 3 + 0.1 : MIN_GAP * size + 0.1;
+    const g = Math.max(least, Math.min(size * spacing, (Math.abs(b - a) - 3 * size * landing) / n));
     const ahead = clamp((Math.abs(b - a) - g * n) / 5, size * 0.5, size * landing);
     const order = [...f.birds].sort((p, q) => p.pos.x * dir - q.pos.x * dir);
     const home = start + dir * g * order.indexOf(this.me);
-    // Seed lies three rows deep; worms and the wrack line don't, for a flock that leaps.
-    if (!leaps || this.seedPatch) this.depthTo = (order.indexOf(this.me) % 3) * size * 0.3;
+    // Seed lies three rows deep; a flock that doesn't keep to rows otherwise (rowsDeep) leaps along worms in one line.
+    if (!leaps || this.seedPatch || this.rowsDeep > 1) this.depthTo = (order.indexOf(this.me) % 3) * size * 0.3;
     // Walking, each bird goes on to its own place in the row at the far end.
     const stop = (end - dir * (ahead + g * (n - order.indexOf(this.me)))) * dir;
     const done = () => (leaps ? Math.max(...spots()) + ahead > end * dir : this.pos.x * dir > stop - 0.5);
@@ -208,13 +209,12 @@ export abstract class FlockingBird extends HuntingBird {
     // Flown to (a hop if it is near), not walked: walking, the crowd would stop it short, on top of another.
     if (Math.abs(home - this.pos.x) > 0.5 || !this.onGround) yield* this.flyOver({ x: home, y: this.restY(home) }, { ease: true });
     yield* this.stepToDepth();
-    const finds = f.station(this.me).rank === 0;
     const spots = () => f.birds.filter((o) => o.onGround || (o.claim && o.claim.y === 0)).map((o) => (o.claim && !o.onGround ? o.claim.x : o.pos.x) * dir);
     // Feeds, then each turn leaps or walks on, and feeds again where it is.
-    yield* step(finds);
+    yield* step();
     // Nobody rolls on until all are in the row: on foot it would set off into the place of one still coming down, and one still on its
     // way past the far end would look like the front having got there, so a bird would stop and hold up every leap behind it.
-    yield* this.regroup(() => step(finds));
+    yield* this.regroup(step);
     for (let i = 0; i < 40; i++) {
       const at = spots();
       const front = Math.max(...at);
@@ -247,7 +247,7 @@ export abstract class FlockingBird extends HuntingBird {
         }
       }
       if (done()) break;
-      yield* step(finds);
+      yield* step();
     }
     yield* this.relax();
   }
@@ -576,11 +576,11 @@ export abstract class FlockingBird extends HuntingBird {
 
   /**
    * Up onto perches of `kinds`, the flock seated on them together (see Flock.seat: its room moves to where the perches
-   * are, so it goes up into the trees even from the ground), calling and singing in `bursts`. With `roost`, the flock
+   * are, so it goes up into the trees even from the ground), calling and singing in `bursts`, or only calling (`songs` false). With `roost`, the flock
    * then flies low into perches of those kinds (a dense shrub: in among its leaves) and goes on calling there. `pause`
    * is the range of seconds between one bird's calls.
    */
-  protected *chorusIn(kinds: PerchKind[], { bursts = 8, roost, pause }: { bursts?: number; roost?: PerchKind[]; pause?: [number, number] } = {}): Script {
+  protected *chorusIn(kinds: PerchKind[], { bursts = 8, roost, pause, songs }: { bursts?: number; roost?: PerchKind[]; pause?: [number, number]; songs?: boolean } = {}): Script {
     if (!(yield* this.perchInRows(kinds, 3, 1))) {
       // With no seat left for it, a perch of its own near the others, else it calls from the ground beside them.
       yield* this.wait(this.stagger * 1.5);
@@ -588,7 +588,7 @@ export abstract class FlockingBird extends HuntingBird {
       if (perch) yield* this.flyTo(perch);
       else if (this.box) yield* this.travelTo(this.groundSpot(this.pos.x, 0));
     }
-    yield* this.callBursts(bursts, pause);
+    yield* this.callBursts(bursts, pause, songs);
     // In among the leaves, low: at a roost every perch "not so high as to be conspicuous" fills (Allen, in
     // research/birds/icteridae.md).
     const seat = roost && (this.flock ? this.flock.seat(this.me, roost, 8, this.size * 0.8, false, true) : this.findPerch(roost, 'near'));
@@ -596,7 +596,7 @@ export abstract class FlockingBird extends HuntingBird {
       // Low: down to just over the cover early on the way, then in.
       yield* this.flyTo({ x: this.pos.x + (seat.x - this.pos.x) * 0.3, y: Math.min(this.pos.y, seat.y + 1.5) }, { land: false });
       yield* this.flyTo(seat);
-      yield* this.callBursts(6, pause);
+      yield* this.callBursts(6, pause, songs);
     }
     yield* this.relax();
   }
@@ -636,13 +636,13 @@ export abstract class FlockingBird extends HuntingBird {
     return false;
   }
 
-  /** Calls and songs in `n` bursts, `pause` seconds apart, the bill open for each: a noisy flock, many calling at once. */
-  protected *callBursts(n: number, [p0, p1]: [number, number] = [0.3, 1.2]): Script {
+  /** Calls and songs (or with `songs` false only calls) in `n` bursts, `pause` seconds apart, the bill open for each: a noisy flock, many calling at once. */
+  protected *callBursts(n: number, [p0, p1]: [number, number] = [0.3, 1.2], songs = true): Script {
     for (let i = 0; i < n; i++) {
       yield* this.wait(rand(p0, p1));
       // A song holds the bill open longer than a call: a blackbird's runs about 0.8 to 1.6 s (Saunders, in
       // research/birds/icteridae.md).
-      const song = Math.random() < 0.5 ? this.ecology.song : undefined;
+      const song = Math.random() < 0.5 && songs ? this.ecology.song : undefined;
       this.say(song ?? this.ecology.call, 1.5);
       yield* this.poseTo({ beakOpen: 0.6 }, 0.1);
       yield* this.wait(song ? 0.9 : 0.4);

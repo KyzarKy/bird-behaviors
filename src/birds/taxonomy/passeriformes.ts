@@ -35,6 +35,8 @@ export abstract class Passeriformes extends Bird {
 
   /** Where it sings from: its usual perches unless a species sets its own. */
   protected songPerches?: PerchKind[];
+  /** Notes in one song. */
+  protected songNotes = 6;
   /** Songs in one stay on the perch. */
   protected songs = 2;
 
@@ -50,7 +52,7 @@ export abstract class Passeriformes extends Bird {
   protected *phrases(n: number, seconds: number, pause: number): Script {
     for (let i = 0; i < n; i++) {
       this.say(`♪ ${this.ecology.song ?? this.ecology.call}`, seconds);
-      yield* this.singNotes(6);
+      yield* this.singNotes(this.songNotes);
       yield* this.wait(pause);
     }
   }
@@ -713,13 +715,6 @@ export abstract class Passerellidae extends Passeriformes {
   private get fairShare(): number {
     const seeds = this.meal?.site.units;
     return seeds && this.flock?.on ? Math.max(1, Math.floor(seeds.length / this.flock.birds.length)) : Infinity;
-  }
-
-  /** Beside the nearest piece of its food nobody has taken, if it comes in pieces. */
-  private seedLeft(): Vec | undefined {
-    const far = (u: Vec) => Math.abs(u.x - this.pos.x);
-    const seed = this.world.food.find((f) => f.kind === this.meal?.kind)?.units.filter((u) => !u.gone && this.inBox(u)).sort((a, b) => far(a) - far(b))[0];
-    return seed && { x: this.beside(seed.x, ...this.walkRange), y: 0 };
   }
 
   /** A stop without a scratch. */
