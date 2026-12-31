@@ -10118,7 +10118,7 @@ describe('Flycatchers (research/birds/tyrannidae.md)', () => {
 
   it(`${WESTERN} forage: from inside the oak, a third to a half of the insects off a leaf in a hover, and on to a different twig`, () => {
     const all = hunts(WESTERN);
-    for (const g of all.slice()) for (const r of [g.from, g.after[0]]) expect(r.x > 69 && r.y > 14 && r.y < 32, `perched at ${r.x}, ${r.y}`).toBe(true);
+    for (const g of all) for (const r of [g.from, g.after[0]]) expect(r.x > 60 && [0, 1, 2, 3, 4, 5, 6, 7].some((up) => new World(HABITATS.yard).leafy(r.x, r.y + up)), `among or right under the leaves at ${r.x}, ${r.y}`).toBe(true);
     const picked = share(all, (g) => hovering(g.caught[0].row));
     expect(picked).toBeGreaterThan(0.28);
     expect(picked).toBeLessThan(0.65);

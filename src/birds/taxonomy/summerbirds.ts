@@ -1060,7 +1060,6 @@ export class WesternFlycatcher extends Empidonax {
   protected override sallyRange: [number, number] = [4, 12];
   protected override returnChance = 0.03;
   protected override offSurface = 0.4;
-  protected override inShade = true;
   protected override huntsFrom: PerchKind[] = ['twig', 'branch', 'roost'];
   protected override songPerches: PerchKind[] = ['twig'];
   protected override songNotes = 3;

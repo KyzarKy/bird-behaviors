@@ -470,8 +470,6 @@ export abstract class Tyrannidae extends Passeriformes {
   protected beatsCatch = false;
   /** Its bill snaps loudly at a catch in the air. */
   protected snaps = false;
-  /** Watches only from the limbs of a leafy tree. */
-  protected inShade = false;
 
   override forage(): Script {
     return this.sally();
@@ -553,15 +551,15 @@ export abstract class Tyrannidae extends Passeriformes {
     yield* this.relax();
   }
 
-  /** Whether it hunts from the perch at `q`: the first food it lists is in reach, and there are leaves round it if it keeps to them. */
+  /** Whether it hunts from the perch at `q`: the first food it lists is in reach. */
   private watchesFrom(q: Vec): boolean {
-    return this.farTo(this.foods[0], q) <= this.sallyRange[1] && (!this.inShade || this.world.leafy(q.x, q.y));
+    return this.farTo(this.foods[0], q) <= this.sallyRange[1];
   }
 
-  /** Every place it watches from: its perches, and along the branches they are on, if those are bare or it hunts inside the tree. */
+  /** Every place it watches from: its perches, and along the branches they are on, where those are bare. */
   private watchSeats(): Vec[] {
     const kinds = this.huntsFrom ?? this.ecology.perches;
-    return this.world.habitat.perches.filter((q) => kinds.includes(q.kind) && this.watchesFrom(q)).flatMap((q) => this.world.seatsOn(q, this.size * 0.7).filter((s, i) => !i || this.inShade || q.kind === 'shrub' || !this.world.leafy(s.x, s.y)));
+    return this.world.habitat.perches.filter((q) => kinds.includes(q.kind) && this.watchesFrom(q)).flatMap((q) => this.world.seatsOn(q, this.size * 0.7).filter((s, i) => !i || q.kind === 'shrub' || !this.world.leafy(s.x, s.y)));
   }
 
   /** Somewhere else to land than the perch it `left`: farther along the same branch, or on one close by. */

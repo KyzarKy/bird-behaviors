@@ -33,7 +33,7 @@ Generators let a sequence that plays out over several seconds read top to bottom
 ## Three ways a subclass changes a behavior
 
 1. **Override the method.** `Chicken.flush()` replaces the burst-and-glide with a flapping run.
-2. **Override a value the method reads.** `Tyrannidae.sally()` reads `sallyRange` and `returnChance`. `Contopus` raises both, so the Olive-sided Flycatcher makes long sallies and comes back to the same treetop.
+2. **Override a value the method reads.** `Tyrannidae.sally()` reads `sallyRange` and `returnChance`. The Olive-sided Flycatcher raises both, so it makes long sallies and comes back to the same treetop; the Western Flycatcher lowers both, so it darts from twig to twig inside one tree.
 3. **Override a hook the base class calls.** `Bird.flyTo()` calls `adjustFlightPose()` every airborne frame. `Ardeidae` uses it to fold the heron's neck into an S.
 
 The smallest one that works is the right one. A changed number is easier to read and test than a rewritten method.

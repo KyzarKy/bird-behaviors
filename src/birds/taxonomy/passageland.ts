@@ -1222,7 +1222,7 @@ export abstract class Tyrannus extends Tyrannidae {
     this.pose.facing = (-dir) as 1 | -1;
     yield* this.lookAround(0.6);
     // Spots it coming and goes up at it, calling.
-    while (Math.abs(path(clock()).x - home.x) > 22) yield;
+    while (Math.abs(path(clock()).x - home.x) > 22 || dir * (path(clock()).x - x0) < 14) yield;
     this.say(this.ecology.call, 1.6);
     const cut = path(clock() + 1.2);
     const fan = () => void (this.pose.tailFan = 1);
@@ -1230,7 +1230,7 @@ export abstract class Tyrannus extends Tyrannidae {
     fleeing = clock();
     // Dives onto its back, again and again, until it is well out of the territory; every other time it rides there a moment and pecks.
     const back = { x: -dir * 0.8, y: this.size * 0.42 }, above = { x: -dir * 3.5, y: 6 };
-    const inScene = () => dir * (path(clock()).x - home.x) < 30 && path(clock()).x > 8 && path(clock()).x < 92;
+    const inScene = () => dir * (path(clock()).x - home.x) < 30 && dir * (path(clock()).x - x0) < 96;
     for (let i = 0; inScene(); i++) {
       const c = path(clock());
       let from = { x: this.pos.x - c.x, y: this.pos.y - c.y };
