@@ -1242,13 +1242,20 @@ export abstract class Strigiformes extends Bird {
    */
   protected *quarterAndDrop(speed: number, height: number, hovers: number): Script {
     const [a, b] = this.mealRange(true) ?? [20, 50];
-    yield* this.quarterOver(a, b, 4.5, 2, speed);
-    const mark = this.preySpot(this.groundSpot(this.pos.x + this.pose.facing * 10, 2));
-    const dir = mark.x > this.pos.x ? 1 : -1;
+    yield* this.quarterOver(a, b, 4.5, 2, speed, { swing: 4 });
+    const mark = this.preySpot(this.groundSpot(this.pos.x - this.pose.facing * 14, 2));
+    // One behind it, or too near to come down on at a slant: on past that, and round, to come at it from a little way off.
+    const on = this.pose.facing;
+    if ((mark.x - this.pos.x) * on < 10) {
+      if ((mark.x - this.pos.x) * on > -8) yield* this.flyTo({ x: this.within(mark.x + on * 10), y: 4.5 }, { land: false, speed });
+      yield* this.swingRound(4);
+    }
+    const dir = this.pose.facing;
     if (Math.random() < hovers) yield* this.hangOver({ x: mark.x - dir * 4, y: 0 }, height, [1.5], { speed: 0.6 });
-    this.pose.facing = dir;
+    // Else up a little on the way, to come down on it at a slant.
+    else yield* this.flyTo({ x: mark.x - dir * 6, y: 6.5 }, { land: false, speed: 0.6 });
     // Face first at it, the wings half shut.
-    yield* this.flyTo({ x: mark.x - dir * 2, y: 3.5 }, { land: false, hold: { pitch: -0.8, head: -0.9, flap: 0.5, sweep: 0.5 } });
+    yield* this.flyTo({ x: mark.x - dir * 3, y: 3.5 }, { land: false, hold: { pitch: -0.8, head: -0.9, flap: 0.5, sweep: 0.5 } });
     yield* this.feetFirst(mark);
     yield* this.toPerch();
     yield* this.relax();

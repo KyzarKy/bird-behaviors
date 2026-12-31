@@ -1620,7 +1620,7 @@ export class ShortEaredOwl extends Asio {
   static override look: Partial<Look> = {
     length: 0.38,
     body: '#a07a4a',
-    belly: '#e0cfa8',
+    belly: '#efe3c8',
     spots: '#5a4026',
     head: '#a68a60',
     eyeRing: '#161616',
@@ -1648,23 +1648,25 @@ export class ShortEaredOwl extends Asio {
   /** He dances for a female on a fence post, and comes down on the other one. Picked for a female, she sits there and a male comes. */
   *skyDance(): Script {
     const hers = this.variant === 'female';
-    yield* this.toPerch(['post']);
-    const { x, y } = this.world.habitat.perches.find((q) => q.kind === 'post' && Math.abs(q.x - this.pos.x) > 3) ?? this.groundSpot(this.mid, 4);
-    const home = { ...this.pos };
+    // His is the post nearer the open sky he dances in, so neither flies through the other.
+    const posts = this.world.habitat.perches.filter((q) => q.kind === 'post').sort((a, b) => a.x - b.x);
+    const his = posts[0], herPost = posts[posts.length - 1];
+    yield* this.toPerchWhere((q) => q.x === (hers ? herPost : his).x, ['post']);
     let ready = false;
     this.joinedBy(1, function* (b): Script {
       if (hers) yield* b.danceAloft();
+      const { x, y } = hers ? his : herPost;
       yield* b.flyTo({ x, y });
       ready = true;
       for (;;) yield* b.lookAround(1);
-    }, { variants: [hers ? 'adult' : 'female'] });
+    }, { variants: [hers ? 'adult' : 'female'], edge: () => (hers ? -1 : 1) });
     while (!ready) yield* this.lookAround(0.3);
     if (!hers) {
       yield* this.danceAloft();
-      yield* this.flyTo(home);
+      yield* this.flyTo({ x: his.x, y: his.y });
     }
     yield* this.lookAround(0.6);
-    yield* this.partyLeaves();
+    yield* this.partyLeaves(undefined, { side: hers ? -1 : 1 });
     yield* this.relax();
   }
 
