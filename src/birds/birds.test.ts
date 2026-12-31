@@ -1217,7 +1217,8 @@ describe('food in the scene', () => {
   // A coot comes up with weed and a neighbour chases it, trying to snatch it (research/birds/rallidae.md, TR13).
   // A Merlin runs a small bird down in a chase, following every turn it makes (research/birds/falconidae.md, SOD, RSPB).
   // A Cooper's Hawk bursts in on a robin-sized bird, a Sharp-shinned on a sparrow; most get away (research/birds/accipitridae.md, BW-C, AAB-C, TOL).
-  const NEEDS_OTHERS = new Set(['Cooper’s Hawk:forage', 'Sharp-shinned Hawk:forage', 'Merlin:forage', 'Merlin:lowChase', 'Cedar Waxwing:forage', 'American Coot:forage', 'Parasitic Jaeger:forage', 'Heermann’s Gull:pirate', 'Red-breasted Sapsucker:forage', 'House Sparrow:forage']);
+  // A Peregrine stoops at a flock on the wing, misses, and climbs to try again (falconidae.md, DEK, BUCH).
+  const NEEDS_OTHERS = new Set(['Peregrine Falcon:forage', 'Cooper’s Hawk:forage', 'Sharp-shinned Hawk:forage', 'Merlin:forage', 'Merlin:lowChase', 'Cedar Waxwing:forage', 'American Coot:forage', 'Parasitic Jaeger:forage', 'Heermann’s Gull:pirate', 'Red-breasted Sapsucker:forage', 'House Sparrow:forage']);
 
   // Bald Eagles carry the first fish up to a high perch to eat, then come back for another (Haliaeetus.snatchFish).
   // A Northern Shrike wedges each vole in a fork before the next hunt (Laniidae.perchHunt; research/birds/laniidae.md).

@@ -920,13 +920,15 @@ export abstract class FeedingBird extends PerchingBird {
     return Math.max(site.y, this.billWith({ pitch: rest.pitch - 0.9, neck: -1.4, head: -1.5, crouch: 0.45 }).y);
   }
 
-  /** A point `height` above the food, for a bird that hunts from the air; null when not feeding. */
-  protected huntSpot(height: number): Vec | null {
-    const site = this.meal?.site;
-    if (!site) return null;
-    const x = this.takeLead()?.x ?? rand(site.x[0], site.x[1]);
-    this.aimAt({ x, y: site.y }, false);
-    return { x, y: Math.min(this.flight.ceiling, site.y + height) };
+  /** preySpot out in the open, clear of the trunks, the conifer's crown and the shrub, where there is any such ground: for a bird that hangs in the air over it. */
+  protected openSpot(): Vec {
+    const { trunks, foliage, boughs = [] } = this.world.habitat;
+    const [lo, hi] = this.mealRange() ?? [12, 88];
+    const clear = (x: number) => trunks.every((t) => Math.abs(t.x - x) > t.width / 2 + this.size) && boughs.every((b) => Math.abs(b.x - x) > b.half + this.size) && foliage.every((c) => c.y - c.r > 2 || Math.abs(c.x - x) > c.r + this.size / 4);
+    const xs = Array.from({ length: 101 }, (_, i) => lo + ((hi - lo) * i) / 100).filter(clear);
+    const lead = this.takeLead();
+    if (lead && clear(lead.x)) return this.aimAt(lead);
+    return xs.length ? this.aimAt({ x: xs[Math.floor(Math.random() * xs.length)], y: 0 }) : this.preySpot(this.groundSpot((lo + hi) / 2, 2));
   }
 
   /** The point a strike aims at: on the food, else `fallback`. */

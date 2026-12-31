@@ -2,11 +2,12 @@
  * Birds of prey: the rest of the hawks (Accipitriformes, extending waterside.ts),
  * New World vultures, falcons and owls. Each order is small here, so they share a file.
  */
-import { Bird, clamp, rand, type NumericPose } from '../core/Bird';
+import { Bird, clamp, drawnFlapRate, ease, rand, TAU, type NumericPose } from '../core/Bird';
 import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
 import type { World } from '../core/World';
 import { AmericanRobin } from './passeriformes';
 import { HouseSparrow } from './seedeaters';
+import { Dunlin } from './shorebirds';
 import { Accipitridae, Accipitriformes } from './waterside';
 
 // ============================================================== Osprey
@@ -224,6 +225,16 @@ export class RedTailedHawk extends Buteo {
     // Juvenile: the tail is brown with narrow dark bands, not red; a pale eye.
     juvenile: { tail: '#8a7058', eye: '#c8b080' },
   };
+}
+
+/** One of the birds of the flock in the scene: a sparrow, or a sandpiper on the beach. */
+function flockBird(world: World): Bird {
+  if (world.habitat.ground !== 'sand') return flockSparrow(world);
+  const dunlin = new Dunlin(world, false);
+  const brown = '#9a8c78', pale = '#f0ece4';
+  Object.assign(dunlin.look, { body: brown, head: brown, wing: brown, tail: brown, breast: brown, belly: pale });
+  dunlin.scale(0.65);
+  return dunlin;
 }
 
 /** One of the small-bird flock a hawk or falcon is after: the size and plain brown it is drawn with (smallBird in drawFood.ts). */
@@ -745,37 +756,6 @@ export abstract class Falconidae extends Falconiformes {
   // Female falcons are larger than males.
   static override look: Partial<Look> = { femaleSize: 1.1, build: 0.6, headSize: 0.8, tailLength: 0.4, wingSpan: 2.2, legLength: 0.14 };
 
-  static override behaviors: BehaviorTable<Falconidae> = {
-    forage: {
-      eats: 'flock',
-      label: 'Stoop',
-      cue: 'Climbs, then folds the wings and falls at a small bird in a steep dive with a hard pull-out. How high it starts is the clue: a Peregrine from far above, a kestrel from a hover only a few feet up.',
-    },
-  };
-
-  /** Height the dive starts from, in stage units. */
-  protected stoopHeight = 40;
-
-  override forage(): Script {
-    return this.stoop();
-  }
-
-  *stoop(): Script {
-    yield* this.toPerch();
-    const spot = this.preySpot({ x: this.world.clampLand(this.pos.x + this.inward * 30), y: 1 });
-    const dir = spot.x > this.pos.x ? 1 : -1;
-    yield* this.flyTo({ x: clamp(spot.x - dir * 20, 10, 90), y: this.stoopHeight }, { land: false });
-    // The small birds flush as it tips over, and it strikes one in the air above the cover.
-    this.startlePrey();
-    yield* this.wait(0.3);
-    const mark = { x: spot.x, y: spot.y + 3 };
-    yield* this.strikeAt(mark, { speed: 2.8, hold: Infinity });
-    this.world.burst('leaf', mark.x, mark.y, 6, dir);
-    yield* this.flyTo({ x: clamp(mark.x + dir * 8, 6, 94), y: this.stoopHeight / 2 }, { land: false });
-    yield* this.toPerch();
-    yield* this.eatCatch();
-    yield* this.relax();
-  }
 }
 
 export abstract class Falco extends Falconidae {
@@ -824,7 +804,143 @@ export class PeregrineFalcon extends Falco {
     juvenile: { body: '#5a4a3e', wing: '#4e4036', tail: '#4e4036', head: '#3e342c', cap: '#3e342c', breast: '#d8c4a8', belly: '#e0ccae', spots: '#5a4030' },
   };
 
-  protected override stoopHeight = 42;
+  // research/birds/falconidae.md, Peregrine Falcon.
+  static override behaviors: BehaviorTable<PeregrineFalcon> = {
+    forage: {
+      eats: 'flock',
+      label: 'Stoop',
+      cue: 'Climbs high above a flock, folds its wings and falls almost straight down, then levels out hard and strikes with its feet. It misses more often than not, and climbs to try again. Sometimes it runs down a single bird that has split off, in a level chase. What it catches it carries to a perch to eat.',
+    },
+  };
+
+  override forage(): Script {
+    return this.stoop();
+  }
+
+  /** Seconds the flock takes to wheel over one way and back. */
+  private static WHEEL = 4.4;
+
+  /**
+   * The flock is up, those that were down and more that join them from the right, and wheels low over where it was, in a loose
+   * bunch. The first of them flies lowest, and it is the one the falcon goes for: every half WHEEL it passes `pass`. `split`:
+   * the falcon comes through at that time, the bunch opens for a moment and, if it is a `miss`, that bird jinks up out of
+   * reach. `leave`: they are off, out of the frame, the way `dir` points.
+   */
+  private flockUp() {
+    const { x: [lo, hi], y } = this.meal?.site ?? { x: [44, 56], y: 4 };
+    const sand = this.world.habitat.ground === 'sand';
+    const mid = (lo + hi) / 2;
+    const birds = Array.from({ length: 8 }, () => flockBird(this.world));
+    const slots = birds.map((_, i) => (i ? { x: 4.6 * Math.sin(i * 2.4), y: 0.6 + 2.2 * Math.cos(i * 1.7), late: 0.03 * i } : { x: 0, y: -2.6, late: 0 }));
+    // Where drawFood has the three that were down.
+    const from = birds.map((_, i) => (i < 3 ? { x: lo + [0.15, 0.5, 0.85][i] * (hi - lo), y: sand ? 0.3 : y * [0.2, 0.55, 0.3][i] + 1.5 } : { x: 101 + 2.5 * i, y: 9 + (i % 3) }));
+    let hit = -Infinity, dodge = 0, off = Infinity, way = 1;
+    const path = (t: number, i: number): Vec => {
+      const { x, y, late } = slots[i], w = (TAU * (t - late)) / PeregrineFalcon.WHEEL;
+      const open = 1 + Math.exp(-(((t - hit - 0.25) / 0.35) ** 2));
+      const up = i ? 0 : dodge * ease(clamp((t - hit + 0.22) / 0.2, 0, 1)) * (1 - ease(clamp((t - hit - 0.3) / 1, 0, 1)));
+      const k = ease(clamp(t / 3, 0, 1)), out = Math.max(0, t - off);
+      return {
+        x: from[i].x + (mid + 13 * Math.sin(w) + x * open - from[i].x) * k + way * (10 * out + 14 * out * out),
+        y: from[i].y + (13 + 1.2 * Math.sin(2 * w) + y * open + up - from[i].y) * k + 3 * out,
+      };
+    };
+    const clock = this.flyOthers(birds, path, drawnFlapRate(birds[0].flight.flapRate), (t, i) => {
+      const [p, q] = [path(t - 0.02, i), path(t + 0.02, i)];
+      this.bankTurn(birds[i], (q.x - p.x) / 0.04, (q.y - p.y) / 0.04, 18);
+    });
+    if (this.meal) this.world.takeUp(this.meal.kind, this);
+    return {
+      birds, clock, pass: { x: mid, y: 13 + slots[0].y },
+      split: (t: number, miss: boolean) => { hit = t; dodge = miss ? 4 : 0; },
+      leave: (dir: 1 | -1) => { off = clock(); way = dir; },
+    };
+  }
+
+  /** Two of three stoops miss; the third catches, or in one hunt of three it runs down a bird that split off instead. */
+  *stoop(): Script {
+    yield* this.toPerch();
+    yield* this.lookAround(1.5);
+    const flock = this.flockUp(), [quarry] = flock.birds;
+    const strike = { feet: 2, pitch: 0.1, neck: 0.25, flap: 0.5 };
+    const chases = Math.random() < 1 / 3;
+    let dir: 1 | -1 = this.pos.x < flock.pass.x ? 1 : -1;
+    for (let i = 0; i < 3; i++, dir = dir > 0 ? -1 : 1) {
+      if (i === 2 && chases) {
+        yield* this.swingRound(7, false, 1.4);
+        yield* this.chaseSplit(flock, dir);
+        break;
+      }
+      const tip = this.feetIn(strike, dir);
+      const miss = i < 2;
+      yield* this.stoopAt({ x: flock.pass.x - tip.x, y: flock.pass.y + quarry.size * 0.3 - tip.y }, dir, flock.clock, (t) => flock.split(t, miss), strike, i === 1 && chases);
+      if (!miss) {
+        const { size } = quarry;
+        this.party = this.party.filter((b) => b !== quarry);
+        this.take(Infinity, this.footTip(), (2.7 * size) / this.size);
+        flock.leave(dir > 0 ? -1 : 1);
+      }
+      yield* this.flyTo({ x: this.pos.x + dir * 8, y: this.pos.y + 1 }, { land: false, glide: true, speed: 1.6, hold: strike });
+    }
+    yield* this.toPerch();
+    yield* this.eatCatch();
+    yield* this.relax();
+    this.dismiss();
+  }
+
+  /**
+   * One stoop, heading `dir`: up on beating wings to high over the flock, timed for when it next comes by, and down with the
+   * wings shut, nearly straight, to level out at `at` as the bird it is after passes there (`split` is told when), feet out in the
+   * pose `strike`. With `meets`, as it passes the other way, so that the falcon has only to turn to be behind it.
+   */
+  private *stoopAt(at: Vec, dir: 1 | -1, clock: () => number, split: (t: number) => void, strike: Partial<NumericPose>, meets = false): Script {
+    // Down at 80 degrees, then round in a curve of this radius until it is level.
+    const FALL = 1.35, STEEP = 1.4, R = 9;
+    const top = this.sky - 1;
+    const drop = (top - at.y - R * (1 - Math.cos(STEEP))) / Math.sin(STEEP), length = drop + R * STEEP;
+    const start = { x: at.x - dir * (drop * Math.cos(STEEP) + R * Math.sin(STEEP)), y: top };
+    // Out to one side and back over it as it climbs, slower or faster to be there in time.
+    const turn = { x: clamp(start.x - dir * 13, 8, 92), y: clamp(this.pos.y + 14, 28, top - 6) };
+    const far = (a: Vec, b = this.pos) => Math.hypot(a.x - b.x, a.y - b.y);
+    const back = far(start, turn) + Math.PI * 5, half = PeregrineFalcon.WHEEL / 2;
+    let pass = Math.ceil(Math.max(3.5, clock() + FALL + (far(turn) + back) / 24) / half);
+    // It passes heading right first, then left, and so on.
+    if (meets && (pass % 2 ? -1 : 1) === dir) pass++;
+    const when = pass * half;
+    const pace = (left: number) => left / Math.max(0.1, when - FALL - clock()) / this.cruise;
+    yield* this.flyTo(turn, { land: false, pace: () => pace(far(turn) + back) });
+    if (this.pose.facing !== dir) yield* this.swingRound(5, false, pace(back));
+    yield* this.flyTo(start, { land: false, pace: () => pace(far(start)) });
+    split(when);
+    const off = { x: this.pos.x - start.x, y: this.pos.y - start.y }, tipped = this.pose.pitch;
+    yield* this.flyAlong(when - clock(), (k) => {
+      // Faster and faster all the way.
+      const s = length * (0.2 * k + 0.8 * k * k), a = Math.max(0, s - drop) / R, fell = Math.min(s, drop);
+      return {
+        x: start.x + off.x * (1 - k) + dir * (fell * Math.cos(STEEP) + R * (Math.sin(STEEP) - Math.sin(STEEP - a))),
+        y: start.y + off.y * (1 - k) - fell * Math.sin(STEEP) - R * (Math.cos(STEEP - a) - Math.cos(STEEP)),
+      };
+    }, { facing: dir, each: (k) => {
+      const shut = ease(clamp(k / 0.2, 0, 1)) * (1 - 0.7 * ease(clamp((k - 0.8) / 0.2, 0, 1)));
+      // The body in line with its path, not as flat as in ordinary flight.
+      const path = Math.atan2(this.vel.y, Math.abs(this.vel.x));
+      Object.assign(this.pose, { sweep: shut, flap: 0.5 - 0.2 * shut, pitch: tipped + (path - tipped) * ease(clamp(k / 0.3, 0, 1)) });
+      const out = ease(clamp((k - 0.88) / 0.12, 0, 1));
+      for (const key of Object.keys(strike) as (keyof NumericPose)[]) this.pose[key] += (strike[key]! - this.pose[key]) * out;
+    } });
+  }
+
+  /** The bird it is after splits off as the rest leave, and is run down in a level chase (runDown), doubling back once. */
+  private *chaseSplit({ birds, pass, leave }: ReturnType<PeregrineFalcon['flockUp']>, dir: 1 | -1): Script {
+    const [quarry, ...rest] = birds, fly = this.others!;
+    leave(dir > 0 ? -1 : 1);
+    const chase = this.runDown(quarry, { ...quarry.pos }, [pass.x + dir * rand(20, 24), pass.x + rand(-3, 3)], { speed: 28, height: 9, start: 12 });
+    yield* this.alongside(chase, (dt) => {
+      this.party = rest;
+      fly(dt);
+      this.party = birds;
+    });
+  }
 }
 
 export class Merlin extends Falco {
@@ -898,7 +1014,7 @@ export class Merlin extends Falco {
     yield* this.chaseSparrow([rand(14, 17), rand(31, 35), rand(17, 21)]);
   }
 
-  override *stoop(): Script {
+  override *forage(): Script {
     yield* this.toPerch(['post']);
     // Up over the clearing one way and back the other, to well above everything.
     yield* this.flyTo({ x: 40, y: 24 }, { land: false });
@@ -940,47 +1056,77 @@ export class AmericanKestrel extends Falco {
     spots: '#3a3028',
     wing: '#7d8fa0',
     tail: '#b5602e',
+    // One broad black band near the tip [BW-K, MDC-K]; the female has many narrow ones.
+    tailBand: '#26221f',
     beak: '#555555',
     legs: '#e8c040',
   };
   static override variants: Variants = {
     // Rusty wings like the back, barred dark across back and tail, and brown streaks on a cream breast.
-    female: { wing: '#b26a40', tail: '#b0643a', belly: '#ecdcc4', spots: '#8a5a3a' },
+    female: { wing: '#b26a40', tail: '#b0643a', tailBars: 5, belly: '#ecdcc4', spots: '#8a5a3a' },
   };
 
-  protected override stoopHeight = 8;
-
+  // research/birds/falconidae.md, American Kestrel: a perch is 88% of its hunting time, a hover 10% [TOL].
   static override behaviors: BehaviorTable<AmericanKestrel> = {
+    forage: {
+      eats: ['voles', 'grassBugs'],
+      label: 'Hunt from a perch',
+      cue: 'Sits on a high branch, a treetop or a post and watches the grass, on the same perch for a long time or on a new one every few minutes. It bobs its head, pumps its tail, then swoops down and seizes a vole or a grasshopper in its feet. It may eat a small catch on the ground, and carries a bigger one back up.',
+      weight: 4,
+    },
     hoverHunt: {
       eats: 'voles',
       label: 'Hover-hunt',
       feeding: true,
-      cue: 'Hangs in one spot 30 feet up, head steady and tail fanned, wings beating fast, then slides down in steps and drops onto a vole or grasshopper. Hovering over open ground is the field mark. A hawk soars or kites on set wings, and a kestrel flaps the whole time.',
+      cue: 'Faces the wind and hangs over one spot, wings beating fast with short glides between, the tail shifting with each gust and the head perfectly still. It may drop lower a time or two before it plunges on a vole or a grasshopper. It hovers mostly where good perches are few. A Rough-legged Hawk hovers too, but it is many times bigger.',
     },
     tailPump: {
       label: 'Pump the tail',
-      cue: 'Perched on a wire or post, it bobs its tail up and down every few seconds with a small head bob, scanning the grass below. A Red-tailed Hawk on the same post sits stiff.',
+      cue: 'Just after landing it pumps its tail, down and quickly back up, about every two or three seconds, probably to keep its balance. While it watches the grass it does so only now and then, and again just before it goes for prey, often with a bob of the head.',
     },
   };
 
-  // Not hangOver: it steps down as it hovers, and drops where it ends up.
-  *hoverHunt(): Script {
-    const over = this.huntSpot(14) ?? { x: clamp(this.pos.x + rand(-15, 15), 12, 88), y: 14 };
-    yield* this.flyTo(over, { land: false });
-    for (let i = 0; i < 3; i++) yield* this.hoverFor(1.2, { aim: -1, drift: { x: 0, y: -3 } });
-    yield* this.grab(this.groundSpot(this.pos.x, 1));
-    yield* this.toPerch();
-    yield* this.relax();
+  // One hunt in two it tries another perch first. A grasshopper it eats where it caught it.
+  override *forage(): Script {
+    if (Math.random() < 0.5) {
+      yield* this.toOtherPerch();
+      yield* this.lookAround(2.5);
+    }
+    yield* this.pounceFromPerch(() => this.pumpTail(true), (mark) => this.carryToPerch(mark, this.meal?.kind !== 'grassBugs'), { slant: 0.4, watch: 3 });
   }
 
+  /** Hangs, and once or twice more a little lower, over the open grass, then plunges on a vole. */
+  *hoverHunt(): Script {
+    const vole = this.openSpot();
+    const short = Math.sign(vole.x - this.pos.x) * this.size * 0.6;
+    const hangs = Array.from({ length: Math.random() < 0.5 ? 2 : 3 }, () => rand(2.5, 4));
+    yield* this.hangOver({ x: vole.x - short, y: 0 }, 15, hangs, { drop: 3, hang: (s) => this.hangInWind(s, 0.15) });
+    yield* this.carryToPerch(vole);
+  }
+
+  private *toOtherPerch(): Script {
+    const from = { ...this.pos };
+    yield* this.toPerchWhere((q) => Math.hypot(q.x - from.x, q.y - from.y) > 3);
+  }
+
+  /** The tail quickly down and back up, with `bob` a bob of the head too. */
+  private *pumpTail(bob = false): Script {
+    const { neck, head } = this.restingPose();
+    yield* this.poseTo({ tailAngle: -0.5, tailFan: 0.3, ...(bob && { neck: neck - 0.3, head: head - 0.3 }) }, 0.15);
+    yield* this.poseTo({ tailAngle: this.look.tailCock, tailFan: 0, ...(bob && { neck, head }) }, 0.2);
+  }
+
+  // 4 in 10 seconds after landing, and one in 10 in the last seconds before it goes for prey [SUI].
   *tailPump(): Script {
-    yield* this.toPerch();
-    for (let i = 0; i < 6; i++) {
-      yield* this.poseTo({ tailAngle: -0.5, head: -0.5, tailFan: 0.3 }, 0.15);
-      yield* this.poseTo({ tailAngle: this.look.tailCock, head: -0.2, tailFan: 0 }, 0.2);
-      yield* this.wait(rand(0.3, 0.9));
+    yield* this.toOtherPerch();
+    for (let i = 0; i < 4; i++) {
+      yield* this.pumpTail();
+      yield* this.wait(rand(1.8, 2.4));
     }
+    yield* this.lookAround(4);
+    yield* this.pumpTail(true);
     yield* this.relax();
+    yield* this.wait(0.6);
   }
 }
 

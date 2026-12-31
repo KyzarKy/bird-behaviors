@@ -281,23 +281,33 @@ export abstract class HuntingBird extends SwimmingBird {
    * given, runs after each frame's flying pose, to set another (hovering at a flower, clinging to a trunk).
    */
   protected flyOther(other: Bird, path: (t: number) => Vec, flapHz = 4, pose?: (t: number) => void): () => number {
-    const v = other.pose;
-    other.airborne = true;
-    other.pos = path(0);
-    Object.assign(v, { wings: 'open', carryInFeet: false, neck: 0.25, head: 0, rotation: 0, stand: 0, facing: path(0.05).x >= path(0).x ? 1 : -1 });
-    this.party = [other];
+    return this.flyOthers([other], path, flapHz, pose);
+  }
+
+  /** flyOther for several birds at once: `path` and `pose` also get which one it is. One taken out of `party` is left alone from then on. */
+  protected flyOthers(birds: Bird[], path: (t: number, i: number) => Vec, flapHz = 4, pose?: (t: number, i: number) => void): () => number {
+    birds.forEach((other, i) => {
+      other.airborne = true;
+      other.pos = path(0, i);
+      Object.assign(other.pose, { wings: 'open', carryInFeet: false, neck: 0.25, head: 0, rotation: 0, stand: 0, facing: path(0.05, i).x >= path(0, i).x ? 1 : -1 });
+    });
+    this.party = [...birds];
     let clock = 0;
     this.others = (dt) => {
       clock += dt;
-      const a = path(clock);
-      const b = path(clock + 0.05);
-      other.pos = a;
-      v.facing = b.x >= a.x ? 1 : -1;
-      v.pitch = clamp(Math.atan2(b.y - a.y, Math.abs(b.x - a.x)) * 0.7, -0.8, 0.8);
-      v.flap = Math.sin(clock * TAU * flapHz);
-      pose?.(clock);
-      // Not stepped itself (see swingLegs): legs up in the air, on them when it is down.
-      v.stand = other.airborne ? 0 : 1;
+      birds.forEach((other, i) => {
+        if (!this.party.includes(other)) return;
+        const v = other.pose;
+        const a = path(clock, i);
+        const b = path(clock + 0.05, i);
+        other.pos = a;
+        v.facing = b.x >= a.x ? 1 : -1;
+        v.pitch = clamp(Math.atan2(b.y - a.y, Math.abs(b.x - a.x)) * 0.7, -0.8, 0.8);
+        v.flap = Math.sin(clock * TAU * flapHz + i * 2);
+        pose?.(clock, i);
+        // Not stepped itself (see swingLegs): legs up in the air, on them when it is down.
+        v.stand = other.airborne ? 0 : 1;
+      });
     };
     return () => clock;
   }
@@ -307,16 +317,17 @@ export abstract class HuntingBird extends SwimmingBird {
    * units a second at about `height`. The quarry jinks, doubling back at each x of `turns` in order, and is caught in
    * the feet as it reaches the last. The hunter keeps to its line `lag` seconds behind and up to `rise` above it,
    * swooping down at it halfway along a long first leg and at every turn, where it slips back underneath; it closes on set
-   * wings for the last swoop. Falcons, and any hawk that tail-chases birds. Starts from the air, at any distance.
+   * wings for the last swoop. Falcons, and any hawk that tail-chases birds. Starts from the air, at any distance. A quarry
+   * already on the wing goes `start` units a second to begin with.
    */
-  protected *runDown(quarry: Bird, from: Vec, turns: number[], { speed = 24, height = 4, rise = 4.8, lag = 0.3 }: { speed?: number; height?: number; rise?: number; lag?: number } = {}): Script {
+  protected *runDown(quarry: Bird, from: Vec, turns: number[], { speed = 24, height = 4, rise = 4.8, lag = 0.3, start = speed }: { speed?: number; start?: number; height?: number; rise?: number; lag?: number } = {}): Script {
     // The quarry's line, worked out ahead so the hunter can follow it: it brakes and turns about in 0.36 s.
     const STEP = 1 / 120;
     const brake = speed / 0.18;
     const line: Vec[] = [];
     const swoops: number[] = [];
     const phase = rand(0, TAU);
-    let x = from.x, v = Math.sign(turns[0] - x) * speed;
+    let x = from.x, v = Math.sign(turns[0] - x) * start;
     const lead = Math.sign(v);
     turns.forEach((to, i) => {
       const dir = Math.sign(to - x);
@@ -747,14 +758,21 @@ export abstract class HuntingBird extends SwimmingBird {
 
   /**
    * Hunts from the air: hangs `height` over the prey at `at`, once for each of the seconds in `hangs`, each time gliding
-   * `shift` units on ahead, so that the last one is right over it. `hang`: how it hangs, on beating wings unless set.
+   * `shift` units on ahead, so that the last one is right over it, or drawing in its wings to fall `drop` units straight down. `hang`: how it
+   * hangs, on beating wings unless set.
    */
-  protected *hangOver(at: Vec, height: number, hangs: number[], { speed = 1, shift = 0, hang = (s: number) => this.hoverFor(s, { aim: -1 }) }: { speed?: number; shift?: number; hang?: (seconds: number) => Script } = {}): Script {
+  protected *hangOver(at: Vec, height: number, hangs: number[], { speed = 1, shift = 0, drop = 0, hang = (s: number) => this.hoverFor(s, { aim: -1 }) }: { speed?: number; shift?: number; drop?: number; hang?: (seconds: number) => Script } = {}): Script {
     const n = hangs.length - 1, off = at.x - this.pos.x;
     // All on the side it comes from, so it faces one way from the first to the last.
     const step = n ? Math.sign(off) * Math.min(shift, Math.abs(off) / n) : 0;
     for (const [i, s] of hangs.entries()) {
-      yield* this.flyTo({ x: at.x - step * (n - i), y: height }, { land: false, speed, glide: i > 0 && this.pos.y > height - 1 });
+      if (i && drop) {
+        const { x, y } = this.pos, { sweep, flap } = this.pose;
+        yield* this.flyAlong(0.45, (k) => ({ x, y: y - drop * ease(k) }), { facing: this.pose.facing, each: (k) => {
+          const shut = Math.sin(Math.PI * k);
+          Object.assign(this.pose, { sweep: sweep + 0.7 * shut, flap: flap * (1 - shut) + 0.3 * shut, pitch: 0.15 - 0.4 * shut });
+        } });
+      } else yield* this.flyTo({ x: at.x - step * (n - i), y: height }, { land: false, speed, glide: i > 0 && this.pos.y > height - 1 });
       yield* hang(s);
     }
   }
@@ -766,7 +784,7 @@ export abstract class HuntingBird extends SwimmingBird {
    * Watches the ground from a perch with prey far enough out for a slanting glide down (`slant` units out for each unit
    * of height), then swoops: a stroke or two, and down on open wings to a point over the prey. `ready` is what it does
    * once it has seen the prey, before it goes; `strike` takes the prey, `under` if that is right below. `watch`: seconds
-   * it sits first. Returns the perch. Owls and buteos.
+   * it sits first. Returns the perch. Owls, buteos and the kestrel.
    */
   protected *pounceFromPerch(ready: () => Script, strike: (mark: Vec, under: boolean) => Script, { slant = 0.85, watch = 1.5 } = {}): Script<Vec> {
     const m = this.mealRange();
@@ -802,13 +820,14 @@ export abstract class HuntingBird extends SwimmingBird {
 
   /**
    * Down feet first onto small prey at `mark`, the wings drawn in, and as soon as it has it in its feet, up to a perch
-   * with it to eat. Buteos.
+   * with it to eat, or with `up` false eats it where it caught it. Buteos and the kestrel.
    */
-  protected *carryToPerch(mark: Vec): Script {
+  protected *carryToPerch(mark: Vec, up = true): Script {
     yield* this.strikeAt(mark, { land: true, speed: 0.9, hold: Infinity, pose: { feet: 1.5, pitch: 0.35, neck: 0.4, head: -0.8, flap: 0.5, sweep: 0.6 } });
     this.world.burst('dust', mark.x, 0, 4);
     yield* this.wait(0.4);
-    yield* this.toPerch(this.huntsFrom);
+    if (up) yield* this.toPerch(this.huntsFrom);
+    else yield* this.relax();
     yield* this.eatCatch();
     yield* this.relax();
   }

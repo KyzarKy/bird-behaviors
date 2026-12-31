@@ -387,6 +387,13 @@ export class World {
     }
   }
 
+  /** The flock takes off, and `by`'s behavior draws its birds from here on: they are gone from their cover at once, and back once it ends. */
+  takeUp(kind: FoodKind, by: Bird) {
+    this.startle(kind, by);
+    const patch = this.food.find((f) => f.kind === kind);
+    if (patch) patch.away = 1;
+  }
+
   /**
    * The flock comes down to feed on the ground on the `side` of its cover, back from where it fled to if it did, until
    * `by`'s behavior ends. From then on it flies right out of the frame when startled, not up and out of view.
