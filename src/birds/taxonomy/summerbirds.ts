@@ -101,6 +101,11 @@ export abstract class Hirundinidae extends Passeriformes {
     yield* this.relax();
   }
 
+  /** The seat `bird` has in the flock's rows. */
+  private rowSeat(bird: Bird): Vec | null | undefined {
+    return this.flock?.seat(bird, ROWS, 5, this.size * this.ecology.flockSpacing);
+  }
+
   /** Its place in the flock's rows, as far from the next as there is room for. False if there is none left. */
   protected toRow(): Script<boolean> {
     return this.perchInRows(ROWS, 5, this.ecology.flockSpacing);
@@ -113,6 +118,8 @@ export abstract class Hirundinidae extends Passeriformes {
     const top = this.box?.y[1] ?? 24;
     this.pos = { x: this.within(lead.pos.x + rand(-15, 15)), y: rand(top - 9, top - 2) };
     this.airborne = true;
+    // Not on out of the scene from beside its edge.
+    if (Math.min(this.pos.x, STAGE.width - this.pos.x) < 20) this.pose.facing = this.inward;
     this.vel = { x: this.pose.facing * this.cruise, y: 0 };
   }
 
@@ -127,9 +134,11 @@ export abstract class Hirundinidae extends Passeriformes {
     this.pressing = null;
     const until = this.world.time + rand(11, 14);
     const birds = this.flock?.birds ?? [];
-    const seat = this.flock?.seat(this.me, ROWS, 5, this.size * this.ecology.flockSpacing);
+    const seat = this.rowSeat(this.me);
     const near = seat && birds.indexOf(this.me) % 5 === 4 ? this.tooNear(seat) : null;
     if (near) {
+      // Taken, so that two late ones don't go for the same gap.
+      this.claim = near.at;
       const sits = () => near.mate.current === this.current && !near.mate.airborne && Math.hypot(near.mate.pos.x - near.at.x, near.mate.pos.y - near.at.y) < this.size;
       for (let t = 0; t < 5 && !sits(); t += 0.1) yield* this.wait(0.1);
       if (sits()) {
@@ -137,7 +146,15 @@ export abstract class Hirundinidae extends Passeriformes {
         this.pressing = near.mate;
         yield* this.wait(rand(0.9, 1.2));
         this.pressing = null;
-        yield* this.clamber(seat!);
+        this.claim = seat!;
+        // Along the wood in small sideways steps, the feet never off it.
+        const from = { ...this.pos };
+        const steps = Math.ceil(Math.hypot(seat!.x - from.x, seat!.y - from.y));
+        yield* this.tween(steps * 0.14, (t) => {
+          this.pos = { x: from.x + (seat!.x - from.x) * t, y: from.y + (seat!.y - from.y) * t };
+          this.pose.crouch = 0.25 * Math.abs(Math.sin(Math.PI * steps * t));
+        });
+        this.pose.crouch = 0;
       }
     }
     if (!(yield* this.toRow())) return yield* this.hawk(10);
@@ -150,7 +167,7 @@ export abstract class Hirundinidae extends Passeriformes {
     yield* this.relax();
   }
 
-  /** A place on the same wood as `seat`, too near a mate that sits beside it. */
+  /** A place on the same wood as `seat`, too near a mate that sits beside it, with nobody on the way from there. */
   private tooNear(seat: Vec): { mate: Bird; at: Vec } | null {
     const far = (a: Vec, b: Vec) => Math.hypot(a.x - b.x, a.y - b.y) / this.size;
     const { world, flock } = this;
@@ -159,7 +176,9 @@ export abstract class Hirundinidae extends Passeriformes {
     for (const mate of flock?.birds ?? []) {
       const c = mate.claim;
       if (mate === this.me || !c || far(c, seat) < 0.5 || far(c, seat) > 2 || !wood.some((q) => far(q, c) < 0.1)) continue;
-      const at = wood.find((q) => Math.abs(far(q, c) - 0.34) < 0.05 && far(q, seat) < far(c, seat) && flock!.birds.every((b) => b === this.me || !b.claim || far(b.claim, q) > 0.28));
+      const clear = (q: Vec, to: Vec | null | undefined) => !to || (far(to, q) > 0.28 && far(to, q) + far(to, seat) > far(q, seat) + 0.1);
+      // Clear of where every other bird sits now, is going, and has its seat.
+      const at = wood.find((q) => Math.abs(far(q, c) - 0.34) < 0.05 && far(q, seat) < far(c, seat) && flock!.birds.every((b) => b === this.me || [b.claim, this.rowSeat(b), b.airborne ? null : b.pos].every((to) => clear(q, to))));
       if (at) return { mate, at };
     }
     return null;

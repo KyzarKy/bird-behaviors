@@ -353,8 +353,17 @@ export class Flock {
     const sitting = [...this.birds].sort((p, q) => Math.hypot(p.pos.x - mid.x, p.pos.y - mid.y) - Math.hypot(q.pos.x - mid.x, q.pos.y - mid.y)).slice(0, seats.length);
     // All claimed now, before a bird without a seat looks for a spot of its own and takes one.
     for (const b of this.birds) b.claim = null;
-    sitting.sort((p, q) => p.pos.x - q.pos.x).forEach((b, i) => (b.claim = seats[i]));
-    return new Map(sitting.map((b, i) => [b, seats[i]]));
+    const seated = new Map<Bird, Vec>();
+    // A flock that rests in rows is in them already: who sits at a seat keeps it, and only the others move.
+    if (this.lead.ecology.inRows)
+      for (const b of sitting) {
+        const own = seats.find((q) => !b.airborne && ![...seated.values()].includes(q) && Math.hypot(q.x - b.pos.x, q.y - b.pos.y) < tight / 2);
+        if (own) seated.set(b, own);
+      }
+    const free = seats.filter((q) => ![...seated.values()].includes(q));
+    sitting.filter((b) => !seated.has(b)).sort((p, q) => p.pos.x - q.pos.x).forEach((b, i) => seated.set(b, free[i]));
+    for (const [b, seat] of seated) b.claim = seat;
+    return seated;
   }
 
   /** How long `bird` waits before it joins in what the flock is doing. */
