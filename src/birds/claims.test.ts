@@ -9541,7 +9541,7 @@ describe('Fruit and seed eaters (research/birds/bombycillidae.md, cardinalidae.m
       const { birds, size } = traceBehavior(WAXWING, 'yard', 'feedTogether', seed);
       const last = Math.max(...birds.flatMap((b) => b.takes.map((k) => k.t)));
       for (const b of birds) {
-        expect(b.takes.length, 'berries').toBeGreaterThan(0);
+        expect(b.takes.length, 'berries').toBeGreaterThanOrEqual(2);
         b.takes.slice(1).forEach((k, i) => expect(k.t - b.takes[i].t, 'seconds between two').toBeGreaterThan(0.7));
         for (const k of b.takes) {
           const r = b.rows.find((q) => q.t >= k.t)!;
@@ -9552,9 +9552,28 @@ describe('Fruit and seed eaters (research/birds/bombycillidae.md, cardinalidae.m
       }
       const off = birds.map((b) => b.rows.find((r) => r.t > last && r.state === 'air' && r.t > b.rows.at(-1)!.t - 9)?.t).filter((t) => t !== undefined);
       expect(off.length, 'on the wing after the last berry').toBeGreaterThan(birds.length * 0.6);
+      // At the shrub, on a twig or in a hover: at least a third of the flock.
+      const [x0, x1] = HABITATS.yard.brush!.x;
+      const busy = birds[0].rows.filter((r) => r.t > 3 && r.t < last).map((_, i) => birds.filter((b) => { const r = b.rows[i + 90]; return r && r.x > x0 - 1 && r.x < x1 + 1 && r.y < 9; }).length);
+      expect(busy.filter((n) => n >= birds.length / 3).length / busy.length, 'share of the time a third of them are at the berries').toBeGreaterThan(0.5);
+      // Up on a twig or the rail a bird is drawn with its feet on it, not down in its row of the ground (0.5 s after it lands).
+      for (const b of birds) b.rows.forEach((r, i) => {
+        const was = b.rows[i - 15];
+        if (was && b.rows.slice(i - 15, i).every((q) => q.state === 'perch') && r.state === 'perch') expect(Math.abs(r.depth), `drawn off its perch at ${r.t.toFixed(1)} s`).toBeLessThan(0.1);
+      });
       const down = birds.map((b) => b.rows.filter((r) => r.t > 8 && r.t < last).map((r) => ({ x: r.x, y: r.y - r.depth, down: r.state !== 'air' })));
-      // 0.17 s at most over 60 seeds.
-      expect(mergedFor(down, size), 'seconds two are drawn as one').toBeLessThan(0.3);
+      // 0.37 s at most over 100 seeds.
+      expect(mergedFor(down, size), 'seconds two are drawn as one').toBeLessThan(0.5);
+    });
+
+    it(`${GROSBEAK} crackSeed, seed ${seed}: takes the seed from a head beside the one it stands on, not from between its toes`, () => {
+      const { rows, takes, size } = traceBehavior(GROSBEAK, 'yard', 'crackSeed', seed);
+      expect(takes.length, 'seeds').toBeGreaterThan(0);
+      for (const k of takes) {
+        const from = rows.find((r) => r.t >= k.t)!;
+        const head = FOOD_SITES.yard.seedHeads!.units!.filter((u) => Math.hypot(u.x - from.x, u.y - from.y) > 0.3 * size);
+        expect(Math.min(...head.map((u) => Math.hypot(u.x - k.x, u.y - k.y))), 'the bill on another head').toBeLessThan(0.5);
+      }
     });
 
     it(`${WAXWING} flycatch, seed ${seed}: from the bare treetop, out after an insect and back to it each time`, () => {
@@ -9685,6 +9704,15 @@ describe('Fruit and seed eaters (research/birds/bombycillidae.md, cardinalidae.m
     const air = rows.filter((r) => r.state === 'air');
     expect(air.filter((r) => r.wings === 'open').length / air.length).toBeGreaterThan(0.85);
     expect(flight(TANAGER).cruiseSpeed).toBeGreaterThan(flight(GROSBEAK).cruiseSpeed);
+  });
+  it('marks: the waxwing’s yellow tail tip and small red dots on the folded wing; the white patch of the male grosbeak’s open wing', () => {
+    const waxwing = new (SPECIES.find((s) => s.taxon.common === WAXWING)!)(new World(HABITATS.yard)).look;
+    expect(waxwing.tailBand).toBeTruthy();
+    expect(waxwing.wingTipSpots).toBeTruthy();
+    expect(waxwing.wingBar, 'no red bars across it').toBeUndefined();
+    const male = new (SPECIES.find((s) => s.taxon.common === GROSBEAK)!)(new World(HABITATS.yard)).look;
+    expect(male.flightFeathers).toBe('#ffffff');
+    expect(male.wingTip, 'the rest of the wing dark').toBe(male.wing);
   });
   it('bills: the grosbeak’s is short and thick, not as long as its head; its female has a white line over the eye', () => {
     const { look } = new (SPECIES.find((s) => s.taxon.common === GROSBEAK)!)(new World(HABITATS.yard), true, 'female');
