@@ -7147,7 +7147,7 @@ describe('Finches (research/birds/fringillidae.md)', () => {
       expect(gaps.filter((d) => d < 0.4).length, 'berries taken on top of another bird').toBeLessThanOrEqual(1);
       expect(where.filter((w) => w.has('plant') && w.has('ground')).length / birds.length, 'feed both up and down').toBeGreaterThan(0.5);
       expect(birds.filter((b) => b.rows.some((r) => r.state === 'perch' && r.y > 14 && r.t > 1)).length / birds.length, 'up in the oak').toBeGreaterThan(0.35);
-      expect(birds.reduce((n, b) => n + b.rows.filter((r, i) => i && r.speech && !b.rows[i - 1].speech).length, 0), 'calls').toBeGreaterThan(30);
+      expect(birds.reduce((n, b) => n + b.rows.filter((r, i) => i && r.speech && !b.rows[i - 1].speech).length, 0), 'calls').toBeGreaterThan(55);
     });
 
     it(`flyTogether, seed ${seed}: siskins and goldfinches go as one flock, each bird rising and falling on its own`, () => {
