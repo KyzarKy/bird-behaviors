@@ -425,6 +425,9 @@ export abstract class Icterus extends Icteridae {
   static override ecology: Partial<Ecology> = { flockSize: 1, perches: ['twig', 'branch', 'treetop'], gait: 'hop', groundSpeed: 5, posture: 0.35 };
   static override look: Partial<Look> = { beakShape: 'dagger', beakLength: 0.75, tailLength: 0.6 };
 
+  // From tree to tree.
+  override readonly landsOnGround: boolean = false;
+
   static override behaviors: BehaviorTable<Icterus> = {
     forage: {
       eats: ['treeBugs', 'nectar'],

@@ -265,6 +265,7 @@ Three birds follow the sections above. These numbers have no source; change them
 - Cowbird: tail cocked 0.8 radians while it feeds; three bow displays a run; the other bird a male 7 times in 10.
 - Meadowlark: flock spacing 2 body lengths; bursts of 3 to 5 drawn beats; flights at about 5 units over the grass; two songs with two calls after each.
 - Brewer's: three song notes a run.
-- All: feeding flocks stand in three rows, so that no two birds read as one.
+- All: feeding flocks stand in three rows, so that no two birds read as one. Rolling, they walk 0.3 body lengths a second and one flies over the rest every 0.9 s; on the beach the flock starts on the sand a third of its width before the wrack.
+- All: a flock that flies off together lands on one side of the shrub, no wider than it stood (the meadowlarks wider).
 
 Not done: Brewer's ruff-out display and its short glides before landing; the meadowlark's jump flight and chases.
