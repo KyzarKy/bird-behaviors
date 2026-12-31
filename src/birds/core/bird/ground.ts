@@ -576,26 +576,21 @@ export abstract class PerchingBird extends FlyingBird {
     return this.world.seatsOn(q, this.size * SHARE_GAP).find((s) => this.inBox(s) && this.clearOf(s)) ?? null;
   }
 
-  /** One hop to `to` within the plant it is in, up, down or across, without taking off, and out of a row on the ground if it is making for less depth. With `flutter`, a hop of over half a body length is a leap in an arc, with a few beats of the wings. */
+  /** One hop to `to` within the plant it is in, up, down or across, without taking off. With `flutter`, a hop of over half a body length is a leap in an arc, with a few beats of the wings. */
   protected *clamber(to: Vec, flutter = false): Script {
     const p = this.pose;
     const from = { ...this.pos };
-    const row = this.depth;
     if (Math.abs(to.x - from.x) > 0.3) p.facing = to.x > from.x ? 1 : -1;
     if (p.rotation !== 0) yield* this.poseTo({ rotation: 0 }, 0.12);
     const gap = Math.hypot(to.x - from.x, to.y - from.y);
-    // Long enough not to be drawn jerking up or down where it comes out of a row (see MotionWatch, pop).
-    const out = Math.min(0, this.depthTo - row);
-    const least = -out / (2 * this.size);
     if (flutter && gap > this.size * 0.5) {
       const beats = Math.max(2, Math.round(gap / this.size * 2.5));
       const pitch = p.pitch;
       yield* this.poseTo({ crouch: 0.5 }, 0.08);
       p.wings = 'open';
-      yield* this.tween(Math.max(least, 0.12 + beats * 0.09), (t) => {
+      yield* this.tween(0.12 + beats * 0.09, (t) => {
         this.pos.x = from.x + (to.x - from.x) * t;
         this.pos.y = from.y + (to.y - from.y) * t + (this.size * 0.12 + gap * 0.18) * Math.sin(Math.PI * t);
-        this.depth = row + out * t;
         p.flap = 0.1 + 0.8 * Math.cos(t * beats * TAU);
         p.crouch = 0.5 * Math.max(0, 1 - 4 * t);
         p.pitch = pitch + 0.25 * Math.sin(Math.PI * t);
@@ -604,10 +599,9 @@ export abstract class PerchingBird extends FlyingBird {
       p.flap = 0;
       return yield* this.poseTo({ crouch: 0 }, 0.06);
     }
-    yield* this.tween(Math.max(least, 0.15 + gap * 0.06), (t) => {
+    yield* this.tween(0.15 + gap * 0.06, (t) => {
       this.pos.x = from.x + (to.x - from.x) * t;
       this.pos.y = from.y + (to.y - from.y) * t + this.size * 0.1 * Math.sin(Math.PI * t);
-      this.depth = row + out * t;
       p.crouch = 0.3 * Math.sin(Math.PI * t);
     });
   }

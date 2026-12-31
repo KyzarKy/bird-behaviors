@@ -606,8 +606,6 @@ export abstract class Fringillidae extends Passeriformes {
     const free = (feet: Vec) => this.clearOf(feet, roomy ? 0.45 : 0.3) && (!roomy || feet.y > this.size * 0.5);
     const berry = this.pieceInReach(reach, false, undefined, [(u, feet) => u.y > 5.5 && leafy(feet) && free(feet), (_, feet) => leafy(feet) && free(feet), (_, feet) => !roomy && free(feet)]);
     if (!berry) return false;
-    // Out of its row on the ground on the way up: drawn as low as that up there, it would be on top of a bird below.
-    this.depthTo = 0;
     yield* this.reachFor(berry, reach, { hold: Infinity });
     yield* this.relax(0.2);
     yield* this.husk();
@@ -620,7 +618,6 @@ export abstract class Fringillidae extends Passeriformes {
   protected *offTheGround(kind: FoodKind): Script<boolean> {
     if (!this.canReach(kind)) return false;
     this.feedOn(kind);
-    this.depthTo = this.ownRow;
     const had = this.taken;
     yield* this.travelTo(this.clearStop());
     yield* this.huskSeeds(1);
