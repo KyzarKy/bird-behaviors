@@ -1,4 +1,4 @@
-import { HELD_FISH, type Script, type Vec } from '../traits';
+import { HELD_FISH, type PerchKind, type Script, type Vec } from '../traits';
 import { type Particle, topOf, type Limb } from '../World';
 import type { Bird } from '../Bird';
 import { TAU, drawnFlapRate, clamp, rand, ease, edgeOn, ON_WOOD, type Pose, type NumericPose, type FlyOpts } from './measures';
@@ -740,6 +740,61 @@ export abstract class HuntingBird extends SwimmingBird {
     }, { after: true });
     this.hold(null);
     p.swallow = p.carryTurn = p.beakOpen = 0;
+  }
+
+  /**
+   * Hunts from the air: hangs `height` over the prey at `at`, once for each of the seconds in `hangs`, each time gliding
+   * `shift` units on ahead, so that the last one is right over it. `hang`: how it hangs, on beating wings unless set.
+   */
+  protected *hangOver(at: Vec, height: number, hangs: number[], { speed = 1, shift = 0, hang = (s: number) => this.hoverFor(s, { aim: -1 }) }: { speed?: number; shift?: number; hang?: (seconds: number) => Script } = {}): Script {
+    const n = hangs.length - 1, off = at.x - this.pos.x;
+    // All on the side it comes from, so it faces one way from the first to the last.
+    const step = n ? Math.sign(off) * Math.min(shift, Math.abs(off) / n) : 0;
+    for (const [i, s] of hangs.entries()) {
+      yield* this.flyTo({ x: at.x - step * (n - i), y: height }, { land: false, speed, glide: i > 0 });
+      yield* hang(s);
+    }
+  }
+
+  /** The perches it hunts from, if some serve better than the rest of those it uses. */
+  protected huntsFrom?: PerchKind[];
+
+  /**
+   * Watches the ground from a perch with prey far enough out for a slanting glide down (`slant` units out for each unit
+   * of height), then swoops: a stroke or two, and down on open wings to a point over the prey. `ready` is what it does
+   * once it has seen the prey, before it goes; `strike` takes the prey, `under` if that is right below. `watch`: seconds
+   * it sits first. Returns the perch. Owls and buteos.
+   */
+  protected *pounceFromPerch(ready: () => Script, strike: (mark: Vec, under: boolean) => Script, { slant = 0.85, watch = 1.5 } = {}): Script<Vec> {
+    const m = this.mealRange();
+    const far = (y: number) => slant * y;
+    yield* this.toPerchWhere((q) => !!m && Math.max(q.x - m[0], m[1] - q.x) > far(q.y) && Math.max(m[0] - q.x, q.x - m[1]) < 4, this.huntsFrom ?? this.ecology.perches);
+    const perch = { ...this.pos };
+    const mark = this.preySpot(this.groundSpot(perch.x + this.inward * 10, 2), far(perch.y));
+    const dir = (this.pose.facing = mark.x > perch.x ? 1 : -1);
+    yield* this.lookAround(watch);
+    yield* ready();
+    yield* this.wait(1.2);
+    // From a low perch it sets its wings sooner and strikes from lower down, so it still glides.
+    const s = Math.min(1, perch.y / 20);
+    const y = Math.min(9, perch.y * 0.4 * s);
+    // Straight down onto one right under it, else short of it by the reach of the feet.
+    const under = Math.abs(mark.x - perch.x) < this.size * 0.7;
+    const x = mark.x - (under ? 0 : dir * this.size * 0.3);
+    let t = 0;
+    const trim = (dt: number) => {
+      if (!this.airborne || (t += dt) < 0.4 * s) return;
+      // The body flatter than its path, both wings spread to show either side of it, trimmed a little as it comes down.
+      const k = Math.min(1, (t - 0.4 * s) / 0.2), p = this.pose;
+      p.flap += (0.6 + 0.1 * Math.sin(t * 4.1) - p.flap) * k;
+      p.wingTilt = (0.28 + 0.08 * Math.sin(t * 2.7)) * k;
+      p.pitch += (-0.3 - p.pitch) * k;
+      p.head += (Math.atan2(mark.y - this.pos.y, Math.abs(mark.x - this.pos.x)) - p.head) * k;
+    };
+    yield* this.alongside(this.flyTo({ x: x + ((perch.x - x) * y) / perch.y, y }, { land: false, speed: 0.9 }), trim, { after: true });
+    this.pose.wingTilt = 0;
+    yield* strike(mark, under);
+    return perch;
   }
 
   /**

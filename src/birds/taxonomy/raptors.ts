@@ -3,7 +3,7 @@
  * New World vultures, falcons and owls. Each order is small here, so they share a file.
  */
 import { Bird, clamp, rand, type NumericPose } from '../core/Bird';
-import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
+import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants, Vec } from '../core/traits';
 import { AmericanRobin } from './passeriformes';
 import { HouseSparrow } from './seedeaters';
 import { Accipitridae, Accipitriformes } from './waterside';
@@ -1063,9 +1063,6 @@ export abstract class Strigiformes extends Bird {
     },
   };
 
-  /** How far from the perch it drops, in stage units. */
-  protected pounceRange = 10;
-
   override forage(): Script {
     return this.pounce();
   }
@@ -1088,47 +1085,19 @@ export abstract class Strigiformes extends Bird {
     yield* this.relax(0.3);
   }
 
-  /** The perches it hunts from, if some serve better than the rest of those it uses. */
-  protected huntsFrom: PerchKind[] = this.ecology.perches;
-
   *pounce(): Script {
-    // A perch with voles far enough out for a slanting glide down to them.
-    const m = this.mealRange();
-    const far = (y: number) => 0.85 * y;
-    yield* this.toPerchWhere((q) => !!m && Math.max(q.x - m[0], m[1] - q.x) > far(q.y) && Math.max(m[0] - q.x, q.x - m[1]) < 4, this.huntsFrom);
-    const perch = { ...this.pos };
-    const mark = this.preySpot(this.groundSpot(perch.x + (perch.x < 50 ? 1 : -1) * this.pounceRange, 2), far(perch.y));
-    const dir = (this.pose.facing = mark.x > perch.x ? 1 : -1);
-    yield* this.lookAround(1.5);
-    // Leans out and turns its face down to it.
-    yield* this.poseTo({ neck: 0, head: -1.3, pitch: 0.1 }, 0.25);
-    yield* this.wait(1.2);
-    // A stroke or two, then down on open wings, the head in line with the prey "until the last moment"; then it "pulls
-    // its head back, and thrusts its feet forward with the talons spread wide" [OP-HUNT] (research/birds/strigidae.md).
-    // From a low perch it sets its wings sooner and strikes from lower down, so it still glides.
-    const s = Math.min(1, perch.y / 20);
-    const y = Math.min(9, perch.y * 0.4 * s);
-    // Straight down onto one right under it, else short of it by the reach of the feet.
-    const under = Math.abs(mark.x - perch.x) < this.size * 0.7;
-    const x = mark.x - (under ? 0 : dir * this.size * 0.3);
-    let t = 0;
-    const trim = (dt: number) => {
-      if (!this.airborne || (t += dt) < 0.4 * s) return;
-      // The body flatter than its path, both wings spread to show either side of it, trimmed a little as it comes down.
-      const k = Math.min(1, (t - 0.4 * s) / 0.2), p = this.pose;
-      p.flap += (0.6 + 0.1 * Math.sin(t * 4.1) - p.flap) * k;
-      p.wingTilt = (0.28 + 0.08 * Math.sin(t * 2.7)) * k;
-      p.pitch += (-0.3 - p.pitch) * k;
-      p.head += (Math.atan2(mark.y - this.pos.y, Math.abs(mark.x - this.pos.x)) - p.head) * k;
-    };
-    yield* this.alongside(this.flyTo({ x: x + ((perch.x - x) * y) / perch.y, y }, { land: false, speed: 0.9 }), trim, { after: true });
-    this.pose.wingTilt = 0;
-    yield* this.grab(mark, 3, {
-      pose: { feet: under ? 1 : 1.5, pitch: 0.45, neck: 1.6, neckExt: 1.7, head: -0.5, headThrust: -0.6, flap: 0.6, tailFan: 0.7 },
-      mantle: 0.5, tear: this.tearPose,
-    });
+    const perch = yield* this.pounceFromPerch(
+      // Leans out and turns its face down to it.
+      () => this.poseTo({ neck: 0, head: -1.3, pitch: 0.1 }, 0.25),
+      // The head in line with the prey "until the last moment"; then it "pulls its head back, and thrusts its feet
+      // forward with the talons spread wide" [OP-HUNT] (research/birds/strigidae.md).
+      (mark, under) => this.grab(mark, 3, {
+        pose: { feet: under ? 1 : 1.5, pitch: 0.45, neck: 1.6, neckExt: 1.7, head: -0.5, headThrust: -0.6, flap: 0.6, tailFan: 0.7 },
+        mantle: 0.5, tear: this.tearPose,
+      }),
+    );
     // Off ahead and round in the air, back up to its perch.
-    yield* this.flyTo({ x: this.within(this.pos.x + dir * 6), y: 8 }, { land: false });
+    yield* this.flyTo({ x: this.within(this.pos.x + this.pose.facing * 6), y: 8 }, { land: false });
     yield* this.flyTo(perch);
     yield* this.relax();
   }
@@ -1223,7 +1192,6 @@ export class BarredOwl extends Strix {
   };
 
   protected override hootGaps = [0.3, 0.3, 0.3, 0.8, 0.3, 0.3, 0.3, 0.3];
-  protected override pounceRange = 8;
 
   // research/birds/strigidae.md, Hoot.
   static override behaviors: BehaviorTable<BarredOwl> = {
@@ -1312,7 +1280,6 @@ export class GreatHornedOwl extends Bubo {
   };
 
   protected override hootGaps = [1, 0.35, 0.8, 0.8];
-  protected override pounceRange = 14;
 }
 
 export abstract class Glaucidium extends Strigidae {
@@ -1437,8 +1404,7 @@ export abstract class Tytonidae extends Strigiformes {
     yield* this.quarterOver(a, b, 3, 2, 0.55);
     // Hears one, hangs over it a moment, and drops.
     const mark = this.preySpot(this.groundSpot(this.pos.x, 2));
-    yield* this.flyTo({ x: mark.x, y: 3 }, { land: false, speed: 0.5 });
-    yield* this.hoverFor(1.2, { aim: -1 });
+    yield* this.hangOver(mark, 3, [1.2], { speed: 0.5 });
     yield* this.grab(mark);
     yield* this.toPerch();
     yield* this.relax();

@@ -801,8 +801,7 @@ export abstract class Laniidae extends Passeriformes {
       yield* this.poseTo({ head: -0.6, neck: 0.8 }, 0.2);
       yield* this.wait(0.5);
       if (hover) {
-        yield* this.flyTo({ x: spot.x, y: 7 }, { land: false });
-        yield* this.hoverFor(1, { aim: -1 });
+        yield* this.hangOver(spot, 7, [1]);
       }
       yield* this.strikeAt(spot, { land: true, speed: 1.4, hold: Infinity });
       yield* this.killBite();
@@ -997,8 +996,7 @@ export abstract class Sialia extends Turdidae {
     const spot = this.preySpot(this.groundSpot(perch.x + (perch.x < 50 ? 1 : -1) * rand(4, 8), 1));
     this.pose.facing = spot.x > perch.x ? 1 : -1;
     yield* this.poseTo({ head: -0.6, neck: 0.8 }, 0.15);
-    yield* this.flyTo({ x: spot.x, y: 3 }, { land: false });
-    yield* this.hoverFor(1.2, { aim: -1 });
+    yield* this.hangOver(spot, 3, [1.2]);
     yield* this.strikeAt(spot, { land: true, speed: 0.7, hold: Infinity });
     yield* this.peck(1, 1.2);
     yield* this.flyTo(perch);
@@ -1334,8 +1332,7 @@ export class SaysPhoebe extends Sayornis {
     const perch = { ...this.pos };
     yield* this.lookAround(1.5);
     const x = this.preySpot({ x: clamp(perch.x + (perch.x < 50 ? 1 : -1) * rand(8, 14), 6, 94), y: 0 }).x;
-    yield* this.flyTo({ x, y: 4 }, { land: false });
-    yield* this.hoverFor(1.2, { aim: -0.9 });
+    yield* this.hangOver({ x, y: 0.5 }, 4, [1.2], { hang: (s) => this.hoverFor(s, { aim: -0.9 }) });
     yield* this.strikeAt({ x, y: 0.5 }, { speed: 0.8 });
     this.say('snap!', 0.6);
     yield* this.flyTo(perch);
@@ -1473,7 +1470,6 @@ export class NorthernSawWhetOwl extends Aegolius {
   protected override hootGaps = Array.from({ length: 23 }, () => 0.28);
   // Low perches, 6 to 12 feet up [BW-S].
   protected override huntsFrom: PerchKind[] = ['bough'];
-  protected override pounceRange = 6;
 
   static override look: Partial<Look> = {
     length: 0.2,
@@ -1534,7 +1530,6 @@ export class WesternScreechOwl extends Megascops {
 
   // The hoots speed up like a ball coming to rest.
   protected override hootGaps = [0.9, 0.7, 0.5, 0.4, 0.3, 0.25, 0.2, 0.16];
-  protected override pounceRange = 7;
 
   static override look: Partial<Look> = {
     length: 0.22,
