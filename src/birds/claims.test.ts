@@ -7147,6 +7147,62 @@ describe('Blackbirds (research/birds/icteridae.md)', () => {
     expect(seen.size, 'both met').toBe(2);
   });
 
+  const bowing = (b: Bird) => b.onGround && b.current === 'bowDisplay' && b.pose.wings === 'open' && b.pose.puff > 0.8;
+
+  for (const seed of SEEDS) {
+    it(`Brown-headed Cowbird bowDisplay, seed ${seed}: only a male displays, to a female too when it is she who starts it`, () =>
+      withRandom(seededRandom(seed), () => {
+        const her = new (SPECIES.find((c) => c.taxon.common === COWBIRD)!)(new World(HABITATS.yard), true, 'female');
+        her.perform('bowDisplay');
+        let shows = 0, on = false;
+        while (her.current) {
+          her.world.step(1 / 30);
+          her.update(1 / 30);
+          expect(bowing(her), 'she displays').toBe(false);
+          const his = her.party.some(bowing);
+          if (his && !on) shows++;
+          on = his;
+        }
+        expect(shows, 'displays to her').toBe(3);
+        // And in a flock, whoever starts it.
+        const f = new Flock(new (SPECIES.find((c) => c.taxon.common === COWBIRD)!)(new World(HABITATS.yard)));
+        f.grow();
+        for (let i = 0; i < 6000; i++) {
+          f.update(1 / 30);
+          expect(f.birds.filter((b) => b.variant === 'female' && bowing(b)).length, 'females displaying in a flock').toBe(0);
+        }
+      }));
+
+    it(`Brown-headed Cowbird, seed ${seed}: with the flock turned off in a display or a roll, the bird that stays is soon done with it`, () =>
+      withRandom(seededRandom(seed), () => {
+        const make = () => {
+          const f = new Flock(new (SPECIES.find((c) => c.taxon.common === COWBIRD)!)(new World(HABITATS.yard)));
+          f.grow();
+          return f;
+        };
+        // Seconds until the one that stays is free.
+        const left = (f: Flock) => {
+          const b = f.solo();
+          const key = b.current;
+          let t = 0;
+          for (; b.current && b.current === key && t < 60; t += 1 / 30) f.update(1 / 30);
+          return t;
+        };
+        const roll = make();
+        roll.update(1 / 30);
+        roll.perform('rollFeed');
+        for (let i = 0; i < 120; i++) roll.update(1 / 30);
+        expect(left(roll), 'seconds after a roll').toBeLessThan(3);
+        const f = make();
+        for (let i = 0; i < 36000 && !f.birds.some(bowing); i++) f.update(1 / 30);
+        const him = f.birds.find(bowing);
+        if (!him) return;
+        // The one nearest the middle of the flock stays: him.
+        f.center = () => ({ ...him.pos });
+        expect(left(f), 'seconds after a display').toBeLessThan(5);
+      }));
+  }
+
   for (const [species, scene] of [[BREWERS, 'yard'], [BREWERS, 'beach'], [COWBIRD, 'yard'], ['Red-winged Blackbird', 'yard'], [LARK, 'yard']] as const)
     it(`${species} flyTogether (${scene}): all go the same way and land together on the ground, ${species === LARK ? 'farther apart than they rose' : 'no wider than they stood'}`, () =>
       withRandom(seededRandom(SEEDS[0]), () => {

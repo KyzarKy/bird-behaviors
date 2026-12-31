@@ -1814,6 +1814,13 @@ export class BrewersBlackbird extends Euphagus {
 
 // ---- Molothrus
 
+/** What two cowbirds in a display share: the flock they are in, whose turn it is to bow, and whether he is done. */
+interface Bowing {
+  flock: Molothrus['flock'];
+  turn: string;
+  over: boolean;
+}
+
 export abstract class Molothrus extends Icteridae {
   static override taxon: Taxon = {
     rank: 'genus',
@@ -1852,56 +1859,71 @@ export abstract class Molothrus extends Icteridae {
   protected override feedingTail = 0.8;
 
   /**
-   * On the ground, to another that stands by or flies in (research/birds/icteridae.md: OR12, LASK, AAB-LH): three displays.
-   * A male bows back after each. With no one free, or no room, he sings alone, without the display.
+   * On the ground, between a male and another that stands by or flies in (research/birds/icteridae.md: OR12, LASK, AAB-LH): three
+   * displays. Only males display: before a female it is a male that comes to her. With no one free, or no room, he sings alone,
+   * without the display, and she looks about.
    */
   *bowDisplay(): Script {
-    const him = this;
+    const his = this.variant !== 'female';
     const gap = 1.4 * this.size;
     const range = this.placeRange('grass');
     const free = (x: number) => x > range[0] && x < range[1] && this.clearOf({ x, y: 0 }, 0.4, this.depthTo);
-    // A place for him and one beside it for the other, both clear of the flock.
+    // A place for this one and one beside it for the other, both clear of the flock.
     let [x, side] = [this.pos.x, this.inward];
     for (let k = 0; k < 40 && !(free(x) && free(x + side * gap)); k++) {
       x = rand(...range);
       side = Math.random() < 0.5 ? 1 : -1;
     }
-    if (this.flock && !(this.standingBy.length && free(x) && free(x + side * gap))) return yield* this.phrases(2, 1.5, 1);
-    this.claim = { x, y: 0 };
-    let turn: 'his' | 'other' = 'his';
-    let over = false;
-    const until = this.world.time + 25;
-    const [other] = this.joinedBy(1, function* (b): Script {
-      b.claim = { x: x + side * gap, y: 0 };
-      b.depthTo = him.depthTo;
-      if (b.onGround && Math.abs(b.claim.x - b.pos.x) < 12) yield* b.moveOnGround(b.claim.x, 1, true);
-      else yield* b.flyTo(b.claim, { ease: true });
-      yield* b.stepToDepth();
-      while (!over && him.current === b.current && b.world.time < until) {
-        b.pose.facing = him.pos.x > b.pos.x ? 1 : -1;
-        if (turn === 'other') {
-          if (b.variant !== 'female') yield* b.bowSpread(true);
-          turn = 'his';
-        }
-        yield* b.wait(0.1);
-      }
+    const who = (b: Bird) => his || b.variant !== 'female';
+    if (this.flock && !(this.standingBy.some(who) && free(x) && free(x + side * gap))) return yield* his ? this.phrases(2, 1.5, 1) : this.lookAround(1);
+    const show = { flock: this.flock, turn: 'his', over: false };
+    const [other] = this.joinedBy(1, function* (this: Molothrus, b: Molothrus): Script {
+      b.depthTo = this.depthTo;
+      yield* his ? b.bowBack(this, x + side * gap, show) : b.bowTo(this, x + side * gap, show);
       b.depthTo = b.ownRow;
       yield* b.relax();
-    }, { edge: () => side, variants: [Math.random() < 0.7 ? 'adult' : 'female'] });
-    yield* this.moveOnGround(x, 1, true);
+    }.bind(this), { edge: () => side, variants: [his && Math.random() >= 0.7 ? 'female' : 'adult'], who });
+    yield* his ? this.bowTo(other, x, show) : this.bowBack(other, x, show);
+    if (!show.flock) yield* this.partyLeaves();
+    yield* this.relax();
+  }
+
+  /** To its place in a display, on foot if it is near. */
+  private *takePlace(x: number): Script {
+    this.claim = { x, y: 0 };
+    if (this.onGround && Math.abs(x - this.pos.x) < 12) yield* this.moveOnGround(x, 1, true);
+    else yield* this.flyTo(this.claim, { ease: true });
     yield* this.stepToDepth();
-    const here = () => other.onGround && Math.abs(other.pos.x - x - side * gap) < 0.5;
-    for (let t = 0; t < 8 && !here(); t += 0.1) yield* this.wait(0.1);
-    for (let i = 0; i < 3; i++) {
-      this.pose.facing = side;
+  }
+
+  /** His part of the display, from `x`, until the flock the two are in is turned off. */
+  private *bowTo(other: Molothrus, x: number, show: Bowing): Script {
+    const on = () => this.flock === show.flock;
+    yield* this.takePlace(x);
+    const here = () => other.onGround && other.claim !== null && Math.abs(other.pos.x - other.claim.x) < 0.5;
+    for (let t = 0; t < 8 && on() && !here(); t += 0.1) yield* this.wait(0.1);
+    for (let i = 0; i < 3 && on(); i++) {
+      this.pose.facing = other.pos.x > this.pos.x ? 1 : -1;
       yield* this.bowSpread(other.variant !== 'female');
-      turn = 'other';
-      for (let t = 0; t < 5 && turn !== ('his' as string); t += 0.1) yield* this.wait(0.1);
+      show.turn = 'other';
+      for (let t = 0; t < 5 && on() && show.turn !== 'his'; t += 0.1) yield* this.wait(0.1);
     }
-    over = true;
+    show.over = true;
     yield* this.relax();
-    if (!this.flock) yield* this.partyLeaves();
-    yield* this.relax();
+  }
+
+  /** The part of the one he displays to, at `x`: a male bows back after each, a female looks on. */
+  private *bowBack(him: Molothrus, x: number, show: Bowing): Script {
+    const until = this.world.time + 25;
+    yield* this.takePlace(x);
+    while (!show.over && this.flock === show.flock && him.current === this.current && this.world.time < until) {
+      this.pose.facing = him.pos.x > this.pos.x ? 1 : -1;
+      if (show.turn === 'other') {
+        if (this.variant !== 'female') yield* this.bowSpread(true);
+        show.turn = 'his';
+      }
+      yield* this.wait(0.1);
+    }
   }
 
   /**
