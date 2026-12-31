@@ -372,7 +372,8 @@ export class BarnSwallow extends Hirundo {
   // About seven strong, smooth beats, the wingtips drawn back at the end of each, then two or three beats' time with the wings half folded [ML425539081, AAB-LH].
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 11, flapRate: 6.5, flapBurst: [6, 8], flapDuty: 0.75, cyclePeriod: 1.8, glide: 0.7, tipSweep: 0.6 };
   // 15-50 at one fence in late summer [HUT].
-  static override ecology: Partial<Ecology> = { flockSize: 20, scenes: { beach: 3 },
+  // The rows in the sources are on fences and wires, so it doesn't fly from its low hunting up to a treetop to rest.
+  static override ecology: Partial<Ecology> = { flockSize: 20, scenes: { beach: 3 }, perches: ROWS.filter((k) => k !== 'treetop'),
     habitat: 'yard',
     call: 'kvick-kvick, witt-witt',
     song: 'a long, rambling twitter ending in a dry rattle',
