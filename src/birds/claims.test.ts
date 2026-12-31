@@ -4875,6 +4875,33 @@ describe('Double-crested Cormorant: drying after fishing, over several runs', ()
   });
 });
 
+describe('Band-tailed Pigeon: a flock in the shrub and the oak, over several runs', () => {
+  it('hardly a bird goes without', () => {
+    const Pigeon = SPECIES.find((c) => c.taxon.common === 'Band-tailed Pigeon')!;
+    let birds = 0, hungry = 0;
+    for (let seed = 1; seed <= 20; seed++)
+      withRandom(seededRandom(seed), () => {
+        const f = new Flock(new Pigeon(new World(HABITATS.yard)));
+        f.grow();
+        f.update(1 / 30);
+        f.perform('feedTogether');
+        // Each until its own run ends.
+        const fed = new Set<Bird>(), at = new Set(f.birds);
+        for (let t = 0; t < 40 && at.size; t += 1 / 30) {
+          f.update(1 / 30);
+          for (const b of at) {
+            if (b.current !== 'feedTogether') at.delete(b);
+            else if (b.taken) fed.add(b);
+          }
+        }
+        birds += f.birds.length;
+        hungry += f.birds.length - fed.size;
+      });
+    // 4 of 720 on 60 seeds; 31 when a bird waited for the one place among the leaves that others had.
+    expect(hungry / birds, `${hungry} of ${birds} without a bite`).toBeLessThan(0.025);
+  });
+});
+
 describe('claim checks', () => {
   for (const seed of [1, 2, 3])
     it(`Chicken (yard) feedTogether, seed ${seed}: run after run, the flock works the seed patch and the leaves under the fence in turn, the seed in all three rows`, () => {

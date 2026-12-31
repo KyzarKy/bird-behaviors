@@ -82,7 +82,7 @@ export abstract class FeedingBird extends PerchingBird {
       let upside = (hangFirst && i === 0) || Math.random() < hang;
       const hovers = hover > 0 && !upside && Math.random() < hover;
       // Hovering, it has the length of its body under the fruit, off the ground.
-      const places = ok || hovers ? [(u: Vec, feet: Vec) => (!ok || ok(u, feet)) && (!hovers || (u.y > this.size * 1.1 && this.inBox({ x: feet.x, y: u.y })))] : [(_: Vec, feet: Vec) => this.world.leafy(feet.x, feet.y), () => true];
+      const places = ok || hovers ? [(u: Vec, feet: Vec) => (!ok || ok(u, feet)) && (!hovers || (u.y > this.size * 1.1 && this.inBox({ x: feet.x, y: u.y })))] : [(_: Vec, feet: Vec) => this.world.leafy(feet.x, feet.y) && (!this.flock?.on || this.clearOf(feet, 0.3)), () => true];
       let berry = this.pieceInReach(reach, upside, below, places);
       if (!berry && upside) berry = this.pieceInReach(reach, (upside = false), below, places);
       if (!berry) {
