@@ -6395,6 +6395,26 @@ describe('Hawks and vultures in the air', () => {
         });
   });
 
+  it.each([['Red-tailed Hawk', 'yard', 'kite'], ['Red-tailed Hawk', 'beach', 'kite'], ['Rough-legged Hawk', 'yard', 'forage']] as const)('%s (%s) %s from a treetop on the left: goes round to hang in open sky all the same', (species, scene, key) => {
+    for (const seed of SEEDS)
+      withRandom(seededRandom(seed), () => {
+        const bird = new (SPECIES.find((c) => c.taxon.common === species)!)(new World(HABITATS[scene]), true, 'adult');
+        bird.update(1 / 60);
+        const { x, y } = HABITATS[scene].perches.find((q) => q.kind === 'treetop')!;
+        bird.pos = { x, y };
+        const watch = new MotionWatch(bird);
+        const { rows, takes } = runTraced(bird, key, { onStep: (_, frame) => frame && watch.step(1 / 60) }).traces[0];
+        watch.end();
+        // Hanging still in the wind is what it does.
+        expect(watch.faults.filter((f) => f.kind !== 'stuck'), `seed ${seed}`).toEqual([]);
+        const all = hangs(rows, takes[0].t);
+        expect(all.length).toBeGreaterThan(0);
+        for (const h of all) checkOpenSky(h, scene, bird.size);
+        const drop = rows.filter((r) => r.t >= all[0][0].t && r.t <= takes[0].t);
+        expect(new Set(drop.map((r) => r.facing)).size, `the vole ahead of it from the first hang to the strike, seed ${seed}`).toBe(1);
+      });
+  });
+
   it('A Turkey Vulture that lands at the edge of the scene faces into it, its head in sight', () => {
     let edge = 0;
     for (const seed of SEEDS.flatMap((s) => [s, s + 100, s + 200, s + 300])) {
