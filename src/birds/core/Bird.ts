@@ -254,9 +254,9 @@ export abstract class Bird extends FlockingBird {
     this.swingLegs(dt, drawn);
     if (this.clearOfCrown) this.behind = this.hiding;
     // In the air a flock has its own shape: a bird is out of its row as it climbs, and back in it as it comes down.
-    // Up on a twig it is where the twig is, in no row.
+    // Up in a bush it is where the twig is, in no row.
     const high = (this.pos.y - this.restY(this.pos.x)) / this.size;
-    const perched = this.rowsDeep > 1 && !this.airborne && high > 0.5;
+    const perched = this.rowsDeep > 1 && !this.airborne && high > 0.5 && this.world.leafy(this.pos.x, this.pos.y);
     const low = perched ? 0 : this.airborne && this.rowsDeep > 1 ? 1 - clamp(high / 1.2, 0, 1) : 1;
     const drift = (this.airborne || perched ? (this.rowsDeep > 1 ? 14 : 4) : this.pose.stride ? ROW_PACE : 0) * dt;
     this.depth += clamp(this.depthTo * low - this.depth, -drift, drift);
