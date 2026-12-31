@@ -169,9 +169,10 @@ export abstract class FlyingBird extends BirdBody {
       const dy = goal.y - this.pos.y;
       const dist = Math.hypot(dx, dy);
       const v = Math.hypot(this.vel.x, this.vel.y);
-      // On its legs, or feet first (strikeAt), it goes the last of it straight in, not in one step.
+      // On its legs, or feet first (strikeAt), it goes the last of it straight in, not in one step; on its legs, no faster than `most`.
+      const most = onFeet() ? Math.max(6, 1.5 * this.size) : Infinity, settling = clamp(v, 6, most);
       const last = dist < Math.max(0.6, v * dt * 1.5);
-      if (last && ((!onFeet() && !hold?.feet) || dist <= Math.max(6, v) * dt)) break;
+      if (last && ((!onFeet() && !hold?.feet) || dist <= settling * dt)) break;
 
       const cruising = dist > 7 && legTime > 0.35;
       const phase = (this.flightClock % f.cyclePeriod) / f.cyclePeriod;
@@ -223,7 +224,7 @@ export abstract class FlyingBird extends BirdBody {
       side = Math.abs(turn) > 2 ? Math.sign(turn) : 0;
       heading += clamp(turn, -maxTurn, maxTurn);
       if (last) heading = Math.atan2(dy, dx);
-      const nv = last ? Math.max(6, v) : v < wantMag ? Math.min(wantMag, v + accel * dt) : Math.max(wantMag, v - decel * dt);
+      const nv = last ? settling : v < wantMag ? Math.min(wantMag, v + accel * dt) : Math.max(wantMag, v - decel * dt);
       this.vel = { x: Math.cos(heading) * nv, y: Math.sin(heading) * nv };
       this.pos.x = clamp(this.pos.x + this.vel.x * dt, 1 - off, 99 + off);
       const h = this.pos.y;
@@ -237,7 +238,7 @@ export abstract class FlyingBird extends BirdBody {
 
       if (onFeet()) {
         // At this speed to where it brakes, and from there slowing evenly to the speed of the last of it.
-        const end = Math.max(6, Math.sqrt(1.2 * decel) + 1.5);
+        const end = Math.min(most, Math.sqrt(1.2 * decel) + 1.5);
         const brake = Math.min(dist, Math.max(0, nv - 1.5) ** 2 / (2 * decel));
         this.comeDown((dist - brake) / Math.max(1, nv) + (2 * brake) / (nv + Math.min(nv, end)) - 2 * dt);
       }
