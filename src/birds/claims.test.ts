@@ -1216,8 +1216,8 @@ const CLAIMS: Claim[] = [
       const perched = rows.findIndex((r, i) => i > hit && r.state === 'perch');
       const carried = rows.slice(hit, perched);
       expect(carried.every((r) => r.carry === 'fish' && r.feet > 0.4), 'legs down to the fish all the way').toBe(true);
-      // The body's center is 0.16 of its length over `y` in flight, and its lower edge 0.19 under that.
-      expect(carried.filter((r) => Math.abs(r.roll) < 0.3).every((r) => Math.hypot(r.foot[0] - r.x, r.foot[1] - r.y - 0.16 * size) > 0.24 * size), 'below the belly').toBe(true);
+      // The body's lower edge is 0.19 of its length under its center.
+      expect(carried.filter((r) => Math.abs(r.roll) < 0.3).every((r) => Math.hypot(r.foot[0] - r.x, r.foot[1] - r.keel - 0.19 * size) > 0.24 * size), 'below the belly').toBe(true);
     },
   },
   {

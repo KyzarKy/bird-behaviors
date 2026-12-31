@@ -57,6 +57,7 @@ export abstract class BirdBody {
       carrySize: 1,
       underfoot: false,
       speech: null,
+      stand: 1,
       ...this.restingPose(),
     };
   }
@@ -292,7 +293,7 @@ export abstract class BirdBody {
   }
 
   /** The pose the bird returns to between actions. */
-  protected restingPose(): Omit<NumericPose, 'rotation' | 'carrySize'> {
+  protected restingPose(): Omit<NumericPose, 'rotation' | 'carrySize' | 'stand'> {
     return {
       shake: 0,
       roll: 0,
@@ -428,7 +429,7 @@ export abstract class BirdBody {
     const saved = { pos: { ...this.pos }, airborne: this.airborne, pose: { ...this.pose } };
     this.pos = { x: 30, y: 0 };
     this.airborne = false;
-    Object.assign(this.pose, this.restingPose(), { facing: 1, rotation: 0 });
+    Object.assign(this.pose, this.restingPose(), { facing: 1, rotation: 0, stand: 1 });
     const rest = this.restingPose();
     const down = this.reachDown({ pitch: rest.pitch - 0.9, neck: -1.4, head: -1.5, crouch: 0.45 }, 0.09, 0);
     while (!down.next(0.02).done);
@@ -537,7 +538,7 @@ export abstract class BirdBody {
     const b = deep * (1 - 0.35 * tight);
     const hr = slim * (1 - 0.15 * tight) * 0.62 * k.headSize;
     const legFull = k.legLength * L;
-    const legLen = this.airborne || this.afloat || this.submerged ? 0 : legFull * (1 - p.crouch);
+    const legLen = this.afloat || this.submerged ? 0 : legFull * p.stand * (1 - p.crouch);
     // A swimming bird rides with the lower third of its body under the surface.
     // Going under it settles from there to where it swims over its own depth, not in one frame.
     const float = b * (0.45 - k.draft);
@@ -556,7 +557,12 @@ export abstract class BirdBody {
     const legAngle = hang + (-0.6 - hang) * swing;
     const leg = b * 0.4 + (L * 0.34 - b * 0.4) * out + L * 0.08 * swing;
     const hip = { x: -a * 0.05 + a * 0.4 * swing, y: -b * 0.6 };
-    const foot = { x: hip.x + leg * Math.cos(legAngle), y: hip.y + leg * Math.sin(legAngle) };
+    // Coming in to land they reach for the ground instead, at `pos`, as far as they are down (Pose.stand).
+    const landing = this.airborne ? p.stand : 0;
+    const foot = {
+      x: (hip.x + leg * Math.cos(legAngle)) * (1 - landing) - cy * Math.sin(p.pitch) * landing,
+      y: (hip.y + leg * Math.sin(legAngle)) * (1 - landing) - cy * Math.cos(p.pitch) * landing,
+    };
     return { a, b, hr, legFull, legLen, cy, neckLen, hx, hy, hip, foot, beakLen: k.beakLength * 2 * hr };
   }
 
@@ -625,6 +631,8 @@ export abstract class BirdBody {
   protected billWith(to: Partial<Pose>, at: Vec = this.pos, perched = !this.airborne, feet = false): Vec {
     const saved = { pos: this.pos, airborne: this.airborne, pose: { ...this.pose } };
     this.pos = { ...at };
+    // On its feet it stands at its full height, whatever its legs are doing in a landing now.
+    if (perched || !this.airborne) this.pose.stand = perched ? 1 : 0;
     this.airborne = !perched;
     Object.assign(this.pose, to);
     const tip = feet ? this.footTip() : this.billTip();

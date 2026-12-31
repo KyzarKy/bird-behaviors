@@ -2068,7 +2068,7 @@ describe('a behavior that happens at a place', () => {
 // in a shake stood tilted, and could not walk.
 describe('a behavior cut short', () => {
   /** Held smoothly into the next behavior, not reset (CARRIES_ON in core/bird/measures.ts), or not part of the resting pose. */
-  const CARRIED = ['pitch', 'neck', 'neckExt', 'head', 'tailAngle', 'tailFan', 'crouch', 'flap', 'cover', 'facing', 'rotation', 'wings', 'speech'];
+  const CARRIED = ['pitch', 'neck', 'neckExt', 'head', 'tailAngle', 'tailFan', 'crouch', 'flap', 'cover', 'facing', 'rotation', 'wings', 'speech', 'stand'];
   for (const cls of SPECIES)
     it(`${cls.taxon.common} is left with nothing of it in its pose`, () =>
       seeded(23, () => {
