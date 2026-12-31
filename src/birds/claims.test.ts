@@ -9360,7 +9360,8 @@ describe('Fruit and seed eaters (research/birds/bombycillidae.md, cardinalidae.m
       const off = birds.map((b) => b.rows.find((r) => r.t > last && r.state === 'air' && r.t > b.rows.at(-1)!.t - 9)?.t).filter((t) => t !== undefined);
       expect(off.length, 'on the wing after the last berry').toBeGreaterThan(birds.length * 0.6);
       const down = birds.map((b) => b.rows.filter((r) => r.t > 8 && r.t < last).map((r) => ({ x: r.x, y: r.y - r.depth, down: r.state !== 'air' })));
-      expect(mergedFor(down, size), 'seconds two are drawn as one').toBeLessThan(1);
+      // 0.17 s at most over 60 seeds.
+      expect(mergedFor(down, size), 'seconds two are drawn as one').toBeLessThan(0.3);
     });
 
     it(`${WAXWING} flycatch, seed ${seed}: from the bare treetop, out after an insect and back to it each time`, () => {

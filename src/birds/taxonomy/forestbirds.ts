@@ -1214,14 +1214,12 @@ export abstract class Bombycillidae extends Passeriformes {
     yield* this.wait(this.stagger * 1.5 + 0.05);
     this.say(this.ecology.call, 1.2);
     const end = this.world.time + 18;
+    const before = this.taken;
     let seated = false;
-    for (this.helpings = 0; this.world.time < end || (!this.helpings && this.world.time < end + 14); ) {
-      // Not a third time before everyone has been once, and so on.
-      if (f.birds.every((b) => b.current !== this.current || (b as this).helpings > this.helpings - 2)) {
-        const had = this.taken;
-        yield* this.pickBerries(3);
-        if (this.taken > had) [seated, this.helpings] = [false, this.helpings + 1];
-      }
+    while (this.world.time < end || (this.taken === before && this.world.time < end + 14)) {
+      const had = this.taken;
+      yield* this.pickBerries(3);
+      if (this.taken > had) seated = false;
       if (!seated) yield* this.flyTo((this.claim = this.bareSeat()), { ease: true });
       seated = true;
       // The berries it had are there again for the next: a shrub holds many more than are drawn, and a flock would strip it.
@@ -1233,9 +1231,6 @@ export abstract class Bombycillidae extends Passeriformes {
     yield* this.flyTo(next ?? this.findPerch(undefined, 'near') ?? this.clearSpot(this.pos.x, 8), { ease: true });
     yield* this.relax();
   }
-
-  /** How many times it has been to the berries while the flock feeds together. */
-  private helpings = 0;
 
   /** The nearest free seat in the flock's room on a bare limb or the fence, close by the next bird, or a place on the ground. */
   private bareSeat(): Vec {
