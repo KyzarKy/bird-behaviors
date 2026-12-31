@@ -1342,7 +1342,7 @@ export abstract class Loxia extends Fringillidae {
 
   *pryCones(): Script {
     // From cone to cone high in a conifer, hanging at every other one, with several seeds out of each (BENK).
-    for (let i = 0; i < 3; i++) if (!(yield* this.atCone(i % 2 === 0, (n) => n < 2, i > 0))) break;
+    yield* this.fromConeToCone(3, (i) => i % 2 === 0, (n) => n < 2);
     yield* this.toPerch();
     yield* this.relax();
   }

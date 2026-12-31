@@ -325,7 +325,7 @@ export abstract class PerchingBird extends FlyingBird {
     );
     // Not if it is standing where a flockmate sits or is about to, or away from where the flock is now.
     const move = !this.clearOf(this.pos, 0.2) || !this.inBox(this.pos);
-    if (here && !this.airborne && !move) return;
+    if (here && !this.airborne && !move) return yield* this.settle();
     const perch = this.findPerch(kinds, pick);
     if (perch) yield* this.flyOver(perch);
     else yield* this.settle(move);
@@ -377,10 +377,9 @@ export abstract class PerchingBird extends FlyingBird {
     yield* this.flyOver(good[0]);
   }
 
-  /** If caught in the air with nothing to do, or told to `move`, land somewhere sensible; if caught half way round to hang from a twig, or back up from it, go the rest of the way. */
+  /** If caught in the air with nothing to do, or told to `move`, land somewhere sensible; if caught hanging upside down from a twig, or half way round to it, turn upright. */
   protected override *settle(move = false): Script {
-    const turn = this.pose.rotation;
-    if (!this.airborne && ![0, Math.PI / 2, Math.PI].includes(Math.abs(turn))) yield* this.poseTo({ rotation: Math.abs(turn) > Math.PI / 2 ? Math.PI * Math.sign(turn) : 0 }, 0.15);
+    if (!this.airborne && !this.clinging && this.pose.rotation) yield* this.poseTo({ rotation: 0 }, 0.18);
     if (!this.airborne && !move) return;
     const b = this.box;
     const near = b && !this.inBox(this.pos) ? (b.x[0] + b.x[1]) / 2 : this.pos.x;
