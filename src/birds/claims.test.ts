@@ -10999,6 +10999,29 @@ describe('Swallows (research/birds/hirundinidae.md)', () => {
 });
 
 describe('Warblers, kinglets and vireos (research/birds/parulidae.md)', () => {
+  it('a Yellow-rumped flock feeding together stays up in the trees', () => {
+    const Warbler = SPECIES.find((c) => c.taxon.common === 'Yellow-rumped Warbler')!;
+    let down = 0, all = 0;
+    for (let seed = 1; seed <= 20; seed++)
+      withRandom(seededRandom(seed), () => {
+        const f = new Flock(new Warbler(new World(HABITATS.yard)));
+        f.grow();
+        f.update(1 / 30);
+        f.perform('feedTogether');
+        // From when the last have come up off the lawn, to before the first may go down again.
+        for (let i = 0; i < 30 * 17; i++) {
+          f.update(1 / 30);
+          if (i < 30 * 3) continue;
+          for (const b of f.birds) {
+            all++;
+            if (b.pos.y < 0.5 && !b.airborne) down++;
+          }
+        }
+      });
+    // 2.4% on 60 seeds; 7.5% when a bird that found no insect free waited on the grass.
+    expect(down / all, 'share of the time on the ground').toBeLessThan(0.045);
+  });
+
   const [YELLOW, ORANGE, WILSON, TOWNSEND, GRAY] = ['Yellow-rumped Warbler', 'Orange-crowned Warbler', "Wilson's Warbler", "Townsend's Warbler", 'Black-throated Gray Warbler'];
   const yard = new World(HABITATS.yard);
   const RUNS = Array.from({ length: 40 }, (_, i) => i + 1 + 40 * (SEEDS[0] - 1));

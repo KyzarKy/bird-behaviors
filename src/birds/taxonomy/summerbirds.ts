@@ -662,6 +662,11 @@ export class YellowRumpedWarbler extends Setophaga {
   override *nextInsect(): Script<boolean> {
     const fed = yield* super.nextInsect();
     if (this.airborne) yield* this.toPerch(['branch', 'twig', 'treetop', 'roost', 'shrub'], 'any');
+    // With no insect free for it, it waits up among the leaves where one was, not down on the grass.
+    if (!fed && !this.inBox(this.pos)) {
+      const spots = this.world.food.flatMap((f) => f.units ?? []).filter((u) => this.inBox(u) && this.worksAt(u) && this.clearOf(u, 0.5));
+      if (spots.length) yield* this.flyTo((this.claim = { ...spots[Math.floor(Math.random() * spots.length)] }));
+    }
     return fed;
   }
 }
