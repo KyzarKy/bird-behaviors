@@ -52,6 +52,10 @@ Description now, on both: "Small winter flocks work through the conifers togethe
 - Male: orange in the middle of the yellow crown; female all yellow [BW, AU]. Black border, white face, black line through the eye [BW]. Legs black, feet yellow [BW].
 - Crown raised in fights between males: leans far forward and down, crown up, wings and tail flicking while it sings [AU]. Not in the app.
 
+### Song (read 2026-12-31)
+- Thin, wiry notes, rising and repeated in a series, then a fast, tumbling chatter; the high, thin calls give it away in dense conifers [AU]. Which sex sings: not on the pages read.
+- Face white, a black stripe through the eye and another at the base of the crown [BW]. The white above the eye line is the eyebrow; the black at the base of the crown isn't drawn (no `Look` field for it).
+
 ### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
 - https://www.allaboutbirds.org/guide/Golden-crowned_Kinglet/lifehistory
 - Picks from branch tips, needle tufts and under bark; also hovers to take prey under leaves, pecks at needle bases, and hawks insects in the air. In winter also in brush piles and low trees. Male flares the crown at intruders with rapid calls. Hanging and flock size aren't on the page.
@@ -77,6 +81,10 @@ Description now: "Crown feathers lift to show a small patch of red, with scoldin
 - Winter: open deciduous woods, mixed woods, thickets [AU]; lowlands [BW]. Yard scene: leafy shrub, oak sprays, fir.
 - Flock of 1 is right; joins mixed flocks (above).
 - White broken eye-ring, black bar behind the lower wing bar, black legs and yellow feet [BW]. Male and female alike except the crown [BW, BOW].
+
+### Song (read 2026-12-31)
+- An excited, musical chatter, jumbled, loud for a bird so tiny [AU]; loud and long [AAB-LH 2026-12]. The courting male sings with the crown up [AU].
+- Not drawn, for want of a `Look` field: the gap in the eye-ring (a whole ring is drawn) and the black smudge below the second wing bar [BW].
 
 ### All About Birds, Life History (read 2026-12-30) [AAB-LH 2026-12]
 - https://www.allaboutbirds.org/guide/Ruby-crowned_Kinglet/lifehistory

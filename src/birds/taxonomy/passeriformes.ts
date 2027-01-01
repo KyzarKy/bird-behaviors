@@ -217,9 +217,13 @@ export abstract class Passeriformes extends Bird {
     const upright = [...FROM_LIMB].sort(() => Math.random() - 0.5).map((reach) => ({ reach, hang: false }));
     const reaches = hangs ? [{ reach: { neck: 0.2, head: -0.8 }, hang: true }, ...upright] : upright;
     // Hovering, it has the length of its body under the leaf, and no other bird there.
-    const high = (at: Vec) => at.y > this.size * 1.1 && this.clearOf(this.hoverSpot(at), 0.3);
+    const high = (at: Vec) => at.y > this.size * 1.1 && this.clearOf(this.hoverSpot(at), 0.42);
     const any = () => true;
-    const tests: ((feet: Vec, at: Vec) => boolean)[] = hover ? [(feet, at) => near(feet) && high(at), (_, at) => high(at), near, any] : [near, any];
+    const places: ((feet: Vec, at: Vec) => boolean)[] = hover ? [(feet, at) => near(feet) && high(at), (_, at) => high(at), near, any] : [near, any];
+    // In a flock with room around it first, then with less, never closer: as the insects ran out, all came to the few left on one limb.
+    // A bird that hangs is drawn below its feet, over one that stands there: the bodies have to be clear too.
+    const clear = (feet: Vec, at: Vec, gap: number) => this.clearOf(feet, gap) && this.clearOf({ x: feet.x, y: feet.y + (hangs && at.y < feet.y ? -0.7 : 0.7) * this.size }, gap);
+    const tests = this.flock?.on ? [0.7, 0.42].flatMap((gap) => places.map((ok) => (feet: Vec, at: Vec) => clear(feet, at, gap) && ok(feet, at))) : places;
     for (const ok of tests)
       for (const { reach, hang } of reaches) {
         const at = this.pieceInReach(reach, hang, undefined, [(u, feet) => this.worksAt(feet) && ok(feet, u)]);

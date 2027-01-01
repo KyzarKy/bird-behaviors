@@ -5,7 +5,7 @@
  */
 import { clamp, ON_WOOD, rand } from '../core/Bird';
 import type { NumericPose } from '../core/Bird';
-import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants, Vec } from '../core/traits';
+import type { BehaviorTable, Ecology, FlightProfile, Look, PerchKind, Script, Taxon, Variants, Vec } from '../core/traits';
 import { STAGE, topOf, type Trunk } from '../core/World';
 import { Passeriformes, RedBreastedNuthatch, Turdidae } from './passeriformes';
 
@@ -776,7 +776,7 @@ export class GoldenCrownedKinglet extends Regulus {
   static override behaviors: BehaviorTable<GoldenCrownedKinglet> = {
     sing: {
       label: 'Sing',
-      cue: 'The male sings a run of very high, thin notes that ends in a short chattering jumble.',
+      cue: 'The song is a series of thin, wiry, rising notes that ends in a rapid, tumbling chatter.',
     },
     forage: {
       eats: 'treeBugs',
@@ -819,7 +819,8 @@ export class GoldenCrownedKinglet extends Regulus {
     length: 0.09,
     body: '#8f9a5a',
     belly: '#d8d8c8',
-    head: '#8a8c80',
+    // A white face: above the eye line it is the eyebrow [BW].
+    head: '#ecebe0',
     cap: '#f0b429',
     eyeLine: '#16181a',
     wing: '#6e7448',
@@ -873,7 +874,7 @@ export class RubyCrownedKinglet extends Regulus {
   static override behaviors: BehaviorTable<RubyCrownedKinglet> = {
     sing: {
       label: 'Sing',
-      cue: 'The song is long and loud for so small a bird: a thin start, then a rich, rolling tumble of notes.',
+      cue: 'The song is an excited, jumbled, musical chatter, long and very loud for so tiny a bird.',
     },
     forage: {
       eats: ['leafBugs', 'treeBugs', 'swarm', 'shadeSwarm'],
@@ -1562,6 +1563,8 @@ export class WarblingVireo extends Vireo {
 
   protected override pace = 1.5;
   protected override hovers = 0.4;
+  // High among the leaves, not on a bare top [EDW, ABC].
+  protected override songPerches: PerchKind[] = ['roost'];
 
   static override look: Partial<Look> = {
     length: 0.13,

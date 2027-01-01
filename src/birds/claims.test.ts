@@ -11348,7 +11348,7 @@ describe('Warblers, kinglets and vireos (research/birds/parulidae.md)', () => {
     });
 
     for (const seed of SEEDS)
-      it(`${GOLDEN} feedTogether, seed ${seed}: from one tree to the next, hopping, hanging and now and then hovering, with calls`, () => {
+      it(`${GOLDEN} feedTogether, seed ${seed}: from one tree to the next, hopping and hanging, with calls`, () => {
         const { birds } = traceBehavior(GOLDEN, 'yard', 'feedTogether', seed);
         expect(birds.length).toBe(6);
         for (const [i, b] of birds.entries()) {
@@ -11359,8 +11359,36 @@ describe('Warblers, kinglets and vireos (research/birds/parulidae.md)', () => {
         }
         const how = birds.flatMap((b) => b.takes.map((k) => taken(b.rows, k.t).how));
         expect(how.filter((h) => h === 'hang').length, 'hanging').toBeGreaterThanOrEqual(3);
-        expect(how.filter((h) => h === 'hover').length, 'hovering').toBeGreaterThan(0);
         expect(birds.filter((b) => b.rows.some((r) => r.speech)).length, 'birds that call').toBeGreaterThan(2);
+      });
+
+    it(`${GOLDEN} feedTogether: spread through the tree, not two on one spot as the insects run out, and now and then hovering`, () => {
+      let close = 0, hovers = 0;
+      // The middle of the body: below the feet of one that hangs.
+      const mid = (r: Row, size: number) => r.y + 0.35 * size * Math.cos(r.rotation);
+      for (const seed of RUNS.slice(0, 20)) {
+        const { birds, size } = traceBehavior(GOLDEN, 'yard', 'feedTogether', seed);
+        hovers += birds.flatMap((b) => b.takes.filter((k) => taken(b.rows, k.t).how === 'hover')).length;
+        birds.forEach((b, j) => birds.slice(j + 1).forEach((c) => {
+          let on = 0;
+          b.rows.forEach((r, i) => {
+            const q = c.rows[i];
+            // Two in the air between the trees may cross.
+            on = q && (r.state !== 'air' || q.state !== 'air') && Math.hypot(r.x - q.x, mid(r, size) - mid(q, size)) < 0.35 * size ? on + 1 : 0;
+            if (on === 12) close++;
+          });
+        }));
+      }
+      // 14 in 60 runs; 141 with no room asked for, 92 with room for the feet only.
+      expect(close, 'pairs within 0.35 body lengths for 0.4 s, in 20 runs').toBeLessThan(12);
+      expect(hovers, 'hovering').toBeGreaterThan(20);
+    });
+
+    for (const seed of SEEDS)
+      it(`${WARBLING} sing, seed ${seed}: from high among the leaves`, () => {
+        const singing = traceBehavior(WARBLING, 'yard', 'sing', seed).rows.filter((r) => r.beakOpen > 0.5);
+        expect(singing.length).toBeGreaterThan(10);
+        for (const r of singing) expect(yard.leafy(r.x, r.y) && r.y > 25, `at ${r.x}, ${r.y}`).toBe(true);
       });
 
     it('a bird that has chosen a twig as its flock moves on lands on the twig, not on the ground at the edge', () => {
