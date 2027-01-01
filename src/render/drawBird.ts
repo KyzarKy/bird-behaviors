@@ -541,12 +541,12 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
     const rx = hr * (1.3 + 0.15 * c), ry = hr * (0.45 + 1.1 * c);
     shape(ctx, k.head, () => ctx.ellipse(cx, cy, rx, ry, 0, 0, TAU));
     if (k.cap) shape(ctx, k.cap, () => ctx.ellipse(cx - hr * (0.15 + 0.1 * c), cy, rx * (0.8 - 0.08 * c), ry * (0.62 + 0.02 * c), 0, 0, TAU), false);
-  } else if (k.cap) {
+  } else if (k.cap && (!k.capHides || p.crest > 0)) {
     shape(ctx, k.cap, () => {
       // A Bufflehead's white is a wedge at the back of the head, behind the eye.
       const puff = k.crest === 'puff';
       if (puff) ctx.ellipse(-crown * 0.6, crown * 0.8, hr + crown, hr, 2.2, 1.25 - 2.2, Math.PI + 0.35 - 2.2);
-      else ctx.arc(0, 0, hr, 0.35, Math.PI);
+      else ctx.arc(0, 0, hr, k.capHides ? 0.9 : 0.35, k.capHides ? 2.7 : Math.PI);
       ctx.closePath();
     }, false);
     if (k.capParted) shape(ctx, k.head, () => {
@@ -752,7 +752,7 @@ function drawTurnedOwlHead(ctx: Ctx, bird: Bird, hr: number) {
   ctx.beginPath();
   ctx.arc(0, 0, hr, 0, TAU);
   ctx.clip();
-  if (k.cap) shape(ctx, k.cap, () => {
+  if (k.cap && (!k.capHides || p.crest > 0)) shape(ctx, k.cap, () => {
     ctx.arc(0, 0, hr, 0.35 * Math.min(1, 1 + c), Math.PI - 0.35 * Math.min(1, 1 - c));
     ctx.closePath();
   }, false);

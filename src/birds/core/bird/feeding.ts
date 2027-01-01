@@ -108,25 +108,32 @@ export abstract class FeedingBird extends PerchingBird {
 
   /** Hovers a moment just below the fruit at `at`, takes it, and lands on the twig at `perch` with it. */
   protected *pickInHover(at: Vec, perch: Vec): Script {
-    yield* this.hoverPick(at);
+    // Its flock's room moved on as it took off: to a perch there.
+    if (!(yield* this.hoverPick(at))) return yield* this.toPerch();
     yield* this.flyTo(perch, { ease: true, speed: 0.6 });
   }
 
-  /** Hovers a moment just below a fruit or an insect among the leaves at `at` and takes it. */
-  protected *hoverPick(at: Vec): Script {
-    // From the side it is on, not round in a loop.
+  /** Where it hovers for its bill to be at `at`: from the side it is on, not round in a loop. */
+  protected hoverSpot(at: Vec, aim = 0.3): Vec {
+    const tip = this.billWith({ rotation: 0, roll: 0, facing: at.x >= this.pos.x ? 1 : -1, pitch: 0.45 + (1 - this.flight.hover) * 0.7, neck: 0.6, head: aim }, { x: 0, y: 0 }, false);
+    return { x: at.x - tip.x, y: at.y - tip.y };
+  }
+
+  /** Hovers a moment just below a fruit or an insect among the leaves at `at` and takes it. False if it didn't get there: that is out of its flock's room by now. */
+  protected *hoverPick(at: Vec): Script<boolean> {
     const f: 1 | -1 = at.x >= this.pos.x ? 1 : -1;
     const aim = 0.3;
-    const tip = this.billWith({ rotation: 0, roll: 0, facing: f, pitch: 0.45 + (1 - this.flight.hover) * 0.7, neck: 0.6, head: aim }, { x: 0, y: 0 }, false);
-    const spot = { x: at.x - tip.x, y: at.y - tip.y };
+    const spot = this.hoverSpot(at, aim);
     const from = { x: spot.x - f * this.size * 0.5, y: Math.max(spot.y - this.size * 0.3, this.restY(spot.x) + this.size * 0.4) };
     // Up first, even from right beside it.
     if (!this.airborne) yield* this.takeOff(from);
     yield* this.flyTo(from, { land: false, speed: 0.6 });
+    if (Math.hypot(this.pos.x - from.x, this.pos.y - from.y) > this.size * 2) return false;
     this.pose.facing = f;
     yield* this.hoverFor(0.5, { aim, headStill: true, settle: spot });
     this.take(Infinity, at);
     yield* this.hoverFor(0.3, { aim, drift: { x: -f * this.size * 0.1, y: -this.size * 0.15 } });
+    return true;
   }
 
   /** Bites per graze ashore (grazeOnLand). */

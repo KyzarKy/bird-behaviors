@@ -5,7 +5,7 @@ import { behaviorsOf } from './core/reflect';
 import { seededRandom, withRandom } from './core/seed';
 import { MotionWatch } from './core/motion';
 import { runTraced, type BirdTrace } from './core/trace';
-import { HELD_FISH, type HabitatId, type Look, type Variant } from './core/traits';
+import { HELD_FISH, type HabitatId, type Look, type Script, type Variant, type Vec } from './core/traits';
 import { BOUGH_BEND, flockSpots, HABITATS, peekSpot, STAGE, World, type Trunk } from './core/World';
 import { CONE_TWIG, FOOD_SITES, FOODS, GALL_TOP, GRASS_DEPTH, REEF, reefTop, SEED_ROWS, STAND, WELL } from './core/food';
 import { SPECIES } from './taxonomy';
@@ -10998,7 +10998,30 @@ describe('Swallows (research/birds/hirundinidae.md)', () => {
   });
 });
 
-describe('Warblers (research/birds/parulidae.md)', () => {
+describe('Warblers, kinglets and vireos (research/birds/parulidae.md)', () => {
+  it('a Yellow-rumped flock feeding together stays up in the trees', () => {
+    const Warbler = SPECIES.find((c) => c.taxon.common === 'Yellow-rumped Warbler')!;
+    let down = 0, all = 0;
+    for (let seed = 1; seed <= 20; seed++)
+      withRandom(seededRandom(seed), () => {
+        const f = new Flock(new Warbler(new World(HABITATS.yard)));
+        f.grow();
+        f.update(1 / 30);
+        f.perform('feedTogether');
+        // From when the last have come up off the lawn, to before the first may go down again.
+        for (let i = 0; i < 30 * 17; i++) {
+          f.update(1 / 30);
+          if (i < 30 * 3) continue;
+          for (const b of f.birds) {
+            all++;
+            if (b.pos.y < 0.5 && !b.airborne) down++;
+          }
+        }
+      });
+    // 2.4% on 60 seeds; 7.5% when a bird that found no insect free waited on the grass.
+    expect(down / all, 'share of the time on the ground').toBeLessThan(0.045);
+  });
+
   const [YELLOW, ORANGE, WILSON, TOWNSEND, GRAY] = ['Yellow-rumped Warbler', 'Orange-crowned Warbler', "Wilson's Warbler", "Townsend's Warbler", 'Black-throated Gray Warbler'];
   const yard = new World(HABITATS.yard);
   const RUNS = Array.from({ length: 40 }, (_, i) => i + 1 + 40 * (SEEDS[0] - 1));
@@ -11233,6 +11256,200 @@ describe('Warblers (research/birds/parulidae.md)', () => {
         expect(singing.length).toBeGreaterThan(10);
         for (const r of singing) expect(ok(r), `at ${r.x}, ${r.y}`).toBe(true);
       });
+
+  describe('Kinglets and vireos (research/birds/regulidae.md, vireonidae.md)', () => {
+    const [GOLDEN, RUBY, HUTTON, WARBLING] = ['Golden-crowned Kinglet', 'Ruby-crowned Kinglet', 'Hutton’s Vireo', 'Warbling Vireo'];
+    const ALL = [GOLDEN, RUBY, HUTTON, WARBLING];
+    const cls = (name: string) => SPECIES.find((c) => c.taxon.common === name)!;
+    /** Flicks of the wings on a perch: open for no more than a few frames, not on the way to a leap. */
+    const flicks = (rows: Row[]) => rows.filter((r, i) => {
+      if (!i || r.state !== 'perch' || r.wings !== 'open' || rows[i - 1].wings !== 'folded') return false;
+      const shut = rows.slice(i, i + 6).findIndex((q) => q.wings === 'folded');
+      return shut > 0 && rows.slice(i - 1, i + shut + 1).every((q) => q.x === r.x && q.y === r.y);
+    }).length;
+
+    it('each has its bill at every insect it takes, and no run goes without one', () => {
+      for (const [species, key] of [...ALL.map((n) => [n, 'forage']), [WARBLING, 'singWhileGleaning']])
+        for (const { bites: b } of runs(species, key)) {
+          expect(b.length, `${species} ${key}`).toBeGreaterThan(2);
+          for (const k of b) expect(k.gap, `${species} ${key}`).toBeLessThan(0.6);
+        }
+    });
+
+    // The sources say "often", "less often", "now and then"; the numbers are ours.
+    for (const [species, hover, hang] of [[GOLDEN, [0.07, 0.24], [0.3, 0.53]], [RUBY, [0.35, 0.57], [0.01, 0.13]], [HUTTON, [0.14, 0.4], [0.02, 0.17]], [WARBLING, [0.26, 0.54], [0.01, 0.16]]] as const)
+      it(`${species} forage: ${hover.map((v) => Math.round(v * 100)).join(' to ')}% of its insects in a hover, ${hang.map((v) => Math.round(v * 100)).join(' to ')}% hanging upside down`, () => {
+        for (const [how, [lo, hi]] of [['hover', hover], ['hang', hang]] as const) {
+          expect(share(species, how), how).toBeGreaterThan(lo);
+          expect(share(species, how), how).toBeLessThan(hi);
+        }
+      });
+
+    it(`${GOLDEN} forage: in the fir; ${WARBLING}: high in the leafy tree`, () => {
+      for (const b of bites(GOLDEN)) expect(b.x).toBeLessThan(22);
+      for (const key of ['forage', 'singWhileGleaning'])
+        for (const b of bites(WARBLING, key)) {
+          expect(b.x, key).toBeGreaterThan(60);
+          expect(b.y, key).toBeGreaterThan(17);
+        }
+    });
+
+    it('the vireos stop to look about where they swallowed an insect, and take longer from one to the next than the kinglets', () => {
+      for (const species of [HUTTON, WARBLING]) {
+        let looked = 0, all = 0;
+        for (const { trace: { rows } } of runs(species))
+          rows.forEach((r, i) => {
+            if (r.carry || rows[i - 1]?.carry !== 'caterpillar') return;
+            const stay = rows.slice(i).findIndex((q) => q.x !== r.x || q.y !== r.y);
+            // From when the head is level again after the swallow.
+            const still = rows.slice(i + 10, stay < 0 ? undefined : i + stay);
+            all++;
+            looked += +(still.length > 12 && span(still.map((q) => q.head)) > 0.05);
+          });
+        expect(all).toBeGreaterThan(150);
+        expect(looked / all, species).toBeGreaterThan(0.65);
+        for (const kinglet of [GOLDEN, RUBY]) expect(between(species), `${species} and ${kinglet}`).toBeGreaterThan(between(kinglet) * 1.2);
+      }
+    });
+
+    it('the kinglets flick their wings between insects, the Ruby-crowned the most, and the vireos do not', () => {
+      const rate = (species: string) => runs(species).reduce((n, { trace }) => n + flicks(trace.rows), 0) / bites(species).length;
+      expect(rate(GOLDEN)).toBeGreaterThan(0.7);
+      expect(rate(RUBY)).toBeGreaterThan(rate(GOLDEN) * 1.8);
+      for (const species of [HUTTON, WARBLING]) expect(rate(species), species).toBeLessThan(0.05);
+    });
+
+    for (const species of [GOLDEN, RUBY])
+      for (const seed of SEEDS)
+        it(`${species} flickWings, seed ${seed}: from place to place among the leaves, flicking at each`, () => {
+          const { rows } = traceBehavior(species, 'yard', 'flickWings', seed);
+          const stops = rows.reduce<Row[][]>((out, r) => {
+            const last = out.at(-1)?.at(-1);
+            if (last && last.x === r.x && last.y === r.y) out.at(-1)!.push(r);
+            else out.push([r]);
+            return out;
+          }, []).filter((s) => s.length > 5 && s[0].state === 'perch' && flicks(s));
+          expect(stops.length, 'places').toBeGreaterThanOrEqual(6);
+          for (const [r] of stops) expect([-0.02, 0, 0.02].some((d) => yard.leafy(r.x + d, r.y) || yard.leafy(r.x, r.y + d)) || yard.habitat.perches.some((q) => Math.hypot(q.x - r.x, q.y - r.y) < 0.6), `among the leaves at ${r.x}, ${r.y}`).toBe(true);
+        });
+
+    for (const variant of ['adult', 'female'] as const)
+      it(`${RUBY} crestFlash, picked for a ${variant === 'female' ? 'female: a male comes and shows his red to her' : 'male: his red up only as he faces the other, leaning forward, fluttering and singing'}`, () => {
+        let rivals = 0;
+        for (const seed of RUNS) {
+          const { rows } = traceBehavior(RUBY, 'yard', 'crestFlash', seed, variant);
+          const mine = rows.filter((r) => r.crest > 0.9), theirs = rows.filter((r) => r.others[0]?.[6] > 0.9);
+          if (variant === 'female') {
+            expect(mine.length, 'she has none').toBe(0);
+            expect(theirs.length / 30, 'seconds').toBeGreaterThan(1);
+          } else {
+            expect(mine.length / 30, 'seconds').toBeGreaterThan(1);
+            for (const r of mine) {
+              expect(r.state).toBe('perch');
+              expect(Math.sign(r.others[0][0] - r.x), 'faces the other').toBe(r.facing);
+              expect(Math.abs(r.others[0][0] - r.x), 'near').toBeLessThan(12);
+              expect(r.crouch).toBeGreaterThan(0.4);
+            }
+            const before = rows.filter((r) => r.t < mine[0].t && r.state === 'perch').at(-15)!;
+            expect(mine[5].pitch, 'leans forward').toBeLessThan(before.pitch - 0.2);
+            expect(flicks(mine), 'flutters').toBeGreaterThan(10);
+            expect(mine.some((r) => r.speech?.startsWith('♪') && r.beakOpen === 1), 'sings').toBe(true);
+            rivals += +(theirs.length > 0);
+          }
+          expect(rows.at(-1)!.crest).toBe(0);
+        }
+        // A rival raises his own; a female has none.
+        if (variant === 'adult') expect(rivals / RUNS.length).toBeGreaterThan(0.2);
+        if (variant === 'adult') expect(rivals / RUNS.length).toBeLessThan(0.8);
+      });
+
+    it(`${RUBY}: the red shows only while it is raised, and never on a female; no flock of its own`, () => {
+      const [he, she] = (['adult', 'female'] as const).map((v) => new (cls(RUBY))(yard, false, v));
+      expect([he.look.cap, he.look.crest, he.look.capHides]).toEqual(['#c0242c', 'peak', true]);
+      expect([she.look.cap, she.look.crest]).toEqual([undefined, 'none']);
+      expect(behaviorsOf(cls(RUBY)).some((b) => b.key === 'feedTogether')).toBe(false);
+    });
+
+    for (const seed of SEEDS)
+      it(`${GOLDEN} feedTogether, seed ${seed}: from one tree to the next, hopping and hanging, with calls`, () => {
+        const { birds } = traceBehavior(GOLDEN, 'yard', 'feedTogether', seed);
+        expect(birds.length).toBe(6);
+        for (const [i, b] of birds.entries()) {
+          const before = median(b.rows.filter((r) => r.t > 5 && r.t < 9).map((r) => r.x)), after = median(b.rows.filter((r) => r.t > 14).map((r) => r.x));
+          expect(before < 45 ? after > 60 : before > 60 && after < 45, `bird ${i} moves on, from ${before} to ${after}`).toBe(true);
+          expect(b.takes.length, `bird ${i} feeds`).toBeGreaterThan(1);
+          for (const k of b.takes) expect(k.gap, `bird ${i}`).toBeLessThan(0.6);
+        }
+        const how = birds.flatMap((b) => b.takes.map((k) => taken(b.rows, k.t).how));
+        expect(how.filter((h) => h === 'hang').length, 'hanging').toBeGreaterThanOrEqual(3);
+        expect(birds.filter((b) => b.rows.some((r) => r.speech)).length, 'birds that call').toBeGreaterThan(2);
+      });
+
+    it(`${GOLDEN} feedTogether: spread through the tree, not two on one spot as the insects run out, and now and then hovering`, () => {
+      let close = 0, hovers = 0;
+      // The middle of the body: below the feet of one that hangs.
+      const mid = (r: Row, size: number) => r.y + 0.35 * size * Math.cos(r.rotation);
+      for (const seed of RUNS.slice(0, 20)) {
+        const { birds, size } = traceBehavior(GOLDEN, 'yard', 'feedTogether', seed);
+        hovers += birds.flatMap((b) => b.takes.filter((k) => taken(b.rows, k.t).how === 'hover')).length;
+        birds.forEach((b, j) => birds.slice(j + 1).forEach((c) => {
+          let on = 0;
+          b.rows.forEach((r, i) => {
+            const q = c.rows[i];
+            // Two in the air between the trees may cross.
+            on = q && (r.state !== 'air' || q.state !== 'air') && Math.hypot(r.x - q.x, mid(r, size) - mid(q, size)) < 0.35 * size ? on + 1 : 0;
+            if (on === 12) close++;
+          });
+        }));
+      }
+      // 14 in 60 runs; 141 with no room asked for, 92 with room for the feet only.
+      expect(close, 'pairs within 0.35 body lengths for 0.4 s, in 20 runs').toBeLessThan(12);
+      expect(hovers, 'hovering').toBeGreaterThan(20);
+    });
+
+    for (const seed of SEEDS)
+      it(`${WARBLING} sing, seed ${seed}: from high among the leaves`, () => {
+        const singing = traceBehavior(WARBLING, 'yard', 'sing', seed).rows.filter((r) => r.beakOpen > 0.5);
+        expect(singing.length).toBeGreaterThan(10);
+        for (const r of singing) expect(yard.leafy(r.x, r.y) && r.y > 25, `at ${r.x}, ${r.y}`).toBe(true);
+      });
+
+    it('a bird that has chosen a twig as its flock moves on lands on the twig, not on the ground at the edge', () => {
+      for (const [from, to, on] of [[{ x: 96, y: 24 }, { x: 78, y: 22 }, 12], [{ x: 8, y: 20 }, { x: 18, y: 23 }, 85]] as const) {
+        const flock = new Flock(new (cls(GOLDEN))(new World(HABITATS.yard)));
+        flock.grow();
+        flock.moveTo(from.x, 23);
+        const bird = flock.birds[1] as unknown as { pos: Vec; airborne: boolean; script: Script; flyTo(to: Vec): Script };
+        Object.assign(bird, { pos: { ...from }, airborne: false });
+        const flight = bird.flyTo(to);
+        flight.next();
+        flock.moveTo(on, 23);
+        for (let i = 0; i < 300 && !flight.next(1 / 30).done; i++);
+        expect(Math.hypot(bird.pos.x - to.x, bird.pos.y - to.y), `from ${from.x}: ends at ${bird.pos.x}, ${bird.pos.y}`).toBeLessThan(1);
+      }
+    });
+
+    it(`${WARBLING} singWhileGleaning: a song of about 2.5 seconds in among the leaves after each insect`, () => {
+      for (const { trace: { rows }, bites: b } of runs(WARBLING, 'singWhileGleaning')) {
+        const songs = rows.filter((r, i) => r.speech?.startsWith('♪') && !rows[i - 1]?.speech);
+        expect(songs.length).toBe(b.length);
+        songs.forEach((r, i) => {
+          expect(r.t).toBeGreaterThan(b[i].t);
+          expect(r.t).toBeLessThan(b[i + 1]?.t ?? Infinity);
+          expect(yard.leafy(r.x, r.y)).toBe(true);
+          const notes = rows.filter((q) => q.t >= r.t && q.t < (b[i + 1]?.t ?? Infinity) - 0.5 && q.state === 'perch' && q.beakOpen > 0.9);
+          expect(notes.at(-1)!.t - notes[0].t, 'seconds').toBeGreaterThan(1.8);
+        });
+      }
+    });
+
+    it('each has a text of its own for each behavior', () => {
+      const cues = ALL.flatMap((n) => behaviorsOf(cls(n)).filter((b) => ['forage', 'flickWings', 'feedTogether', 'sing', 'singWhileGleaning', 'crestFlash'].includes(b.key)).map((b) => b.spec.cue));
+      expect(cues.length).toBe(13);
+      expect(new Set(cues).size).toBe(13);
+      expect(cls(HUTTON).taxon.note).toMatch(/flicks its wings much less often/);
+    });
+  });
 });
 
 describe('Small birds a hunter flushes', () => {

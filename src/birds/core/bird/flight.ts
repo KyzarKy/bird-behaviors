@@ -114,6 +114,8 @@ export abstract class FlyingBird extends BirdBody {
 
     // Already there: no flight at all, not a pop straight up and a loop back down onto the same spot.
     if (!this.airborne && Math.hypot(target.x - this.pos.x, target.y - this.pos.y) < 0.6) return true;
+    // The box as it was when the bird chose where to go: a room that moved on while it took off sent it to the ground at the edge.
+    const box = exit ? null : this.box;
     if (!this.airborne) yield* this.takeOff(target);
 
     // The bird stays between x 1 and 99, so a target past that is reached at the edge, not chased into it forever;
@@ -126,7 +128,6 @@ export abstract class FlyingBird extends BirdBody {
     // Which way a turn back toward the goal goes (see below), kept for the whole leg.
     let side = 0;
     // In a flock it keeps to its box. Its perches and spots are all in the box; anything else it lands under, on the ground.
-    const box = exit ? null : this.box;
     if (box && (goal.x < box.x[0] || goal.x > box.x[1] || goal.y < box.y[0] - 0.5 || goal.y > box.y[1] + 0.5)) {
       // A landing spot folds back in from the edge (see inBoxX); a point it only passes through stops at the
       // edge, so it never ends up beyond where it is going and has to loop back.

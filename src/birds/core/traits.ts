@@ -271,6 +271,8 @@ export interface Look {
   cap?: string;
   /** The cap is two patches, on the forehead and the nape, the head's own color between them (a Surf Scoter's). */
   capParted?: boolean;
+  /** The cap shows only while the crest is raised, a patch on the crown (a Ruby-crowned Kinglet's). */
+  capHides?: boolean;
   throat?: string;
   breast?: string;
   /** The sides, below the folded wing, where they differ from the belly between them (a towhee's rust). */
