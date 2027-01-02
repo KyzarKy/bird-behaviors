@@ -204,6 +204,7 @@ export abstract class Bird extends FlockingBird {
     if (needs === 'water' && !this.world.habitat.water) return 'open water';
     if (needs === 'rocks' && !this.world.habitat.perches.some((p) => p.kind === 'rock')) return 'rocks';
     if (needs === 'grass' && this.world.habitat.ground !== 'grass') return 'open grass';
+    if (needs === 'shrub' && !this.world.habitat.perches.some((p) => p.kind === 'shrub')) return 'a berry bush';
     if (needs === 'bark' && !this.world.habitat.trunks.some((t) => t.climb)) return 'a trunk with bark to climb';
     return null;
   }

@@ -895,11 +895,11 @@ export abstract class Turdus extends Turdidae {
   /**
    * Down short of the food, then three short legs to it on foot, two run and one hopped, with a stop after each: bolt
    * upright and still, then the head cocked to turn one eye to the ground. At the last stop it looks with one eye and
-   * then the other (research/birds/turdidae.md [WC]) before it stabs.
+   * then the other (research/birds/turdidae.md [WC]) before it stabs. `at`: to there from where it is, instead.
    */
-  *wormHunt(): Script {
+  *wormHunt(at?: number): Script {
     // Three hops are 1.35 body lengths (see moveOnGround).
-    const stand = yield* this.toGroundShort(this.size * 1.35 * 3);
+    const stand = at ?? (yield* this.toGroundShort(this.size * 1.35 * 3));
     const x0 = this.pos.x;
     const hopped = Math.floor(Math.random() * 3);
     let side = Math.random() < 0.5 ? 1 : -1;
@@ -949,10 +949,63 @@ export class AmericanRobin extends Turdus {
     rank: 'species',
     name: 'Turdus migratorius',
     common: 'American Robin',
-    note: 'The yardstick bird: other species are described as “smaller than a robin.” Gray-brown above, brick-orange below, with a broken white eye-ring.',
+    note: 'The yardstick bird: other species are described as “smaller than a robin.” Gray-brown above, brick-orange below, with a broken white eye-ring. Outside the nesting season robins gather in loose flocks, usually 10 to 50 and sometimes hundreds, and go where there is fruit.',
   };
 
-  static override ecology: Partial<Ecology> = { scenes: { beach: 1 }, call: 'tut-tut-tut… peek!', song: 'cheerily, cheer-up, cheer-up, cheerily', presence: [2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2] };
+  // Short hovers at berries on stems too thin to hold it [BN] (research/birds/turdidae.md).
+  static override flight: Partial<FlightProfile> = { hover: 0.3 };
+
+  static override ecology: Partial<Ecology> = {
+    // About a dozen on a winter lawn, each well apart [BENT, in research/birds/turdidae.md]; the spacing is ours.
+    flockSize: 12, flockSpacing: 2.5,
+    scenes: { beach: 1 }, call: 'tut-tut-tut… peek!', song: 'cheerily, cheer-up, cheer-up, cheerily', presence: [2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2],
+  };
+
+  static override behaviors: BehaviorTable<AmericanRobin> = {
+    pluckFruit: {
+      eats: 'berries',
+      needs: 'shrub',
+      label: 'Take berries',
+      feeding: true,
+      cue: 'Where a twig is strong enough it perches and plucks a berry; where the stem is too thin to hold it, it flutters up and snatches one in the air. Berries are much of its food in fall and winter.',
+    },
+    feedTogether: {
+      eats: 'berries',
+      needs: 'shrub',
+      label: 'Strip a berry tree together',
+      feeding: true,
+      flock: true,
+      cue: 'The flock settles where there are berries and strips them, some birds perched and plucking, some fluttering up to snatch one in the air. When the berries are gone the whole flock moves on.',
+    },
+    lawnTogether: {
+      eats: { yard: 'worms', beach: 'grassBugs' },
+      label: 'Spread over open ground',
+      feeding: true,
+      flock: true,
+      cue: 'Each robin hunts worms and insects for itself on its own piece of ground: a short run or hop, a dead stop, a look, a stab. They keep apart and don’t move in step.',
+    },
+  };
+
+  protected override hoverPicks = 0.4;
+
+  *pluckFruit(): Script {
+    yield* this.eatBerries(3);
+  }
+
+  /** Each in its own time on its own piece of ground. */
+  *lawnTogether(): Script {
+    const [lo, hi] = this.mealRange(true)!;
+    const own = this.rowSpot(lo + 1, hi - 1, this.ecology.flockSpacing!).x;
+    yield* this.wait(rand(0, 2.5));
+    yield* this.travelTo({ x: own, y: 0 });
+    // To one side of its place, then back across it.
+    const side = Math.random() < 0.5 ? 1 : -1;
+    for (const d of [side, -side]) {
+      yield* this.wormHunt(this.within(own + d * this.size * 0.2));
+      yield* this.wait(rand(0, 1));
+    }
+    yield* this.relax();
+  }
 
   static override look: Partial<Look> = {
     length: 0.25,

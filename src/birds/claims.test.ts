@@ -11666,3 +11666,25 @@ describe('Trunks and twigs (research/birds/sittidae.md, troglodytidae.md, parida
     }
   });
 });
+
+describe('American Robin flock (research/birds/turdidae.md, "The flock")', () => {
+  it('on the lawn they hunt out of step, well apart', () => {
+    for (const seed of SEEDS) {
+      const { birds, size } = traceBehavior('American Robin', 'yard', 'lawnTogether', seed);
+      expect(birds.length).toBeGreaterThan(5);
+      const takes = birds.map((b) => b.rows.findIndex((r) => r.carry));
+      expect(takes.filter((t) => t >= 0).length / birds.length, 'catch something').toBeGreaterThan(0.8);
+      expect(new Set(takes.map((t) => Math.round(t / 10))).size, 'different moments').toBeGreaterThan(birds.length / 2);
+      // The nearest neighbor of each, halfway through.
+      const at = birds.map((b) => b.rows[Math.floor(b.rows.length / 2)]).filter((r) => r.state === 'ground').map((r) => r.x).sort((a, b) => a - b);
+      const gaps = at.slice(1).map((x, i) => (x - at[i]) / size).sort((a, b) => a - b);
+      expect(gaps[Math.floor(gaps.length / 2)], 'usual gap in body lengths').toBeGreaterThan(0.5);
+    }
+  });
+
+  it('a flock takes berries perched and in the air', () => {
+    const states = SEEDS.flatMap((seed) => traceBehavior('American Robin', 'yard', 'feedTogether', seed).birds.flatMap((b) => b.rows.filter((r, i) => i && r.carry === 'berry' && !b.rows[i - 1].carry).map((r) => r.state)));
+    expect(states.filter((s) => s === 'air').length, 'in the air').toBeGreaterThan(2);
+    expect(states.filter((s) => s === 'perch').length, 'perched').toBeGreaterThan(5);
+  });
+});
