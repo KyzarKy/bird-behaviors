@@ -11770,3 +11770,36 @@ describe('Game birds (research/birds/phasianidae.md)', () => {
     }
   });
 });
+
+describe('Crow family (research/birds/corvidae.md)', () => {
+  it("a Steller's Jay flies off with its acorns and buries them one at a time, farther with other jays about", () => {
+    for (const seed of SEEDS) {
+      const { rows } = traceBehavior("Steller's Jay", 'yard', 'cache', seed);
+      const flight = rows.findIndex((r) => r.state === 'air' && r.carry);
+      expect(flight, 'flies with them').toBeGreaterThan(0);
+      const buried = rows.slice(flight).filter((r, i, a) => i && !r.carry && a[i - 1].carry).map((r) => r.x);
+      expect(buried.length).toBe(3);
+      expect(Math.min(Math.abs(buried[0] - buried[1]), Math.abs(buried[1] - buried[2])), 'each in its own place').toBeGreaterThan(1);
+    }
+  });
+
+  it('a scolding jay has its crest straight up, and nearly flat while it feeds', () => {
+    for (const seed of SEEDS) {
+      expect(Math.max(...traceBehavior("Steller's Jay", 'yard', 'crestDisplay', seed).rows.map((r) => r.crest))).toBe(1);
+      expect(Math.max(...traceBehavior("Steller's Jay", 'yard', 'forage', seed).rows.map((r) => r.crest))).toBeLessThan(0.4);
+    }
+  });
+
+  it('a raven rolls onto its back two or three times in a row, wings closed, dropping each time', () => {
+    for (const seed of SEEDS) for (const scene of ['yard', 'beach'] as const) {
+      const { rows } = traceBehavior('Common Raven', scene, 'barrelRoll', seed);
+      const starts = rows.map((r, i) => (i && r.roll > 3 && rows[i - 1].roll <= 3 ? i : 0)).filter(Boolean);
+      expect(starts.length).toBeGreaterThanOrEqual(2);
+      for (const i of starts) {
+        expect(rows[i].wings).toBe('folded');
+        expect(rows[i + 15].y).toBeLessThan(rows[i].y);
+      }
+      for (let k = 1; k < starts.length; k++) expect(rows[starts[k]].t - rows[starts[k - 1]].t).toBeGreaterThan(1.5);
+    }
+  });
+});
