@@ -252,8 +252,7 @@ export abstract class FeedingBird extends PerchingBird {
    */
   protected *peck(times = 1, depth = 1, eat = true, jab = false, rest: Pick<NumericPose, 'pitch' | 'neck' | 'head' | 'crouch'> = this.restingPose()): Script {
     // Where the bill will come down, not where the raised head has it: at the edge of a patch those can be either side of the edge.
-    // Not for a jab that takes nothing (into a cache, at what it holds): that goes where it already faces.
-    if (eat) this.turnToFood(() => (this.onGround && !jab ? this.pos.x + this.pose.facing * this.groundReach : this.billTip().x));
+    this.turnToFood(() => (this.onGround && !jab ? this.pos.x + this.pose.facing * this.groundReach : this.billTip().x));
     // Down to the food, or the ground, or what it holds in its feet: a long-legged bird reaches further.
     const head = jab || !eat ? null : this.seedHeadInReach();
     if (head) this.pose.facing = head.facing;

@@ -382,6 +382,8 @@ export abstract class Corvidae extends Passeriformes {
     if (!piece) return yield* this.relax();
     this.hold(piece);
     yield* this.lookAround(1.2);
+    // Done with the food there: its jabs at the cache don't turn it back that way.
+    this.meal = null;
     // Away from where it found it: on foot, or with a load on the wing, farther with other birds watching [KA15].
     const dir = this.inward;
     if (this.cacheLoad > 1) yield* this.flyTo({ x: this.world.clampLand(this.pos.x + dir * (this.flock?.on ? rand(26, 34) : rand(12, 18))), y: 0 });

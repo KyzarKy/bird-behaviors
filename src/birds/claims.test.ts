@@ -11781,7 +11781,7 @@ describe('Crow family (research/birds/corvidae.md)', () => {
       expect(buried.length).toBe(3);
       expect(Math.min(Math.abs(buried[0] - buried[1]), Math.abs(buried[1] - buried[2])), 'each in its own place').toBeGreaterThan(1);
       // It covers each where it put it, without turning round.
-      rows.forEach((r, i) => { if (i > flight && !r.carry && rows[i - 1].carry) for (const q of rows.slice(i, i + 30)) expect(q.facing).toBe(r.facing); });
+      rows.forEach((r, i) => { if (i > flight && !r.carry && rows[i - 1].carry) for (const q of rows.slice(i, i + 30)) expect(q.facing).toBe(rows[i - 1].facing); });
     }
     // How far from the oak it flies, alone and among its flock.
     const Jay = SPECIES.find((s) => s.taxon.common === "Steller's Jay")!;
