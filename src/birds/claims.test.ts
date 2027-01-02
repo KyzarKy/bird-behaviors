@@ -11861,3 +11861,20 @@ describe('Three singles', () => {
     }
   });
 });
+
+describe('Osprey and Mourning Dove: male and female', () => {
+  const look = (name: string, variant: Variant) => new (SPECIES.find((s) => s.taxon.common === name)!)(new World(HABITATS.yard), true, variant).look;
+  it('the female Osprey has the necklace, the male a clean breast', () => {
+    expect([!!look('Osprey', 'female').band, !!look('Osprey', 'adult').band]).toEqual([true, false]);
+  });
+  it('the male Mourning Dove has the blue-gray crown and the pink breast, and a flock has both', () => {
+    expect([!!look('Mourning Dove', 'adult').cap, !!look('Mourning Dove', 'female').cap]).toEqual([true, false]);
+    const f = new Flock(new (SPECIES.find((s) => s.taxon.common === 'Mourning Dove')!)(new World(HABITATS.yard)));
+    f.grow();
+    expect(new Set(f.birds.map((b) => b.variant)).size).toBe(2);
+  });
+  it('only the male Mourning Dove is offered the display flight', () => {
+    const keys = (v: Variant) => new (SPECIES.find((s) => s.taxon.common === 'Mourning Dove')!)(new World(HABITATS.yard), true, v).autoOptions().map((o) => o.key);
+    expect([keys('adult').includes('displayFlight'), keys('female').includes('displayFlight')]).toEqual([true, false]);
+  });
+});

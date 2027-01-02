@@ -101,7 +101,7 @@ export class Osprey extends Pandion {
     rank: 'species',
     name: 'Pandion haliaetus',
     common: 'Osprey',
-    note: 'Dark above and white below, with a dark eye stripe and long, narrow wings kinked at the wrist in flight. The female has a streaked necklace. Summer only: arrives in late March or early April, fishes Discovery Bay and the Gardiner shoreline, and is mostly gone by October.',
+    note: 'Dark above and white below, with a dark eye stripe and long, narrow wings kinked at the wrist in flight. The female usually has a streaked necklace; the male’s breast is plainer, often clean white. Summer only: arrives in late March or early April, fishes Discovery Bay and the Gardiner shoreline, and is mostly gone by October.',
   };
 
   static override ecology: Partial<Ecology> = { scenes: { yard: 1 },
@@ -123,12 +123,15 @@ export class Osprey extends Pandion {
     head: '#f6f3ec',
     cap: '#5a4636',
     eyeLine: '#3b2a1e',
-    band: '#6a5240',
     wing: '#44332a',
     tail: '#6b5a4c',
     underwing: '#efece4',
     beak: '#2b2b2b',
     legs: '#8c9aa5',
+  };
+  static override variants: Variants = {
+    // Female: usually a streaked band across the breast, where most males are plain white [ABSA, AR] (research/birds/pandionidae.md).
+    female: { band: '#6a5240' },
   };
 }
 
