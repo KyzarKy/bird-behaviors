@@ -1372,7 +1372,7 @@ export class MourningDove extends Zenaida {
     rank: 'species',
     name: 'Zenaida macroura',
     common: 'Mourning Dove',
-    note: 'Slim and warm buff with black spots on the wing, a blue-gray crown, a small head and a long pointed tail edged in white. Scarce in winter; most numerous from April to September on the dry ground and open lots around Sequim and the Miller Peninsula. Outside the nesting season they often feed in small flocks on the ground.',
+    note: 'Slim and warm buff with black spots on the wing, a small head and a long pointed tail edged in white. The male has a blue-gray crown and a pinkish breast; the female is a plainer brown. Scarce in winter; most numerous from April to September on the dry ground and open lots around Sequim and the Miller Peninsula. Outside the nesting season they often feed in small flocks on the ground.',
   };
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 16, power: 0.8, agility: 0.5, flapRate: 7.5 };
@@ -1394,7 +1394,7 @@ export class MourningDove extends Zenaida {
     belly: '#d8c0a6',
     head: '#bba58e',
     cap: '#8d96a2',
-    breast: '#d4b49c',
+    breast: '#dba99c',
     // Black spots on the wing, pointed wings, white along the edge of the tail (Audubon).
     wingSpots: '#2a2a2a',
     wingShape: 'pointed',
@@ -1404,6 +1404,10 @@ export class MourningDove extends Zenaida {
     tail: '#7f7366',
     beak: '#2a2a2a',
     legs: '#c4506a',
+  };
+  static override variants: Variants = {
+    // Female: duller, plain brown, without the blue-gray crown or the pink breast [MD-AU, MD-NCW] (research/birds/columbidae.md).
+    female: { cap: undefined, breast: undefined, head: '#b5a08a', belly: '#cdb9a3' },
   };
 
   // The wing feathers whistle at takeoff (Audubon, Coleman 2008).
