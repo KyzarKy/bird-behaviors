@@ -11780,7 +11780,27 @@ describe('Crow family (research/birds/corvidae.md)', () => {
       const buried = rows.slice(flight).filter((r, i, a) => i && !r.carry && a[i - 1].carry).map((r) => r.x);
       expect(buried.length).toBe(3);
       expect(Math.min(Math.abs(buried[0] - buried[1]), Math.abs(buried[1] - buried[2])), 'each in its own place').toBeGreaterThan(1);
+      // It covers each where it put it, without turning round.
+      rows.forEach((r, i) => { if (i > flight && !r.carry && rows[i - 1].carry) for (const q of rows.slice(i, i + 30)) expect(q.facing).toBe(r.facing); });
     }
+    // How far from the oak it flies, alone and among its flock.
+    const Jay = SPECIES.find((s) => s.taxon.common === "Steller's Jay")!;
+    const flown = (flocked: boolean) => Array.from({ length: 24 }, (_, seed) => withRandom(seededRandom(seed + 1), () => {
+      const bird = new Jay(new World(HABITATS.yard));
+      const f = new Flock(bird);
+      if (flocked) { f.grow(); f.moveTo(75); }
+      bird.perform('cache');
+      let from: number | null = null;
+      for (let i = 0; i < 30 * 30 && bird.current === 'cache'; i++) {
+        if (flocked) f.update(1 / 30); else { bird.world.step(1 / 30); bird.update(1 / 30); }
+        if (bird.airborne && bird.pose.carry) from ??= bird.pos.x;
+        else if (from !== null) return Math.abs(bird.pos.x - from);
+      }
+      return null;
+    })).filter((d): d is number => d !== null).sort((a, b) => a - b);
+    const [alone, among] = [flown(false), flown(true)];
+    expect(among.length, 'runs in a flock with acorns').toBeGreaterThan(5);
+    expect(among[Math.floor(among.length / 2)], 'farther among others').toBeGreaterThan(alone[Math.floor(alone.length / 2)] * 1.3);
   });
 
   it('a scolding jay has its crest straight up, and nearly flat while it feeds', () => {
@@ -11791,15 +11811,18 @@ describe('Crow family (research/birds/corvidae.md)', () => {
   });
 
   it('a raven rolls onto its back two or three times in a row, wings closed, dropping each time', () => {
+    let most = 0;
     for (const seed of SEEDS) for (const scene of ['yard', 'beach'] as const) {
       const { rows } = traceBehavior('Common Raven', scene, 'barrelRoll', seed);
       const starts = rows.map((r, i) => (i && r.roll > 3 && rows[i - 1].roll <= 3 ? i : 0)).filter(Boolean);
       expect(starts.length).toBeGreaterThanOrEqual(2);
+      most = Math.max(most, starts.length);
       for (const i of starts) {
         expect(rows[i].wings).toBe('folded');
         expect(rows[i + 15].y).toBeLessThan(rows[i].y);
       }
       for (let k = 1; k < starts.length; k++) expect(rows[starts[k]].t - rows[starts[k - 1]].t).toBeGreaterThan(1.5);
     }
+    expect(most, 'three in some runs').toBe(3);
   });
 });

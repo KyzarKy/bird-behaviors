@@ -372,15 +372,19 @@ export abstract class Corvidae extends Passeriformes {
     yield* this.toGround();
     let piece = this.pose.carry;
     for (let i = 0; i < this.cacheLoad; i++) {
+      // The one it has goes down into its throat.
+      if (i) this.hold(null);
       yield* this.moveOnGround(this.foodSpot(6).x);
       yield* this.peck(1);
       piece = this.pose.carry ?? piece;
     }
+    // None lies where its flock is: nothing to hide.
+    if (!piece) return yield* this.relax();
     this.hold(piece);
     yield* this.lookAround(1.2);
     // Away from where it found it: on foot, or with a load on the wing, farther with other birds watching [KA15].
     const dir = this.inward;
-    if (this.cacheLoad > 1) yield* this.flyTo({ x: this.world.clampLand(this.pos.x + dir * (this.flock?.on ? rand(30, 38) : rand(16, 24))), y: 0 });
+    if (this.cacheLoad > 1) yield* this.flyTo({ x: this.world.clampLand(this.pos.x + dir * (this.flock?.on ? rand(26, 34) : rand(12, 18))), y: 0 });
     else yield* this.moveOnGround(this.world.clampLand(this.pos.x + dir * rand(7, 12)));
     for (let i = 1; i <= this.cacheLoad; i++) {
       if (i > 1) yield* this.moveOnGround(this.world.clampLand(this.pos.x + dir * this.size * rand(1, 1.6)));
@@ -467,6 +471,7 @@ export class StellersJay extends Cyanocitta {
     cache: {
       eats: 'acorns',
       label: 'Bury acorns',
+      roams: true,
       feeding: true,
       cue: 'Fills its throat with several acorns, flies off and buries them one at a time, covering each from every side. With other jays watching, it goes farther away first.',
     },
@@ -604,15 +609,15 @@ export class CommonRaven extends Corvus {
   /** Two or three half-rolls with a glide of a second or more between; it drops while on its back and climbs again after [VV84]. */
   *barrelRoll(): Script {
     const dir = this.inward;
-    yield* this.flyTo({ x: clamp(this.mid - dir * 36, 10, 90), y: 36 }, { land: false });
+    yield* this.flyTo({ x: clamp(this.mid - dir * 42, 8, 92), y: 36 }, { land: false });
     // If it comes out there flying away from the middle, it swings round first: it rolls the way it flies.
     if (this.pose.facing !== dir) yield* this.swingRound(5);
-    const vx = dir * this.flight.cruiseSpeed * 1.15;
+    const vx = dir * this.flight.cruiseSpeed * 1.05;
     const rolls = Math.random() < 0.5 ? 2 : 3;
     const top = this.pos.y;
-    // Room ahead for one more roll and the glide after it.
-    const room = () => (dir > 0 ? 96 - this.pos.x : this.pos.x - 4) > Math.abs(vx) * 2.2;
-    for (let i = 0; i < rolls && (!i || room()); i++) {
+    // Room ahead for a glide and one more roll.
+    const room = () => (dir > 0 ? 97 - this.pos.x : this.pos.x - 3) > Math.abs(vx) * 2;
+    for (let i = 0; i < rolls; i++) {
       this.pose.wings = 'folded';
       const y0 = this.pos.y;
       for (let t = 0; t < 1; ) {
@@ -626,8 +631,9 @@ export class CommonRaven extends Corvus {
       this.pose.roll = 0;
       this.pose.wings = 'open';
       this.pose.flap = 0.2;
+      if (i === rolls - 1 || !room()) break;
       const low = this.pos.y;
-      const secs = rand(1, 1.3);
+      const secs = rand(1, 1.2);
       for (let t = 0; t < 1; ) {
         const dt = yield;
         t = Math.min(1, t + dt / secs);
