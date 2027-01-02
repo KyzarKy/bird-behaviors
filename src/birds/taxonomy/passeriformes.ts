@@ -991,8 +991,8 @@ export abstract class Sittidae extends Passeriformes {
   static override behaviors: BehaviorTable<Sittidae> = {
     forage: {
       eats: 'barkBugs',
-      label: 'Creep down the trunk',
-      cue: 'Head-first down the bark in short jerks, picking insects out of the cracks and pausing to crane its head out and look around. A small bird pointing downward on a trunk is a nuthatch.',
+      label: 'Scramble over the bark',
+      cue: 'Scrambles over the bark in short jerks: up, sideways and often head-first down the trunk, zigzagging as it goes, picking insects out of the cracks. It holds on with its strong claws alone and never props itself on its tail.',
     },
   };
 
@@ -1004,33 +1004,36 @@ export abstract class Sittidae extends Passeriformes {
   }
 
   override forage(): Script {
-    return this.creepDown();
+    return this.scramble();
   }
 
-  *creepDown(): Script {
+  /**
+   * Over the bark in jerks, head first whichever way it goes: a stretch up or down, a peck or two in a crack, then round
+   * to the other side of the trunk, often turning end for end on the way (so it zigzags down). Every run goes both ways.
+   */
+  *scramble(): Script {
     const trunk = this.findTrunk();
     if (!trunk?.climb) return;
-    const [foot, top] = trunk.climb;
+    const top = trunk.climb[1] - 1;
     // Along with a flock, not far down out of its room.
-    const bottom = this.box ? Math.max(foot, this.box.y[0] - this.size - 2) : foot;
-    yield* this.flyToTrunk(trunk, top - 1, false);
-    for (let step = 0; this.pos.y > bottom + 2; step++) {
-      const y0 = this.pos.y;
-      const y1 = Math.max(y0 - this.size * 0.4, bottom + 2);
-      yield* this.tween(0.1, (t) => {
-        this.pos.y = y0 + (y1 - y0) * t;
-        this.pose.crouch = 0.4 * Math.sin(Math.PI * t);
-      });
-      yield* this.wait(0.1);
-      // Every fourth step, and the last one, so a short climb (under the fir's crown) feeds too.
-      if (step % 4 === 3 || this.pos.y <= bottom + 2) {
-        // The signature pose: body flat to the bark, head craned out level.
-        yield* this.poseTo({ neck: 1.5, head: 1.1 }, 0.12);
-        if (step === 3) this.say(this.ecology.call, 1.6);
-        yield* this.wait(rand(0.5, 0.9));
-        yield* this.relax(0.1);
-        yield* this.peck(2, 0.8);
+    const bottom = Math.max(trunk.climb[0] + this.size * 0.4, this.box ? Math.min(top - this.size * 2, this.box.y[0] - this.size - 2) : 0);
+    const step = this.size * 0.4;
+    let up = Math.random() < 0.5;
+    yield* this.flyToTrunk(trunk, rand(bottom + (top - bottom) * 0.35, bottom + (top - bottom) * 0.65), up);
+    for (let leg = 0; leg < 5; leg++) {
+      for (let n = Math.ceil(rand(2, 5)); n > 0; n--) {
+        const dy = up ? Math.min(step, top - this.pos.y) : Math.max(-step, bottom - this.pos.y);
+        if (Math.abs(dy) < 0.05) break;
+        yield* this.hitch(dy);
+        yield* this.wait(rand(0.08, 0.16));
       }
+      yield* this.peck(Math.ceil(rand(1, 3)), 0.8);
+      if (leg === 1) this.say(this.ecology.call, 1.6);
+      yield* this.wait(rand(0.2, 0.6));
+      // The other way from an end of the climb, after the first stretch, and as often as not.
+      const turn = (up ? top - this.pos.y : this.pos.y - bottom) < step || leg === 0 || Math.random() < 0.5;
+      if (turn) up = !up;
+      if (leg < 4) yield* this.hitch(0, trunk, 0.4, up);
     }
   }
 }

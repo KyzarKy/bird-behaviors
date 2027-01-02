@@ -457,11 +457,11 @@ export abstract class PerchingBird extends FlyingBird {
    * One hitch along a trunk while clinging: a quick crouch, then a spring with both feet at once to `dy` up (negative
    * goes down, tail first, head still up). With `around`, it shuffles round the trunk to the other side instead: it
    * crosses the bark in front over `aroundSecs`, its body narrowing (foreshortened, `roll`) as it turns side-on to us,
-   * and flips to the other side at the narrowest. Returns the side it is on.
+   * and flips to the other side at the narrowest, head `up` there (as it was, unless told). Returns the side it is on.
    */
-  protected *hitch(dy: number, around?: Pick<Trunk, 'x' | 'width'>, aroundSecs = 0.4): Script<1 | -1> {
+  protected *hitch(dy: number, around?: Pick<Trunk, 'x' | 'width'>, aroundSecs = 0.4, up?: boolean): Script<1 | -1> {
     const side: 1 | -1 = this.pose.rotation < 0 ? 1 : -1;
-    const headUp = this.pose.facing === -side;
+    const headUp = up ?? this.pose.facing === -side;
     const x0 = this.pos.x, y0 = this.pos.y;
     const x1 = around ? around.x - (side * around.width) / 2 : x0;
     yield* this.poseTo({ crouch: 0.4 }, 0.06);

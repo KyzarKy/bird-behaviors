@@ -273,6 +273,12 @@ export interface Look {
   capParted?: boolean;
   /** The cap shows only while the crest is raised, a patch on the crown (a Ruby-crowned Kinglet's). */
   capHides?: boolean;
+  /** The front of the cap, from the bill to over the eye (a female Pileated's black forehead). */
+  forehead?: string;
+  /** A patch on the back of the head (a male Downy's red). */
+  nape?: string;
+  /** A stripe back from the corner of the bill (a male flicker's red). */
+  mustache?: string;
   throat?: string;
   breast?: string;
   /** The sides, below the folded wing, where they differ from the belly between them (a towhee's rust). */

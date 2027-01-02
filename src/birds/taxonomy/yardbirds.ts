@@ -3,7 +3,7 @@
  * doves, swifts (extending Apodiformes) and nighthawks.
  */
 import { Bird, clamp, drawnFlapRate, MIN_GAP, rand, type Pose } from '../core/Bird';
-import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Vec } from '../core/traits';
+import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants, Vec } from '../core/traits';
 import { STAGE, type Trunk, type World } from '../core/World';
 import { GALL_TOP, WELL } from '../core/food';
 import { Flock } from '../core/Flock';
@@ -81,7 +81,7 @@ export class DownyWoodpecker extends Dryobates {
     rank: 'species',
     name: 'Dryobates pubescens',
     common: 'Downy Woodpecker',
-    note: 'The smallest woodpecker here, with a bill about a third the length of its head. Resident at Gardiner and around the Miller Peninsula yards, often on weed stalks and alder twigs; adult males have a red patch on the nape.',
+    note: 'The smallest woodpecker here, with a bill about a third the length of its head. Resident at Gardiner and around the Miller Peninsula yards, often on weed stalks and alder twigs; adult males have a red patch on the back of the head; females have none.',
   };
 
   static override flight: Partial<FlightProfile> = { flapRate: 11 };
@@ -91,7 +91,8 @@ export class DownyWoodpecker extends Dryobates {
     presence: [3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3],
   };
 
-  static override look: Partial<Look> = { length: 0.16, build: 0.55, beakLength: 0.5, tailLength: 0.4 };
+  static override look: Partial<Look> = { length: 0.16, build: 0.55, beakLength: 0.5, tailLength: 0.4, nape: '#c4161c' };
+  static override variants: Variants = { female: { nape: undefined } };
 
   static override behaviors: BehaviorTable<DownyWoodpecker> = {
     forage: {
@@ -139,7 +140,7 @@ export class HairyWoodpecker extends Dryobates {
     rank: 'species',
     name: 'Dryobates villosus',
     common: 'Hairy Woodpecker',
-    note: 'A near copy of the Downy at robin size, with a bill as long as its head. Uncommon but regular in the conifers at the yard edge around the Miller Peninsula and Discovery Bay; it keeps more to big trunks than the Downy does.',
+    note: 'A near copy of the Downy at robin size, with a bill as long as its head. Uncommon but regular in the conifers at the yard edge around the Miller Peninsula and Discovery Bay; it keeps more to big trunks than the Downy does. Adult males have a narrow red band across the back of the head; females have none.',
   };
 
   static override ecology: Partial<Ecology> = {
@@ -147,10 +148,27 @@ export class HairyWoodpecker extends Dryobates {
     presence: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
   };
 
-  static override look: Partial<Look> = { length: 0.23, build: 0.55, beakLength: 1, tailLength: 0.45 };
+  static override look: Partial<Look> = { length: 0.23, build: 0.55, beakLength: 1, tailLength: 0.45, nape: '#c4161c' };
 
-  // A longer, faster roll than the Downy's, and it carries farther.
-  protected override drumHz = 21;
+  static override variants: Variants = { female: { nape: undefined } };
+
+  static override behaviors: BehaviorTable<HairyWoodpecker> = {
+    forage: {
+      label: 'Hitch up the trunk',
+      needs: 'bark',
+      cue: 'Hitches up trunks and big limbs in jerks, springing with both feet at once, tail pressed to the bark as a prop. It pries off flakes of bark and digs into dead wood for beetle grubs, hammering harder than a Downy.',
+    },
+    drum: {
+      label: 'Drum',
+      needs: 'bark',
+      cue: 'A loud roll on a dead trunk, branch or pole: about 26 beats in one second, so fast that they run together. A Downy’s roll is slower. Drumming is the woodpecker’s song: it claims territory, and it is far louder than the quiet taps of feeding.',
+    },
+  };
+
+  protected override taps: [number, number] = [4, 7];
+  protected override flakes = 5;
+  // Faster than a Downy's, for about a second (research/birds/picidae.md, "Drum rates").
+  protected override drumHz = 26;
   protected override drumSecs = 1;
 }
 
@@ -268,7 +286,7 @@ export class PileatedWoodpecker extends Dryocopus {
     rank: 'species',
     name: 'Dryocopus pileatus',
     common: 'Pileated Woodpecker',
-    note: 'Crow-sized and black with a flaming red crest and white stripes on the face. Resident in the big timber around Discovery Bay and the Miller Peninsula; listen for the loud, wild call before you see it.',
+    note: 'Crow-sized and black with a flaming red crest and white stripes on the face. Resident in the big timber around Discovery Bay and the Miller Peninsula; listen for the loud, wild call before you see it. The male is red from the bill back, with a red mustache; the female has a black forehead and mustache.',
   };
 
   // Steady, crow-like flapping, but with a rise and fall at the end of each cycle.
@@ -291,6 +309,7 @@ export class PileatedWoodpecker extends Dryocopus {
     belly: '#26262a',
     head: '#1f1f21',
     cap: '#c4161c',
+    mustache: '#c4161c',
     throat: '#f3f3f0',
     eyeLine: '#f3f3f0',
     wing: '#1f1f21',
@@ -299,6 +318,8 @@ export class PileatedWoodpecker extends Dryocopus {
     beak: '#4a4a4a',
     legs: '#3a3a3a',
   };
+  // Her forehead and mustache are black, the crest still red (research/birds/picidae.md, "Male and female heads").
+  static override variants: Variants = { female: { mustache: '#1f1f21', forehead: '#1f1f21' } };
 }
 
 // ----------------------------------------------------------- Sphyrapicus
