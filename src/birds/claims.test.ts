@@ -11873,4 +11873,8 @@ describe('Osprey and Mourning Dove: male and female', () => {
     f.grow();
     expect(new Set(f.birds.map((b) => b.variant)).size).toBe(2);
   });
+  it('only the male Mourning Dove is offered the display flight', () => {
+    const keys = (v: Variant) => new (SPECIES.find((s) => s.taxon.common === 'Mourning Dove')!)(new World(HABITATS.yard), true, v).autoOptions().map((o) => o.key);
+    expect([keys('adult').includes('displayFlight'), keys('female').includes('displayFlight')]).toEqual([true, false]);
+  });
 });

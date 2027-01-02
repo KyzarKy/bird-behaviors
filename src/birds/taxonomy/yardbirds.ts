@@ -1289,6 +1289,7 @@ export abstract class Zenaida extends Columbidae {
     displayFlight: {
       label: 'Display flight',
       cue: 'A courting male flies up from his perch with noisy wingbeats, then sails down in long, wide circles over his mate on stiff, fully spread wings, bowed a little below the body.',
+      male: true,
     },
     feedTogether: {
       eats: 'fallenSeed',
@@ -1336,7 +1337,7 @@ export abstract class Zenaida extends Columbidae {
     const f = this.flock;
     // Not from a treetop: there is no sky left above it to climb into.
     yield* this.toPerch(['branch', 'post']);
-    const near = f?.birds.filter((b) => b !== this).sort((a, b) => Math.abs(a.pos.x - this.pos.x) - Math.abs(b.pos.x - this.pos.x))[0];
+    const near = f?.birds.filter((b) => b !== this && b.variant === 'female').sort((a, b) => Math.abs(a.pos.x - this.pos.x) - Math.abs(b.pos.x - this.pos.x))[0];
     const [lo, hi] = this.box?.x ?? [8, 92];
     let mate = near;
     if (!mate) {
@@ -1347,7 +1348,7 @@ export abstract class Zenaida extends Columbidae {
         yield* b.flyTo(spot);
         here = true;
         for (;;) yield* b.lookAround(1);
-      }, { variants: [], edge: () => (spot.x < STAGE.width / 2 ? -1 : 1) });
+      }, { variants: ['female'], edge: () => (spot.x < STAGE.width / 2 ? -1 : 1) });
       while (!here) yield* this.lookAround(0.3);
     }
     const x = clamp(mate.pos.x, Math.min(lo + 10, this.mid), Math.max(hi - 10, this.mid));
@@ -1372,7 +1373,7 @@ export class MourningDove extends Zenaida {
     rank: 'species',
     name: 'Zenaida macroura',
     common: 'Mourning Dove',
-    note: 'Slim and warm buff with black spots on the wing, a small head and a long pointed tail edged in white. The male has a blue-gray crown and a pinkish breast; the female is a plainer brown. Scarce in winter; most numerous from April to September on the dry ground and open lots around Sequim and the Miller Peninsula. Outside the nesting season they often feed in small flocks on the ground.',
+    note: 'Slim and warm buff with black spots on the wing, a small head and a long pointed tail edged in white. The male usually has a blue-gray crown and a pinkish breast; the female is a plainer brown. Scarce in winter; most numerous from April to September on the dry ground and open lots around Sequim and the Miller Peninsula. Outside the nesting season they often feed in small flocks on the ground.',
   };
 
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 16, power: 0.8, agility: 0.5, flapRate: 7.5 };
