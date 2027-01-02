@@ -11668,9 +11668,9 @@ describe('Trunks and twigs (research/birds/sittidae.md, troglodytidae.md, parida
 });
 
 describe('American Robin flock (research/birds/turdidae.md, "The flock")', () => {
-  it('on open ground they hunt out of step, in short runs, never two as one', () => {
-    for (const scene of ['yard', 'beach'] as const) for (const seed of SEEDS) {
-      const { birds, size } = traceBehavior('American Robin', scene, 'lawnTogether', seed);
+  it('on the lawn they hunt out of step, in short runs, never two as one', () => {
+    for (const seed of SEEDS) {
+      const { birds, size } = traceBehavior('American Robin', 'yard', 'lawnTogether', seed);
       expect(birds.length).toBeGreaterThan(5);
       const takes = birds.map((b) => b.rows.findIndex((r) => r.carry));
       expect(takes.filter((t) => t >= 0).length / birds.length, 'catch something').toBeGreaterThan(0.8);
@@ -11683,10 +11683,10 @@ describe('American Robin flock (research/birds/turdidae.md, "The flock")', () =>
         const still = birds.map((b) => [b.rows[i], b.rows[i - 3]]).filter(([r, q]) => r.state === 'ground' && Math.abs(r.x - q.x) < 0.02).map(([r]) => r);
         for (const r of still) { all++; if (still.some((o) => o !== r && Math.hypot(o.x - r.x, o.depth - r.depth) < (MIN_GAP - 0.02) * size)) close++; }
       }
-      expect(close / all, `${scene}: standing as one`).toBeLessThan(0.03);
+      expect(close / all, 'standing as one').toBeLessThan(0.03);
       // How far each goes on foot between its two hunts.
       const runs = birds.map((b) => { const xs = b.rows.slice(from + 30).filter((r) => r.state === 'ground').map((r) => r.x); return (Math.max(...xs) - Math.min(...xs)) / size; }).sort((p, q) => p - q);
-      expect(runs[Math.floor(runs.length / 2)], `${scene}: run in body lengths`).toBeGreaterThan(scene === 'yard' ? 0.8 : 0.5);
+      expect(runs[Math.floor(runs.length / 2)], 'run in body lengths').toBeGreaterThan(0.8);
     }
   });
 

@@ -978,8 +978,9 @@ export class AmericanRobin extends Turdus {
       cue: 'The flock settles where there are berries and strips them, some birds perched and plucking, some fluttering up to snatch one in the air. When the berries are gone the whole flock moves on.',
     },
     lawnTogether: {
-      eats: { yard: 'worms', beach: 'grassBugs' },
-      label: 'Spread over open ground',
+      eats: 'worms',
+      needs: 'grass',
+      label: 'Spread over the lawn',
       feeding: true,
       flock: true,
       cue: 'Each robin hunts worms and insects for itself on its own piece of ground: a short run or hop, a dead stop, a look, a stab. They keep apart and don’t move in step.',
@@ -995,12 +996,15 @@ export class AmericanRobin extends Turdus {
   /** Each in its own time on its own piece of ground. */
   *lawnTogether(): Script {
     const [lo, hi] = this.mealRange(true)!;
-    const { x: own, half } = this.rowSpot(lo + 1, hi - 1, this.ecology.flockSpacing!);
-    // Three rows deep, so the next bird in its own row is three places away, and it has that room to run in.
+    const { center, half } = this.rowSpot(lo + 1, hi - 1, this.ecology.flockSpacing!);
+    // Four rows deep, so the next bird in its own row is four places away, and it has that room to run in.
     const size = Math.max(...this.group.map((b) => b.size));
-    this.depthTo = (this.placeIn() % 3) * size * 0.3;
     const gap = (2 * half) / Math.max(1, this.group.length - 1);
-    const run = clamp((3 * gap - MIN_GAP * size) / 2 - 0.1, 0, size * 0.9);
+    // Its place in the flock's list, not along x: they don't all start at once, and two would take the same one.
+    const place = this.group.indexOf(this);
+    const own = center - half + place * gap;
+    this.depthTo = this.rowDepth(place, size, 4);
+    const run = clamp((4 * gap - MIN_GAP * size * 1.6) / 2, 0, size * 0.8);
     yield* this.wait(rand(0, 4));
     yield* this.travelTo({ x: own, y: 0 });
     // To one side of its place, then back across it.
