@@ -110,13 +110,16 @@ const BACK: Partial<Record<FoodKind, Draw>> = {
   swarm(ctx, f, world) {
     // The cloud fills the site exactly, so a bird hawking anywhere in the site is in the swarm.
     const mid = (f.site.x[0] + f.site.x[1]) / 2;
-    const wide = (f.site.x[1] - f.site.x[0]) / 2 - 0.6;
-    const tall = (f.site.spread ?? 3) - 0.4;
+    const wide = (f.site.x[1] - f.site.x[0]) / 2;
+    const tall = f.site.spread ?? 3;
+    // Each fly keeps to a place of its own, spread evenly over the cloud (the R2 sequence), and wanders round it.
+    const [dx, dy] = [Math.min(1.8, wide / 3), Math.min(1.2, tall / 3)];
     ctx.fillStyle = 'rgba(40,40,40,0.55)';
     const n = Math.round((wide / 4.4) * 9);
     for (let i = 0; i < n; i++) {
-      const x = mid + Math.sin(world.time * 0.7 + i * 2.1) * wide + Math.sin(world.time * 3.1 + i) * 0.6;
-      const y = f.site.y + Math.cos(world.time * 0.9 + i * 1.7) * tall + Math.sin(world.time * 4 + i * 3) * 0.4;
+      const [u, v] = [(0.5 + (i + 1) * 0.7549) % 1, (0.5 + (i + 1) * 0.5698) % 1];
+      const x = mid + (2 * u - 1) * (wide - dx) + (Math.sin(world.time * (0.6 + 0.5 * v) + i * 2.4) * 0.75 + Math.sin(world.time * 3.1 + i) * 0.25) * dx;
+      const y = f.site.y + (2 * v - 1) * (tall - dy) + (Math.cos(world.time * (0.7 + 0.5 * u) + i * 1.3) * 0.7 + Math.sin(world.time * 4 + i * 3) * 0.3) * dy;
       dot(ctx, x, y, 0.09);
     }
   },
@@ -257,8 +260,11 @@ const BACK: Partial<Record<FoodKind, Draw>> = {
       ctx.restore();
     }
   },
-  // Dune grass on the beach; the yard's lawn is already grass.
-  voles: (ctx, f, world) => BACK.grass!(ctx, f, world),
+  // Dune grass on the beach, all of it whichever end the voles are at; the yard's lawn is already grass.
+  voles: (ctx, f, world) => {
+    const { from, to } = world.habitat.grass![0];
+    BACK.grass!(ctx, { ...f, site: { ...f.site, x: [from, to] } }, world);
+  },
 };
 
 /** The rock itself (REEF), without the weed that sways on it or what lives there: one plain mass, darker where the waves wet it, with a crevice at each place its prey sits. */

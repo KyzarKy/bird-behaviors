@@ -1230,8 +1230,8 @@ const CLAIMS: Claim[] = [
       claim: 'Flies slowly back and forth a few feet over the grass',
       check({ rows, size }) {
         const { search } = owlHunt(rows);
-        // From when it is down over the grass (it may come from high up), leg by leg between its turns.
-        const low = search.slice(search.findIndex((r) => r.alt < 5));
+        // From when it is at its height over the grass (it comes up from the ground, or down from a tree), leg by leg between its turns.
+        const low = search.slice(search.findIndex((r) => r.alt > 3.5 && r.alt < 5));
         const turns = low.flatMap((r, i) => (i && r.facing !== low[i - 1].facing ? [i] : []));
         const legs = [0, ...turns].map((t, i) => low.slice(t, turns[i])).map((leg) => Math.abs(leg[leg.length - 1].x - leg[0].x));
         expect(legs.filter((l) => l > 20).length, 'long legs, there and back').toBeGreaterThanOrEqual(2);
@@ -11477,6 +11477,62 @@ describe('Small birds a hunter flushes', () => {
       world.restore();
       while (patch.away > 0) run();
       expect(was.every((q) => !q.flying), 'settled').toBe(true);
+    }
+  });
+});
+
+describe('What hunts from a perch, and what it watches (the owner, 2027-01-01)', () => {
+  it('no swarm hangs over a perch its birds sit on', () => {
+    const over: string[] = [];
+    for (const cls of SPECIES) for (const scene of ['yard', 'beach'] as const) {
+      const bird = new cls(new World(HABITATS[scene]), true);
+      const kinds = [...(bird['huntsFrom'] ?? []), ...bird.ecology.perches];
+      const eats = behaviorsOf(cls).flatMap(({ spec }) => (spec.eats && typeof spec.eats === 'object' && !Array.isArray(spec.eats) ? (spec.eats as Partial<Record<HabitatId, string | string[]>>)[scene] ?? [] : spec.eats ?? []) as string | string[]);
+      for (const kind of new Set(eats) as Set<keyof typeof FOODS>) {
+        const site = FOOD_SITES[scene][kind];
+        if (!site || !FOODS[kind].onWing) continue;
+        for (const q of HABITATS[scene].perches.filter((p) => kinds.includes(p.kind))) {
+          const dx = Math.max(site.x[0] - q.x, q.x - site.x[1], 0), dy = Math.max(Math.abs(q.y - site.y) - (site.spread ?? 3), 0);
+          if (Math.hypot(dx, dy) < 2) over.push(`${cls.taxon.common}: ${kind} at the ${q.kind} at ${q.x}, ${q.y} (${scene})`);
+        }
+      }
+    }
+    expect(over).toEqual([]);
+  });
+
+  it('a flycatcher faces the insects while it sits waiting between flights', () => {
+    for (const species of ['Olive-sided Flycatcher', 'Western Wood-Pewee', 'Say’s Phoebe']) {
+      let [facing, sitting] = [0, 0];
+      for (const seed of SEEDS) {
+        const { rows } = traceBehavior(species, 'yard', 'forage', seed);
+        rows.forEach((r, i) => {
+          // Where it takes its next insect; the sitting before the last flight home has none.
+          const next = rows.slice(i).find((q, k, rest) => k && q.carry && !rest[k - 1].carry);
+          if (r.state === 'air' || !next) return;
+          sitting++;
+          if ((next.bill[0] - r.x) * r.facing > 0) facing++;
+        });
+      }
+      expect(sitting, `${species} sits between flights`).toBeGreaterThan(60);
+      expect(facing / sitting, `${species}: share of its time on the perch`).toBeGreaterThan(0.75);
+    }
+  });
+
+  it('a Barred Owl sways its head from side to side, the body still', () => {
+    for (const seed of SEEDS) {
+      const { rows, size } = traceBehavior('Barred Owl', 'yard', 'headSwivel', seed);
+      const sway = rows.filter((r) => r.headThrust !== 0);
+      const xs = sway.map((r) => r.bill[0] - r.x);
+      expect(Math.max(...xs) - Math.min(...xs), 'side to side').toBeGreaterThan(0.08 * size);
+      expect(new Set(sway.map((r) => `${r.x} ${r.y} ${r.pitch}`)).size, 'the body still').toBe(1);
+    }
+  });
+
+  it('Short-eared Owls share one field, each taking a vole of its own', () => {
+    for (const seed of SEEDS) {
+      const { birds } = traceBehavior('Short-eared Owl', 'yard', 'feedTogether', seed);
+      expect(birds.length, 'owls over the field (3 to 6 [BOS])').toBeGreaterThanOrEqual(3);
+      expect(birds.filter((b) => b.rows.some((r) => r.carry === 'vole')).length, 'that catch one').toBe(birds.length);
     }
   });
 });

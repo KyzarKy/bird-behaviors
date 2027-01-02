@@ -1192,7 +1192,7 @@ export abstract class Strigiformes extends Bird {
   static override behaviors: BehaviorTable<Strigiformes> = {
     headSwivel: {
       label: 'Swivel the head',
-      cue: 'The body stays put while the head turns far around, up to 270 degrees either way, and bobs up and down to judge how far off something is. Owls cannot move their eyes, so this is how they look.',
+      cue: 'The body stays put while the head turns far around, up to 270 degrees either way, and bobs up and down and sways from side to side to judge how far off something is. Owls cannot move their eyes, so this is how they look.',
     },
     forage: {
       eats: 'voles',
@@ -1215,7 +1215,12 @@ export abstract class Strigiformes extends Bird {
       yield* this.poseTo({ headTurn: 0 }, 1.1);
       yield* this.wait(0.3);
     }
-    // Then bobs, looking at something out ahead.
+    // Then with its face to us it sways from side to side, the body still [AUD-BOB, ORI, BW].
+    yield* this.poseTo({ headTurn: Math.PI / 2 }, 0.4);
+    for (const side of [1, -1, 1, -1]) yield* this.poseTo({ headThrust: side * 0.8 }, 0.35);
+    yield* this.poseTo({ headThrust: 0 }, 0.2);
+    yield* this.poseTo({ headTurn: 0 }, 0.4);
+    // And bobs, looking at something out ahead.
     yield* this.bobHead(3);
     yield* this.relax(0.3);
   }
@@ -1258,7 +1263,9 @@ export abstract class Strigiformes extends Bird {
    */
   protected *quarterAndDrop(speed: number, height: number, hovers: number): Script {
     const [a, b] = this.mealRange(true) ?? [20, 50];
-    yield* this.quarterOver(a, b, 4.5, 2, speed, { swing: 4 });
+    // Every other owl over one field keeps a little higher, so that they pass over each other.
+    const low = 4.5 + (this.flock ? 2 * (this.flock.birds.indexOf(this.me) % 2) : 0);
+    yield* this.quarterOver(a, b, low, 2, speed, { swing: 4 });
     const mark = this.preySpot(this.groundSpot(this.pos.x - this.pose.facing * 14, 2), 10);
     // One behind it, or too near to come down on at a slant: on past that, and round, to come at it from a little way off.
     const on = this.pose.facing;

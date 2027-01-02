@@ -204,7 +204,7 @@ Description now: "Flies back and forth a few feet above the grass in a loose, wo
 ### Winter gatherings
 - **Yes.** Communal roosts, on the ground in grass, or low conifers under deep snow [FEIS]; up to 20 or more in Missouri [MDC-E], up to 200 in New York when voles are plentiful [NYDEC]. ADW also gives communal winter roosts, but says they always hunt alone [ADW-E].
 - Up to 6 have hunted one field at once, with no territories [BOS]. They leave the roost singly or two together [BOS]. Spacing at the roost: no source found.
-- So: a loose gathering at rest and at the edge of dusk, not a flock that flies together. If the owner wants a flock setting, 3-6 over one field is sourced.
+- So: a loose gathering at rest and at the edge of dusk, not a flock that flies together. If the owner wants a flock setting, 3-6 over one field is sourced. **2027-01-01:** the owner does: a flock of 4 (the middle of 3-6, ours), offered all year, hunting one field and resting on the grass; the note says they gather only in winter. Spacing is ours.
 ### Setting, flock, plumage
 - Open grass, marsh, dunes, shore; perches on fence posts and driftwood [BW-E, AU-E]. The beach's dune grass and drift log fit at least as well as the yard; today it is yard only.
 - **Male and female differ:** males paler [BW-E]; underparts white to buff in the male, tawny to rusty in the female [NYDEC]. A tendency, so "usually". Needs a male look and `variants.female`.
@@ -217,7 +217,7 @@ Description now: "Flies back and forth a few feet above the grass in a loose, wo
 - Great Horned: five hoots, then a mate flies in and answers. The voices differ only in the text.
 - Pygmy-Owl: hunts from a treetop or the top of the snag; toots 1.4 s apart; flicks its tail, holds it to one side and bobs its head.
 - Screech-Owl: the stub pose is thin, with the eyes to slits, held about 3 s (ours; no source).
-- Short-eared: two long passes over the grass, a hover in half of the hunts (our reading of "sometimes"), 1.5 s (ours), then head first and feet last. No hoot from a perch; the sky dance has the hoots and the wing claps. Its climb of four turns and one dive is ours. Winter gatherings and hunting from a post are not in the app.
+- Short-eared: two long passes over the grass, a hover in half of the hunts (our reading of "sometimes"), 1.5 s (ours), then head first and feet last. No hoot from a perch; the sky dance has the hoots and the wing claps. Its climb of four turns and one dive is ours. Hunting from a post is not in the app.
 
 ### For the browser (these four owls)
 - Great Horned: wings on the drop, hooting posture: Macaulay video (grhowl); https://bioone.org/journals/Ardea/volume-97/issue-4/078.097.0403 (page came back empty)
