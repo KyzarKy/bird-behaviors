@@ -365,23 +365,43 @@ export abstract class Corvidae extends Passeriformes {
     yield* this.relax();
   }
 
+  /** Pieces it carries off at a time, in its throat and bill, to bury one by one. */
+  protected cacheLoad = 1;
+
   *cache(): Script {
     yield* this.toGround();
-    yield* this.moveOnGround(this.foodSpot(6).x);
-    yield* this.peck(1);
-    this.hold(this.pose.carry);
+    let piece = this.pose.carry;
+    for (let i = 0; i < this.cacheLoad; i++) {
+      // The one it has goes down into its throat.
+      if (i) this.hold(null);
+      yield* this.moveOnGround(this.foodSpot(6).x);
+      yield* this.peck(1);
+      piece = this.pose.carry ?? piece;
+    }
+    // None lies where its flock is: nothing to hide.
+    if (!piece) return yield* this.relax();
+    this.hold(piece);
     yield* this.lookAround(1.2);
-    // Away from where it found it, out of sight of other jays.
-    yield* this.moveOnGround(this.world.clampLand(this.pos.x + (this.inward) * rand(7, 12)));
-    yield* this.lookAround(1);
-    yield* this.peck(1, 1.2, false);
-    this.hold(null);
-    yield* this.peck(3, 1.2, false);
-    // Cover it.
-    for (let i = 0; i < 2; i++) {
-      yield* this.poseTo({ neck: -0.3, head: -0.9, pitch: -0.35 }, 0.12);
-      this.world.burst('leaf', this.pos.x + this.pose.facing * this.size * 0.5, 0.2, 2);
-      yield* this.relax(0.15);
+    // Done with the food there: its jabs at the cache don't turn it back that way.
+    this.meal = null;
+    // Away from where it found it: on foot, or with a load on the wing, farther with other birds watching [KA15].
+    const dir = this.inward;
+    if (this.cacheLoad > 1) yield* this.flyTo({ x: this.world.clampLand(this.pos.x + dir * (this.flock?.on ? rand(26, 34) : rand(12, 18))), y: 0 });
+    else yield* this.moveOnGround(this.world.clampLand(this.pos.x + dir * rand(7, 12)));
+    for (let i = 1; i <= this.cacheLoad; i++) {
+      if (i > 1) yield* this.moveOnGround(this.world.clampLand(this.pos.x + dir * this.size * rand(1, 1.6)));
+      yield* this.lookAround(this.cacheLoad > 1 ? 0.6 : 1);
+      yield* this.peck(1, 1.2, false);
+      this.hold(null);
+      yield* this.peck(this.cacheLoad > 1 ? 2 : 3, 1.2, false);
+      // Cover it.
+      for (let k = 0; k < 2; k++) {
+        yield* this.poseTo({ neck: -0.3, head: -0.9, pitch: -0.35 }, 0.12);
+        this.world.burst('leaf', this.pos.x + this.pose.facing * this.size * 0.5, 0.2, 2);
+        yield* this.relax(0.15);
+      }
+      // The next one comes up out of its throat.
+      if (i < this.cacheLoad) this.hold(piece);
     }
     yield* this.lookAround(1);
     yield* this.relax();
@@ -403,7 +423,7 @@ export abstract class Cyanocitta extends Corvidae {
   static override behaviors: BehaviorTable<Cyanocitta> = {
     crestDisplay: {
       label: 'Scold with crest up',
-      cue: 'Crest snaps fully upright, harsh calls, and big springy hops with the whole body bouncing.',
+      cue: 'The crest, nearly flat while it feeds, stands straight up as it scolds a predator with a harsh, rapid shack-shack-shack.',
     },
   };
 
@@ -411,12 +431,11 @@ export abstract class Cyanocitta extends Corvidae {
     yield* this.settle();
     yield* this.poseTo({ crest: 1, pitch: 0.3 }, 0.12);
     this.say(this.ecology.call, 2.2);
-    for (let i = 0; i < 4; i++) {
-      yield* this.poseTo({ crouch: 0.5, beakOpen: 1 }, 0.08);
-      yield* this.poseTo({ crouch: 0, beakOpen: 0 }, 0.1);
-      yield* this.wait(0.12);
+    for (let i = 0; i < 9; i++) {
+      yield* this.poseTo({ beakOpen: 1, head: 0.15 }, 0.07);
+      yield* this.poseTo({ beakOpen: 0, head: 0 }, 0.08);
+      yield* this.wait(i % 4 === 3 ? 0.5 : 0.07);
     }
-    if (this.onGround) yield* this.moveOnGround(this.world.clampLand(this.pos.x + this.pose.facing * 5));
     yield* this.wait(0.4);
     yield* this.relax(0.5);
   }
@@ -427,10 +446,10 @@ export class StellersJay extends Cyanocitta {
     rank: 'species',
     name: 'Cyanocitta stelleri',
     common: "Steller's Jay",
-    note: 'The jay of the conifer forest. Charcoal head and shoulders fading to deep blue. Works its way up a tree by hopping branch to branch in a spiral, then glides out from the top.',
+    note: 'The jay of the conifer forest. Charcoal head and shoulders fading to deep blue. Moves in bold hops, on the ground and along the big limbs of conifers, and travels in small groups except when it nests.',
   };
 
-  static override ecology: Partial<Ecology> = { flockSize: 4, call: 'SHAACK! SHAACK! SHAACK!', song: 'quiet whisper-song of clicks and gurgles', presence: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3] };
+  static override ecology: Partial<Ecology> = { flockSize: 4, call: 'shack-shack-shack-shack!', song: 'quiet whisper-song of clicks and gurgles', presence: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3] };
 
   static override look: Partial<Look> = {
     length: 0.3,
@@ -446,11 +465,31 @@ export class StellersJay extends Cyanocitta {
   };
 
   static override behaviors: BehaviorTable<StellersJay> = {
+    forage: {
+      eats: 'grassBugs',
+      label: 'Drop from a tree to feed',
+      cue: 'Works through the trees and drops to the ground for insects, acorns, seeds and berries. It pounds a hard nut open with its bill.',
+    },
+    cache: {
+      eats: 'acorns',
+      label: 'Bury acorns',
+      roams: true,
+      feeding: true,
+      cue: 'Fills its throat with several acorns, flies off and buries them one at a time, covering each from every side. With other jays watching, it goes farther away first.',
+    },
     mimicHawk: {
       label: 'Imitate a hawk',
-      cue: 'A convincing Red-tailed Hawk scream from inside a tree, often as it arrives where other birds are feeding. If the “hawk” is at eye level in a fir, check for a jay.',
+      cue: 'A convincing Red-tailed Hawk scream from inside a tree, most often early in the breeding season, at home with its mate nearby. If the “hawk” is at eye level in a fir, check for a jay.',
     },
   };
+
+  protected override cacheLoad = 3;
+
+  override *forage(): Script {
+    yield* this.toPerch(['branch']);
+    yield* this.lookAround(1);
+    yield* super.forage();
+  }
 
   *mimicHawk(): Script {
     yield* this.toPerch(['branch']);
@@ -544,14 +583,14 @@ export class CommonRaven extends Corvus {
     rank: 'species',
     name: 'Corvus corax',
     common: 'Common Raven',
-    note: 'A third larger than a crow, with a wedge-shaped tail, a heavy bill and a shaggy throat. Usually in pairs, usually high, and usually heard first.',
+    note: 'A third larger than a crow, with a wedge-shaped tail, a heavy bill and a shaggy throat. Usually alone, in pairs or a few together, usually high, and usually heard first. Crowds gather only at a big find or a winter roost, where there can be hundreds.',
   };
 
   // The quickest way to split it from a crow: ravens soar, crows do not.
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 12, glide: 0.85, flapRate: 3.5, flapDuty: 0.35, cyclePeriod: 3.2 };
   static override ecology: Partial<Ecology> = {
-    // Roosts in the West have numbered over 2,000 birds (University of Arizona Cooperative Extension); 30 is the most a flock draws (FLOCK_CAP).
-    flockSize: 30, scenes: { beach: 2 }, call: 'kraaak… kraaak…', perches: ['treetop', 'branch'], presence: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3] };
+    // By day in twos to fives [LO11]; the big crowds are winter roosts (research/birds/corvidae.md).
+    flockSize: 4, scenes: { beach: 2 }, call: 'kraaak… kraaak…', perches: ['treetop', 'branch'], presence: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3] };
   static override look: Partial<Look> = { length: 0.62, tailShape: 'pointed', tailLength: 0.6, beakLength: 0.85, wingSpan: 2 };
 
   static override behaviors: BehaviorTable<CommonRaven> = {
@@ -561,7 +600,7 @@ export class CommonRaven extends Corvus {
     },
     barrelRoll: {
       label: 'Roll in flight',
-      cue: 'Mid-flight it tucks a wing and flips onto its back for a second, often with a croak. Play, as far as anyone can tell.',
+      cue: 'In midair it closes its wings, flips onto its back, drops a little and rights itself, often several times in a row. It may be play, courtship or a claim to territory.',
     },
   };
 
@@ -569,25 +608,41 @@ export class CommonRaven extends Corvus {
     yield* this.soarCircles(11, { x: 52, y: 34 }, 16);
   }
 
+  /** Two or three half-rolls with a glide of a second or more between; it drops while on its back and climbs again after [VV84]. */
   *barrelRoll(): Script {
     const dir = this.inward;
-    // Far enough in from the edge of the scene to turn there.
-    yield* this.flyTo({ x: clamp(this.mid - dir * 14, 8, 92), y: 36 }, { land: false });
+    yield* this.flyTo({ x: clamp(this.mid - dir * 42, 8, 92), y: 36 }, { land: false });
     // If it comes out there flying away from the middle, it swings round first: it rolls the way it flies.
     if (this.pose.facing !== dir) yield* this.swingRound(5);
-    this.say('kraaak!', 1);
-    const vx = dir * this.flight.cruiseSpeed * 2.2;
-    this.pose.wings = 'open';
-    this.pose.flap = 0.5;
-    for (let t = 0; t < 1; ) {
-      const dt = yield;
-      t += dt;
-      this.pos.x += vx * dt;
-      this.pos.y -= 2 * dt;
-      // Half roll onto the back, a beat inverted, and half roll out the same way.
-      this.pose.roll = Math.PI * Math.min(1, t / 0.3, (1 - t) / 0.3);
+    const vx = dir * this.flight.cruiseSpeed * 1.05;
+    const rolls = Math.random() < 0.5 ? 2 : 3;
+    const top = this.pos.y;
+    // Room ahead for a glide and one more roll.
+    const room = () => (dir > 0 ? 97 - this.pos.x : this.pos.x - 3) > Math.abs(vx) * 2;
+    for (let i = 0; i < rolls; i++) {
+      this.pose.wings = 'folded';
+      const y0 = this.pos.y;
+      for (let t = 0; t < 1; ) {
+        const dt = yield;
+        t = Math.min(1, t + dt / 0.8);
+        this.pos.x += vx * dt;
+        this.pos.y = y0 - 3 * t * t;
+        // Half roll onto the back, a beat inverted, and back the way it came.
+        this.pose.roll = Math.PI * Math.min(1, t / 0.3, (1 - t) / 0.3);
+      }
+      this.pose.roll = 0;
+      this.pose.wings = 'open';
+      this.pose.flap = 0.2;
+      if (i === rolls - 1 || !room()) break;
+      const low = this.pos.y;
+      const secs = rand(1, 1.2);
+      for (let t = 0; t < 1; ) {
+        const dt = yield;
+        t = Math.min(1, t + dt / secs);
+        this.pos.x += vx * dt;
+        this.pos.y = low + (top - low) * t * t * (3 - 2 * t);
+      }
     }
-    this.pose.roll = 0;
     yield* this.toPerch(undefined, 'far');
     yield* this.relax();
   }
