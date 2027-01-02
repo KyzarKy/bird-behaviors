@@ -840,9 +840,33 @@ export abstract class Turdidae extends Passeriformes {
   static override ecology: Partial<Ecology> = { gait: 'run', groundSpeed: 9, posture: 0.35 };
   static override look: Partial<Look> = { build: 0.6, legLength: 0.2, beakShape: 'thin', beakLength: 0.55, tailLength: 0.55 };
 
-  /** `count` berries among the twigs, one after another, now and then from a short hover (research/birds/turdidae.md [AU, AAB-LH]; the share is ours). */
+  /** Share of its berries it picks fluttering (research/birds/turdidae.md [AU, AAB-LH] for the birds that do; the numbers are ours). */
+  protected hoverPicks = 0;
+
+  /** `count` berries among the twigs, one after another. */
   protected eatBerries(count: number): Script {
-    return this.swallowFruit({ neck: 1.1, head: -0.5, pitch: 0.5 }, count, { hover: 0.3, ok: (_, feet) => this.world.leafy(feet.x, feet.y) });
+    return this.swallowFruit({ neck: 1.1, head: -0.5, pitch: 0.5 }, count, { hover: this.hoverPicks, ok: (_, feet) => this.world.leafy(feet.x, feet.y) });
+  }
+
+  /** The flock's room goes to the middle of the food: with half the bush outside it, half of the birds found no berry. */
+  override *feedTogether(): Script {
+    const site = this.meal?.site;
+    if (site && this.flock?.birds[0] === this) this.flock.moveTo((site.x[0] + site.x[1]) / 2);
+    yield* super.feedTogether();
+  }
+
+  /** A flock feeds on berries: a few each, then to a perch nearby to sit quietly until there is room for more [BENT p. 271]. */
+  protected override *feedInFlock(): Script {
+    const before = this.taken;
+    // No more at a time than leaves some for the others.
+    const each = clamp(Math.floor((this.meal?.site.units?.length ?? 2) / (this.flock?.birds.length ?? 1)), 1, 3);
+    // Twice, or until it has had one: a bird that finds every berry taken sits by and comes back for its turn.
+    for (let i = 0; i < 2 || (i < 4 && this.taken === before); i++) {
+      yield* this.eatBerries(each);
+      yield* this.toPerch();
+      yield* this.lookAround(rand(1.5, 3));
+    }
+    yield* this.relax();
   }
 }
 

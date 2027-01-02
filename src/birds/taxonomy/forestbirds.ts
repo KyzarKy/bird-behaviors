@@ -943,6 +943,13 @@ export abstract class Ixoreus extends Turdidae {
       label: 'Toss the leaf litter',
       cue: 'Springs forward, grabs a billful of dead leaves and hops back in the same moment, scattering them. It stands still for an instant, then searches the bared ground for insects, and starts again.',
     },
+    feedTogether: {
+      eats: 'berries',
+      feeding: true,
+      flock: true,
+      label: 'Gather at the berries',
+      cue: 'In fall and winter a loose flock gathers where there is fruit. Each bird picks berries among the twigs for itself, then sits on a perch nearby.',
+    },
   };
 
   override forage(): Script {

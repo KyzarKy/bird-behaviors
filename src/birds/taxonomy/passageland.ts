@@ -921,6 +921,8 @@ export abstract class Myadestes extends Turdidae {
     return this.guardBerries();
   }
 
+  protected override hoverPicks = 0.3;
+
   /** Its lookout is the bare treetop nearest the berries. A robin comes for them, and it drives it off before it feeds itself. */
   *guardBerries(): Script {
     const { x: [lo, hi] } = this.meal!.site;
@@ -948,7 +950,8 @@ export abstract class Myadestes extends Turdidae {
     // After it until it is well away, and round again.
     let after = true;
     const chase = function* (this: Myadestes): Script {
-      if (after) yield* this.flyTo({ x: 82, y: 13 }, { land: false, speed: 1.5 });
+      // No faster than the robin, so it stays behind it.
+      if (after) yield* this.flyTo({ x: 82, y: 11 }, { land: false });
       else yield* this.airborne ? this.flyTo(post) : this.lookAround(0.5);
       after = false;
     }.bind(this);
@@ -1008,6 +1011,8 @@ export abstract class Sialia extends Turdidae {
       cue: 'Sits quietly on a low post or branch, watching the grass, then flutters down to take an insect on the ground. Sometimes it stops first and hovers for a second or two, looking down, before it drops.',
     },
   };
+
+  protected override hoverPicks = 0.3;
 
   /** Share of its hunts with a hover first: "sometimes" [AU]; the number is ours (research/birds/turdidae.md). */
   protected hoversFirst = 0.25;
@@ -1073,13 +1078,6 @@ export class WesternBluebird extends Sialia {
       cue: 'In winter a small, loose flock gathers where there are berries. Each bird picks and swallows berries one after another, then moves to a perch nearby and sits quietly before it feeds again.',
     },
   };
-
-  protected override *feedInFlock(): Script {
-    yield* this.eatBerries(2);
-    yield* this.toPerch();
-    yield* this.lookAround(rand(1.5, 3));
-    yield* this.relax();
-  }
 }
 
 // ============================================================== Motacillidae
