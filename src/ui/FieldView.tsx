@@ -14,6 +14,8 @@ import { Playback } from './playback';
 
 export function FieldView({ species, scene }: { species: SpeciesClass; scene: HabitatId }) {
   const [variant, setVariant] = useState<Variant>('adult');
+  // Counts up when the plumage picked last is picked again but another bird stayed from the flock: a new bird, then.
+  const [again, setAgain] = useState(0);
   const plumages = useMemo(() => {
     const v = variantsOf(species);
     // The default look is the male only when the species has a separate female.
@@ -37,7 +39,7 @@ export function FieldView({ species, scene }: { species: SpeciesClass; scene: Ha
     // A new plumage while the flock is on: the new bird leads a new flock.
     if (flockOn) f.grow();
     return { flock: f, rand: undefined };
-  }, [species, scene, variant, replay]);
+  }, [species, scene, variant, replay, again]);
   const flock = playback?.flock ?? live;
   useEffect(() => {
     if (replay) setFlockOn(true);
@@ -55,11 +57,11 @@ export function FieldView({ species, scene }: { species: SpeciesClass; scene: Ha
   const [auto, setAuto] = useState(false);
   // A flock runs its own auto mode (see Flock); a bird's own is for when it is alone.
   for (const b of flock.birds) b.auto = auto || flockOn;
-  const setFlock = (on: boolean) => {
+  const setFlock = (on: boolean, key?: string) => {
     // Leaving the flock ends a replay.
     if (!on && getDev().replay) setDev({ replay: null });
     if (on) flock.grow();
-    else flock.solo();
+    else flock.solo(key);
     setFlockOn(on);
   };
   // The switcher: each plumage (Adult for a species with only one), then Flock for a species seen in flocks.
@@ -68,6 +70,7 @@ export function FieldView({ species, scene }: { species: SpeciesClass; scene: Ha
     if (v === 'flock') return setFlock(true);
     if (flockOn) setFlock(false);
     setVariant(v);
+    if (v === variant && flock.lead.variant !== v) setAgain(again + 1);
   };
   const stageRef = useRef<HTMLElement>(null);
   // A new bird or scene was picked, possibly from far down the list: bring the stage back into view.
@@ -80,7 +83,8 @@ export function FieldView({ species, scene }: { species: SpeciesClass; scene: Ha
   // A flock between flock behaviors shows that each bird is on its own, not the last thing it did together.
   const shown = behaviors.find((b) => b.key === (flockOn ? current : (current ?? lastKey)));
   const why = (key: string) => {
-    const lack = bird.missing(key);
+    // In a flock, whoever can do it does (see Flock.solo).
+    const lack = flock.birds.some((b) => !b.missing(key)) ? null : bird.missing(key);
     if (lack === 'a male') return 'Only the male does this.';
     return lack && `Needs ${lack}, which ${bird.world.habitat.name} does not have.`;
   };
@@ -94,9 +98,9 @@ export function FieldView({ species, scene }: { species: SpeciesClass; scene: Ha
       if (!flockOn) setFlock(true);
       flock.perform(key);
     } else {
-      // Anything else is one bird's: the one nearest the middle of the flock stays and does it, on its own.
+      // Anything else is one bird's: the one nearest the middle of the flock that can do it stays and does it, on its own.
       if (flockOn) {
-        setFlock(false);
+        setFlock(false, key);
         setAuto(false);
       }
       flock.lead.perform(key);
@@ -150,7 +154,7 @@ export function FieldView({ species, scene }: { species: SpeciesClass; scene: Ha
               ))}
             </Select>
             {/* One bird in each of its plumages, or the flock: a flock is always a mix of plumages. */}
-            {views.length > 1 && <SegmentedControl label="Bird" value={flockOn ? 'flock' : variant} onChange={view} options={views} />}
+            {views.length > 1 && <SegmentedControl label="Bird" value={flockOn ? 'flock' : bird.variant} onChange={view} options={views} />}
           </div>
           {/* A flock is framed whole and runs in auto mode, so both are locked while it is on, keeping their settings. */}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3">

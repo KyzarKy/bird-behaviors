@@ -29,10 +29,6 @@ Drawn alone today, though sources describe flocks of their own kind ([research/b
 - [ ] **White-throated Sparrow:** loose flocks on the ground, kicking the leaf litter. Here it is one or a few birds among White-crowned and Golden-crowned Sparrows (BirdWeb), so it stays alone in the app until there are mixed flocks.
 - [ ] **To look up:** Song Sparrow (loose flocks, one source).
 
-#### Birds that need a female
-Male and female look different, but the app draws one plumage.
-- [ ] **Northern Flicker, Downy, Hairy and Pileated Woodpeckers:** the male's red mustache or red patch on the back of the head. Not drawn on either sex today.
-
 #### Future flock behaviors
 Flock behaviors that were taken out because no source described them, and what could take their place. Each needs a cited source before it goes in.
 - [ ] **American Coot:** steals food from ducks (All About Birds). Sourced, but not yet a flock behavior.
