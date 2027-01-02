@@ -1131,8 +1131,8 @@ export class SwainsonsThrush extends Catharus {
 
   /** Two phrases, about six seconds from one to the next [BENT p. 184]. */
   *spiralSong(): Script {
-    // In among the leaves of the oak; where there is none, a bush.
-    yield* this.toPerch(['roost', 'shrub']);
+    // In among the leaves of the oak, with leaves on both sides, not on top of the bush.
+    yield* this.toPerchWhere((q) => [-0.5, 0.5].every((d) => this.world.leafy(q.x + d * this.size, q.y + 0.4 * this.size)), ['roost', 'branch', 'twig']);
     yield* this.poseTo({ pitch: this.restingPose().pitch + 0.1, neck: 1.1, head: 0.25 }, 0.2);
     for (let phrase = 0; phrase < 2; phrase++) {
       this.say(`♪ ${this.ecology.song}`, 2.4);

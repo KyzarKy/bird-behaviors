@@ -301,6 +301,14 @@ export abstract class Passeriformes extends Bird {
     }
   }
 
+  /** Share of the berries it picks in a short hover (a bird that can: `flight.hover`). The numbers are ours. */
+  protected hoverPicks = 0;
+
+  /** `count` berries among the twigs, one after another. */
+  protected eatBerries(count: number): Script {
+    return this.swallowFruit({ neck: 1.1, head: -0.5, pitch: 0.5 }, count, { hover: this.hoverPicks, ok: (_, feet) => this.world.leafy(feet.x, feet.y) });
+  }
+
   /** Turns toward the middle of the food it is after. */
   protected faceMeal() {
     const { x } = this.meal!.site;
@@ -839,14 +847,6 @@ export abstract class Turdidae extends Passeriformes {
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 11, flapRate: 9, flapDuty: 0.8, cyclePeriod: 0.6 };
   static override ecology: Partial<Ecology> = { gait: 'run', groundSpeed: 9, posture: 0.35 };
   static override look: Partial<Look> = { build: 0.6, legLength: 0.2, beakShape: 'thin', beakLength: 0.55, tailLength: 0.55 };
-
-  /** Share of its berries it picks fluttering (research/birds/turdidae.md [AU, AAB-LH] for the birds that do; the numbers are ours). */
-  protected hoverPicks = 0;
-
-  /** `count` berries among the twigs, one after another. */
-  protected eatBerries(count: number): Script {
-    return this.swallowFruit({ neck: 1.1, head: -0.5, pitch: 0.5 }, count, { hover: this.hoverPicks, ok: (_, feet) => this.world.leafy(feet.x, feet.y) });
-  }
 
   /** The flock's room goes to the middle of the food: with half the bush outside it, half of the birds found no berry. */
   override *feedTogether(): Script {

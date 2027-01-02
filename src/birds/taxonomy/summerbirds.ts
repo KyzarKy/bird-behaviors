@@ -651,7 +651,7 @@ export class YellowRumpedWarbler extends Setophaga {
 
   /** One berry after another, in among the leaves of the shrub; fewer each in a flock, so that there are some for all. */
   *pluckFruit(): Script {
-    yield* this.swallowFruit({ neck: 1.1, head: -0.5, pitch: 0.5 }, this.flock?.on ? 2 : 4, { ok: (_, feet) => this.world.leafy(feet.x, feet.y) });
+    yield* this.eatBerries(this.flock?.on ? 2 : 4);
   }
 
   /** From tree to tree, off the leaves or in the air. */
@@ -1102,12 +1102,9 @@ export abstract class Cardinalidae extends Passeriformes {
     },
   };
 
-  /** Share of the berries it picks in a short hover (a bird that can: `flight.hover`). */
-  protected hoverPicks = 0;
-
   *pluckFruit(): Script {
     // In among the leaves of the shrub, beside a berry, and reach out for it.
-    yield* this.swallowFruit({ neck: 1.1, head: -0.5, pitch: 0.5 }, 3, { hover: this.hoverPicks, ok: (_, feet) => this.world.leafy(feet.x, feet.y) });
+    yield* this.eatBerries(3);
   }
 
   /** From one seed head to another, a few seeds cracked at each. */
