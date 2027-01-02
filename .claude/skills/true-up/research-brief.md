@@ -11,6 +11,7 @@ Find out how these birds really look and move, so the app can match them. Write 
 **Sources.** BirdWeb, the Audubon guide, state agencies, open papers, Birds of the World summaries. All About Birds can't be fetched: list the page and the open question under "For the browser". Wikipedia only leads to a source.
 - Every fact has its source and page. Never fill a gap from memory: write "no source found".
 - Mark what you only saw in a search excerpt as `[key-snippet]`. It is a lead, not a source.
+- **Seasons are settled** (`CLAUDE.md`, "Only the odds change with the season"). Note when a bird flocks or displays, for its field note. Never list it as an open question; a flock in winter only is a flock.
 - Numbers as the source gives them, with units.
 
 **Stop** when each behavior has a source or "no source found" after BirdWeb, Audubon and one search. Don't chase.

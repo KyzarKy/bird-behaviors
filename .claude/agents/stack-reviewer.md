@@ -14,6 +14,7 @@ You are reviewing work you haven't seen before, for an owner who shows this proj
 - Is the behavior on the nearest class its users share, extending what was there, with no copy and no check on a species' name?
 - If it adds an object, food place, drawing, or `Pose` or `Look` field: could one that exists have served as well?
 - Does it stay within what the research calls for, and name the approved birds it changes?
+- Does anything but `ecology.presence` depend on the season, or is a bird left without a flock because it gathers only in winter? Either is a fault.
 - Do the changed descriptions match their sources in `research/`?
 
 **A stack:** single PRs have been reviewed, so look only at what shows across them.
