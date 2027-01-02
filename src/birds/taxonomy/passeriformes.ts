@@ -858,12 +858,11 @@ export abstract class Turdidae extends Passeriformes {
   /** A flock feeds on berries: a few each, then to a perch nearby to sit quietly until there is room for more [BENT p. 271]. */
   protected override *feedInFlock(): Script {
     const before = this.taken;
-    // No more at a time than leaves some for the others.
-    const each = clamp(Math.floor((this.meal?.site.units?.length ?? 2) / (this.flock?.birds.length ?? 1)), 1, 3);
-    // Twice, or until it has had one: a bird that finds every berry taken sits by and comes back for its turn.
-    for (let i = 0; i < 2 || (i < 4 && this.taken === before); i++) {
-      yield* this.eatBerries(each);
-      yield* this.toPerch();
+    // A bird that finds every berry taken sits by and comes back for its turn.
+    for (let i = 0; i < 4 && this.taken === before; i++) {
+      yield* this.eatBerries(2);
+      // Off the bush: on it, it would be in the way of the next.
+      yield* this.toPerch(['post', 'branch']);
       yield* this.lookAround(rand(1.5, 3));
     }
     yield* this.relax();

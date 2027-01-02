@@ -1062,7 +1062,7 @@ export abstract class Catharus extends Turdidae {
       yield* this.wait(rand(1.5, 2.5));
       yield* this.relax(0.1);
       if (Math.random() < this.throwsLeaf) {
-        yield* this.flipLeaves(1);
+        yield* this.flipLeaves(2);
         yield* this.poseTo({ neck: 0.3, head: -0.9 }, 0.1);
         yield* this.wait(rand(0.5, 0.9));
       }
@@ -1131,7 +1131,8 @@ export class SwainsonsThrush extends Catharus {
 
   /** Two phrases, about six seconds from one to the next [BENT p. 184]. */
   *spiralSong(): Script {
-    yield* this.toPerch(['shrub', 'branch']);
+    // In among the leaves of the oak; where there is none, a bush.
+    yield* this.toPerch(['roost', 'shrub']);
     yield* this.poseTo({ pitch: this.restingPose().pitch + 0.1, neck: 1.1, head: 0.25 }, 0.2);
     for (let phrase = 0; phrase < 2; phrase++) {
       this.say(`♪ ${this.ecology.song}`, 2.4);
