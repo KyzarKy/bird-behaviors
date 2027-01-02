@@ -11878,3 +11878,16 @@ describe('Osprey and Mourning Dove: male and female', () => {
     expect([keys('adult').includes('displayFlight'), keys('female').includes('displayFlight')]).toEqual([true, false]);
   });
 });
+
+describe('Common Nighthawk flock', () => {
+  it('works slowly into the wind and comes back fast', () => {
+    for (const seed of SEEDS) {
+      const { rows } = traceBehavior('Common Nighthawk', 'yard', 'gatherAtDusk', seed);
+      const pace = (dir: number) => {
+        const v = rows.flatMap((r, i) => (i && r.state === 'air' && rows[i - 1].y > 28 && Math.sign(r.x - rows[i - 1].x) === dir ? [Math.abs(r.x - rows[i - 1].x)] : []));
+        return v.sort((a, b) => a - b)[Math.floor(v.length / 2)];
+      };
+      expect(pace(1) / pace(-1), 'downwind over upwind').toBeGreaterThan(1.3);
+    }
+  });
+});

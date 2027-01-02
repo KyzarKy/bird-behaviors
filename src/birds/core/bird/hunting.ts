@@ -963,9 +963,10 @@ export abstract class HuntingBird extends SwimmingBird {
 
   /**
    * Jerky, bounding hawking through a deep swarm: each insect is on the other side, above or below, of the last one and
-   * a short dart farther on, taken at its own speed with the bill open wide (see gaping).
+   * a short dart farther on, taken at its own speed with the bill open wide (see gaping). With a `wind` blowing toward
+   * that side, slow against it and fast back with it.
    */
-  protected *zigzagHunt(catches: number): Script {
+  protected *zigzagHunt(catches: number, wind: 1 | -1 | 0 = 0): Script {
     const site = this.meal?.site;
     let up = Math.random() < 0.5 ? 1 : -1;
     for (let i = 0; i < catches; i++, up = -up) {
@@ -977,7 +978,7 @@ export abstract class HuntingBird extends SwimmingBird {
         bug = this.aimAt({ x: this.airborne && on > lo && on < hi ? on : clamp(bug.x, lo, hi), y: site.y + up * rand(0.4, 0.9) * (site.spread ?? 3) });
       }
       // A last quick lunge as it closes on the insect.
-      const pace = () => (Math.hypot(bug.x - this.pos.x, bug.y - this.pos.y) < this.size * 1.6 ? 1.5 : 1);
+      const pace = () => (Math.hypot(bug.x - this.pos.x, bug.y - this.pos.y) < this.size * 1.6 ? 1.5 : 1) * (!wind ? 1 : this.vel.x * wind > 0 ? 1.3 : 0.7);
       yield* this.gaping(this.sweepTo(bug, { speed: rand(0.8, 1.3), pace }), bug);
     }
   }
