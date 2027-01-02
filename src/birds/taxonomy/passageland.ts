@@ -1851,6 +1851,7 @@ export abstract class Bonasa extends Phasianidae {
       cue: 'Walks slowly through cover and along low branches, plucking berries, leaves and buds. In winter it lives mostly on the buds of trees.',
     },
     drum: {
+      male: true,
       label: 'Drum on a log',
       cue: 'The male stands on a log with his tail braced against it and beats his wings in front of his chest: slow thumps that speed into a whir, like a distant engine starting, about ten seconds in all. The wings strike only air.',
     },
@@ -1927,6 +1928,7 @@ export abstract class Dendragapus extends Phasianidae {
       cue: 'Walks slowly, nipping leaves, flowers and berries and picking up insects. In winter it moves up into the conifers and lives mostly on needles.',
     },
     boom: {
+      male: true,
       label: 'Hoot from a conifer',
       cue: 'High in a conifer, on a branch close to the trunk, the male opens his neck feathers to show a yellow air sac ringed in white and gives about six deep hoots, like someone blowing across a jug. They can carry half a mile; the bird itself is hard to see.',
     },
@@ -1943,11 +1945,11 @@ export abstract class Dendragapus extends Phasianidae {
     if (!limb) return;
     const spot = this.world.seatsOn(limb, this.size * 0.6).at(-1)!;
     yield* this.flutterUpTo(spot);
-    yield* this.poseTo({ pitch: 0.5, neck: 1.1, neckExt: 1.25, crouch: 0.2 }, 0.3);
+    yield* this.poseTo({ pitch: 0.5, neck: 1.1, neckExt: 1.25, crouch: 0.2, throat: 0.8 }, 0.3);
     this.say(this.ecology.call, 6);
     for (let i = 0; i < 6; i++) {
-      yield* this.poseTo({ neckExt: 1.5, beakOpen: 0.2 }, 0.25);
-      yield* this.poseTo({ neckExt: 1.1, beakOpen: 0 }, 0.35);
+      yield* this.poseTo({ neckExt: 1.5, beakOpen: 0.2, throat: 1 }, 0.25);
+      yield* this.poseTo({ neckExt: 1.1, beakOpen: 0, throat: 0.8 }, 0.35);
       yield* this.wait(0.5);
     }
     yield* this.relax(0.3);
@@ -1975,6 +1977,7 @@ export class SootyGrouse extends Dendragapus {
     spots: '#e8e8e4',
     head: '#4a4e58',
     throat: '#3a3c44',
+    airSac: '#e0b32c',
     eyeRing: '#e8941c',
     wing: '#5a5048',
     tail: '#2a2c30',
@@ -1983,7 +1986,7 @@ export class SootyGrouse extends Dendragapus {
   };
   static override variants: Variants = {
     // Female: mottled brown all over, without the orange comb over the eye that males show.
-    female: { body: '#7a6450', head: '#7a6450', belly: '#9a8470', throat: '#8a7460', spots: '#3a2e24', eyeRing: undefined, wing: '#6a5644' },
+    female: { body: '#7a6450', head: '#7a6450', belly: '#9a8470', throat: '#8a7460', airSac: undefined, spots: '#3a2e24', eyeRing: undefined, wing: '#6a5644' },
   };
 }
 
@@ -2004,6 +2007,7 @@ export abstract class Phasianus extends Phasianidae {
 
   static override behaviors: BehaviorTable<Phasianus> = {
     crow: {
+      male: true,
       label: 'Crow and whirr',
       cue: 'From a raised spot the male gives a hoarse two-note crow and follows it at once with a short burst of whirring wingbeats. From far off you may hear only the crow.',
     },

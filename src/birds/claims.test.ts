@@ -11735,6 +11735,31 @@ describe('Game birds (research/birds/phasianidae.md)', () => {
     }
   });
 
+  it('a cock pheasant crows from a raised spot; a hen never does', () => {
+    for (const seed of SEEDS) {
+      const { rows } = traceBehavior('Ring-necked Pheasant', 'yard', 'crow', seed);
+      const crow = rows.find((r) => r.beakOpen === 1)!;
+      expect(crow.y).toBeGreaterThan(4);
+      const whirr = rows.find((r) => r.wings === 'open' && r.t > crow.t)!;
+      expect(whirr.state).toBe('perch');
+      expect(whirr.t - crow.t).toBeLessThan(1);
+    }
+    const hen = new (SPECIES.find((s) => s.taxon.common === 'Ring-necked Pheasant')!)(new World(HABITATS.yard), false, 'female');
+    expect(hen.missing('crow')).toBe('a male');
+  });
+
+  it('on the fence, pheasants and chickens of a flock never share one spot', () => {
+    for (const name of ['Ring-necked Pheasant', 'Chicken']) for (const seed of SEEDS) withRandom(seededRandom(seed), () => {
+      const f = new Flock(new (SPECIES.find((s) => s.taxon.common === name)!)(new World(HABITATS.yard)));
+      f.grow();
+      for (let i = 0; i < 30 * 180; i++) {
+        f.update(1 / 30);
+        const up = f.birds.filter((b) => !b.airborne && b.pos.y > 2);
+        for (const b of up) expect(up.some((o) => o !== b && Math.hypot(o.pos.x - b.pos.x, o.pos.y - b.pos.y) < 0.24 * b.size), `${name}, seed ${seed}, t=${(i / 30).toFixed(0)}`).toBe(false);
+      }
+    });
+  });
+
   it('a pheasant flock is all of one sex', () => {
     for (const variant of ['adult', 'female'] as const) {
       const lead = new (SPECIES.find((s) => s.taxon.common === 'Ring-necked Pheasant')!)(new World(HABITATS.yard), false, variant);

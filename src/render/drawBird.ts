@@ -1289,7 +1289,7 @@ export function drawBird(ctx: Ctx, bird: Bird) {
   const nx = a * 0.7;
   const ny = b * 0.3;
   // Neck and breast swollen in a display, bulging forward over the water.
-  const swollen = k.pouch || k.throat || k.crop ? 0 : p.throat || 0;
+  const swollen = k.pouch || k.throat || k.crop || k.airSac ? 0 : p.throat || 0;
   if (swollen > 0) shape(ctx, k.breast ?? k.body, () => ctx.ellipse(a * (0.62 + 0.3 * swollen), b * (0.2 + 0.2 * swollen), b * (0.5 + 0.3 * swollen), b * (0.55 + 0.4 * swollen), 0, 0, TAU));
   ctx.save();
   // An owl's is the color of its back: in the head's, its round end shows as a second head when the first bobs down.
@@ -1308,6 +1308,13 @@ export function drawBird(ctx: Ctx, bird: Bird) {
     const up = Math.atan2(hy - ny, hx - nx);
     const [out, down] = [hr * 0.8 * p.throat, hr * 0.25 * p.throat];
     shape(ctx, k.neck ?? k.head, () => ctx.ellipse((nx + hx) / 2 + out * Math.sin(up) - down * Math.cos(up), (ny + hy) / 2 - out * Math.cos(up) - down * Math.sin(up), hr * (0.75 + 0.4 * p.throat), Math.hypot(hx - nx, hy - ny) * 0.5 + hr * 0.6 * p.throat, up - Math.PI / 2, 0, TAU));
+  }
+
+  if (p.throat && k.airSac) {
+    // Out in front of the neck, below the chin, where the head doesn't cover it.
+    const up = Math.atan2(hy - ny, hx - nx);
+    const [x, y] = [(nx + hx) / 2 + hr * 0.45 * Math.sin(up), (ny + hy) / 2 - hr * 0.45 * Math.cos(up)];
+    for (const [size, color] of [[0.95, '#f4f1e8'], [0.62, k.airSac]] as const) shape(ctx, color, () => ctx.arc(x, y - hr * 0.5, hr * size * p.throat, 0, TAU), false);
   }
 
   ctx.save();

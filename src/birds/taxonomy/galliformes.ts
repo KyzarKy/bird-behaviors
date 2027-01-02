@@ -185,7 +185,12 @@ export abstract class Phasianidae extends Galliformes {
     const post = this.findPerch(['post'], 'near');
     if (!post) return yield* this.toGround();
     const rail = this.world.seatsOn({ ...post, kind: 'post' }, this.size).slice(1);
-    yield* this.flutterUpTo(rail[Math.floor(rail.length / 2)] ?? post);
+    // The middle of the rail, or what is free of it: flockmates may be up there.
+    const mid = rail[Math.floor(rail.length / 2)] ?? post;
+    const seat = [...rail, post].filter((q) => this.clearOf(q, 0.9)).sort((a, b) => Math.abs(a.x - mid.x) - Math.abs(b.x - mid.x))[0];
+    if (!seat) return yield* this.toGround();
+    this.claim = seat;
+    yield* this.flutterUpTo(seat);
   }
 }
 
@@ -238,10 +243,15 @@ export abstract class Gallus extends Phasianidae {
     const rails = this.world.habitat.props.filter((o) => o.kind === 'rail' && Math.abs(o.x - perch.x) <= o.w / 2 + 0.1).sort((a, b) => a.y - b.y);
     for (const r of rails) {
       const step = { x: perch.x + Math.sign(r.x - perch.x) * this.size * 0.8, y: r.y + r.h };
+      // Another bird is on its way up there: it stays down this time.
+      if (!this.clearOf(step)) return yield* this.toGround();
+      this.claim = step;
       if (r === rails[0]) yield* this.flutterUpTo(step);
       else yield* this.flyTo(step);
       yield* this.lookAround(rand(0.6, 1.2));
     }
+    if (!this.clearOf(perch)) return yield* this.toGround();
+    this.claim = perch;
     yield* this.flyTo(perch);
     yield* this.poseTo({ crouch: 0.8 }, 0.6);
     yield* this.wait(2);

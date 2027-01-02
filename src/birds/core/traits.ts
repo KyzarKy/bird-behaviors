@@ -226,6 +226,8 @@ export interface Look {
   pouch?: string;
   /** Pose.throat swells a round crop in front of the neck (pigeons), not the whole neck and breast. */
   crop?: boolean;
+  /** Color of an air sac on the side of the neck, ringed in white, that Pose.throat opens (a male Sooty Grouse). */
+  airSac?: string;
   /** Size of a fish held in the bill, as a multiple of the usual 0.38 of the bird's length; the fish it chases is drawn as big. */
   catchSize?: number;
   /** How far the bill bows between its base and its tip, as a share of its length: above 0 it curves down to the tip (a curlew's), below 0 a little up (a yellowlegs'). Unset: straight. */
@@ -382,6 +384,8 @@ export interface BehaviorSpec {
   cue: string;
   /** Something the scene must have for the behavior to make sense. */
   needs?: 'water' | 'rocks' | 'bark' | 'grass' | 'shrub';
+  /** Only the male does it: not offered for a bird drawn as a female. */
+  male?: boolean;
   /** Relative odds of the bird choosing this on its own. Defaults to 1. */
   weight?: number;
   /** Finding, catching, handling or eating food. Shown as a tag, since many labels don't say so. */

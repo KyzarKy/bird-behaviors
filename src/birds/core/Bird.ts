@@ -199,7 +199,8 @@ export abstract class Bird extends FlockingBird {
 
   /** What this scene lacks for a behavior (open water, open grass, rocks, bark to climb, a place), or null if it can be done here. */
   missing(key: string): string | null {
-    const { needs, at } = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec ?? {};
+    const { needs, at, male } = behaviorsOf(this.constructor as BirdClass).find((b) => b.key === key)?.spec ?? {};
+    if (male && this.variant === 'female') return 'a male';
     if (at && !this.world.place(at)) return PLACES[at];
     if (needs === 'water' && !this.world.habitat.water) return 'open water';
     if (needs === 'rocks' && !this.world.habitat.perches.some((p) => p.kind === 'rock')) return 'rocks';
