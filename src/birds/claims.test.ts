@@ -11602,3 +11602,67 @@ describe('Thrushes (research/birds/turdidae.md)', () => {
     }
   });
 });
+
+describe('Trunks and twigs (research/birds/sittidae.md, troglodytidae.md, paridae.md, picidae.md)', () => {
+  it('a Red-breasted Nuthatch goes up, down head first, and round the trunk in every run', () => {
+    for (const seed of Array.from({ length: 12 }, (_, i) => i + 1)) {
+      const { rows } = traceBehavior('Red-breasted Nuthatch', 'yard', 'forage', seed);
+      const on = rows.map((r, i) => ({ ...r, dy: i ? r.y - rows[i - 1].y : 0 })).filter((r) => Math.abs(Math.abs(r.rotation) - Math.PI / 2) < 0.01);
+      const headUp = (r: (typeof on)[number]) => r.facing === (r.rotation < 0 ? -1 : 1);
+      const moving = on.filter((r) => Math.abs(r.dy) > 0.05);
+      expect(moving.some((r) => r.dy > 0), 'up').toBe(true);
+      expect(moving.some((r) => r.dy < 0), 'down').toBe(true);
+      expect(moving.filter((r) => r.dy > 0 === headUp(r)).length / moving.length, 'head first either way').toBeGreaterThan(0.95);
+      expect(new Set(on.map((r) => Math.sign(r.rotation))).size, 'both sides of the trunk').toBe(2);
+      // It turns end for end over several frames, never at full length from one to the next.
+      const flips = on.filter((r, i) => i && headUp(r) !== headUp(on[i - 1]) && r.t - on[i - 1].t < 0.05);
+      expect(flips.length, 'turns').toBeGreaterThan(0);
+      expect(Math.min(...flips.map((r) => r.yaw)), 'end-on as it turns').toBeGreaterThan(1);
+    }
+  });
+
+  it('a Pacific Wren bobs its whole body several times, turning about, its tail cocked throughout', () => {
+    for (const seed of SEEDS) {
+      const rows = traceBehavior('Pacific Wren', 'yard', 'bob', seed).rows.filter((r) => r.state === 'perch');
+      const down = rows.filter((r, i) => i && r.crouch > 0.3 && rows[i - 1].crouch <= 0.3).length;
+      expect(down, 'bobs').toBeGreaterThanOrEqual(8);
+      expect(new Set(rows.map((r) => r.facing)).size, 'turns from side to side').toBe(2);
+      const first = rows.findIndex((r) => r.crouch > 0.3);
+      expect(Math.min(...rows.slice(first).map((r) => r.tailAngle)), 'tail cocked').toBeGreaterThan(0.9);
+    }
+  });
+
+  it('a Pacific Wren shakes all over as it sings, its tail up, for five to ten seconds', () => {
+    for (const seed of SEEDS) {
+      const song = traceBehavior('Pacific Wren', 'yard', 'sing', seed).rows.filter((r) => Math.abs(r.shake) > 0.02);
+      expect(song[song.length - 1].t - song[0].t).toBeGreaterThan(5);
+      expect(song[song.length - 1].t - song[0].t).toBeLessThan(11);
+      expect(Math.min(...song.map((r) => r.tailAngle)), 'tail up').toBeGreaterThan(1);
+    }
+  });
+
+  it('a Black-capped Chickadee throws its head back to whistle', () => {
+    for (const seed of SEEDS) {
+      const notes = traceBehavior('Black-capped Chickadee', 'yard', 'feeBee', seed).rows.filter((r) => r.beakOpen > 0.6);
+      expect(Math.min(...notes.map((r) => r.head))).toBeGreaterThan(0.6);
+    }
+  });
+
+  it('a Hairy Woodpecker hammers longer at each stop than a Downy', () => {
+    const taps = (species: string) => {
+      const n = SEEDS.flatMap((seed) => traceBehavior(species, 'yard', 'forage', seed).pecks.map((p) => p.n));
+      return n.reduce((a, b) => a + b, 0) / n.length;
+    };
+    expect(taps('Hairy Woodpecker')).toBeGreaterThan(taps('Downy Woodpecker') + 1.5);
+  });
+
+  it('only male Downy, Hairy and Pileated Woodpeckers and flickers have their red marks', () => {
+    const red = '#c4161c';
+    for (const [species, mark] of [['Downy Woodpecker', 'nape'], ['Hairy Woodpecker', 'nape'], ['Pileated Woodpecker', 'mustache'], ['Northern Flicker', 'mustache']] as const) {
+      const cls = SPECIES.find((c) => c.taxon.common === species)!;
+      const bird = new cls(new World(HABITATS.yard));
+      expect(bird.look[mark], `${species}, male`).toBe(red);
+      expect(Object.hasOwn(cls.variants!, 'female') && { ...bird.look, ...cls.variants!.female }[mark], `${species}, female`).not.toBe(red);
+    }
+  });
+});

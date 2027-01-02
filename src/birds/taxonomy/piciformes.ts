@@ -1,5 +1,5 @@
 import { Bird, rand, type NumericPose } from '../core/Bird';
-import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon } from '../core/traits';
+import type { BehaviorTable, Ecology, FlightProfile, Look, Script, Taxon, Variants } from '../core/traits';
 
 export abstract class Piciformes extends Bird {
   static override taxon: Taxon = {
@@ -65,6 +65,10 @@ export abstract class Picidae extends Piciformes {
    */
   protected roam = 0;
 
+  /** Taps at each stop on the way up, from and to, and the flakes of bark they send off. */
+  protected taps: [number, number] = [2, 4];
+  protected flakes = 2;
+
   *hitchUp(): Script {
     const trunk = this.findTrunk();
     if (!trunk?.climb) return;
@@ -94,8 +98,8 @@ export abstract class Picidae extends Piciformes {
       // Every third hitch, and the last one, so a short climb (under the fir's crown) feeds too.
       if (n % 3 === 2 || this.pos.y >= top - 2) {
         yield* this.wait(rand(0.2, 0.5));
-        yield* this.peck(Math.ceil(rand(2, 4)), 0.8);
-        this.world.burst('chip', this.pos.x, this.pos.y + this.size * 0.5, 2, this.pose.rotation < 0 ? 1 : -1);
+        yield* this.peck(Math.ceil(rand(...this.taps)), 0.8);
+        this.world.burst('chip', this.pos.x, this.pos.y + this.size * 0.5, this.flakes, this.pose.rotation < 0 ? 1 : -1);
       }
     }
   }
@@ -200,7 +204,7 @@ export class NorthernFlicker extends Colaptes {
     rank: 'species',
     name: 'Colaptes auratus',
     common: 'Northern Flicker',
-    note: 'Brown and barred with a spotted belly and a black crescent on the chest. When it flies, look for the white rump and the salmon-red flash under the wings of our western “red-shafted” birds.',
+    note: 'Brown and barred with a spotted belly and a black crescent on the chest. When it flies, look for the white rump and the salmon-red flash under the wings of our western “red-shafted” birds. The male has a red mustache stripe, the female a pale brown one.',
   };
 
   static override ecology: Partial<Ecology> = { scenes: { beach: 1 }, call: 'kleeer!   …wicka-wicka-wicka', presence: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3] };
@@ -220,7 +224,9 @@ export class NorthernFlicker extends Colaptes {
     tail: '#2a2420',
     beak: '#333333',
     legs: '#555555',
+    mustache: '#c4161c',
     // "can dart out 2 inches beyond the end of the bill" (All About Birds life history; ABC agrees).
     tongueReach: 0.0508,
   };
+  static override variants: Variants = { female: { mustache: '#b08c66' } };
 }

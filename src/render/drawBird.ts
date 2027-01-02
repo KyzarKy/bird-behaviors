@@ -584,6 +584,24 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
     }, false);
     ctx.restore();
   }
+  if (k.forehead) shape(ctx, k.forehead, () => {
+    ctx.moveTo(hr * 0.98, hr * 0.18);
+    ctx.arc(0, 0, hr, 0.18, 1.25);
+    ctx.lineTo(hr * 0.05, hr * 0.28);
+    ctx.closePath();
+  }, false);
+  if (k.nape) shape(ctx, k.nape, () => {
+    ctx.arc(0, 0, hr, 2.05, 2.85);
+    ctx.arc(0, 0, hr * 0.55, 2.85, 2.05, true);
+    ctx.closePath();
+  }, false);
+  if (k.mustache) shape(ctx, k.mustache, () => {
+    ctx.moveTo(hr * 0.9, -hr * 0.12);
+    ctx.lineTo(-hr * 0.25, -hr * 0.3);
+    ctx.lineTo(-hr * 0.2, -hr * 0.62);
+    ctx.lineTo(hr * 0.84, -hr * 0.34);
+    ctx.closePath();
+  }, false);
   if (k.eyeLine) {
     ctx.save();
     ctx.strokeStyle = k.eyeLine;

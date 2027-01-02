@@ -157,23 +157,23 @@ export class BlackCappedChickadee extends Poecile {
   static override behaviors: BehaviorTable<BlackCappedChickadee> = {
     feeBee: {
       label: 'Whistle fee-bee',
-      cue: 'Head up, bill open, two pure whistled notes with the second a step lower. A Chestnut-backed Chickadee never does this; it only buzzes and chips.',
+      cue: 'Throws its head back and whistles two clear notes, the second a step lower, over and over with a short pause between. Heard most in spring and early summer, but also in winter.',
     },
   };
 
   *feeBee(): Script {
     yield* this.toPerch(['treetop', 'branch']);
     const rest = this.restingPose();
-    yield* this.poseTo({ pitch: rest.pitch + 0.25, neck: 1.2, head: 0.5 }, 0.2);
+    yield* this.poseTo({ pitch: rest.pitch + 0.3, neck: 1.2, head: 0.8 }, 0.2);
     for (let i = 0; i < 3; i++) {
       this.say('♪ fee-bee', 1.6);
-      yield* this.poseTo({ beakOpen: 0.7, head: 0.6 }, 0.1);
+      yield* this.poseTo({ beakOpen: 0.7, head: 1 }, 0.1);
       yield* this.wait(0.45);
       // The bill all but shuts between the two notes: two whistles, not one that slides.
       yield* this.poseTo({ beakOpen: 0.1 }, 0.05);
-      yield* this.poseTo({ beakOpen: 0.7, head: 0.35 }, 0.08);
+      yield* this.poseTo({ beakOpen: 0.7, head: 0.8 }, 0.08);
       yield* this.wait(0.45);
-      yield* this.poseTo({ beakOpen: 0, head: 0.5 }, 0.1);
+      yield* this.poseTo({ beakOpen: 0, head: 0.6 }, 0.1);
       yield* this.wait(0.9);
     }
     yield* this.relax();
@@ -199,7 +199,7 @@ export abstract class Aegithalidae extends Passeriformes {
     forage: {
       eats: 'leafBugs',
       label: 'Stream through the bushes',
-      cue: 'Hangs upside down at the twig tips picking off aphids and tiny caterpillars, then moves on to the next bush within seconds, calling the whole way. Flocks travel this way, one bird after another in a string.',
+      cue: 'Works quickly through the leaves and small twigs, often hanging upside down from a twig end or a leaf to pick aphids and tiny caterpillars, calling softly the whole time. The flock drifts along from bush to bush, the birds following one after another.',
     },
     trickle: {
       label: 'Cross a gap in a string',
@@ -209,7 +209,7 @@ export abstract class Aegithalidae extends Passeriformes {
     },
     huddle: {
       label: 'Huddle to roost',
-      cue: 'On cold nights the flock gathers in a sheltered tree and the birds huddle close together in a tight mass, fluffed into gray balls to share warmth through the night.',
+      cue: 'On cold nights the whole flock goes into one dense tree or shrub, and the birds pack side by side along a perch to share warmth.',
       flock: true,
     },
   };
@@ -246,7 +246,7 @@ export abstract class Aegithalidae extends Passeriformes {
     yield* this.relax();
   }
 
-  /** The flock pressed into short rows, five to a branch, on the branches nearest its middle, fluffed and still. */
+  /** The flock pressed into short rows, five to a branch, on the branches nearest its middle, drawn in and still. */
   *huddle(): Script {
     if (!(yield* this.perchInRows(['branch', 'twig'], 5, 0.35))) return yield* this.relax();
     yield* this.poseTo({ crouch: 0.8, neck: -0.2, head: -0.1 }, 0.5);
@@ -269,7 +269,7 @@ export class Bushtit extends Psaltriparus {
     rank: 'species',
     name: 'Psaltriparus minimus',
     common: 'Bushtit',
-    note: 'A plain gray ball with a long tail, smaller than a chickadee. Flocks pass through the Miller Peninsula brush all year. Males have a dark eye, females a pale yellow one. Outside the nesting season they travel in flocks usually of 40 or more, crossing open gaps in a straggling single file, and on cold nights the birds huddle close together in a tight mass in one roost tree.',
+    note: 'A plain gray ball with a long tail, smaller than a chickadee. Flocks pass through the Miller Peninsula brush all year. Males have a dark eye, females a pale yellow one. Outside the nesting season they travel in flocks usually of 40 or more, crossing open gaps in a straggling single file, and on cold nights the birds huddle close together in one roost tree.',
   };
 
   static override ecology: Partial<Ecology> = {
@@ -421,6 +421,9 @@ export abstract class Troglodytidae extends Passeriformes {
     },
   };
 
+  /** How far its whole body shakes with the notes, in radians (Pose.shake). */
+  protected songShake = 0;
+
   /** Phrases of song per performance; each is about a second. */
   protected songBursts = 3;
 
@@ -445,7 +448,12 @@ export abstract class Troglodytidae extends Passeriformes {
     yield* this.poseTo({ pitch: rest.pitch + 0.3, neck: 1.2, head: 0.5, tailAngle: this.look.tailCock + 0.4 }, 0.2);
     this.say(`♪ ${this.ecology.song ?? this.ecology.call}`, this.songBursts * 1.2 + 1);
     for (let burst = 0; burst < this.songBursts; burst++) {
-      yield* trill(this, (to, s) => this.poseTo(to, s), 7);
+      let t = 0;
+      yield* this.alongside(trill(this, (to, s) => this.poseTo(to, s), 7), (dt) => {
+        t += dt;
+        this.pose.shake = this.songShake * Math.sin(t * 2 * Math.PI * 7);
+      });
+      this.pose.shake = 0;
       yield* this.poseTo({ tailAngle: this.look.tailCock + 0.2 }, 0.05);
       yield* this.poseTo({ tailAngle: this.look.tailCock + 0.45 }, 0.05);
     }
@@ -464,16 +472,21 @@ export abstract class Troglodytes extends Troglodytidae {
   static override behaviors: BehaviorTable<Troglodytes> = {
     bob: {
       label: 'Bob and curtsy',
-      cue: 'Rapid knee-bends on a stump or root, the tail dipping with the body. Given when it is alarmed or interested, often with chips.',
+      cue: 'Hardly ever still: it twitches from side to side and keeps bobbing its whole body down and up, the stubby tail cocked the whole time.',
     },
   };
 
   *bob(): Script {
     yield* this.toPerch(['shrub', 'post']);
     this.say(this.ecology.call, 2);
-    for (let i = 0; i < 9; i++) {
-      yield* this.poseTo({ crouch: 0.5, tailAngle: this.look.tailCock - 0.3 }, 0.07);
-      yield* this.poseTo({ crouch: 0, tailAngle: this.look.tailCock + 0.2 }, 0.07);
+    // A few bobs one way, a twitch round, a few the other. The tail stays cocked: it goes down and up with the body only.
+    for (let bout = 0; bout < 4; bout++) {
+      for (let i = Math.ceil(rand(1, 3)); i >= 0; i--) {
+        yield* this.poseTo({ crouch: 0.55 }, 0.08);
+        yield* this.poseTo({ crouch: 0 }, 0.08);
+      }
+      yield* this.wait(rand(0.15, 0.4));
+      if (bout < 3) this.pose.facing = -this.pose.facing as 1 | -1;
     }
     yield* this.relax();
   }
@@ -484,17 +497,29 @@ export class PacificWren extends Troglodytes {
     rank: 'species',
     name: 'Troglodytes pacificus',
     common: 'Pacific Wren',
-    note: 'A tiny, dark brown, barred bird with a stubby tail held straight up. Lives in root tangles and sword ferns in damp forest on the Miller Peninsula all year. A song of more than a hundred notes that lasts about ten seconds.',
+    note: 'A tiny, dark brown, barred bird with a stubby tail held straight up. Lives in root tangles and sword ferns in damp forest on the Miller Peninsula all year. Its song runs to more than a hundred notes in five to ten seconds.',
   };
 
   static override ecology: Partial<Ecology> = {
     habitat: 'yard',
     call: 'kip! kip! (a hard double chip)',
-    song: 'a very long, high, tumbling trill of rapid notes, ten seconds or more',
+    song: 'a long, high, tumbling run of rapid notes, five to ten seconds',
     presence: [2, 2, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2],
   };
 
+  static override behaviors: BehaviorTable<PacificWren> = {
+    forage: {
+      label: 'Creep through the litter',
+      cue: 'Tail cocked, it skips and creeps like a mouse between roots, fallen branches and brush close to the ground, in and out of sight, poking into every crevice for spiders and beetles.',
+    },
+    sing: {
+      label: 'Sing',
+      cue: 'A fast, tinkling run of notes with no pause, five to ten seconds long, far bigger than the bird. It sings from a log or stump, or higher up, its tail upright and its whole body shaking.',
+    },
+  };
+
   protected override songBursts = 7;
+  protected override songShake = 0.05;
 
   static override look: Partial<Look> = {
     length: 0.1,

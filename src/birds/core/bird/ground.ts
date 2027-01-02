@@ -484,6 +484,16 @@ export abstract class PerchingBird extends FlyingBird {
     return around ? (side === 1 ? -1 : 1) : side;
   }
 
+  /** While clinging, turns end for end where it is, its body swinging round on the bark (foreshortened, `yaw`) over `secs`. */
+  protected *turnOnBark(secs = 0.35): Script {
+    const from = this.pose.facing;
+    yield* this.tween(secs, (t) => {
+      this.pose.yaw = Math.PI * (t < 0.5 ? t : 1 - t);
+      this.pose.facing = (t < 0.5 ? from : -from) as 1 | -1;
+    });
+    this.pose.yaw = 0;
+  }
+
   /** While clinging, hitch up or down to height `y` in springs no longer than `step`, pausing between them. */
   protected *hitchTo(y: number, step = this.size * 0.4, pause = 0.12): Script {
     for (let d = y - this.pos.y; Math.abs(d) > 0.02; d = y - this.pos.y) {
