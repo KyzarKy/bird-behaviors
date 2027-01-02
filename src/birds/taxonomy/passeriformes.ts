@@ -995,13 +995,18 @@ export class AmericanRobin extends Turdus {
   /** Each in its own time on its own piece of ground. */
   *lawnTogether(): Script {
     const [lo, hi] = this.mealRange(true)!;
-    const own = this.rowSpot(lo + 1, hi - 1, this.ecology.flockSpacing!).x;
-    yield* this.wait(rand(0, 2.5));
+    const { x: own, half } = this.rowSpot(lo + 1, hi - 1, this.ecology.flockSpacing!);
+    // Three rows deep, so the next bird in its own row is three places away, and it has that room to run in.
+    const size = Math.max(...this.group.map((b) => b.size));
+    this.depthTo = (this.placeIn() % 3) * size * 0.3;
+    const gap = (2 * half) / Math.max(1, this.group.length - 1);
+    const run = clamp((3 * gap - MIN_GAP * size) / 2 - 0.1, 0, size * 0.9);
+    yield* this.wait(rand(0, 4));
     yield* this.travelTo({ x: own, y: 0 });
     // To one side of its place, then back across it.
     const side = Math.random() < 0.5 ? 1 : -1;
     for (const d of [side, -side]) {
-      yield* this.wormHunt(this.within(own + d * this.size * 0.2));
+      yield* this.wormHunt(this.within(own + d * run));
       yield* this.wait(rand(0, 1));
     }
     yield* this.relax();
