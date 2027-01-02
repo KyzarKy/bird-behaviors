@@ -1264,27 +1264,6 @@ export abstract class Tringa extends Scolopacidae {
     yield* super.roostTogether({ onRocks: true });
   }
 
-  /** Works a fish in the bill round till it lies head first along it, sometimes at the second try, and swallows it. */
-  protected *swallowHeadFirst(): Script {
-    const item = this.pose.carry;
-    if (!item) return;
-    this.hold(item);
-    const rest = this.restingPose();
-    yield* this.poseTo({ pitch: rest.pitch, neck: rest.neck, head: 0.15, crouch: 0 }, 0.2);
-    if (Math.random() < 0.5) {
-      yield* this.poseTo({ carryTurn: 0.8, beakOpen: 0.35, head: 0.3 }, 0.14);
-      yield* this.poseTo({ carryTurn: 0.15, beakOpen: 0.05, head: 0.1 }, 0.12);
-      yield* this.wait(0.2);
-    }
-    yield* this.poseTo({ carryTurn: 0.9, beakOpen: 0.35, head: 0.3 }, 0.14);
-    yield* this.poseTo({ beakOpen: 0.1 }, 0.1);
-    yield* this.poseTo({ carryTurn: Math.PI / 2, beakOpen: 0.35, head: 0.6, neck: 1.1 }, 0.16);
-    this.pose.carryTurn = 0;
-    this.pose.swallow = 0.01;
-    yield* this.gulpDown();
-    yield* this.relax();
-  }
-
   *bob(): Script {
     yield* this.toGround();
     this.say(this.ecology.call, 2.5);
