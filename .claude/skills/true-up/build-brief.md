@@ -10,6 +10,8 @@ Make these birds match their research, with the smallest change that does it. Re
 6. **Look again.** After-sheets, opened full size. The behavior visibly happens, it looks natural to someone who knows birds, and the first and last frames have the same scenery.
 7. `npm run verify` (it runs the test groups side by side); while working, only the tests of your birds. Run slow commands that do not depend on each other side by side in one call, each vitest with `VITEST_MIN_FORKS=1 VITEST_MAX_FORKS=1`: without the cap each one starts a crowd of workers and the memory runs out. Commit in small steps. Don't open the PR, don't sweep.
 
+**Seasons are settled** (`CLAUDE.md`, "Only the odds change with the season"): nothing you build depends on the month, and no PR asks the owner about it. A bird that gathers only in winter gets its flock all year, and its note says so.
+
 Good enough is right most of the time: leave rare, brief oddities, with their rate.
 
 Reply in under 300 words: commits, each claim and whether you saw it on the sheet, helpers changed and who else uses them, anything new in a scene, approved birds changed, what you are unsure of. Write the final descriptions, one per line, to `notes/true-up/<batch>/CUES.md` for the reviewer.

@@ -44,8 +44,10 @@ export abstract class HuntingBird extends SwimmingBird {
         yield* this.tween(0.35, (t) => {
           this.pose.feet = feet + (this.legsDown - feet) * t;
           this.pose.pitch = pitch + (this.restingPose().pitch - pitch) * t;
-          // The feet stay on the ground, the body sinking and never rising again over them.
-          this.pos = { x: from.x + (target.x - from.x) * t, y: Math.min(this.pos.y, this.pos.y + target.y - this.footTip().y) };
+          // The feet stay on the ground, the body sinking over them. One that came down steeply is lower than its legs
+          // are long: it eases up onto them by the end, and doesn't pop up as it touches down.
+          const over = this.pos.y + target.y - this.footTip().y;
+          this.pos = { x: from.x + (target.x - from.x) * t, y: Math.min(this.pos.y, over) + Math.max(0, over - this.pos.y) * t * t };
         });
       }
       const { pitch, neck, head, flap } = this.pose;

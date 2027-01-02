@@ -1686,10 +1686,14 @@ export class ShortEaredOwl extends Asio {
     rank: 'species',
     name: 'Asio flammeus',
     common: 'Short-eared Owl',
-    note: 'Buff and streaked, with black patches around yellow eyes and a pale, wide-winged look in the air. A scarce winter bird over open fields and the Dungeness lowlands near Sequim from October to March, flying at dusk. Males are usually paler, white to buff below; females are usually tawny or rusty below.',
+    note: 'Buff and streaked, with black patches around yellow eyes and a pale, wide-winged look in the air. A scarce winter bird over open fields and the Dungeness lowlands near Sequim from October to March, flying at dusk. Usually alone, but they gather in winter, and only then: up to six have hunted over one field, each for itself, and they roost together on the ground in the grass, sometimes 20 or more. Males are usually paler, white to buff below; females are usually tawny or rusty below.',
   };
 
   static override ecology: Partial<Ecology> = {
+    // 3 to 6 over one field [BOS]; they share it and don't fly as a group (research/birds/strigidae.md). The spacing is ours.
+    flockSize: 4, flockSpacing: 2,
+    // It rests on the ground in the grass [FEIS], and goes to a post only for the dance.
+    perches: [],
     call: 'a raspy, barking kee-yow',
     presence: [1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1],
   };
@@ -1716,11 +1720,25 @@ export class ShortEaredOwl extends Asio {
   static override behaviors: BehaviorTable<ShortEaredOwl> = {
     // Its hoots are given in the air; none from a perch were found.
     hoot: null,
+    // They share a field, they don't go about as a flock [BOS, ADW-E].
+    flyTogether: null,
+    feedTogether: {
+      eats: 'voles',
+      flock: true,
+      label: 'Hunt over one field',
+      cue: 'In winter several hunt over the same field at dusk, each for itself: they cross and recross low over the grass on slow, floppy wingbeats, and one after another drops on a vole. They share the field but don’t fly as a flock.',
+    },
     skyDance: {
       label: 'Sky dance',
       cue: 'The male courts in the air. He spirals up, hovers with a run of short, fast hoots, then dives, clapping his wings together under his body. In winter these owls are mostly silent.',
     },
   };
+
+  /** One after another, well apart in time: each hunts for itself. */
+  override *feedTogether(): Script {
+    yield* this.wait(1.8 * (this.flock?.birds.indexOf(this.me) ?? 0));
+    yield* this.forage();
+  }
 
   /** He dances for a female on a fence post, and comes down on the other one. Picked for a female, she sits there and a male comes. */
   *skyDance(): Script {
@@ -1729,21 +1747,25 @@ export class ShortEaredOwl extends Asio {
     const posts = this.world.habitat.perches.filter((q) => q.kind === 'post').sort((a, b) => a.x - b.x);
     const his = posts[0], herPost = posts[posts.length - 1];
     yield* this.toPerchWhere((q) => q.x === (hers ? herPost : his).x, ['post']);
-    let ready = false;
-    this.joinedBy(1, function* (b): Script {
+    let ready = false, over = false;
+    const [mate] = this.joinedBy(1, function* (b): Script {
       if (hers) yield* b.danceAloft();
       const { x, y } = hers ? his : herPost;
       yield* b.flyTo({ x, y });
       ready = true;
-      for (;;) yield* b.lookAround(1);
-    }, { variants: [hers ? 'adult' : 'female'], edge: () => (hers ? -1 : 1) });
-    while (!ready) yield* this.lookAround(0.3);
+      while (!over) yield* b.lookAround(1);
+      yield* b.settle(true);
+      yield* b.relax();
+    }, { variants: [hers ? 'adult' : 'female'], edge: () => (hers ? -1 : 1), who: (b) => (b.variant === 'female') !== hers });
+    // In a flock with nobody free, he dances by himself.
+    while (mate && !ready) yield* this.lookAround(0.3);
     if (!hers) {
       yield* this.danceAloft();
       yield* this.flyTo({ x: his.x, y: his.y });
     }
     yield* this.lookAround(0.6);
     yield* this.partyLeaves(undefined, { side: hers ? -1 : 1 });
+    over = true;
     yield* this.relax();
   }
 

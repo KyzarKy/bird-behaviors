@@ -289,6 +289,12 @@ export abstract class Passeriformes extends Bird {
       yield* this.wait(rand(0.2, 0.5));
     }
   }
+
+  /** Turns toward the middle of the food it is after. */
+  protected faceMeal() {
+    const { x } = this.meal!.site;
+    this.pose.facing = (x[0] + x[1]) / 2 > this.pos.x ? 1 : -1;
+  }
 }
 
 // ================================================================= Corvidae
@@ -611,9 +617,10 @@ export abstract class Tyrannidae extends Passeriformes {
     if (this.airborne || !this.watchSeats().some((q) => Math.hypot(q.x - this.pos.x, q.y - this.pos.y) < 0.5)) yield* this.toPerchWhere((q) => this.watchesFrom(q), this.huntsFrom);
     for (let i = 0; i < 4; i++) {
       const perch = { ...this.pos };
-      yield* this.lookAround(rand(1, 2.2));
       // The animal it has seen already, first.
       if (!this.takeLead()) this.pickFood(perch);
+      this.faceMeal();
+      yield* this.lookAround(rand(1, 2.2));
       const bug = this.insectFrom(perch);
       this.pose.facing = bug.x > perch.x ? 1 : -1;
       yield* this.poseTo({ head: bug.y > perch.y ? 0.4 : -0.4 }, 0.08);
@@ -629,6 +636,9 @@ export abstract class Tyrannidae extends Passeriformes {
       // From a hover it turns to where it is going first.
       if (!FOODS[kind].onWing) this.pose.facing = to.x > this.pos.x ? 1 : -1;
       yield* this.flyTo(to);
+      // It came back with its tail to the insects: down, it turns round to watch them.
+      yield* this.wait(0.15);
+      this.faceMeal();
       yield* this.landed();
       yield* this.eatHeld();
     }
