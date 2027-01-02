@@ -176,6 +176,8 @@ export interface Ecology {
    * a perch for each, and it stays in the room its rows are in.
    */
   inRows?: boolean;
+  /** Flocks are all males or all females, like the bird that starts them. */
+  sexesApart?: boolean;
   /** Share of a flock in juvenile plumage, for a species with one: geese and swans winter in families. */
   flockJuveniles?: number;
   /**

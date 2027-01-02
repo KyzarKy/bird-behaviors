@@ -27,7 +27,6 @@ Drawn alone today, though sources describe flocks of their own kind ([research/b
 - [ ] **American Robin:** has its flock; still to do: gathering to roost in the fir at dusk (sources in `research/birds/turdidae.md`).
 - [ ] **Townsend's Solitaire:** may form small flocks on migration (BirdWeb); alone and guarding its berries the rest of the year.
 - [ ] **White-throated Sparrow:** loose flocks on the ground, kicking the leaf litter. Here it is one or a few birds among White-crowned and Golden-crowned Sparrows (BirdWeb), so it stays alone in the app until there are mixed flocks.
-- [ ] **Ring-necked Pheasant:** flocks split by sex, so a flock must be able to be all hens or all cocks.
 - [ ] **Common Nighthawk:** migrating flocks of hundreds, passing over.
 - [ ] **To look up:** Song Sparrow (loose flocks, one source).
 

@@ -11696,3 +11696,52 @@ describe('American Robin flock (research/birds/turdidae.md, "The flock")', () =>
     expect(states.filter((s) => s === 'perch').length, 'perched').toBeGreaterThan(5);
   });
 });
+
+describe('Game birds (research/birds/phasianidae.md)', () => {
+  it('a Ruffed Grouse drums about 45 beats in ten seconds, ever faster, up on a pole', () => {
+    for (const seed of SEEDS) {
+      const rows = traceBehavior('Ruffed Grouse', 'yard', 'drum', seed).rows.filter((r) => r.wings === 'open' && r.state === 'perch' && r.tailFan > 0.9);
+      expect(rows[rows.length - 1].t - rows[0].t).toBeGreaterThan(8.5);
+      expect(Math.min(...rows.map((r) => r.y))).toBeGreaterThan(4);
+      const ups = rows.filter((r, i) => i && r.flap > 0 && rows[i - 1].flap <= 0).map((r) => r.t - rows[0].t);
+      expect(ups.length).toBeGreaterThan(35);
+      expect(ups.filter((t) => t > 6).length, 'most of them at the end').toBeGreaterThan(ups.length / 2);
+    }
+  });
+
+  it('a Sooty Grouse gives six hoots high in the fir, by its trunk', () => {
+    for (const seed of SEEDS) {
+      const rows = traceBehavior('Sooty Grouse', 'yard', 'boom', seed).rows.filter((r) => r.state === 'perch' && r.neckExt > 1.05);
+      expect(rows.filter((r, i) => i && r.neckExt > 1.4 && rows[i - 1].neckExt <= 1.4).length).toBe(6);
+      expect(Math.abs(rows[0].x - 12)).toBeLessThan(5);
+      expect(rows[0].y).toBeGreaterThan(15);
+    }
+  });
+
+  it('grouse pluck berries from the branches and never scratch', () => {
+    for (const bird of ['Ruffed Grouse', 'Sooty Grouse']) for (const seed of SEEDS) {
+      const { rows } = traceBehavior(bird, 'yard', 'forage', seed);
+      expect(rows.filter((r, i) => i && r.carry === 'berry' && !rows[i - 1].carry).length, bird).toBeGreaterThanOrEqual(2);
+      expect(Math.max(...rows.map((r) => Math.abs(r.kick))), bird).toBe(0);
+    }
+  });
+
+  it('a Chicken goes up to roost in three short flights, each higher', () => {
+    for (const seed of SEEDS) {
+      const { rows } = traceBehavior('Chicken', 'yard', 'roost', seed);
+      const stops = rows.filter((r, i) => i && r.state === 'perch' && rows[i - 1].state !== 'perch').map((r) => r.y);
+      expect(stops.length).toBe(3);
+      expect(stops[0] < stops[1] && stops[1] < stops[2]).toBe(true);
+    }
+  });
+
+  it('a pheasant flock is all of one sex', () => {
+    for (const variant of ['adult', 'female'] as const) {
+      const lead = new (SPECIES.find((s) => s.taxon.common === 'Ring-necked Pheasant')!)(new World(HABITATS.yard), false, variant);
+      const flock = new Flock(lead);
+      flock.grow();
+      expect(flock.birds.length).toBeGreaterThan(3);
+      expect(flock.birds.every((b) => b.variant === variant)).toBe(true);
+    }
+  });
+});
