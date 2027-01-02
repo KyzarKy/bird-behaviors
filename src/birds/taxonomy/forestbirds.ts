@@ -421,6 +421,9 @@ export abstract class Troglodytidae extends Passeriformes {
     },
   };
 
+  /** How far its whole body shakes with the notes, in radians (Pose.shake). */
+  protected songShake = 0;
+
   /** Phrases of song per performance; each is about a second. */
   protected songBursts = 3;
 
@@ -445,7 +448,12 @@ export abstract class Troglodytidae extends Passeriformes {
     yield* this.poseTo({ pitch: rest.pitch + 0.3, neck: 1.2, head: 0.5, tailAngle: this.look.tailCock + 0.4 }, 0.2);
     this.say(`♪ ${this.ecology.song ?? this.ecology.call}`, this.songBursts * 1.2 + 1);
     for (let burst = 0; burst < this.songBursts; burst++) {
-      yield* trill(this, (to, s) => this.poseTo(to, s), 7);
+      let t = 0;
+      yield* this.alongside(trill(this, (to, s) => this.poseTo(to, s), 7), (dt) => {
+        t += dt;
+        this.pose.shake = this.songShake * Math.sin(t * 2 * Math.PI * 7);
+      });
+      this.pose.shake = 0;
       yield* this.poseTo({ tailAngle: this.look.tailCock + 0.2 }, 0.05);
       yield* this.poseTo({ tailAngle: this.look.tailCock + 0.45 }, 0.05);
     }
@@ -495,7 +503,7 @@ export class PacificWren extends Troglodytes {
   static override ecology: Partial<Ecology> = {
     habitat: 'yard',
     call: 'kip! kip! (a hard double chip)',
-    song: 'a very long, high, tumbling trill of rapid notes, ten seconds or more',
+    song: 'a long, high, tumbling run of rapid notes, five to ten seconds',
     presence: [2, 2, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2],
   };
 
@@ -511,6 +519,7 @@ export class PacificWren extends Troglodytes {
   };
 
   protected override songBursts = 7;
+  protected override songShake = 0.05;
 
   static override look: Partial<Look> = {
     length: 0.1,

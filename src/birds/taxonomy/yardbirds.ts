@@ -109,7 +109,8 @@ export class DownyWoodpecker extends Dryobates {
   };
 
   protected override drumHz = 14;
-  protected override drumSecs = 1.4;
+  // Under a second, shorter than a Hairy's (research/birds/picidae.md, "Drum rates").
+  protected override drumSecs = 0.8;
   protected override roam = 0.3;
 
   /**

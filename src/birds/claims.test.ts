@@ -11614,6 +11614,10 @@ describe('Trunks and twigs (research/birds/sittidae.md, troglodytidae.md, parida
       expect(moving.some((r) => r.dy < 0), 'down').toBe(true);
       expect(moving.filter((r) => r.dy > 0 === headUp(r)).length / moving.length, 'head first either way').toBeGreaterThan(0.95);
       expect(new Set(on.map((r) => Math.sign(r.rotation))).size, 'both sides of the trunk').toBe(2);
+      // It turns end for end over several frames, never at full length from one to the next.
+      const flips = on.filter((r, i) => i && headUp(r) !== headUp(on[i - 1]) && r.t - on[i - 1].t < 0.05);
+      expect(flips.length, 'turns').toBeGreaterThan(0);
+      expect(Math.min(...flips.map((r) => r.yaw)), 'end-on as it turns').toBeGreaterThan(1);
     }
   });
 
@@ -11625,6 +11629,15 @@ describe('Trunks and twigs (research/birds/sittidae.md, troglodytidae.md, parida
       expect(new Set(rows.map((r) => r.facing)).size, 'turns from side to side').toBe(2);
       const first = rows.findIndex((r) => r.crouch > 0.3);
       expect(Math.min(...rows.slice(first).map((r) => r.tailAngle)), 'tail cocked').toBeGreaterThan(0.9);
+    }
+  });
+
+  it('a Pacific Wren shakes all over as it sings, its tail up, for five to ten seconds', () => {
+    for (const seed of SEEDS) {
+      const song = traceBehavior('Pacific Wren', 'yard', 'sing', seed).rows.filter((r) => Math.abs(r.shake) > 0.02);
+      expect(song[song.length - 1].t - song[0].t).toBeGreaterThan(5);
+      expect(song[song.length - 1].t - song[0].t).toBeLessThan(11);
+      expect(Math.min(...song.map((r) => r.tailAngle)), 'tail up').toBeGreaterThan(1);
     }
   });
 

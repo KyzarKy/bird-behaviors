@@ -585,7 +585,9 @@ function drawHead(ctx: Ctx, bird: Bird, hr: number) {
     ctx.restore();
   }
   if (k.forehead) shape(ctx, k.forehead, () => {
-    ctx.arc(0, 0, hr, 0.35, 1.25);
+    ctx.moveTo(hr * 0.98, hr * 0.18);
+    ctx.arc(0, 0, hr, 0.18, 1.25);
+    ctx.lineTo(hr * 0.05, hr * 0.28);
     ctx.closePath();
   }, false);
   if (k.nape) shape(ctx, k.nape, () => {

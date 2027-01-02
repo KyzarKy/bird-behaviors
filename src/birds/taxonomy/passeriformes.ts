@@ -1009,7 +1009,7 @@ export abstract class Sittidae extends Passeriformes {
 
   /**
    * Over the bark in jerks, head first whichever way it goes: a stretch up or down, a peck or two in a crack, then round
-   * to the other side of the trunk, often turning end for end on the way (so it zigzags down). Every run goes both ways.
+   * to the other side of the trunk, often turning end for end there. Every run goes both ways.
    */
   *scramble(): Script {
     const trunk = this.findTrunk();
@@ -1032,8 +1032,11 @@ export abstract class Sittidae extends Passeriformes {
       yield* this.wait(rand(0.2, 0.6));
       // The other way from an end of the climb, after the first stretch, and as often as not.
       const turn = (up ? top - this.pos.y : this.pos.y - bottom) < step || leg === 0 || Math.random() < 0.5;
-      if (turn) up = !up;
-      if (leg < 4) yield* this.hitch(0, trunk, 0.4, up);
+      if (leg === 4) break;
+      yield* this.hitch(0, trunk);
+      if (!turn) continue;
+      up = !up;
+      yield* this.turnOnBark();
     }
   }
 }
