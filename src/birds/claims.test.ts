@@ -11880,7 +11880,7 @@ describe('Osprey and Mourning Dove: male and female', () => {
 });
 
 describe('Common Nighthawk flock', () => {
-  it('works slowly into the wind and comes back fast, each on its own course', () => {
+  it('works slowly into the wind and comes back fast', () => {
     for (const seed of SEEDS) {
       const { rows } = traceBehavior('Common Nighthawk', 'yard', 'gatherAtDusk', seed);
       const pace = (dir: number) => {
