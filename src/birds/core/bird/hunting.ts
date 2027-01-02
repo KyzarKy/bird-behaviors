@@ -978,9 +978,8 @@ export abstract class HuntingBird extends SwimmingBird {
         bug = this.aimAt({ x: this.airborne && on > lo && on < hi ? on : clamp(bug.x, lo, hi), y: site.y + up * rand(0.4, 0.9) * (site.spread ?? 3) });
       }
       // A last quick lunge as it closes on the insect.
-      const pace = () => (Math.hypot(bug.x - this.pos.x, bug.y - this.pos.y) < this.size * 1.6 ? 1.5 : 1);
-      const speed = !wind ? rand(0.8, 1.3) : Math.sign(bug.x - this.pos.x) === wind ? rand(1.3, 1.6) : rand(0.65, 0.85);
-      yield* this.gaping(this.sweepTo(bug, { speed, pace }), bug);
+      const pace = () => (Math.hypot(bug.x - this.pos.x, bug.y - this.pos.y) < this.size * 1.6 ? 1.5 : 1) * (!wind ? 1 : this.vel.x * wind > 0 ? 1.3 : 0.7);
+      yield* this.gaping(this.sweepTo(bug, { speed: rand(0.8, 1.3), pace }), bug);
     }
   }
 }

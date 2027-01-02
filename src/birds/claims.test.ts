@@ -11884,7 +11884,7 @@ describe('Common Nighthawk flock', () => {
     for (const seed of SEEDS) {
       const { rows } = traceBehavior('Common Nighthawk', 'yard', 'gatherAtDusk', seed);
       const pace = (dir: number) => {
-        const v = rows.flatMap((r, i) => (i && r.state === 'air' && rows[i - 1].y > 15 && Math.sign(r.x - rows[i - 1].x) === dir ? [Math.abs(r.x - rows[i - 1].x)] : []));
+        const v = rows.flatMap((r, i) => (i && r.state === 'air' && rows[i - 1].y > 28 && Math.sign(r.x - rows[i - 1].x) === dir ? [Math.abs(r.x - rows[i - 1].x)] : []));
         return v.sort((a, b) => a - b)[Math.floor(v.length / 2)];
       };
       expect(pace(1) / pace(-1), 'downwind over upwind').toBeGreaterThan(1.3);

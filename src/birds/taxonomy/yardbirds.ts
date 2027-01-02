@@ -1694,6 +1694,7 @@ export abstract class Caprimulgidae extends Caprimulgiformes {
       eats: 'skySwarm',
       label: 'Hawk insects',
       cue: 'Erratic and high, in jerky, bounding zigzags on long, pointed, angled wings. Quick wingbeats come in uneven fast-slow bursts between short glides, and the bird darts after each insect to scoop it up in its wide mouth.',
+      roams: true,
     },
     roostStill: {
       label: 'Roost on a branch',
@@ -1707,6 +1708,7 @@ export abstract class Caprimulgidae extends Caprimulgiformes {
 
   *hawkInsects(): Script {
     yield* this.zigzagHunt(9);
+    this.roaming = false;
     yield* this.gaping(this.toPerch(), null);
     yield* this.relax();
   }
@@ -1742,6 +1744,10 @@ export abstract class Chordeiles extends Caprimulgidae {
 
   /** Taylor 2009 (research/birds/caprimulgidae.md): every bird on its own course, all in the same wind. */
   *gatherAtDusk(): Script {
+    // The flock's room goes up to the swarm, as the swallows' does.
+    const site = this.world.site('skySwarm');
+    if (site && this.flock?.birds[0] === this.me) this.flock.moveTo((site.x[0] + site.x[1]) / 2, site.y);
+    yield* this.wait(this.stagger * 1.5);
     yield* this.zigzagHunt(12, 1);
     yield* this.gaping(this.toPerch(), null);
     yield* this.relax();
