@@ -631,6 +631,8 @@ export class YellowRumpedWarbler extends Setophaga {
     yield* this.toPerchWhere(open, ['branch', 'treetop', 'post']);
     for (let i = 0; i < 3; i++) {
       const home = { ...this.pos };
+      // It watches the insects while it waits, also back from a dart.
+      this.faceMeal();
       yield* this.lookAround(rand(0.8, 1.6));
       yield* this.dart();
       if (Math.random() < 0.3) yield* this.dart();

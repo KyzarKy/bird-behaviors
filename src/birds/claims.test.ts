@@ -11500,8 +11500,8 @@ describe('What hunts from a perch, and what it watches (the owner, 2027-01-01)',
     expect(over).toEqual([]);
   });
 
-  it('a flycatcher faces the insects while it sits waiting between flights', () => {
-    for (const species of ['Olive-sided Flycatcher', 'Western Wood-Pewee', 'Say’s Phoebe']) {
+  it('a flycatcher or a Yellow-rumped Warbler faces the insects while it sits waiting between flights', () => {
+    for (const species of ['Olive-sided Flycatcher', 'Western Wood-Pewee', 'Say’s Phoebe', 'Yellow-rumped Warbler']) {
       let [facing, sitting] = [0, 0];
       for (const seed of SEEDS) {
         const { rows } = traceBehavior(species, 'yard', 'forage', seed);
@@ -11530,9 +11530,12 @@ describe('What hunts from a perch, and what it watches (the owner, 2027-01-01)',
 
   it('Short-eared Owls share one field, each taking a vole of its own', () => {
     for (const seed of SEEDS) {
-      const { birds } = traceBehavior('Short-eared Owl', 'yard', 'feedTogether', seed);
+      const { birds, size } = traceBehavior('Short-eared Owl', 'yard', 'feedTogether', seed);
       expect(birds.length, 'owls over the field (3 to 6 [BOS])').toBeGreaterThanOrEqual(3);
       expect(birds.filter((b) => b.rows.some((r) => r.carry === 'vole')).length, 'that catch one').toBe(birds.length);
+      // Never two that read as one: on the ground at the same time for a second, a quarter of a length apart or less.
+      const close = birds.flatMap((a, i) => birds.slice(i + 1).map((b) => a.rows.filter((r, k) => r.state === 'ground' && b.rows[k]?.state === 'ground' && Math.abs(b.rows[k].x - r.x) < MIN_GAP * size).length));
+      expect(Math.max(...close) / 30, 'seconds two stand on one spot').toBeLessThan(1);
     }
   });
 });

@@ -289,6 +289,12 @@ export abstract class Passeriformes extends Bird {
       yield* this.wait(rand(0.2, 0.5));
     }
   }
+
+  /** Turns toward the middle of the food it is after. */
+  protected faceMeal() {
+    const { x } = this.meal!.site;
+    this.pose.facing = (x[0] + x[1]) / 2 > this.pos.x ? 1 : -1;
+  }
 }
 
 // ================================================================= Corvidae
@@ -636,12 +642,6 @@ export abstract class Tyrannidae extends Passeriformes {
       yield* this.landed();
       yield* this.eatHeld();
     }
-  }
-
-  /** Turns toward the middle of the food it is after. */
-  private faceMeal() {
-    const { x } = this.meal!.site;
-    this.pose.facing = (x[0] + x[1]) / 2 > this.pos.x ? 1 : -1;
   }
 
   /** Down onto the ground beside an insect, and it is in the bill with one peck. */

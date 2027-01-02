@@ -1266,7 +1266,10 @@ export abstract class Strigiformes extends Bird {
     // Every other owl over one field keeps a little higher, so that they pass over each other.
     const low = 4.5 + (this.flock ? 2 * (this.flock.birds.indexOf(this.me) % 2) : 0);
     yield* this.quarterOver(a, b, low, 2, speed, { swing: 4 });
-    const mark = this.preySpot(this.groundSpot(this.pos.x - this.pose.facing * 14, 2), 10);
+    let mark = this.preySpot(this.groundSpot(this.pos.x - this.pose.facing * 14, 2), 10);
+    // Not the one another owl is at, or going for: two on one spot read as one bird.
+    for (let i = 0; i < 30 && this.flock && !this.clearOf({ x: mark.x, y: 0 }, 0.8 - i * 0.01); i++) mark = { x: rand(a, b), y: 0 };
+    this.claim = { x: mark.x, y: 0 };
     // One behind it, or too near to come down on at a slant: on past that, and round, to come at it from a little way off.
     const on = this.pose.facing;
     if ((mark.x - this.pos.x) * on < 10) {

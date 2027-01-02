@@ -1734,6 +1734,12 @@ export class ShortEaredOwl extends Asio {
     },
   };
 
+  /** One after another, well apart in time: each hunts for itself. */
+  override *feedTogether(): Script {
+    yield* this.wait(1.8 * (this.flock?.birds.indexOf(this.me) ?? 0));
+    yield* this.forage();
+  }
+
   /** He dances for a female on a fence post, and comes down on the other one. Picked for a female, she sits there and a male comes. */
   *skyDance(): Script {
     const hers = this.variant === 'female';
