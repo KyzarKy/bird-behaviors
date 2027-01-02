@@ -157,8 +157,8 @@ export class Flock {
   grow() {
     const lead = this.lead;
     const Kind = lead.constructor as SpeciesClass;
-    const variants = variantsOf(Kind);
-    const other: Variant = lead.variant === 'female' ? 'adult' : 'female';
+    const variants = lead.ecology.sexesApart ? [lead.variant] : variantsOf(Kind);
+    const other: Variant = lead.ecology.sexesApart ? lead.variant : lead.variant === 'female' ? 'adult' : 'female';
     const young = variants.includes('juvenile') ? (lead.ecology.flockJuveniles ?? 0) : 0;
     const every = young > 0 ? Math.max(2, Math.round(1 / young)) : Infinity;
     // One bird in each plumage the species has comes first, as far as the flock's size allows.

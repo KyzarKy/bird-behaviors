@@ -170,6 +170,28 @@ export abstract class Phasianidae extends Galliformes {
     common: 'Pheasants, grouse and allies',
     note: 'The larger landfowl. Males are often ornamented with combs, wattles and long tail feathers.',
   };
+
+  /** Steps along the low branches of a shrub and plucks its berries. For grouse, which don't scratch for food. */
+  protected *browse(): Script {
+    // On foot to the near edge of the shrub.
+    const { x } = this.world.site('berries')!;
+    yield* this.travelTo({ x: this.pos.x < (x[0] + x[1]) / 2 ? x[0] : x[1], y: 0 });
+    yield* this.swallowFruit({ neck: 1.1, head: 0.2, pitch: 0.2 }, 3, { ok: (_, feet) => this.world.leafy(feet.x, feet.y) });
+    yield* this.relax();
+  }
+
+  /** Up onto the top rail of the fence, or its post: the yard's one raised pole. */
+  protected *ontoRail(): Script {
+    const post = this.findPerch(['post'], 'near');
+    if (!post) return yield* this.toGround();
+    const rail = this.world.seatsOn({ ...post, kind: 'post' }, this.size).slice(1);
+    // The middle of the rail, or what is free of it: flockmates may be up there.
+    const mid = rail[Math.floor(rail.length / 2)] ?? post;
+    const seat = [...rail, post].filter((q) => this.clearOf(q, 0.9)).sort((a, b) => Math.abs(a.x - mid.x) - Math.abs(b.x - mid.x))[0];
+    if (!seat) return yield* this.toGround();
+    this.claim = seat;
+    yield* this.flutterUpTo(seat);
+  }
 }
 
 export abstract class Gallus extends Phasianidae {
@@ -187,7 +209,7 @@ export abstract class Gallus extends Phasianidae {
   static override behaviors: BehaviorTable<Gallus> = {
     roost: {
       label: 'Fly up to roost',
-      cue: 'Walks to the base of a perch, crouches and stares up at it, then goes up in one labored, flapping jump.',
+      cue: 'As the light fades it goes up in short, flapping flights from one branch to the next higher one, and settles as high as it can get before dark.',
     },
     feedTogether: {
       eats: { yard: ['fallenSeed', 'litterBugs'], beach: 'wrack' },
@@ -217,7 +239,20 @@ export abstract class Gallus extends Phasianidae {
   *roost(): Script {
     const perch = this.findPerch(['post'], 'near');
     if (!perch) return;
-    yield* this.flutterUpTo(perch);
+    // By way of the fence's rails, the lowest first.
+    const rails = this.world.habitat.props.filter((o) => o.kind === 'rail' && Math.abs(o.x - perch.x) <= o.w / 2 + 0.1).sort((a, b) => a.y - b.y);
+    for (const r of rails) {
+      const step = { x: perch.x + Math.sign(r.x - perch.x) * this.size * 0.8, y: r.y + r.h };
+      // Another bird is on its way up there: it stays down this time.
+      if (!this.clearOf(step)) return yield* this.toGround();
+      this.claim = step;
+      if (r === rails[0]) yield* this.flutterUpTo(step);
+      else yield* this.flyTo(step);
+      yield* this.lookAround(rand(0.6, 1.2));
+    }
+    if (!this.clearOf(perch)) return yield* this.toGround();
+    this.claim = perch;
+    yield* this.flyTo(perch);
     yield* this.poseTo({ crouch: 0.8 }, 0.6);
     yield* this.wait(2);
     yield* this.relax(0.4);

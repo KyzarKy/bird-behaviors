@@ -81,6 +81,7 @@ export function FieldView({ species, scene }: { species: SpeciesClass; scene: Ha
   const shown = behaviors.find((b) => b.key === (flockOn ? current : (current ?? lastKey)));
   const why = (key: string) => {
     const lack = bird.missing(key);
+    if (lack === 'a male') return 'Only the male does this.';
     return lack && `Needs ${lack}, which ${bird.world.habitat.name} does not have.`;
   };
   const perform = (key: string) => {

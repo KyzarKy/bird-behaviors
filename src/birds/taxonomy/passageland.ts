@@ -1844,30 +1844,35 @@ export abstract class Bonasa extends Phasianidae {
   static override look: Partial<Look> = { build: 0.8, crest: 'pointed', tailShape: 'fan', tailLength: 0.5 };
 
   static override behaviors: BehaviorTable<Bonasa> = {
+    forage: {
+      eats: 'berries',
+      needs: 'shrub',
+      label: 'Pluck berries and buds',
+      cue: 'Walks slowly through cover and along low branches, plucking berries, leaves and buds. In winter it lives mostly on the buds of trees.',
+    },
     drum: {
+      male: true,
       label: 'Drum on a log',
-      cue: 'Stands upright on a log, stump or post and beats the wings forward and up in accelerating strokes: a slow thump, thump, thump that speeds into a roll like a distant engine starting. The only sound is the air, not the voice.',
+      cue: 'The male stands on a log with his tail braced against it and beats his wings in front of his chest: slow thumps that speed into a whir, like a distant engine starting, about ten seconds in all. The wings strike only air.',
     },
   };
 
+  override forage(): Script {
+    return this.browse();
+  }
+
   *drum(): Script {
-    const stand = this.findPerch(['log', 'post'], 'near');
-    if (stand) yield* this.flutterUpTo(stand);
-    else yield* this.toGround();
-    yield* this.poseTo({ pitch: 0.55, neck: 1.25, tailFan: 0.6 }, 0.4);
+    yield* this.ontoRail();
+    yield* this.poseTo({ pitch: 0.55, neck: 1.25, tailFan: 1 }, 0.4);
     yield* this.wait(0.6);
-    this.say('thump… thump… thump-thump-thumpthumpthrrr', 3.4);
+    this.say('thump… thump… thump-thump-thumpthumpthrrr', 9);
     this.pose.wings = 'open';
-    // One beat per second at first, then too fast to count.
-    for (let t = 0, phase = 0, next = 0; t < 3.2; ) {
+    // About 45 beats in nine and a half seconds: one a second at first, too fast to count at the end [GA12].
+    for (let t = 0, phase = 0; t < 9.5; ) {
       const dt = yield;
       t += dt;
-      phase += dt * Math.min(12, 1 + t * 3.5) * TAU;
+      phase += dt * (1 + 0.123 * t * t) * TAU;
       this.pose.flap = Math.sin(phase);
-      if ((next -= dt) < 0) {
-        next = Math.max(0.12, 1 - t * 0.35);
-        this.world.burst('dust', this.pos.x, this.pos.y + 0.3, 2);
-      }
     }
     this.pose.wings = 'folded';
     yield* this.relax(0.4);
@@ -1916,21 +1921,35 @@ export abstract class Dendragapus extends Phasianidae {
   static override look: Partial<Look> = { build: 0.85, tailLength: 0.45, tailShape: 'square' };
 
   static override behaviors: BehaviorTable<Dendragapus> = {
+    forage: {
+      eats: 'berries',
+      needs: 'shrub',
+      label: 'Nip leaves and berries',
+      cue: 'Walks slowly, nipping leaves, flowers and berries and picking up insects. In winter it moves up into the conifers and lives mostly on needles.',
+    },
     boom: {
+      male: true,
       label: 'Hoot from a conifer',
-      cue: 'Flies up into a conifer, puffs out the neck and hoots five low, muffled notes that are felt more than heard. The bird is hard to spot against the branches, and the sound seems to come from several directions.',
+      cue: 'High in a conifer, on a branch close to the trunk, the male opens his neck feathers to show a yellow air sac ringed in white and gives about six deep hoots, like someone blowing across a jug. They can carry half a mile; the bird itself is hard to see.',
     },
   };
 
+  override forage(): Script {
+    return this.browse();
+  }
+
   *boom(): Script {
-    const branch = this.findPerch(['branch'], 'near');
-    if (!branch) return;
-    yield* this.flutterUpTo(branch);
-    yield* this.poseTo({ pitch: 0.5, neck: 1.1, neckExt: 1.25, crouch: 0.2 }, 0.3);
-    this.say(this.ecology.call, 4);
-    for (let i = 0; i < 5; i++) {
-      yield* this.poseTo({ neckExt: 1.5, beakOpen: 0.2 }, 0.25);
-      yield* this.poseTo({ neckExt: 1.1, beakOpen: 0 }, 0.35);
+    // The conifer's limbs, not the oak's, and in next to the trunk.
+    const fir = this.world.habitat.boughs?.[0];
+    const limb = fir && this.world.habitat.perches.filter((p) => p.kind === 'branch' && Math.abs(p.x - fir.x) < fir.half).sort((a, b) => b.y - a.y)[0];
+    if (!limb) return;
+    const spot = this.world.seatsOn(limb, this.size * 0.6).at(-1)!;
+    yield* this.flutterUpTo(spot);
+    yield* this.poseTo({ pitch: 0.5, neck: 1.1, neckExt: 1.25, crouch: 0.2, throat: 0.8 }, 0.3);
+    this.say(this.ecology.call, 6);
+    for (let i = 0; i < 6; i++) {
+      yield* this.poseTo({ neckExt: 1.5, beakOpen: 0.2, throat: 1 }, 0.25);
+      yield* this.poseTo({ neckExt: 1.1, beakOpen: 0, throat: 0.8 }, 0.35);
       yield* this.wait(0.5);
     }
     yield* this.relax(0.3);
@@ -1947,7 +1966,7 @@ export class SootyGrouse extends Dendragapus {
   };
 
   static override ecology: Partial<Ecology> = {
-    call: 'hoo-hoo-hoo-hoo-hoo (five low, muffled hoots)',
+    call: 'hoo-hoo-hoo-hoo-hoo-hoo (about six deep hoots)',
     presence: [1, 1, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1],
   };
 
@@ -1958,6 +1977,7 @@ export class SootyGrouse extends Dendragapus {
     spots: '#e8e8e4',
     head: '#4a4e58',
     throat: '#3a3c44',
+    airSac: '#e0b32c',
     eyeRing: '#e8941c',
     wing: '#5a5048',
     tail: '#2a2c30',
@@ -1966,7 +1986,7 @@ export class SootyGrouse extends Dendragapus {
   };
   static override variants: Variants = {
     // Female: mottled brown all over, without the orange comb over the eye that males show.
-    female: { body: '#7a6450', head: '#7a6450', belly: '#9a8470', throat: '#8a7460', spots: '#3a2e24', eyeRing: undefined, wing: '#6a5644' },
+    female: { body: '#7a6450', head: '#7a6450', belly: '#9a8470', throat: '#8a7460', airSac: undefined, spots: '#3a2e24', eyeRing: undefined, wing: '#6a5644' },
   };
 }
 
@@ -1987,13 +2007,14 @@ export abstract class Phasianus extends Phasianidae {
 
   static override behaviors: BehaviorTable<Phasianus> = {
     crow: {
+      male: true,
       label: 'Crow and whirr',
-      cue: 'The male stands tall with the neck stretched, gives a hoarse two-note crow, then beats his wings in a whirring burst. The wings are the surprise: the crow is followed by their sound.',
+      cue: 'From a raised spot the male gives a hoarse two-note crow and follows it at once with a short burst of whirring wingbeats. From far off you may hear only the crow.',
     },
   };
 
   *crow(): Script {
-    yield* this.toGround();
+    yield* this.ontoRail();
     yield* this.poseTo({ pitch: 0.7, neck: 1.5, neckExt: 1.2 }, 0.25);
     yield* this.wait(0.4);
     this.say(this.ecology.call, 2);
@@ -2015,10 +2036,12 @@ export class RingNeckedPheasant extends Phasianus {
     rank: 'species',
     name: 'Phasianus colchicus',
     common: 'Ring-necked Pheasant',
-    note: 'The male has a dark green head, a red face wattle, a white neck ring, a coppery body and a very long tail. Introduced and local, with a few in the fields and brushy edges of the Sequim–Dungeness lowlands.',
+    note: 'The male has a dark green head, a red face wattle, a white neck ring, a coppery body and a very long tail. Introduced and local, with a few in the fields and brushy edges of the Sequim–Dungeness lowlands. Winter flocks are often all of one sex: a few males, or more females, up to about 30.',
   };
 
   static override ecology: Partial<Ecology> = {
+    // Small groups of males, larger ones of females [BW-P, AU-P]; the number is ours.
+    flockSize: 6, flockSpacing: 1.5, sexesApart: true,
     call: 'KOR-kok! (a hoarse, two-note crow)',
     presence: [1, 1, 1, 2, 2, 2, 1, 1, 1, 1, 1, 1],
   };
