@@ -707,21 +707,10 @@ export abstract class Regulidae extends Passeriformes {
   *flickWings(): Script {
     for (let i = 0; i < 7; i++) {
       yield* this.hopOn();
-      yield* this.flick(this.flicks);
+      yield* this.flickWing(this.flicks);
       yield* this.wait(rand(0.2, 0.5));
     }
     yield* this.relax();
-  }
-
-  /** The wings flicked open and shut `n` times. */
-  protected *flick(n: number): Script {
-    for (let i = 0; i < n; i++) {
-      if (i) yield* this.wait(rand(0.1, 0.25));
-      this.pose.wings = 'open';
-      yield* this.poseTo({ flap: -0.8 }, 0.04);
-      yield* this.poseTo({ flap: 0.2 }, 0.04);
-      this.pose.wings = 'folded';
-    }
   }
 
   /** On to another place among the leaves, a hop from here; from anywhere else, to a perch where it feeds. */
@@ -742,7 +731,7 @@ export abstract class Regulidae extends Passeriformes {
   }
 
   protected override *betweenBites(): Script {
-    yield* this.flick(this.flicks);
+    yield* this.flickWing(this.flicks);
     yield* super.betweenBites();
   }
 }
@@ -924,7 +913,7 @@ export class RubyCrownedKinglet extends Regulus {
     this.say(`♪ ${this.ecology.song}`, 2.4);
     for (let i = 0; i < 9; i++) {
       this.pose.beakOpen = i % 2 ? 0.2 : 1;
-      yield* this.flick(2);
+      yield* this.flickWing(2);
       yield* this.wait(0.06);
     }
     yield* this.poseTo({ crest: 0, beakOpen: 0 }, 0.25);
@@ -947,12 +936,12 @@ export abstract class Ixoreus extends Turdidae {
   static override behaviors: BehaviorTable<Ixoreus> = {
     longWhistle: {
       label: 'Sing the long whistle',
-      cue: 'One long, eerie, slightly buzzy note held for two or three seconds, then silence, then another at a different pitch. It carries across the forest and is usually the first sign the bird is there.',
+      cue: 'One long, eerie, buzzing whistle that swells and fades away, a pause, then another at a different pitch. The bird keeps still on its perch while it sings, most often at dawn, at dusk and after rain, and is heard far more often than seen.',
     },
     forage: {
       eats: 'litterBugs',
       label: 'Toss the leaf litter',
-      cue: 'Sweeps its bill sideways through the leaves, flinging them over its shoulder to uncover insects and seeds. A robin pulls worms from lawns; this one works under the shrubs.',
+      cue: 'Springs forward, grabs a billful of dead leaves and hops back in the same moment, scattering them. It stands still for an instant, then searches the bared ground for insects, and starts again.',
     },
   };
 
@@ -960,15 +949,20 @@ export abstract class Ixoreus extends Turdidae {
     return this.leafToss();
   }
 
+  /** The sequence Rathbun saw many times in western Washington [BENT p. 90] (research/birds/turdidae.md); the distances are ours. */
   *leafToss(): Script {
     yield* this.travelTo(this.foodSpot(4));
     for (let i = 0; i < 4; i++) {
       yield* this.moveOnGround(this.foodSpot(4).x, 0.8);
-      const dir = this.pose.facing;
-      yield* this.poseTo({ pitch: -0.3, neck: 0.2, head: -0.9 }, 0.1);
-      this.world.burst('leaf', this.pos.x + dir * this.size * 0.5, 0.2, 5, dir);
-      yield* this.wait(0.2);
-      yield* this.relax(0.1);
+      const hop = () => this.moveOnGround(this.pos.x + this.pose.facing * this.size * 0.45, 1.3, false, 'hop');
+      yield* hop();
+      yield* this.flipLeaves(6, 0.5);
+      yield* this.poseTo({ pitch: this.restingPose().pitch, neck: 0.9, head: -0.3 }, 0.1);
+      yield* this.wait(rand(0.4, 0.7));
+      // Up to the bared spot, and over it.
+      yield* hop();
+      yield* this.poseTo({ neck: 0.3, head: -0.9 }, 0.12);
+      yield* this.wait(rand(0.3, 0.5));
       yield* this.peck(1);
     }
     yield* this.relax();
@@ -979,7 +973,7 @@ export abstract class Ixoreus extends Turdidae {
     const rest = this.restingPose();
     yield* this.poseTo({ pitch: rest.pitch + 0.2, neck: 1.25, head: 0.5 }, 0.3);
     for (let note = 0; note < 3; note++) {
-      this.say('♪ eeeeeee…', 2.8);
+      this.say(['♪ eeeeeee…', '♪ uuuuuuu… (lower)', '♪ iiiiiii… (higher)'][note], 2.8);
       yield* this.poseTo({ beakOpen: 0.6 }, 0.1);
       yield* this.wait(2.6);
       yield* this.poseTo({ beakOpen: 0 }, 0.1);
@@ -994,11 +988,13 @@ export class VariedThrush extends Ixoreus {
     rank: 'species',
     name: 'Ixoreus naevius',
     common: 'Varied Thrush',
-    note: 'Like a robin dressed in slate and orange, with a black breast band, an orange eyebrow and orange wing bars. Regular in Miller Peninsula yards from October to March, usually under shrubs or at the edge of the forest. Breeds higher in the Olympics.',
+    note: 'Like a robin dressed in slate and orange, with a black breast band, an orange eyebrow and orange wing bars. Regular in Miller Peninsula yards from October to March, usually under shrubs or at the edge of the forest. Mostly alone or in pairs, but in fall and winter loose flocks gather where there is fruit or acorns. Breeds higher in the Olympics.',
   };
 
   static override ecology: Partial<Ecology> = {
     habitat: 'yard',
+    // Two or three to ten together in oak groves [BENT p. 94], eight at one bush [BENT p. 100]; loose [BOW], the spacing ours.
+    flockSize: 8, flockSpacing: 2,
     perches: ['branch', 'shrub', 'post'],
     call: 'chup (soft and low)',
     song: 'one long, eerie, buzzy whistle, then a pause, then another',
@@ -1033,16 +1029,19 @@ export abstract class Catharus extends Turdidae {
     note: 'Brown above and spotted below, shy, with flute-like songs among the finest of any North American bird. They feed on the forest floor and freeze when watched.',
   };
 
-  static override ecology: Partial<Ecology> = { perches: ['shrub', 'branch'], groundSpeed: 7, posture: 0.4 };
+  static override ecology: Partial<Ecology> = { perches: ['shrub', 'branch'], gait: 'hop', groundSpeed: 7, posture: 0.4 };
   static override look: Partial<Look> = { length: 0.17, build: 0.55, legLength: 0.2, tailLength: 0.5, beakLength: 0.5 };
 
   static override behaviors: BehaviorTable<Catharus> = {
     forage: {
       eats: 'litterBugs',
       label: 'Hop and freeze',
-      cue: 'Two or three quick hops under the shrubs, then it stands bolt upright and motionless, watching. Unlike a robin it does not cock its head or stab the lawn; it takes insects from the litter.',
+      cue: 'Takes several quick hops over the leaf litter, then stands upright and still for a few seconds, looking, before it goes on. It picks insects off the ground.',
     },
   };
+
+  /** Share of its stops where it throws a leaf aside to look under it. */
+  protected throwsLeaf = 0;
 
   override forage(): Script {
     return this.hopFreeze();
@@ -1053,8 +1052,13 @@ export abstract class Catharus extends Turdidae {
     for (let i = 0; i < 3; i++) {
       yield* this.moveOnGround(this.foodSpot(5).x, 0.8);
       yield* this.poseTo({ pitch: 0.55, neck: 1.2 }, 0.1);
-      yield* this.wait(rand(0.8, 1.5));
+      yield* this.wait(rand(1.5, 2.5));
       yield* this.relax(0.1);
+      if (Math.random() < this.throwsLeaf) {
+        yield* this.flipLeaves(1);
+        yield* this.poseTo({ neck: 0.3, head: -0.9 }, 0.1);
+        yield* this.wait(rand(0.5, 0.9));
+      }
       yield* this.peck(1);
     }
     yield* this.relax();
@@ -1089,23 +1093,48 @@ export class SwainsonsThrush extends Catharus {
     legs: '#b69a80',
   };
 
+  static override flight: Partial<FlightProfile> = { hover: 0.35 };
+
   static override behaviors: BehaviorTable<SwainsonsThrush> = {
     spiralSong: {
       label: 'Sing the rising spiral',
-      cue: 'Each phrase starts low and spirals upward, a ladder of flute notes. The head tips higher with each step. Hermit Thrush phrases rise and fall instead.',
+      cue: 'Sings from inside the cover. Each phrase starts low and climbs in a spiral of flutelike notes, getting thinner toward the top. Every phrase starts on about the same pitch, about one every six seconds, and it goes on well into dusk.',
+    },
+    forage: {
+      eats: ['litterBugs', 'leafBugs'],
+      label: 'Hop and freeze',
+      cue: 'Hops or runs a little way over the shady ground, then stops and draws itself up tall to look, as a robin does. It takes insects from the leaf litter, but feeds in trees and shrubs more than other brown thrushes, often hovering to pick an insect off a leaf.',
     },
   };
 
-  *spiralSong(): Script {
-    yield* this.toPerch(['treetop', 'branch']);
-    const rest = this.restingPose();
-    this.say(`♪ ${this.ecology.song}`, 3.6);
-    for (let step = 0; step < 6; step++) {
-      yield* this.poseTo({ neck: 1 + 0.06 * step, head: 0.1 + 0.1 * step, pitch: rest.pitch + 0.04 * step, beakOpen: 1 }, 0.2);
-      yield* this.poseTo({ beakOpen: 0.2 }, 0.1);
+  // In the trees: short hops along the twigs, and hovers at leaves [AAB-LH, AU, BW] (research/birds/turdidae.md); the shares are ours.
+  protected override hovers = 0.6;
+  protected override stops = 3;
+  protected override pace = 2;
+
+  override forage(): Script {
+    const seen = this.takeLead() && this.meal?.kind;
+    if (seen ? seen === 'litterBugs' : Math.random() < 0.5) {
+      this.feedOn('litterBugs');
+      return this.hopFreeze();
     }
-    yield* this.poseTo({ beakOpen: 0 }, 0.1);
-    yield* this.wait(0.8);
+    this.feedOn('leafBugs');
+    return this.glean();
+  }
+
+  /** Two phrases, about six seconds from one to the next [BENT p. 184]. */
+  *spiralSong(): Script {
+    yield* this.toPerch(['shrub', 'branch']);
+    yield* this.poseTo({ pitch: this.restingPose().pitch + 0.1, neck: 1.1, head: 0.25 }, 0.2);
+    for (let phrase = 0; phrase < 2; phrase++) {
+      this.say(`♪ ${this.ecology.song}`, 2.4);
+      for (let note = 0; note < 8; note++) {
+        yield* this.poseTo({ beakOpen: 1 }, 0.15);
+        yield* this.poseTo({ beakOpen: 0.2 }, 0.1);
+      }
+      yield* this.poseTo({ beakOpen: 0 }, 0.1);
+      if (!phrase) yield* this.wait(3.9);
+    }
     yield* this.relax();
   }
 }
@@ -1141,13 +1170,41 @@ export class HermitThrush extends Catharus {
   static override behaviors: BehaviorTable<HermitThrush> = {
     tailRaise: {
       label: 'Raise and lower the tail',
-      cue: 'The tail jerks up, then sinks back slowly over a couple of seconds, with a soft chup. Of the brown thrushes, only the Hermit does this; the reddish tail confirms it.',
+      cue: 'Flicks its wings, jerks its tail up and lets it sink slowly, often with a low chuck. It does this when it lands or is uneasy, and other brown thrushes seldom do. The reddish tail confirms it.',
+    },
+    patLeaves: {
+      eats: 'litterBugs',
+      feeding: true,
+      label: 'Pat the leaves',
+      cue: 'Stands on the leaf litter and pats it rapidly with one foot, moves a few steps and pats again, then dashes at an insect it has stirred up.',
+    },
+    forage: {
+      eats: 'litterBugs',
+      label: 'Hop and freeze',
+      cue: 'Takes several quick hops over the leaf litter, then stands upright and still for a few seconds, looking, before it goes on. It picks insects off the ground, or grabs a dead leaf in its bill, flings it aside and stares at the spot underneath.',
     },
   };
+
+  protected override throwsLeaf = 0.6;
+
+  /** One to three seconds of it in a place, the tail down as the foot goes up [CHAT74, THURBER] (research/birds/turdidae.md). */
+  *patLeaves(): Script {
+    yield* this.travelTo(this.foodSpot(4));
+    for (let i = 0; i < 3; i++) {
+      if (i) yield* this.moveOnGround(this.foodSpot(2).x, 0.6);
+      yield* this.poseTo({ pitch: this.restingPose().pitch - 0.1, neck: 0.5, head: -0.6 }, 0.15);
+      yield* this.trembleFoot(rand(1, 2), { reach: -0.3, tail: 0.15 });
+      yield* this.wait(0.2);
+    }
+    yield* this.moveOnGround(this.foodSpot(3).x, 1.8);
+    yield* this.peck(1);
+    yield* this.relax();
+  }
 
   *tailRaise(): Script {
     yield* this.settle();
     for (let i = 0; i < 2; i++) {
+      yield* this.flickWing(2);
       yield* this.poseTo({ tailAngle: 0.9, pitch: this.restingPose().pitch + 0.1 }, 0.1);
       this.say('chup', 1);
       yield* this.wait(0.4);

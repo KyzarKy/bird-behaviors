@@ -239,6 +239,17 @@ export abstract class Passeriformes extends Bird {
     return false;
   }
 
+  /** The wings flicked open and shut `n` times. */
+  protected *flickWing(n: number): Script {
+    for (let i = 0; i < n; i++) {
+      if (i) yield* this.wait(rand(0.1, 0.25));
+      this.pose.wings = 'open';
+      yield* this.poseTo({ flap: -0.8 }, 0.04);
+      yield* this.poseTo({ flap: 0.2 }, 0.04);
+      this.pose.wings = 'folded';
+    }
+  }
+
   /** What it does before it moves on. */
   protected *betweenBites(): Script {
     yield* this.wait(rand(0.2, 0.5) * this.pace);
@@ -828,6 +839,11 @@ export abstract class Turdidae extends Passeriformes {
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 11, flapRate: 9, flapDuty: 0.8, cyclePeriod: 0.6 };
   static override ecology: Partial<Ecology> = { gait: 'run', groundSpeed: 9, posture: 0.35 };
   static override look: Partial<Look> = { build: 0.6, legLength: 0.2, beakShape: 'thin', beakLength: 0.55, tailLength: 0.55 };
+
+  /** `count` berries among the twigs, one after another, now and then from a short hover (research/birds/turdidae.md [AU, AAB-LH]; the share is ours). */
+  protected eatBerries(count: number): Script {
+    return this.swallowFruit({ neck: 1.1, head: -0.5, pitch: 0.5 }, count, { hover: 0.3, ok: (_, feet) => this.world.leafy(feet.x, feet.y) });
+  }
 }
 
 export abstract class Turdus extends Turdidae {
