@@ -1732,7 +1732,20 @@ export abstract class Chordeiles extends Caprimulgidae {
       label: 'Booming dive',
       cue: 'The male circles high on stiff, choppy wingbeats, then dives steeply toward the ground. Near the bottom he flexes the wings sharply downward and swoops back up, and air rushing through the wingtip feathers makes a deep whoosh.',
     },
+    gatherAtDusk: {
+      eats: 'skySwarm',
+      label: 'Gather at dusk to migrate',
+      cue: 'In late August, nighthawks heading south gather at dusk in a loose flock high over the trees. Each works slowly into the wind, veers after insects and wheels back fast downwind, and the flock stays over one patch of ground to feed before it moves on.',
+      flock: true,
+    },
   };
+
+  /** Taylor 2009 (research/birds/caprimulgidae.md): every bird on its own course, all in the same wind. */
+  *gatherAtDusk(): Script {
+    yield* this.zigzagHunt(12, 1);
+    yield* this.gaping(this.toPerch(), null);
+    yield* this.relax();
+  }
 
   *boomDive(): Script {
     // Over the open lawn left of the yard's shrub, with room to swoop up to the right.
@@ -1757,10 +1770,12 @@ export class CommonNighthawk extends Chordeiles {
     rank: 'species',
     name: 'Chordeiles minor',
     common: 'Common Nighthawk',
-    note: 'Long pointed wings with a white bar across each, a white throat and a notched tail. Scarce from June to August, over the Miller Peninsula clearings and Discovery Bay at dusk; not a hawk.',
+    note: 'Long pointed wings with a white bar across each, a white throat and a notched tail. Scarce from June to August, over the Miller Peninsula clearings and Discovery Bay at dusk; not a hawk. Alone or in pairs while nesting; in late August they migrate in loose flocks, often of 20 or more, elsewhere sometimes hundreds.',
   };
 
   static override ecology: Partial<Ecology> = {
+    // Migrating flocks: 20 or more in 47 counts over 15 years (Taylor 2009); often hundreds range-wide (BirdWeb).
+    flockSize: 20,
     call: 'peent! (nasal, buzzy)',
     presence: [0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0],
   };
