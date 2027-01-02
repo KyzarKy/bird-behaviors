@@ -217,8 +217,10 @@ export abstract class Calypte extends Trochilidae {
   protected override fanSeconds = 0.12;
   protected override *songBeforeClimb(facing: 1 | -1): Script {
     this.pose.facing = facing;
-    this.say(this.ecology.song!, 1.2);
-    yield* this.hoverFor(1.3);
+    this.say(`♪ ${this.ecology.song}`, 1.2);
+    let t = 0;
+    yield* this.alongside(this.hoverFor(1.3), (dt) => (this.pose.beakOpen = 0.15 + 0.15 * Math.sin((t += dt) * 40)), { after: true });
+    this.pose.beakOpen = 0;
   }
 
   // The highest dive of any North American hummingbird.

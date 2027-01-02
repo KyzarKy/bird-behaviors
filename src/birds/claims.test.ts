@@ -11836,7 +11836,7 @@ describe('Three singles', () => {
       expect(fast.filter((r) => r.wings === 'folded').length / fast.length, 'wings closed on the way down').toBeGreaterThan(0.5);
       const fans = rows.filter((r) => r.tailFan > 0.5).length;
       expect(fans / 30 / 2, 'seconds a dive').toBeLessThan(0.35);
-      expect(rows.some((r, i) => r.speech?.startsWith('bzz') && r.state === 'air' && i > 0), 'sings').toBe(true);
+      expect(rows.some((r, i) => r.speech?.startsWith('♪') && r.state === 'air' && i > 0 && r.beakOpen !== rows[i - 1].beakOpen), 'sings').toBe(true);
     }
   });
 
