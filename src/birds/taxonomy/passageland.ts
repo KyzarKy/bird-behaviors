@@ -13,7 +13,7 @@ import type { BehaviorTable, Ecology, FlightProfile, Item, Look, PerchKind, Scri
 import { STAGE, topOf, type HangingNest } from '../core/World';
 import { ChestnutBackedChickadee } from './forestbirds';
 import { Phasianidae } from './galliformes';
-import { AmericanCrow, Passerellidae, Passeriformes, RedBreastedNuthatch, Tyrannidae, Turdidae } from './passeriformes';
+import { AmericanCrow, AmericanRobin, Passerellidae, Passeriformes, RedBreastedNuthatch, Tyrannidae, Turdidae } from './passeriformes';
 import { Buteo, Strigidae } from './raptors';
 import { Icteridae, Melospiza, Zonotrichia } from './seedeaters';
 import { Cardinalidae } from './summerbirds';
@@ -904,6 +904,8 @@ export abstract class Myadestes extends Turdidae {
     note: 'Slim, long-tailed thrushes of mountain forest. In winter each one moves to a lowland berry tree and defends it alone.',
   };
 
+  // Slow, leisurely beats, not swift [AAB-LH, BENT p. 324] (research/birds/turdidae.md).
+  static override flight: Partial<FlightProfile> = { cruiseSpeed: 9, flapRate: 6, hover: 0.35 };
   static override ecology: Partial<Ecology> = { perches: ['treetop', 'branch'], gait: 'hop', groundSpeed: 5, posture: 0.55 };
   static override look: Partial<Look> = { build: 0.45, beakLength: 0.4, tailLength: 0.8, eyeRing: '#f1eee6' };
 
@@ -911,7 +913,7 @@ export abstract class Myadestes extends Turdidae {
     forage: {
       eats: 'berries',
       label: 'Guard a berry tree',
-      cue: 'Perches upright on top of the berry tree or bush it has claimed for the winter and chases off any other bird that comes for the fruit. It drops in to eat the berries and goes straight back to the same lookout. Robins and waxwings feed in flocks; a solitaire is always alone.',
+      cue: 'Spends the winter guarding a patch of berries, often junipers. It perches upright on an exposed treetop, sings and calls to show the place is taken, and chases off other solitaires and other birds that come for the fruit. It plucks the berries among the twigs, sometimes hovering for a moment.',
     },
   };
 
@@ -919,22 +921,44 @@ export abstract class Myadestes extends Turdidae {
     return this.guardBerries();
   }
 
+  protected override hoverPicks = 0.3;
+
+  /** Its lookout is the bare treetop nearest the berries. A robin comes for them, and it drives it off before it feeds itself. */
   *guardBerries(): Script {
-    // Its lookout is the top of the berry bush it defends.
-    const top = this.world.habitat.perches.find((q) => q.kind === 'shrub');
-    if (top && Math.hypot(top.x - this.pos.x, top.y - this.pos.y) > 1) yield* this.flyTo(top);
-    else if (!top) yield* this.toPerch(['treetop'], 'any');
+    const { x: [lo, hi] } = this.meal!.site;
+    const mid = (lo + hi) / 2;
+    const tops = this.world.habitat.perches.filter((q) => q.kind === 'treetop').sort((a, b) => Math.abs(a.x - mid) - Math.abs(b.x - mid));
+    yield* this.toPerchWhere((q) => q.x === tops[0].x, ['treetop']);
     const post = { ...this.pos };
-    yield* this.lookAround(2);
-    this.say(this.ecology.call, 1.2);
-    // Drops into the bush for a berry and goes straight back on guard.
-    for (let i = 0; i < 2; i++) {
-      yield* this.flyTo(this.preySpot(post));
-      yield* this.peck(1);
-      yield* this.flyTo(post);
-      yield* this.lookAround(1.2);
+    this.pose.facing = mid > post.x ? 1 : -1;
+    this.say(`♪ ${this.ecology.song}`, 2.6);
+    for (let i = 0; i < 9; i++) {
+      yield* this.poseTo({ beakOpen: 0.8, neck: 1.1, head: 0.3 }, 0.14);
+      yield* this.poseTo({ beakOpen: 0.15 }, 0.1);
     }
-    yield* this.poseTo({ tailAngle: this.look.tailCock + 0.3 }, 0.08);
+    yield* this.relax(0.2);
+    let arrived = false;
+    const top = this.world.habitat.perches.find((q) => q.kind === 'shrub')!;
+    const [thief] = this.joinedBy(1, function* (b): Script {
+      yield* b.flyTo({ x: top.x, y: top.y });
+      arrived = true;
+      for (;;) yield* b.lookAround(1);
+    }, { guests: [new AmericanRobin(this.world, false)], edge: () => 1 });
+    while (!arrived) yield* this.lookAround(0.3);
+    this.say(this.ecology.call, 1.2);
+    yield* this.flyTo({ x: thief.pos.x - 6, y: thief.pos.y + 3 }, { land: false, speed: 1.6 });
+    // After it until it is well away, and round again.
+    let after = true;
+    const chase = function* (this: Myadestes): Script {
+      // No faster than the robin, so it stays behind it.
+      if (after) yield* this.flyTo({ x: 82, y: 11 }, { land: false });
+      else yield* this.airborne ? this.flyTo(post) : this.lookAround(0.5);
+      after = false;
+    }.bind(this);
+    yield* this.partyLeaves(chase, { side: 1 });
+    yield* this.eatBerries(2);
+    yield* this.flyTo(post);
+    yield* this.lookAround(1);
     yield* this.relax(0.2);
   }
 }
@@ -983,10 +1007,15 @@ export abstract class Sialia extends Turdidae {
   static override behaviors: BehaviorTable<Sialia> = {
     forage: {
       eats: 'grassBugs',
-      label: 'Hover and drop',
-      cue: 'Watches the grass from a low post, then flies out and hovers for a second, head down, before dropping on an insect and returning to the same perch. A kingfisher hovers over water; a bluebird hovers over a lawn.',
+      label: 'Drop on an insect',
+      cue: 'Sits quietly on a low post or branch, watching the grass, then flutters down to take an insect on the ground. Sometimes it stops first and hovers for a second or two, looking down, before it drops.',
     },
   };
+
+  protected override hoverPicks = 0.3;
+
+  /** Share of its hunts with a hover first: "sometimes" [AU]; the number is ours (research/birds/turdidae.md). */
+  protected hoversFirst = 0.25;
 
   override forage(): Script {
     return this.dropHunt();
@@ -999,7 +1028,7 @@ export abstract class Sialia extends Turdidae {
     const spot = this.preySpot(this.groundSpot(perch.x + (perch.x < 50 ? 1 : -1) * rand(4, 8), 1));
     this.pose.facing = spot.x > perch.x ? 1 : -1;
     yield* this.poseTo({ head: -0.6, neck: 0.8 }, 0.15);
-    yield* this.hangOver(spot, 3, [1.2]);
+    if (Math.random() < this.hoversFirst) yield* this.hangOver(spot, 3, [1.2]);
     yield* this.strikeAt(spot, { land: true, speed: 0.7, hold: Infinity });
     yield* this.peck(1, 1.2);
     yield* this.flyTo(perch);
@@ -1012,10 +1041,12 @@ export class WesternBluebird extends Sialia {
     rank: 'species',
     name: 'Sialia mexicana',
     common: 'Western Bluebird',
-    note: 'The male is deep blue above and on the throat with a rusty breast and a gray belly. Scarce in open clearings and pasture edges on the Miller Peninsula and at Gardiner, mostly April to October.',
+    note: 'The male is deep blue above and on the throat with a rusty breast and a gray belly. The female is duller and grayer, with a white eye-ring. Scarce in open clearings and pasture edges on the Miller Peninsula and at Gardiner, mostly April to October. In winter bluebirds gather in small, loose flocks, mostly of 5 to 25.',
   };
 
   static override ecology: Partial<Ecology> = {
+    // 6 to 25 [BENT p. 273], 5 to 15 [BENT p. 274]; loose, the spacing ours (research/birds/turdidae.md).
+    flockSize: 12, flockSpacing: 1.5,
     call: 'kew (a soft, falling note)',
     song: 'a few quiet, rolling phrases, chur-lee chur-lee',
     presence: [1, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1],
@@ -1035,7 +1066,17 @@ export class WesternBluebird extends Sialia {
   };
   static override variants: Variants = {
     // Female: gray-brown head and back, a pale orange breast and blue wings.
-    female: { body: '#8a8478', head: '#8a8478', throat: '#c8c0b4', breast: '#c8885a', wing: '#5a78b0', tail: '#5a78b0' },
+    female: { body: '#8a8478', head: '#8a8478', throat: '#c8c0b4', breast: '#c8885a', wing: '#5a78b0', tail: '#5a78b0', eyeRing: '#f4f1ea' },
+  };
+
+  static override behaviors: BehaviorTable<WesternBluebird> = {
+    feedTogether: {
+      eats: 'berries',
+      feeding: true,
+      flock: true,
+      label: 'Strip a berry bush',
+      cue: 'In winter a small, loose flock gathers where there are berries. Each bird picks and swallows berries one after another, then moves to a perch nearby and sits quietly before it feeds again.',
+    },
   };
 }
 

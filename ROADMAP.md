@@ -25,12 +25,11 @@ A switch beside Auto and Close-up that fills the stage with a flock of the selec
 #### Birds that should have a flock and don't
 Drawn alone today, though sources describe flocks of their own kind ([research/birds/flocks-and-sexes.md](research/birds/flocks-and-sexes.md)).
 - [ ] **American Robin:** large flocks, feeding in berry trees. First, as its own PR.
-- [ ] **Yellow-rumped Warbler:** flocks.
-- [ ] **Western Bluebird:** small flocks, flying over or eating berries.
+- [ ] **Townsend's Solitaire:** may form small flocks on migration (BirdWeb); alone and guarding its berries the rest of the year.
 - [ ] **White-throated Sparrow:** loose flocks on the ground, kicking the leaf litter. Here it is one or a few birds among White-crowned and Golden-crowned Sparrows (BirdWeb), so it stays alone in the app until there are mixed flocks.
 - [ ] **Ring-necked Pheasant:** flocks split by sex, so a flock must be able to be all hens or all cocks.
 - [ ] **Common Nighthawk:** migrating flocks of hundreds, passing over.
-- [ ] **To look up:** Varied Thrush (neither source says) and Song Sparrow (loose flocks, one source).
+- [ ] **To look up:** Song Sparrow (loose flocks, one source).
 
 #### Birds that need a female
 Male and female look different, but the app draws one plumage.

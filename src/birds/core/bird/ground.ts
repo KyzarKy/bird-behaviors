@@ -675,12 +675,42 @@ export abstract class PerchingBird extends FlyingBird {
     yield* this.poseTo({ tailFan: 0 }, 0.25);
   }
 
-  /** Turn leaves over on the ground with the bill: down under them, then a quick flick up that sends `leaves` off it. */
-  protected *flipLeaves(leaves = 3): Script {
+  /**
+   * Pats the ground fast with one foot for `seconds`, to stir up what hides there: reached out by `reach` (Pose.kickNear),
+   * up off the ground and down on it. With `tail`, the tail goes down by that much as the foot goes up.
+   */
+  protected *trembleFoot(seconds: number, { reach = -0.75, tail = 0 }: { reach?: number; tail?: number } = {}): Script {
+    const p = this.pose, tail0 = p.tailAngle;
+    for (let t = 0; t < seconds; ) {
+      t += yield;
+      const up = Math.sin(t * 50);
+      p.kickNear = reach + 0.1 * up;
+      p.legUp = 0.14 + 0.14 * up;
+      p.tailAngle = tail0 - tail * up;
+    }
+    p.kickNear = p.legUp = 0;
+    p.tailAngle = tail0;
+  }
+
+  /**
+   * Turn leaves over on the ground with the bill: down under them, then a quick flick up that sends `leaves` off it.
+   * With `back`, it hops back that many body lengths as it throws them.
+   */
+  protected *flipLeaves(leaves = 3, back = 0): Script {
     yield* this.reachDown(this.peckPose(1, 0), 0.1, this.world.floorY(this.pos.x));
     const at = this.billTip();
     this.world.burst('leaf', at.x, at.y + 0.2, leaves, this.pose.facing);
-    yield* this.poseTo({ neck: 0.1, head: -0.3, crouch: 0.2 }, 0.08);
+    if (back) {
+      const x0 = this.pos.x, to = this.world.clampLand(x0 - this.pose.facing * back * this.size);
+      this.hopping = true;
+      let t = 0;
+      yield* this.alongside(this.poseTo({ neck: 0.5, head: 0.1, crouch: 0 }, 0.16), (dt) => {
+        t = Math.min(1, t + dt / 0.16);
+        this.pos = { x: x0 + (to - x0) * t, y: this.size * 0.12 * Math.sin(Math.PI * t) };
+      });
+      this.pos.y = 0;
+      this.hopping = false;
+    } else yield* this.poseTo({ neck: 0.1, head: -0.3, crouch: 0.2 }, 0.08);
     yield* this.wait(0.15);
   }
 }

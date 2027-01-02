@@ -11539,3 +11539,66 @@ describe('What hunts from a perch, and what it watches (the owner, 2027-01-01)',
     }
   });
 });
+
+describe('Thrushes (research/birds/turdidae.md)', () => {
+  it('a Varied Thrush hops back as it throws the leaves, and stands still before it searches the spot', () => {
+    for (const seed of SEEDS) {
+      const { rows, size } = traceBehavior('Varied Thrush', 'yard', 'forage', seed);
+      // Each throw: the frame its leaves fly, and where it is a quarter of a second on.
+      const throws = rows.flatMap((r, i) => (i && r.leaves.length && !rows[i - 1].leaves.length ? [i] : []));
+      expect(throws.length, 'throws').toBeGreaterThanOrEqual(3);
+      const back = throws.map((i) => (rows[i].x - rows[i + 8].x) * rows[i].facing);
+      // At the end of the land or of its room it has less to hop back into.
+      expect(back.filter((d) => d > 0.35 * size).length, 'hops back with the throw').toBeGreaterThanOrEqual(throws.length - 1);
+      const still = throws.filter((i) => rows.slice(i + 9, i + 18).every((r) => Math.abs(r.x - rows[i + 9].x) < 0.05));
+      expect(still.length, 'then stands still').toBe(throws.length);
+    }
+  });
+
+  it('a Hermit Thrush pats the leaves with one foot for one to three seconds, the tail down as the foot goes up', () => {
+    for (const seed of SEEDS) {
+      const { rows } = traceBehavior('Hermit Thrush', 'yard', 'patLeaves', seed);
+      const pat = rows.filter((r) => r.kick < -0.15 && r.state === 'ground');
+      expect(pat.length / 30 / 3, 'seconds in each of the three places').toBeGreaterThan(0.9);
+      expect(pat.length / 30 / 3).toBeLessThan(3);
+      expect(Math.max(...pat.map((r) => r.tailAngle)) - Math.min(...pat.map((r) => r.tailAngle)), 'the tail moves with it').toBeGreaterThan(0.15);
+      expect(rows.some((r) => r.carry), 'takes what it stirred up').toBe(true);
+    }
+  });
+
+  it('a Swainson’s Thrush feeds on the ground and in the trees', () => {
+    const where = Array.from({ length: 12 }, (_, i) => traceBehavior('Swainson’s Thrush', 'yard', 'forage', i + 1).rows.find((r) => r.carry)!.y);
+    expect(where.filter((y) => y > 3).length, 'in the trees').toBeGreaterThan(2);
+    expect(where.filter((y) => y < 1).length, 'on the ground').toBeGreaterThan(2);
+  });
+
+  it('a Townsend’s Solitaire watches from a treetop, drives off the robin, and only then feeds', () => {
+    for (const seed of SEEDS) {
+      const { rows } = traceBehavior('Townsend’s Solitaire', 'yard', 'forage', seed);
+      const came = rows.findIndex((r) => r.others.length > 0);
+      expect(rows[came].y, 'on its lookout').toBeGreaterThan(30);
+      const gone = rows.findIndex((r, i) => i > came && r.others.every(([x]) => x > 100) && rows[i - 1].others.some(([x]) => x <= 100));
+      expect(gone, 'the robin leaves').toBeGreaterThan(came);
+      expect(rows.findIndex((r) => r.carry === 'berry'), 'then feeds').toBeGreaterThan(gone);
+    }
+  });
+
+  it('a Western Bluebird mostly drops without a hover, sometimes hovers first', () => {
+    const low = Array.from({ length: 40 }, (_, i) => {
+      const { rows } = traceBehavior('Western Bluebird', 'yard', 'forage', i + 1);
+      const took = rows.findIndex((r) => r.carry);
+      // A hover: a second in the air without getting anywhere.
+      return rows.slice(0, took).filter((r, k) => r.state === 'air' && rows[k + 15]?.state === 'air' && Math.hypot(rows[k + 15].x - r.x, rows[k + 15].y - r.y) < 1).length > 10;
+    });
+    const share = low.filter(Boolean).length / low.length;
+    expect(share).toBeGreaterThan(0.05);
+    expect(share).toBeLessThan(0.5);
+  });
+
+  it('bluebird and Varied Thrush flocks all get berries', () => {
+    for (const species of ['Western Bluebird', 'Varied Thrush']) {
+      const fed = SEEDS.flatMap((seed) => traceBehavior(species, 'yard', 'feedTogether', seed).birds.map((b) => b.rows.some((r) => r.carry === 'berry')));
+      expect(fed.filter(Boolean).length / fed.length, species).toBeGreaterThan(0.85);
+    }
+  });
+});

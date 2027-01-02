@@ -108,7 +108,6 @@ export abstract class Charadriidae extends Charadriiformes {
   /** Stopped dead and drawn upright, looking; `seen` when it spots something. */
   private *stopAndLook(stir = false, seen?: () => void): Script {
     const rest = this.restingPose();
-    const p = this.pose;
     const tall = { pitch: rest.pitch + 0.35, neck: rest.neck + 0.15, neckExt: 1, head: 0 };
     yield* this.poseTo(tall, 0.08);
     yield* this.wait(rand(0.3, 0.6));
@@ -119,13 +118,8 @@ export abstract class Charadriidae extends Charadriiformes {
     }
     if (stir) {
       yield* this.poseTo({ pitch: rest.pitch - 0.1, neck: 0.5, head: -0.6 }, 0.15);
-      for (let t = 0; t < 1.3; ) {
-        t += yield;
-        // Reached out in front of the other and quivering, up off the ground and down on it.
-        p.kickNear = -0.75 + 0.1 * Math.sin(t * 50);
-        p.legUp = 0.14 + 0.14 * Math.sin(t * 50);
-      }
-      p.kickNear = p.legUp = 0;
+      // Reached out in front of the other and quivering.
+      yield* this.trembleFoot(1.3);
     }
     seen?.();
     // The prey is in view a moment before the stab.

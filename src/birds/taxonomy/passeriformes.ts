@@ -239,6 +239,17 @@ export abstract class Passeriformes extends Bird {
     return false;
   }
 
+  /** The wings flicked open and shut `n` times. */
+  protected *flickWing(n: number): Script {
+    for (let i = 0; i < n; i++) {
+      if (i) yield* this.wait(rand(0.1, 0.25));
+      this.pose.wings = 'open';
+      yield* this.poseTo({ flap: -0.8 }, 0.04);
+      yield* this.poseTo({ flap: 0.2 }, 0.04);
+      this.pose.wings = 'folded';
+    }
+  }
+
   /** What it does before it moves on. */
   protected *betweenBites(): Script {
     yield* this.wait(rand(0.2, 0.5) * this.pace);
@@ -288,6 +299,14 @@ export abstract class Passeriformes extends Bird {
       yield* this.tossDown();
       yield* this.wait(rand(0.2, 0.5));
     }
+  }
+
+  /** Share of the berries it picks in a short hover (a bird that can: `flight.hover`). The numbers are ours. */
+  protected hoverPicks = 0;
+
+  /** `count` berries among the twigs, one after another. */
+  protected eatBerries(count: number): Script {
+    return this.swallowFruit({ neck: 1.1, head: -0.5, pitch: 0.5 }, count, { hover: this.hoverPicks, ok: (_, feet) => this.world.leafy(feet.x, feet.y) });
   }
 
   /** Turns toward the middle of the food it is after. */
@@ -828,6 +847,26 @@ export abstract class Turdidae extends Passeriformes {
   static override flight: Partial<FlightProfile> = { cruiseSpeed: 11, flapRate: 9, flapDuty: 0.8, cyclePeriod: 0.6 };
   static override ecology: Partial<Ecology> = { gait: 'run', groundSpeed: 9, posture: 0.35 };
   static override look: Partial<Look> = { build: 0.6, legLength: 0.2, beakShape: 'thin', beakLength: 0.55, tailLength: 0.55 };
+
+  /** The flock's room goes to the middle of the food: with half the bush outside it, half of the birds found no berry. */
+  override *feedTogether(): Script {
+    const site = this.meal?.site;
+    if (site && this.flock?.birds[0] === this) this.flock.moveTo((site.x[0] + site.x[1]) / 2);
+    yield* super.feedTogether();
+  }
+
+  /** A flock feeds on berries: a few each, then to a perch nearby to sit quietly until there is room for more [BENT p. 271]. */
+  protected override *feedInFlock(): Script {
+    const before = this.taken;
+    // A bird that finds every berry taken sits by and comes back for its turn.
+    for (let i = 0; i < 4 && this.taken === before; i++) {
+      yield* this.eatBerries(2);
+      // Off the bush: on it, it would be in the way of the next.
+      yield* this.toPerch(['post', 'branch']);
+      yield* this.lookAround(rand(1.5, 3));
+    }
+    yield* this.relax();
+  }
 }
 
 export abstract class Turdus extends Turdidae {
