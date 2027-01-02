@@ -372,7 +372,7 @@ export abstract class Ardeidae extends Pelecaniformes {
     forage: {
       eats: 'minnows',
       label: 'Stalk and strike',
-      cue: 'Wades in slow motion, one foot placed at a time, neck easing forward. Freezes completely. The strike itself is too fast to follow; then the head comes up and the fish goes down whole.',
+      cue: 'Wades very slowly, or stands and waits with its neck drawn back. Then it freezes, and the neck shoots out too fast to follow. The head comes up with the fish, works it round in the bill and swallows it whole, head first.',
     },
   };
 
@@ -422,10 +422,7 @@ export abstract class Ardeidae extends Pelecaniformes {
     this.take(Infinity);
     yield* this.poseTo({ neck: 1.2, neckExt: 1, head: 0.2, pitch: 0.3 }, 0.45);
     yield* this.wait(0.5);
-    yield* this.poseTo({ head: 0.7 }, 0.12);
-    this.hold(null);
-    yield* this.wait(0.4);
-    yield* this.relax(0.6);
+    yield* this.swallowHeadFirst();
   }
 }
 

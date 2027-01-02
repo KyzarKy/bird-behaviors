@@ -11826,3 +11826,38 @@ describe('Crow family (research/birds/corvidae.md)', () => {
     expect(most, 'three in some runs').toBe(3);
   });
 });
+
+describe('Three singles', () => {
+  it("an Anna's Hummingbird sings in a hover, dives with its wings closed and fans its tail only for an instant", () => {
+    for (const seed of SEEDS) {
+      const { rows } = traceBehavior("Anna's Hummingbird", 'yard', 'diveDisplay', seed);
+      const fast = rows.filter((r, i) => i && r.state === 'air' && rows[i - 1].y - r.y > 1.2);
+      expect(fast.length).toBeGreaterThan(4);
+      expect(fast.filter((r) => r.wings === 'folded').length / fast.length, 'wings closed on the way down').toBeGreaterThan(0.5);
+      const fans = rows.filter((r) => r.tailFan > 0.5).length;
+      expect(fans / 30 / 2, 'seconds a dive').toBeLessThan(0.35);
+      expect(rows.some((r, i) => r.speech?.startsWith('♪') && r.state === 'air' && i > 0 && r.beakOpen !== rows[i - 1].beakOpen), 'sings').toBe(true);
+    }
+  });
+
+  it('a Eurasian Collared-Dove coos at least six times in a row without a bow', () => {
+    for (const seed of SEEDS) {
+      const { rows } = traceBehavior('Eurasian Collared-Dove', 'yard', 'perchCoo', seed);
+      const from = rows.findIndex((r) => r.speech);
+      const song = rows.slice(from);
+      expect(song.filter((r, i) => r.beakOpen > 0.2 && song[i - 1]?.beakOpen <= 0.2).length).toBeGreaterThanOrEqual(6);
+      const pitch = song.map((r) => r.pitch);
+      expect(Math.max(...pitch) - Math.min(...pitch), 'no bow').toBeLessThan(0.15);
+      expect(Math.max(...song.map((r) => r.tailFan))).toBe(0);
+    }
+  });
+
+  it('a Great Blue Heron turns its fish head first before it goes down', () => {
+    for (const seed of SEEDS) {
+      const { rows } = traceBehavior('Great Blue Heron', 'beach', 'forage', seed);
+      const held = rows.filter((r) => r.carry);
+      expect(Math.max(...held.map((r) => r.carryTurn))).toBeGreaterThan(1.4);
+      expect(rows.some((r) => r.beakOpen > 0.3 && r.carry)).toBe(true);
+    }
+  });
+});

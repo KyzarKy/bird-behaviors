@@ -150,12 +150,14 @@ export abstract class Trochilidae extends Apodiformes {
     const out = -side as 1 | -1;
     yield* this.flyTo(from, { land: false });
     for (let i = 0; i < this.dives; i++) {
+      yield* this.songBeforeClimb(out);
       yield* this.flyAlong(2.4, (k) => climb(k ** 1.3), { facing: out });
       yield* this.flyAlong(0.6, (k) => at(0.35 - 0.1 * Math.cos(Math.PI * k), 0.9 + 0.1 * Math.sin(Math.PI * k)), { facing: out });
       // Faster and faster down to the bottom, where the tail opens and sounds.
       let sounded = false;
       yield* this.flyAlong(0.9, (k) => j(0.35 * k + 0.65 * k ** 1.9 - 1), { facing: side, each: (k) => {
         p.tailFan = clamp((k - 0.84) / 0.06, 0, 1);
+        if (this.foldsInDive) p.wings = k > 0.3 && k < 0.8 ? 'folded' : 'open';
         if (k > 0.84 && !sounded) this.diveSound();
         sounded ||= k > 0.84;
       } });
@@ -163,7 +165,7 @@ export abstract class Trochilidae extends Apodiformes {
       let t = 0;
       const secs = this.hookSeconds;
       yield* this.flyAlong(secs, (k) => j(0.5 * (1 - (1 - k) ** 6) + 0.5 * k), { facing: side, each: (k) => {
-        p.tailFan = clamp((0.4 - k * secs) / 0.08, 0, 1);
+        p.tailFan = clamp((this.fanSeconds - k * secs) / 0.08, 0, 1);
         this.riseFromDive(k * secs, t);
         t = k * secs;
       } });
@@ -173,6 +175,13 @@ export abstract class Trochilidae extends Apodiformes {
     yield* this.partyLeaves();
     yield* this.relax();
   }
+
+  /** How long the tail stays spread past the bottom of the dive. */
+  protected fanSeconds = 0.4;
+  /** Whether the wings are closed on the steep part of the dive. */
+  protected foldsInDive = false;
+  /** What it does in a hover before each climb. */
+  protected *songBeforeClimb(_facing: 1 | -1): Script {}
 
   /** How long the short rise after a dive takes. */
   protected hookSeconds = 0.8;
@@ -195,6 +204,24 @@ export abstract class Calypte extends Trochilidae {
     common: 'Helmeted hummingbirds',
     note: 'The iridescent gorget extends up over the crown like a helmet. Males sing, which is unusual for North American hummingbirds.',
   };
+
+  static override behaviors: BehaviorTable<Calypte> = {
+    diveDisplay: {
+      label: 'Dive display',
+      cue: 'The male hovers and sings, climbs about 100 feet, then dives steeply with folded wings over a perched female or a rival. He pulls up in a J just above, fanning his tail for an instant so the outer feathers make one loud chirp, and swings back up. In sunshine he usually dives facing the sun, so his throat flashes.',
+    },
+  };
+
+  // Research/birds/trochilidae.md: the wings closed on the way down, the tail open for an instant at the bottom (60 ms in the real bird, a little longer here to be seen).
+  protected override foldsInDive = true;
+  protected override fanSeconds = 0.12;
+  protected override *songBeforeClimb(facing: 1 | -1): Script {
+    this.pose.facing = facing;
+    this.say(`♪ ${this.ecology.song}`, 1.2);
+    let t = 0;
+    yield* this.alongside(this.hoverFor(1.3), (dt) => (this.pose.beakOpen = 0.15 + 0.15 * Math.sin((t += dt) * 40)), { after: true });
+    this.pose.beakOpen = 0;
+  }
 
   // The highest dive of any North American hummingbird.
   protected override diveHeight = 38;

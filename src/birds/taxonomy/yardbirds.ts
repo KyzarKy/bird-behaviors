@@ -1201,19 +1201,23 @@ export abstract class Streptopelia extends Columbidae {
   static override behaviors: BehaviorTable<Streptopelia> = {
     perchCoo: {
       label: 'Coo from a high perch',
-      cue: 'Sits high on a treetop or post and bows forward on each coo, tail spread and throat swelling. The song is a steady three-note phrase repeated for minutes.',
+      cue: 'The male sits on a high perch and coos three notes, the middle one the longest and loudest, up to a dozen times in a row. After a pause he starts again, or flies up in his display flight.',
     },
   };
 
   *perchCoo(): Script {
     yield* this.toPerch(['treetop', 'post', 'branch'], 'far');
-    for (let i = 0; i < 3; i++) {
-      this.say('koo-KOO-kook', 1.4);
-      yield* this.poseTo({ pitch: 0.05, neckExt: 1.2, tailFan: 0.7, beakOpen: 0.4 }, 0.2);
-      yield* this.wait(0.9);
-      yield* this.poseTo({ pitch: this.restingPose().pitch, neckExt: 1, tailFan: 0, beakOpen: 0 }, 0.2);
-      yield* this.lookAround(1);
+    // Sitting as it sat: the bow belongs to another display, made to a female (research/birds/columbidae.md).
+    for (let i = 0, n = Math.round(rand(6, 9)); i < n; i++) {
+      this.say('koo-KOO-kook', 1.2);
+      for (const [open, secs] of [[0.15, 0.2], [0.25, 0.45], [0.15, 0.2]] as const) {
+        yield* this.poseTo({ beakOpen: open }, 0.06);
+        yield* this.wait(secs);
+        yield* this.poseTo({ beakOpen: 0 }, 0.06);
+      }
+      yield* this.wait(rand(0.35, 0.55));
     }
+    yield* this.lookAround(1.5);
     yield* this.relax();
   }
 }
