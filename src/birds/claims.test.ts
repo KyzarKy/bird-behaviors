@@ -11666,3 +11666,33 @@ describe('Trunks and twigs (research/birds/sittidae.md, troglodytidae.md, parida
     }
   });
 });
+
+describe('American Robin flock (research/birds/turdidae.md, "The flock")', () => {
+  it('on the lawn they hunt out of step, in short runs, never two as one', () => {
+    for (const seed of SEEDS) {
+      const { birds, size } = traceBehavior('American Robin', 'yard', 'lawnTogether', seed);
+      expect(birds.length).toBeGreaterThan(5);
+      const takes = birds.map((b) => b.rows.findIndex((r) => r.carry));
+      expect(takes.filter((t) => t >= 0).length / birds.length, 'catch something').toBeGreaterThan(0.8);
+      expect(new Set(takes.map((t) => Math.round(t / 10))).size, 'different moments').toBeGreaterThan(birds.length / 2);
+      // Once all have come: standing birds within MIN_GAP of each other, on the ground plane.
+      const from = Math.max(...birds.map((b) => b.rows.findIndex((r, i) => i > 30 && r.state === 'ground' && b.rows.slice(i, i + 30).every((q) => q.state === 'ground'))));
+      const n = Math.min(...birds.map((b) => b.rows.length));
+      let close = 0, all = 0;
+      for (let i = from + 30; i < n; i += 5) {
+        const still = birds.map((b) => [b.rows[i], b.rows[i - 3]]).filter(([r, q]) => r.state === 'ground' && Math.abs(r.x - q.x) < 0.02).map(([r]) => r);
+        for (const r of still) { all++; if (still.some((o) => o !== r && Math.hypot(o.x - r.x, o.depth - r.depth) < (MIN_GAP - 0.02) * size)) close++; }
+      }
+      expect(close / all, 'standing as one').toBeLessThan(0.03);
+      // How far each goes on foot between its two hunts.
+      const runs = birds.map((b) => { const xs = b.rows.slice(from + 30).filter((r) => r.state === 'ground').map((r) => r.x); return (Math.max(...xs) - Math.min(...xs)) / size; }).sort((p, q) => p - q);
+      expect(runs[Math.floor(runs.length / 2)], 'run in body lengths').toBeGreaterThan(0.8);
+    }
+  });
+
+  it('a flock takes berries perched and in the air', () => {
+    const states = SEEDS.flatMap((seed) => traceBehavior('American Robin', 'yard', 'feedTogether', seed).birds.flatMap((b) => b.rows.filter((r, i) => i && r.carry === 'berry' && !b.rows[i - 1].carry).map((r) => r.state)));
+    expect(states.filter((s) => s === 'air').length, 'in the air').toBeGreaterThan(2);
+    expect(states.filter((s) => s === 'perch').length, 'perched').toBeGreaterThan(5);
+  });
+});

@@ -191,9 +191,9 @@ export abstract class BirdBody {
     return [...birds].sort((a, b) => a.pos.x - b.pos.x).indexOf(this);
   }
 
-  /** How near the viewer (see depth) the bird at `place` stands in a flock on the ground three deep: neighbors along x are never side by side, so each shows. */
-  protected rowDepth(place: number, size = this.size): number {
-    return (place % 3) * size * 0.3;
+  /** How near the viewer (see depth) the bird at `place` stands in a flock on the ground, three rows deep unless told: neighbors along x are never side by side, so each shows. */
+  protected rowDepth(place: number, size = this.size, rows = 3): number {
+    return (place % rows) * size * 0.3;
   }
 
   /** How many rows deep (see depth) its flock stands and feeds on the ground, each bird keeping to a row of its own. */
