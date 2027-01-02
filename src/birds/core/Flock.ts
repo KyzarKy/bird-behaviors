@@ -227,11 +227,15 @@ export class Flock {
     return new Set(seats.filter((q) => inside(q, box)).map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`)).size;
   }
 
-  /** Back to one bird: the one nearest the middle of the flock stays where it is; the rest leave, taking back whatever they had going. */
-  solo(): Bird {
+  /**
+   * Back to one bird: the one nearest the middle of the flock stays where it is; the rest leave, taking back whatever
+   * they had going. With a behavior to do next, the nearest that can do it (only a male, say).
+   */
+  solo(key?: string): Bird {
     const c = this.center();
     const d = (b: Bird) => Math.hypot(b.pos.x - c.x, b.pos.y - c.y);
-    const keep = this.birds.reduce((a, b) => (d(b) < d(a) ? b : a));
+    const able = key ? this.birds.filter((b) => !b.missing(key)) : [];
+    const keep = (able.length ? able : this.birds).reduce((a, b) => (d(b) < d(a) ? b : a));
     for (const b of this.birds) {
       b.flock = null;
       if (b === keep) continue;

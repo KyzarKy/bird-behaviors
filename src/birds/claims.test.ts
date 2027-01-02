@@ -11891,3 +11891,20 @@ describe('Common Nighthawk flock', () => {
     }
   });
 });
+
+describe('A male-only behavior picked while a flock is on', () => {
+  it('is done by a male, the nearest to the middle', () => {
+    for (let seed = 1; seed <= 20; seed++)
+      withRandom(seededRandom(seed), () => {
+        const f = new Flock(new (SPECIES.find((s) => s.taxon.common === 'Mourning Dove')!)(new World(HABITATS.yard)));
+        f.grow();
+        expect(f.solo('displayFlight').variant, `seed ${seed}`).not.toBe('female');
+      });
+  });
+  it('a hummingbird display is not offered for a female', () => {
+    for (const name of ["Anna's Hummingbird", 'Rufous Hummingbird']) {
+      const her = new (SPECIES.find((s) => s.taxon.common === name)!)(new World(HABITATS.yard), true, 'female');
+      expect(her.autoOptions().filter((o) => o.key === 'diveDisplay' || o.key === 'shuttle'), name).toEqual([]);
+    }
+  });
+});

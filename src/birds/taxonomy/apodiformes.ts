@@ -55,6 +55,7 @@ export abstract class Trochilidae extends Apodiformes {
     diveDisplay: {
       label: 'Dive display',
       cue: 'Climbs until it is a speck, then dives in a J and pulls up right over its audience. The sound at the bottom is made by the tail feathers.',
+      male: true,
     },
   };
 
@@ -209,6 +210,7 @@ export abstract class Calypte extends Trochilidae {
     diveDisplay: {
       label: 'Dive display',
       cue: 'The male hovers and sings, climbs about 100 feet, then dives steeply with folded wings over a perched female or a rival. He pulls up in a J just above, fanning his tail for an instant so the outer feathers make one loud chirp, and swings back up. In sunshine he usually dives facing the sun, so his throat flashes.',
+      male: true,
     },
   };
 
@@ -272,10 +274,12 @@ export abstract class Selasphorus extends Trochilidae {
     shuttle: {
       label: 'Shuttle display',
       cue: 'Flies back and forth in a bouncy flight just in front of a perched female, facing her with his orange-red throat flared, wings buzzing at each pass.',
+      male: true,
     },
     diveDisplay: {
       label: 'Dive display',
       cue: 'Climbs high, turns and dives steeply in a J, close over a female. Near the bottom he spreads his tail, and its feathers make a buzzy “chu-chu-chu-chuuu”. Then he swings up a little way, flipping his tail up and down. He often makes several dives in a row.',
+      male: true,
     },
   };
 
